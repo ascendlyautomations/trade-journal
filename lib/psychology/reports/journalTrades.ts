@@ -2,7 +2,7 @@ import { isBacktestTrade } from "../../tradeModeFilters.ts"
 import { rpcTradesOwnerRows } from "../../tradeOwnerRead.ts"
 import { resolveRealizedRr } from "../../tradePointsAndRealizedRr.ts"
 import { supabase } from "../../supabaseClient.ts"
-import { PSYCHOLOGY_REPORT_TRADE_CAP, type PsychologyReportTrade } from "./types.ts"
+import type { PsychologyReportTrade } from "./types.ts"
 
 type JournalCache = {
   userId: string
@@ -55,29 +55,36 @@ export function mapPsychologyReportTrade(
     confidence: asNumber(row.confidence),
     followedPlan: asBoolean(row.followed_plan),
     executionRating: asNumber(row.execution_rating),
+    mistakeType: asText(row.mistake_type),
   }
 }
 
 export function journalTradeFingerprint(
-  trades: ReadonlyArray<{ id?: unknown; updated_at?: unknown; created_at?: unknown }>
+  trades: ReadonlyArray<{
+    id?: unknown
+    updated_at?: unknown
+    created_at?: unknown
+    entry_time?: unknown
+  }>
 ): string {
-  const ids = trades
-    .map((row) => String(row.id ?? ""))
-    .filter(Boolean)
-    .slice(0, PSYCHOLOGY_REPORT_TRADE_CAP)
-  return `${ids.length}:${ids[0] ?? ""}:${ids[ids.length - 1] ?? ""}`
+  const sorted = [...trades].sort((a, b) => {
+    const aTime = Date.parse(String(a.entry_time ?? a.created_at ?? "")) || 0
+    const bTime = Date.parse(String(b.entry_time ?? b.created_at ?? "")) || 0
+    return bTime - aTime
+  })
+  const n = sorted.length
+  if (n === 0) return "0"
+  return `${n}:${sorted[0]?.id ?? ""}:${sorted[n - 1]?.id ?? ""}`
 }
 
-function capRecentDashboardTrades<T extends { id?: unknown; entry_time?: unknown; created_at?: unknown }>(
-  trades: readonly T[]
-): T[] {
-  return [...trades]
-    .sort((a, b) => {
-      const aTime = Date.parse(String(a.entry_time ?? a.created_at ?? "")) || 0
-      const bTime = Date.parse(String(b.entry_time ?? b.created_at ?? "")) || 0
-      return bTime - aTime
-    })
-    .slice(0, PSYCHOLOGY_REPORT_TRADE_CAP)
+function sortDashboardTradesForPsychology<
+  T extends { id?: unknown; entry_time?: unknown; created_at?: unknown },
+>(trades: readonly T[]): T[] {
+  return [...trades].sort((a, b) => {
+    const aTime = Date.parse(String(a.entry_time ?? a.created_at ?? "")) || 0
+    const bTime = Date.parse(String(b.entry_time ?? b.created_at ?? "")) || 0
+    return bTime - aTime
+  })
 }
 
 export function readPsychologyJournalCache(
@@ -96,8 +103,8 @@ export async function ensurePsychologyJournalTrades(
   dashboardTrades: ReadonlyArray<Record<string, unknown>>
 ): Promise<PsychologyReportTrade[]> {
   const eligible = dashboardTrades.filter((row) => !isBacktestTrade(row))
-  const capped = capRecentDashboardTrades(eligible)
-  const fingerprint = journalTradeFingerprint(capped)
+  const sorted = sortDashboardTradesForPsychology(eligible)
+  const fingerprint = journalTradeFingerprint(sorted)
   const cached = readPsychologyJournalCache(userId, fingerprint)
   if (cached) return cached
 
@@ -105,23 +112,22 @@ export async function ensurePsychologyJournalTrades(
   if (existing) return existing
 
   const task = (async () => {
-    const ids = capped
+    const ids = sorted
       .map((row) => String(row.id ?? "").trim())
       .filter(Boolean)
     const { rows, error } = await rpcTradesOwnerRows(supabase, {
       tradeIds: ids.length ? ids : undefined,
-      limit: ids.length ? undefined : PSYCHOLOGY_REPORT_TRADE_CAP,
+      limit: ids.length ? undefined : undefined,
     })
     if (error) throw error
     if (ids.length > 0 && rows.length === 0) {
       throw new Error("Could not load journal trades for psychology report.")
     }
-    const mapped = (rows.length ? rows : capped)
+    const mapped = (rows.length ? rows : sorted)
       .map((row) => mapPsychologyReportTrade(row))
       .filter((row): row is PsychologyReportTrade => row != null)
       .filter((row) => !isBacktestTrade(row))
       .sort((a, b) => b.entryAtMs - a.entryAtMs)
-      .slice(0, PSYCHOLOGY_REPORT_TRADE_CAP)
     journalCache = { userId, fingerprint, trades: mapped }
     return mapped
   })().finally(() => {

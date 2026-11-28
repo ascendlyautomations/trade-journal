@@ -307,6 +307,10 @@ function mapTradeForPsychology(trade: TradeWithPnL): PsychologyReportTrade | nul
     confidence: (raw.confidence as number | null) ?? null,
     followedPlan: (raw.followed_plan as boolean | null) ?? null,
     executionRating: (raw.execution_rating as number | null) ?? null,
+    mistakeType:
+      typeof raw.mistake_type === "string" && raw.mistake_type.trim()
+        ? raw.mistake_type.trim()
+        : null,
   }
 }
 

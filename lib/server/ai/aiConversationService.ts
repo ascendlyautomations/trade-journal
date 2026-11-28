@@ -6,6 +6,9 @@ import type {
   AiTurnAssistantMessageInput,
   AiTurnUserMessageInput,
 } from "@/lib/server/ai/aiConversationTypes"
+import { AI_COACH_ATTACHMENTS_BUCKET } from "@/lib/server/ai/aiAttachmentStorage"
+import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
+import { lockPortfolioScope } from "@/lib/server/ai/aiPortfolioScopeResolve"
 
 type Db = SupabaseClient<Database>
 
@@ -64,6 +67,7 @@ export async function createPsychologyConversation(
     scopeFingerprint: string
     factsHash: string
     scope?: Record<string, unknown>
+    portfolioScope?: AiPortfolioScope
     factsSnapshot?: Record<string, unknown>
   }
 ): Promise<{ conversationId: string; error?: string }> {
@@ -72,6 +76,9 @@ export async function createPsychologyConversation(
     label: input.scopeLabel,
     fingerprint: input.scopeFingerprint,
     factsHash: input.factsHash,
+    ...(input.portfolioScope
+      ? { portfolioScope: input.portfolioScope }
+      : {}),
     ...(input.factsSnapshot ? { factsSnapshot: input.factsSnapshot } : {}),
   }
   const { data, error } = await db
@@ -316,6 +323,251 @@ export async function loadTradeConversationId(
     .eq("trade_id", tradeId)
     .maybeSingle()
   return data?.id ? String(data.id) : null
+}
+
+export async function countConversationMessages(
+  db: Db,
+  userId: string,
+  conversationId: string
+): Promise<number> {
+  const { count, error } = await db
+    .from(messages)
+    .select("id", { count: "exact", head: true })
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId)
+
+  if (error) return 0
+  return count ?? 0
+}
+
+/** Locks nested `portfolioScope` inside psychology conversation scope JSON. */
+export async function lockPsychologyConversationPortfolioScope(
+  db: Db,
+  userId: string,
+  conversationId: string,
+  portfolioScope: AiPortfolioScope
+): Promise<AiPortfolioScope> {
+  const { data: existing } = await db
+    .from(conversations)
+    .select("scope")
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+    .maybeSingle()
+
+  const scopeObj =
+    existing?.scope && typeof existing.scope === "object"
+      ? ({ ...(existing.scope as Record<string, unknown>) } as Record<
+          string,
+          unknown
+        >)
+      : {}
+  const currentNested = asNestedPortfolioScope(scopeObj.portfolioScope)
+  if (currentNested?.scopeLocked) {
+    return currentNested
+  }
+
+  const locked = lockPortfolioScope(portfolioScope)
+  const label =
+    locked.scopeLabel?.trim() ||
+    (locked.preset === "custom" && locked.startDate
+      ? `Custom · ${locked.startDate} – ${locked.endDate}`
+      : String(locked.preset ?? "all_time").replace(/_/g, " "))
+
+  const nextScope: Record<string, unknown> = {
+    ...scopeObj,
+    portfolioScope: locked,
+    label: scopeObj.label ?? label,
+  }
+
+  const { data: updated } = await db
+    .from(conversations)
+    .update({
+      scope: nextScope as Json,
+      scope_label: String(scopeObj.label ?? label),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+    .select("scope")
+    .maybeSingle()
+
+  const saved = asNestedPortfolioScope(
+    (updated?.scope as Record<string, unknown> | undefined)?.portfolioScope
+  )
+  return saved ?? locked
+}
+
+function asNestedPortfolioScope(raw: unknown): AiPortfolioScope | null {
+  if (!raw || typeof raw !== "object") return null
+  const o = raw as Record<string, unknown>
+  if (typeof o.preset !== "string" && o.accountIds === undefined) return null
+  return raw as AiPortfolioScope
+}
+
+export async function lockPortfolioConversationScope(
+  db: Db,
+  userId: string,
+  conversationId: string,
+  scope: AiPortfolioScope
+): Promise<AiPortfolioScope> {
+  const { data: existing } = await db
+    .from(conversations)
+    .select("scope")
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+    .maybeSingle()
+
+  const currentScope =
+    existing?.scope && typeof existing.scope === "object"
+      ? (existing.scope as AiPortfolioScope)
+      : null
+  if (currentScope?.scopeLocked) {
+    return currentScope
+  }
+
+  const locked = lockPortfolioScope(scope)
+  const label =
+    locked.scopeLabel?.trim() ||
+    (locked.preset === "custom" && locked.startDate
+      ? `Custom · ${locked.startDate} – ${locked.endDate}`
+      : String(locked.preset ?? "all_time").replace(/_/g, " "))
+
+  const { data: updated } = await db
+    .from(conversations)
+    .update({
+      scope: locked as Json,
+      scope_label: label,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+    .or("scope.is.null,scope->>scopeLocked.is.null,scope->>scopeLocked.neq.true")
+    .select("scope")
+    .maybeSingle()
+
+  if (updated?.scope && typeof updated.scope === "object") {
+    return updated.scope as AiPortfolioScope
+  }
+
+  const { data: reread } = await db
+    .from(conversations)
+    .select("scope")
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+    .maybeSingle()
+
+  const stored =
+    reread?.scope && typeof reread.scope === "object"
+      ? (reread.scope as AiPortfolioScope)
+      : null
+  return stored ?? locked
+}
+
+async function storagePathsReferencedElsewhere(
+  db: Db,
+  userId: string,
+  paths: string[],
+  excludeConversationId: string
+): Promise<Set<string>> {
+  if (paths.length === 0) return new Set()
+  const { data } = await db
+    .from(messages)
+    .select("attachments")
+    .eq("user_id", userId)
+    .neq("conversation_id", excludeConversationId)
+
+  const referenced = new Set<string>()
+  for (const row of data ?? []) {
+    for (const att of parseAttachments(row.attachments)) {
+      const path = att.storagePath?.trim()
+      if (path && paths.includes(path)) referenced.add(path)
+    }
+  }
+  return referenced
+}
+
+function collectDeletableCoachAttachmentPaths(
+  rows: Array<{ attachments: unknown }>,
+  userId: string
+): string[] {
+  const paths = new Set<string>()
+  for (const row of rows) {
+    for (const att of parseAttachments(row.attachments)) {
+      if (att.kind === "trade") continue
+      if (att.kind === "screenshot" && att.tradeId) continue
+      const path = att.storagePath?.trim()
+      if (!path) continue
+      if (!path.startsWith(`${userId}/`)) continue
+      paths.add(path)
+    }
+  }
+  return [...paths]
+}
+
+export async function deleteAICoachConversation(
+  db: Db,
+  userId: string,
+  conversationId: string
+): Promise<{ ok: boolean; error?: string; code?: string }> {
+  const { data: conv, error: loadErr } = await db
+    .from(conversations)
+    .select("id")
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+    .maybeSingle()
+
+  if (loadErr) {
+    return { ok: false, error: loadErr.message, code: "load_failed" }
+  }
+  if (!conv) {
+    return { ok: false, error: "Conversation not found", code: "not_found" }
+  }
+
+  const { data: messageRows, error: msgErr } = await db
+    .from(messages)
+    .select("attachments")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId)
+
+  if (msgErr) {
+    return { ok: false, error: msgErr.message, code: "load_failed" }
+  }
+
+  const storagePaths = collectDeletableCoachAttachmentPaths(
+    messageRows ?? [],
+    userId
+  )
+  const referencedElsewhere = await storagePathsReferencedElsewhere(
+    db,
+    userId,
+    storagePaths,
+    conversationId
+  )
+  const orphanPaths = storagePaths.filter((p) => !referencedElsewhere.has(p))
+  if (orphanPaths.length > 0) {
+    const { error: storageErr } = await db.storage
+      .from(AI_COACH_ATTACHMENTS_BUCKET)
+      .remove(orphanPaths)
+    if (storageErr) {
+      console.error("[ai] delete conversation attachment cleanup failed", {
+        conversationId,
+        userId,
+        message: storageErr.message,
+      })
+    }
+  }
+
+  const { error: delErr } = await db
+    .from(conversations)
+    .delete()
+    .eq("id", conversationId)
+    .eq("user_id", userId)
+
+  if (delErr) {
+    return { ok: false, error: delErr.message, code: "delete_failed" }
+  }
+
+  return { ok: true }
 }
 
 export async function updateConversationTitle(

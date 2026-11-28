@@ -114,7 +114,29 @@ struct DashboardWinLossRingView: View {
     }
 }
 
-// MARK: - Sessions horizontal bars
+// MARK: - Sessions donut (trade-count mix)
+
+/// Stable segment colors per canonical session label (independent of P&L filters).
+private enum DashboardSessionChartPalette {
+    static func color(for label: String) -> Color {
+        switch label {
+        case "NY AM":
+            return Color(red: 0.26, green: 0.52, blue: 0.96)
+        case "NY Lunch":
+            return Color(red: 0.96, green: 0.62, blue: 0.14)
+        case "NY PM":
+            return Color(red: 0.58, green: 0.36, blue: 0.94)
+        case "London":
+            return Color(red: 0.10, green: 0.68, blue: 0.62)
+        case "Asia":
+            return Color(red: 0.22, green: 0.74, blue: 0.88)
+        case "After":
+            return Color(red: 0.72, green: 0.42, blue: 0.92)
+        default:
+            return Color(red: 0.52, green: 0.56, blue: 0.62)
+        }
+    }
+}
 
 struct DashboardSessionBarsView: View {
     var performance: [DashboardSessionPerformanceRow] = []
@@ -124,17 +146,34 @@ struct DashboardSessionBarsView: View {
     @Environment(\.themeColors) private var colors
 
     private var rows: [DashboardSessionPerformanceRow] {
-        if !performance.isEmpty { return performance }
-        return sessions.map {
-            DashboardSessionPerformanceRow(
-                label: $0.label,
-                tradeCount: $0.count,
-                netPnL: 0,
-                wins: 0,
-                losses: 0,
-                winRate: nil
-            )
+        let raw: [DashboardSessionPerformanceRow]
+        if !performance.isEmpty {
+            raw = performance
+        } else {
+            raw = sessions.map {
+                DashboardSessionPerformanceRow(
+                    label: $0.label,
+                    tradeCount: $0.count,
+                    netPnL: 0,
+                    wins: 0,
+                    losses: 0,
+                    winRate: nil
+                )
+            }
         }
+        let order = TradingSessionCatalog.displayOrder
+        return raw
+            .filter { $0.tradeCount > 0 }
+            .sorted { lhs, rhs in
+                let li = order.firstIndex(of: lhs.label) ?? Int.max
+                let ri = order.firstIndex(of: rhs.label) ?? Int.max
+                if li != ri { return li < ri }
+                return lhs.label < rhs.label
+            }
+    }
+
+    private var totalTaggedTrades: Int {
+        rows.reduce(0) { $0 + $1.tradeCount }
     }
 
     var body: some View {
@@ -143,61 +182,225 @@ struct DashboardSessionBarsView: View {
                 message: "Tag sessions on trades to unlock your session breakdown."
             )
         } else {
-            let maxAbs = max(rows.map { abs($0.netPnL) }.max() ?? 0, 1)
             ProposedWidthClamp {
-            VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
-                ForEach(rows) { row in
-                    Button {
-                        onSelect?(row.label)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(sessionTitle(row.label))
-                                    .experienceStyle(.caption, color: colors.secondaryText)
-                                Spacer(minLength: 8)
-                                Text(signedMoney(row.netPnL))
-                                    .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(toneColor(row.netPnL))
-                                Text("· \(row.tradeCount)")
-                                    .experienceStyle(.caption2, color: colors.tertiaryText)
-                            }
-                            GeometryReader { geo in
-                                let width = row.netPnL == 0
-                                    ? 0
-                                    : max(8, geo.size.width * CGFloat(abs(row.netPnL) / maxAbs))
-                                HStack(spacing: 0) {
-                                    if row.netPnL < 0 {
-                                        Spacer(minLength: 0)
-                                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                            .fill(colors.loss.opacity(0.85))
-                                            .frame(width: width, height: 10)
-                                    } else {
-                                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                            .fill(colors.profit.opacity(0.85))
-                                            .frame(width: width, height: 10)
-                                        Spacer(minLength: 0)
-                                    }
-                                }
-                            }
-                            .frame(height: 10)
-                            if let winRate = row.winRate {
-                                Text("\(Int(winRate.rounded()))% win rate")
-                                    .experienceStyle(.caption2, color: colors.tertiaryText)
-                            }
+                HStack(alignment: .center, spacing: ExperienceSpacing.md) {
+                    VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
+                        ForEach(rows) { row in
+                            sessionLegendRow(row)
                         }
-                        .contentShape(Rectangle())
-                        .frame(minHeight: ExperienceAccessibility.minTouchTarget)
                     }
-                    .buttonStyle(.experiencePlain)
-                    .accessibilityLabel("\(row.label), \(signedMoney(row.netPnL)), \(row.tradeCount) trades.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
+
+                    sessionDonut
+                        .layoutPriority(0)
                 }
             }
-            }
+            .accessibilityElement(children: .contain)
         }
     }
 
-    private func sessionTitle(_ label: String) -> String {
-        TradingSessionCatalog.displayTitle(for: label)
+    private var sessionDonut: some View {
+        ZStack {
+            Chart {
+                ForEach(rows) { row in
+                    SectorMark(
+                        angle: .value(row.label, max(row.tradeCount, 0)),
+                        innerRadius: .ratio(0.62),
+                        angularInset: 1.5
+                    )
+                    .foregroundStyle(DashboardSessionChartPalette.color(for: row.label))
+                    .cornerRadius(3)
+                }
+            }
+            .frame(width: 132, height: 132)
+            .accessibilityHidden(true)
+
+            VStack(spacing: 2) {
+                Text(NumberDisplay.integer(totalTaggedTrades))
+                    .font(.system(.title2, design: .rounded).weight(.bold).monospacedDigit())
+                    .foregroundStyle(colors.primaryText)
+                    .contentTransition(.numericText())
+                    .minimumScaleFactor(0.85)
+                    .lineLimit(1)
+                Text("trades")
+                    .experienceStyle(.caption2, color: colors.tertiaryText)
+            }
+        }
+        .accessibilityLabel("\(NumberDisplay.integer(totalTaggedTrades)) session-tagged trades")
+    }
+
+    private func sessionLegendRow(_ row: DashboardSessionPerformanceRow) -> some View {
+        let swatch = DashboardSessionChartPalette.color(for: row.label)
+        return Button {
+            onSelect?(row.label)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(swatch)
+                        .frame(width: 7, height: 7)
+                    Text(compactSessionTitle(row.label))
+                        .font(.system(.caption, design: .default).weight(.semibold))
+                        .foregroundStyle(colors.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Text("(\(NumberDisplay.integer(row.tradeCount)))")
+                        .font(.system(.caption2, design: .rounded).weight(.medium).monospacedDigit())
+                        .foregroundStyle(colors.primaryText)
+                        .contentTransition(.numericText())
+                }
+                HStack(spacing: 0) {
+                    Text(signedMoney(row.netPnL))
+                        .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(toneColor(row.netPnL))
+                    if let winRate = row.winRate {
+                        Text(" · \(Int(winRate.rounded()))% win rate")
+                            .experienceStyle(.caption2, color: colors.secondaryText)
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: 40)
+        }
+        .buttonStyle(.experiencePlain)
+        .disabled(onSelect == nil)
+        .accessibilityLabel(sessionAccessibilityLabel(row))
+    }
+
+    private func compactSessionTitle(_ label: String) -> String {
+        switch label {
+        case "NY AM", "NY PM", "NY Lunch", "London", "Asia", "After":
+            return label
+        default:
+            let expanded = TradingSessionCatalog.displayTitle(for: label)
+            if expanded == "New York AM" { return "NY AM" }
+            if expanded == "New York PM" { return "NY PM" }
+            if expanded == "New York Lunch" { return "NY Lunch" }
+            return expanded
+        }
+    }
+
+    private func sessionAccessibilityLabel(_ row: DashboardSessionPerformanceRow) -> String {
+        var parts = [
+            "\(compactSessionTitle(row.label)), \(row.tradeCount) trades, \(signedMoney(row.netPnL))",
+        ]
+        if let winRate = row.winRate {
+            parts.append("\(Int(winRate.rounded())) percent win rate")
+        }
+        return parts.joined(separator: ". ")
+    }
+
+    private func toneColor(_ value: Double) -> Color {
+        if value > 0.01 { return colors.profit }
+        if value < -0.01 { return colors.loss }
+        return colors.secondaryText
+    }
+
+    private func signedMoney(_ value: Double) -> String {
+        NumberDisplay.chartSignedCurrency(value)
+    }
+}
+
+// MARK: - Bar column inspect (Hold Time parity)
+
+private enum DashboardBarColumnInteraction {
+    static let quickTapMaxDistance: CGFloat = 14
+    static let quickTapMaxDuration: TimeInterval = 0.32
+
+    static func columnIndex(at x: CGFloat, count: Int, width: CGFloat) -> Int {
+        guard count > 0, width > 0 else { return 0 }
+        let slotWidth = width / CGFloat(count)
+        return min(max(Int((x / slotWidth).rounded(.down)), 0), count - 1)
+    }
+
+    static func isVerticalScrollDominant(_ translation: CGSize) -> Bool {
+        abs(translation.height) > max(12, abs(translation.width) * 1.15)
+    }
+}
+
+private struct DashboardChartInspectTooltipShell<Content: View>: View {
+    @Environment(\.themeColors) private var colors
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .padding(.horizontal, ExperienceSpacing.sm)
+            .padding(.vertical, ExperienceSpacing.xs)
+            .background(colors.fillPrimary.opacity(0.92), in: RoundedRectangle(
+                cornerRadius: ExperienceRadius.sm,
+                style: .continuous
+            ))
+            .overlay {
+                RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
+                    .stroke(colors.accent.opacity(0.35), lineWidth: ExperienceBorder.hairline)
+            }
+            .fixedSize()
+    }
+}
+
+private struct DashboardBarColumnInspectOverlay<Tooltip: View>: View {
+    let index: Int
+    let plotSize: CGSize
+    let slotWidth: CGFloat
+    let colors: SemanticColorPalette
+    @ViewBuilder let tooltip: () -> Tooltip
+
+    var body: some View {
+        let anchorX = (CGFloat(index) + 0.5) * slotWidth
+        let columnWidth = max(28, slotWidth * 0.82)
+
+        ZStack {
+            Rectangle()
+                .fill(colors.accent.opacity(0.18))
+                .frame(width: columnWidth, height: plotSize.height)
+                .position(x: anchorX, y: plotSize.height / 2)
+
+            Rectangle()
+                .fill(colors.accent.opacity(0.55))
+                .frame(width: 1.2, height: plotSize.height)
+                .position(x: anchorX, y: plotSize.height / 2)
+
+            tooltip()
+                .position(
+                    x: min(max(anchorX, 72), plotSize.width - 72),
+                    y: -6
+                )
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+private struct DashboardBarPointInspectTooltip: View {
+    let title: String
+    let point: DashboardBarPoint
+    let colors: SemanticColorPalette
+
+    var body: some View {
+        DashboardChartInspectTooltipShell {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .experienceStyle(.caption, color: colors.primaryText)
+                    .fontWeight(.semibold)
+                Text(signedMoney(point.value))
+                    .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
+                    .foregroundStyle(toneColor(point.value))
+                if let count = point.tradeCount {
+                    let line: String = {
+                        if let winRate = point.winRate {
+                            return "\(count) trades · \(Int(winRate.rounded()))% win rate"
+                        }
+                        return "\(count) trades"
+                    }()
+                    Text(line)
+                        .experienceStyle(.caption2, color: colors.secondaryText)
+                } else if let winRate = point.winRate {
+                    Text("\(Int(winRate.rounded()))% win rate")
+                        .experienceStyle(.caption2, color: colors.secondaryText)
+                }
+            }
+        }
     }
 
     private func toneColor(_ value: Double) -> Color {
@@ -219,6 +422,10 @@ struct DashboardWeekdayHeatmapView: View {
 
     @Environment(\.themeColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
+    @GestureState private var inspectLocationX: CGFloat?
+    @State private var gestureBeganAt: Date?
+
+    private let plotHeight: CGFloat = 62
 
     private var maxAbs: Double {
         max(points.map { abs($0.value) }.max() ?? 0, 1)
@@ -249,47 +456,120 @@ struct DashboardWeekdayHeatmapView: View {
                             bestWorstLabels
                         }
                     }
-                    HStack(spacing: ExperienceSpacing.xs) {
-                        ForEach(points) { point in
-                            Button {
-                                onSelect?(point.label)
-                            } label: {
-                                VStack(spacing: 6) {
-                                    RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
-                                        .fill(cellColor(point.value))
-                                        .overlay {
-                                            if point.label == bestLabel || point.label == worstLabel {
-                                                RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
-                                                    .stroke(colors.primaryText.opacity(0.45), lineWidth: 1)
-                                            }
-                                        }
-                                        .frame(height: 44)
-                                        .overlay {
-                                            if abs(point.value) < 0.01 {
-                                                Text("·")
-                                                    .experienceStyle(.caption2, color: colors.tertiaryText)
-                                            } else {
-                                                Text(point.value >= 0 ? "+" : "−")
-                                                    .font(.system(.caption2, design: .rounded).weight(.bold))
-                                                    .foregroundStyle(colors.primaryText.opacity(0.85))
-                                            }
-                                        }
-                                    Text(point.label)
-                                        .experienceStyle(.caption2, color: colors.tertiaryText)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.7)
+                    weekdayColumnPlot
+                }
+            }
+            .accessibilityHint("Quick tap opens trades. Press and drag horizontally to inspect each day.")
+        }
+    }
+
+    private var weekdayColumnPlot: some View {
+        GeometryReader { geo in
+            let slotWidth = geo.size.width / CGFloat(max(points.count, 1))
+            let bounds = CGRect(origin: .zero, size: geo.size)
+            let highlightIndex = inspectIndex(plotWidth: geo.size.width)
+
+            ZStack(alignment: .bottom) {
+                HStack(alignment: .bottom, spacing: ExperienceSpacing.xs) {
+                    ForEach(points) { point in
+                        VStack(spacing: 6) {
+                            Spacer(minLength: 0)
+                            RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
+                                .fill(cellColor(point.value))
+                                .overlay {
+                                    if point.label == bestLabel || point.label == worstLabel {
+                                        RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
+                                            .stroke(colors.primaryText.opacity(0.45), lineWidth: 1)
+                                    }
                                 }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.experiencePlain)
-                            .frame(maxWidth: .infinity)
-                            .accessibilityLabel("\(point.label), \(moneyLabel(point.value)). Double tap to view trades.")
+                                .frame(height: 44)
+                                .overlay {
+                                    if abs(point.value) < 0.01 {
+                                        Text("·")
+                                            .experienceStyle(.caption2, color: colors.tertiaryText)
+                                    } else {
+                                        Text(point.value >= 0 ? "+" : "−")
+                                            .font(.system(.caption2, design: .rounded).weight(.bold))
+                                            .foregroundStyle(colors.primaryText.opacity(0.85))
+                                    }
+                                }
+                            Text(point.label)
+                                .experienceStyle(.caption2, color: colors.tertiaryText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+
+                if let highlightIndex, points.indices.contains(highlightIndex) {
+                    DashboardBarColumnInspectOverlay(
+                        index: highlightIndex,
+                        plotSize: geo.size,
+                        slotWidth: slotWidth,
+                        colors: colors
+                    ) {
+                        DashboardBarPointInspectTooltip(
+                            title: points[highlightIndex].label,
+                            point: points[highlightIndex],
+                            colors: colors
+                        )
                     }
                 }
             }
+            .contentShape(Rectangle())
+            .gesture(weekdayInspectGesture(plotBounds: bounds, plotWidth: geo.size.width))
         }
+        .frame(height: plotHeight)
+    }
+
+    private func inspectIndex(plotWidth: CGFloat) -> Int? {
+        if let inspectLocationX {
+            return DashboardBarColumnInteraction.columnIndex(
+                at: inspectLocationX,
+                count: points.count,
+                width: plotWidth
+            )
+        }
+        return nil
+    }
+
+    private func weekdayInspectGesture(plotBounds: CGRect, plotWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($inspectLocationX) { value, state, _ in
+                guard plotBounds.contains(value.location) else {
+                    state = nil
+                    return
+                }
+                if DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) {
+                    state = nil
+                    return
+                }
+                state = value.location.x
+            }
+            .onChanged { _ in
+                if gestureBeganAt == nil {
+                    gestureBeganAt = Date()
+                }
+            }
+            .onEnded { value in
+                defer { gestureBeganAt = nil }
+                guard plotBounds.contains(value.startLocation) else { return }
+                guard !DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) else { return }
+                let distance = hypot(value.translation.width, value.translation.height)
+                let duration = Date().timeIntervalSince(gestureBeganAt ?? Date())
+                let isQuickTap = distance < DashboardBarColumnInteraction.quickTapMaxDistance
+                    && duration < DashboardBarColumnInteraction.quickTapMaxDuration
+                guard isQuickTap, let onSelect else { return }
+                let index = DashboardBarColumnInteraction.columnIndex(
+                    at: value.startLocation.x,
+                    count: points.count,
+                    width: plotWidth
+                )
+                guard points.indices.contains(index) else { return }
+                ExperienceHaptics.play(.selection)
+                onSelect(points[index].label)
+            }
     }
 
     @ViewBuilder
@@ -341,17 +621,13 @@ struct DashboardHourTimelineView: View {
     @Environment(\.themeColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selectedLabel: String?
+    @GestureState private var inspectLocationX: CGFloat?
+    @State private var gestureBeganAt: Date?
 
     private let plotHeight: CGFloat = 88
 
     private var maxAbs: Double {
         max(points.map { abs($0.value) }.max() ?? 0, 1)
-    }
-
-    private var selectedPoint: DashboardBarPoint? {
-        guard let selectedLabel else { return nil }
-        return points.first { $0.label == selectedLabel }
     }
 
     private var bestHourLabel: String? {
@@ -380,41 +656,102 @@ struct DashboardHourTimelineView: View {
                 }
             }
 
-            HStack(alignment: .bottom, spacing: 2) {
-                ForEach(points) { point in
-                    Button {
-                        selectedLabel = point.label
-                        onSelect?(point.label)
-                    } label: {
-                        hourBar(for: point)
-                    }
-                    .buttonStyle(.experiencePlain)
-                    .accessibilityLabel(
-                        "Hour \(point.label), \(moneyLabel(point.value)). Double tap to view trades."
-                    )
-                    .accessibilityAddTraits(selectedLabel == point.label ? .isSelected : [])
-                }
-            }
-            .frame(height: plotHeight)
-            .padding(.top, ExperienceSpacing.xs)
+            hourColumnPlot
+                .padding(.top, ExperienceSpacing.xs)
 
             axisLabels
         }
         }
+        .accessibilityHint("Quick tap opens trades. Press and drag horizontally to inspect each hour.")
+    }
+
+    private var hourColumnPlot: some View {
+        GeometryReader { geo in
+            let slotWidth = geo.size.width / CGFloat(max(points.count, 1))
+            let bounds = CGRect(origin: .zero, size: geo.size)
+            let highlightIndex = inspectIndex(plotWidth: geo.size.width)
+
+            ZStack(alignment: .bottom) {
+                HStack(alignment: .bottom, spacing: 2) {
+                    ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
+                        hourBar(for: point, isHighlighted: highlightIndex == index)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
+
+                if let highlightIndex, points.indices.contains(highlightIndex) {
+                    DashboardBarColumnInspectOverlay(
+                        index: highlightIndex,
+                        plotSize: geo.size,
+                        slotWidth: slotWidth,
+                        colors: colors
+                    ) {
+                        DashboardBarPointInspectTooltip(
+                            title: hourDisplay(points[highlightIndex].label),
+                            point: points[highlightIndex],
+                            colors: colors
+                        )
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(hourInspectGesture(plotBounds: bounds, plotWidth: geo.size.width))
+        }
+        .frame(height: plotHeight)
+    }
+
+    private func inspectIndex(plotWidth: CGFloat) -> Int? {
+        if let inspectLocationX {
+            return DashboardBarColumnInteraction.columnIndex(
+                at: inspectLocationX,
+                count: points.count,
+                width: plotWidth
+            )
+        }
+        return nil
+    }
+
+    private func hourInspectGesture(plotBounds: CGRect, plotWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($inspectLocationX) { value, state, _ in
+                guard plotBounds.contains(value.location) else {
+                    state = nil
+                    return
+                }
+                if DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) {
+                    state = nil
+                    return
+                }
+                state = value.location.x
+            }
+            .onChanged { _ in
+                if gestureBeganAt == nil {
+                    gestureBeganAt = Date()
+                }
+            }
+            .onEnded { value in
+                defer { gestureBeganAt = nil }
+                guard plotBounds.contains(value.startLocation) else { return }
+                guard !DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) else { return }
+                let distance = hypot(value.translation.width, value.translation.height)
+                let duration = Date().timeIntervalSince(gestureBeganAt ?? Date())
+                let isQuickTap = distance < DashboardBarColumnInteraction.quickTapMaxDistance
+                    && duration < DashboardBarColumnInteraction.quickTapMaxDuration
+                guard isQuickTap, let onSelect else { return }
+                let index = DashboardBarColumnInteraction.columnIndex(
+                    at: value.startLocation.x,
+                    count: points.count,
+                    width: plotWidth
+                )
+                guard points.indices.contains(index) else { return }
+                ExperienceHaptics.play(.selection)
+                onSelect(points[index].label)
+            }
     }
 
     private var headerSummary: some View {
         HStack(alignment: .firstTextBaseline) {
-            if let selected = selectedPoint {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(hourDisplay(selected.label))
-                        .experienceStyle(.caption2, color: colors.tertiaryText)
-                    Text(signedMoney(selected.value))
-                        .font(.system(.callout, design: .rounded).weight(.semibold).monospacedDigit())
-                        .foregroundStyle(toneColor(selected.value))
-                        .contentTransition(.numericText())
-                }
-            } else if let label = bestHourLabel {
+            if let label = bestHourLabel {
                 let value = highlights?.bestPnL ?? points.first { $0.label == label }?.value ?? 0
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Peak hour")
@@ -430,10 +767,6 @@ struct DashboardHourTimelineView: View {
             }
             Spacer(minLength: 0)
         }
-        .animation(
-            ExperienceMotion.preferred(ExperienceMotion.selection, reduceMotion: reduceMotion),
-            value: selectedLabel
-        )
     }
 
     private var axisLabels: some View {
@@ -455,13 +788,12 @@ struct DashboardHourTimelineView: View {
         }
     }
 
-    private func hourBar(for point: DashboardBarPoint) -> some View {
+    private func hourBar(for point: DashboardBarPoint, isHighlighted: Bool) -> some View {
         let intensity = abs(point.value) / maxAbs
         let hasActivity = abs(point.value) > 0.01
         let barHeight = hasActivity
             ? max(plotHeight * 0.14, plotHeight * intensity)
             : 3
-        let isSelected = selectedLabel == point.label
 
         return VStack(spacing: 0) {
             Spacer(minLength: 0)
@@ -470,14 +802,13 @@ struct DashboardHourTimelineView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: barHeight)
                 .overlay {
-                    if isSelected {
+                    if isHighlighted {
                         RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                             .stroke(colors.primaryText.opacity(0.55), lineWidth: 1)
                     }
                 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .contentShape(Rectangle())
     }
 
     private func barColor(value: Double, intensity: Double, hasActivity: Bool) -> Color {
@@ -1207,29 +1538,20 @@ struct DashboardHoldHistogramView: View {
     }
 
     private func holdTooltip(for bucket: DashboardHistogramBucket) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(bucket.label)
-                .experienceStyle(.caption, color: colors.primaryText)
-                .fontWeight(.semibold)
+        DashboardChartInspectTooltipShell {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(bucket.count) trades · \(holdPercentLabel(bucket.count))")
-                    .experienceStyle(.caption2, color: colors.secondaryText)
-                Text("Avg \(signedMoney(bucket.averageNetPnL))")
-                    .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(bucket.averageNetPnL >= 0 ? colors.profit : colors.loss)
+                Text(bucket.label)
+                    .experienceStyle(.caption, color: colors.primaryText)
+                    .fontWeight(.semibold)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(bucket.count) trades · \(holdPercentLabel(bucket.count))")
+                        .experienceStyle(.caption2, color: colors.secondaryText)
+                    Text("Avg \(signedMoney(bucket.averageNetPnL))")
+                        .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(bucket.averageNetPnL >= 0 ? colors.profit : colors.loss)
+                }
             }
         }
-        .padding(.horizontal, ExperienceSpacing.sm)
-        .padding(.vertical, ExperienceSpacing.xs)
-        .background(colors.fillPrimary.opacity(0.92), in: RoundedRectangle(
-            cornerRadius: ExperienceRadius.sm,
-            style: .continuous
-        ))
-        .overlay {
-            RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
-                .stroke(colors.accent.opacity(0.35), lineWidth: ExperienceBorder.hairline)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func tradeBarFill(for point: HoldHistogramChartPoint) -> Color {

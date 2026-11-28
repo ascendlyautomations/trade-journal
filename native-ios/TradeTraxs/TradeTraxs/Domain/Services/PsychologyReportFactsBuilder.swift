@@ -104,7 +104,14 @@ nonisolated enum PsychologyReportFactsBuilder {
             ),
             guardrailFacts: guardrails,
             dataGaps: report.performance.tradeCount < 5 ? ["Log more trades in this period."] : [],
-            hasMinimumData: report.performance.tradeCount >= 5
+            hasMinimumData: report.performance.tradeCount >= 5,
+            scopeTradePsychology: .init(
+                averageConviction: nil,
+                averageExecutionRating: nil,
+                planAdherencePercent: nil,
+                psychologyCoveragePercent: 0
+            ),
+            behavioralPatterns: []
         )
     }
 

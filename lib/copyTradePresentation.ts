@@ -334,6 +334,29 @@ export function tradeMatchesParticipatingAccountFilter(
   return participating.includes(accountFilter)
 }
 
+/** One journal row per copy action for KPI math (mirrors dashboard metrics dedupe). */
+export function dedupeCopyTradedTradesForMetrics<T extends CopyTradeWireRow>(
+  trades: readonly T[]
+): T[] {
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const trade of trades) {
+    if (!isCopyTradedMode(trade)) {
+      out.push(trade)
+      continue
+    }
+    const key = copyTradeBatchKey(trade)
+    if (!key) {
+      out.push(trade)
+      continue
+    }
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(trade)
+  }
+  return out
+}
+
 export function dedupeCopyTradeFeedPosts<T extends { id?: unknown; trades?: unknown }>(
   posts: readonly T[]
 ): T[] {

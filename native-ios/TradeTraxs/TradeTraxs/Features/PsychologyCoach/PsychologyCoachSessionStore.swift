@@ -6,6 +6,7 @@ final class PsychologyCoachSessionStore {
     static let shared = PsychologyCoachSessionStore()
 
     private(set) var facts: PsychologyCoachFacts?
+    private(set) var portfolioScope: TradeAIPortfolioScope?
     private(set) var deterministicSummary: PsychologyCoachSummary?
     private(set) var cachedAIExplanation: String?
     private(set) var cachedAIHash: String?
@@ -25,9 +26,11 @@ final class PsychologyCoachSessionStore {
 
     func update(
         facts: PsychologyCoachFacts,
-        summary: PsychologyCoachSummary
+        summary: PsychologyCoachSummary,
+        portfolioScope: TradeAIPortfolioScope
     ) {
         self.facts = facts
+        self.portfolioScope = portfolioScope
         deterministicSummary = summary
         if cachedAIHash != facts.factsHash {
             aiStale = cachedAIHash != nil
@@ -46,8 +49,13 @@ final class PsychologyCoachSessionStore {
         aiStale = false
     }
 
+    func applyPortfolioScope(_ scope: TradeAIPortfolioScope?) {
+        portfolioScope = scope
+    }
+
     func invalidate() {
         facts = nil
+        portfolioScope = nil
         deterministicSummary = nil
         clearAICache()
     }

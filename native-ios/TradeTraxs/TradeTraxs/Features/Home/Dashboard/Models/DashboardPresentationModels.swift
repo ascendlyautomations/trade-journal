@@ -418,6 +418,10 @@ nonisolated struct DashboardBarPoint: Identifiable, Hashable, Sendable {
     var id: String { label }
     var label: String
     var value: Double
+    /// Priced trades in this bucket when available (heatmap tooltips).
+    var tradeCount: Int? = nil
+    /// Win rate 0–100 among priced trades when available.
+    var winRate: Double? = nil
 }
 
 nonisolated struct DashboardWinLossPoint: Identifiable, Hashable, Sendable {
@@ -560,6 +564,19 @@ nonisolated struct DashboardInsightItem: Identifiable, Hashable, Sendable {
     var metric: String?
 
     /// Display copy, legacy em dashes normalized to commas (templates + dynamic text).
-    var displayTitle: String { GeneratedProseNormalizer.normalize(title) }
-    var displayBody: String { GeneratedProseNormalizer.normalize(body) }
+    var displayTitle: String {
+        DashboardInsightCopyFormatter.fixWinRatePercentSymbols(
+            GeneratedProseNormalizer.normalize(title)
+        )
+    }
+    var displayBody: String {
+        DashboardInsightCopyFormatter.fixWinRatePercentSymbols(
+            GeneratedProseNormalizer.normalize(body)
+        )
+    }
+
+    var displayMetric: String? {
+        guard let metric else { return nil }
+        return DashboardInsightCopyFormatter.fixWinRatePercentSymbols(metric)
+    }
 }

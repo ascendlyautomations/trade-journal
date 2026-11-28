@@ -213,6 +213,7 @@ nonisolated struct AIConversationID: Hashable, Codable, Sendable, RawRepresentab
 }
 
 nonisolated struct TradeAIConversationMeta: Hashable, Sendable {
+    var portfolioScope: TradeAIPortfolioScope?
     var id: AIConversationID
     var kind: String
     var tradeID: TradeID?
@@ -250,6 +251,13 @@ nonisolated struct TradeAIPortfolioScope: Hashable, Codable, Sendable {
     var accountIds: [String]?
     var startDate: String?
     var endDate: String?
+    var accountMode: String?
+    var showPublicOnly: Bool?
+    var dedupeCopyMetrics: Bool?
+    var scopeLabel: String?
+    var scopeLocked: Bool?
+    var resolvedStartDate: String?
+    var resolvedEndDate: String?
 }
 
 nonisolated struct TradeAITurnResponse: Sendable {

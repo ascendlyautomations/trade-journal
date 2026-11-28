@@ -21,7 +21,8 @@ enum PsychologyAnalyticsSessionLoader {
 
     static func refresh(
         dependencies: PsychologyAnalyticsLoadDependencies,
-        dashboardViewModel: DashboardViewModel?
+        dashboardViewModel: DashboardViewModel?,
+        scope: PsychologyAnalyticsScopeResolver.Resolved? = nil
     ) async -> PsychologyAnalyticsLoadOutcome {
         guard let profileID = SessionBootstrapStore.shared.last.map({ ProfileID($0.data.viewer.id) })
         else {
@@ -31,19 +32,16 @@ enum PsychologyAnalyticsSessionLoader {
 
         PsychologyAnalyticsSessionStore.shared.clearIfProfileMismatch(profileID)
 
-        if let dashboardViewModel,
-           dashboardViewModel.isPsychologyAnalyticsDashboardSource(profileID: profileID)
-        {
-            await dashboardViewModel.ensurePsychologyAnalyticsReportForPresentation()
-            return PsychologyAnalyticsSessionStore.shared.report == nil ? .empty : .ready
-        }
-
         if let inFlightTask, inFlightProfileID == profileID {
             return await inFlightTask.value
         }
 
         let task = Task { () -> PsychologyAnalyticsLoadOutcome in
-            await performColdRefresh(dependencies: dependencies, profileID: profileID)
+            await performColdRefresh(
+                dependencies: dependencies,
+                profileID: profileID,
+                scope: scope
+            )
         }
         inFlightProfileID = profileID
         inFlightTask = task
@@ -85,22 +83,66 @@ enum PsychologyAnalyticsSessionLoader {
             scopedTrades: scoped,
             checkIns: checkIns,
             profileID: profileID,
-            scope: scope
+            scope: scope,
+            accounts: accounts
         )
         return true
     }
 
+    /// Rebuilds and publishes analytics for an explicit scope (filter changes).
+    @discardableResult
+    static func recompute(
+        profileID: ProfileID,
+        scope: PsychologyAnalyticsScopeResolver.Resolved,
+        dependencies: PsychologyAnalyticsLoadDependencies
+    ) async -> PsychologyAnalyticsLoadOutcome {
+        await SessionNetworkGate.shared.awaitReady()
+        let accounts = await loadAccounts(profileID: profileID, dependencies: dependencies)
+        _ = SessionOwnerTradesStore.shared.hydrateFromDiskIfNeeded(
+            for: profileID,
+            detailCache: dependencies.detailCache
+        )
+        let preferences = await loadPreferences(for: profileID, dependencies: dependencies)
+        guard let ownerTrades = SessionOwnerTradesStore.shared.cached(for: profileID) else {
+            PsychologyAnalyticsSessionStore.shared.clearSession()
+            return .empty
+        }
+        let checkIns = PsychologyAnalyticsCheckInGate.mergedCheckIns(profileID: profileID)
+        let scoped = PsychologyAnalyticsTradeScope.scopedTrades(
+            ownerTrades: ownerTrades,
+            accounts: accounts,
+            scope: scope.filter
+        )
+        if scoped.isEmpty, checkIns.isEmpty {
+            PsychologyAnalyticsSessionStore.shared.clearSession()
+            return .empty
+        }
+        PsychologyAnalyticsReportComposer.publish(
+            scopedTrades: scoped,
+            checkIns: checkIns,
+            profileID: profileID,
+            scope: scope,
+            preferences: preferences,
+            accounts: accounts
+        )
+        PsychologyCoachSessionStore.shared.clearReopenConversation()
+        return .ready
+    }
+
     private static func performColdRefresh(
         dependencies: PsychologyAnalyticsLoadDependencies,
-        profileID: ProfileID
+        profileID: ProfileID,
+        scope: PsychologyAnalyticsScopeResolver.Resolved?
     ) async -> PsychologyAnalyticsLoadOutcome {
         await SessionNetworkGate.shared.awaitReady()
 
         let accounts = await loadAccounts(profileID: profileID, dependencies: dependencies)
-        let scope = PsychologyAnalyticsScopeResolver.resolve(
-            profileID: profileID,
-            linkedAccountModes: Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.mode) })
-        )
+        let resolvedScope = scope
+            ?? PsychologyAnalyticsScopeResolver.resolve(
+                profileID: profileID,
+                linkedAccountModes: Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.mode) })
+            )
+        let scope = resolvedScope
 
         _ = SessionOwnerTradesStore.shared.hydrateFromDiskIfNeeded(
             for: profileID,
@@ -120,7 +162,8 @@ enum PsychologyAnalyticsSessionLoader {
                 checkIns: checkIns,
                 profileID: profileID,
                 scope: scope,
-                preferences: preferences
+                preferences: preferences,
+                accounts: accounts
             )
         }
 
@@ -159,7 +202,8 @@ enum PsychologyAnalyticsSessionLoader {
             checkIns: checkIns,
             profileID: profileID,
             scope: scope,
-            preferences: preferences
+            preferences: preferences,
+            accounts: accounts
         )
         return .ready
     }

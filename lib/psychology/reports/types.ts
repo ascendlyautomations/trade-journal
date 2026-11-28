@@ -1,7 +1,5 @@
 import type { TraderDailyCheckIn } from "../../dailyCheckIn/types.ts"
 
-export const PSYCHOLOGY_REPORT_TRADE_CAP = 500
-
 export const PSYCHOLOGY_REPORT_TEMPLATES = [
   "weekly",
   "monthly",
@@ -102,6 +100,7 @@ export type PsychologyReportTrade = {
   confidence: number | null
   followedPlan: boolean | null
   executionRating: number | null
+  mistakeType: string | null
 }
 
 export type PsychologyEnrichedTrade = {
@@ -294,6 +293,13 @@ export type PsychologyCoachFacts = {
   guardrailFacts: PsychologyCoachGuardrailFacts
   dataGaps: string[]
   hasMinimumData: boolean
+  scopeTradePsychology: {
+    averageConviction: number | null
+    averageExecutionRating: number | null
+    planAdherencePercent: number | null
+    psychologyCoveragePercent: number
+  }
+  behavioralPatterns: PsychologyCoachFactInsight[]
 }
 
 export const EMPTY_PSYCHOLOGY_METRICS: PsychologyGroupMetrics = {

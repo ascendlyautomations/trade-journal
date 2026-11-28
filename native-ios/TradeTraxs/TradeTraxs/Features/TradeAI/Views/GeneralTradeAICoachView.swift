@@ -23,12 +23,17 @@ final class GeneralTradeAICoachViewModel {
     var renameDraft = ""
     var renameTargetID: AIConversationID?
     var renameErrorMessage: String?
+    var pendingDeleteConversationID: AIConversationID?
+    var showsDeleteConversationConfirmation = false
+    var isDeletingConversation = false
+    var deleteConversationErrorMessage: String?
     var showsTradePicker = false
-    var isLoadingTradePicker = false
-    var tradePickerTrades: [Trade] = []
-    var pendingSharedTrade: Trade?
+    var pendingAttachedTrades: [Trade] = []
+    private(set) var tradePickerStore: AICoachTradePickerStore?
 
     var scopeController = TradingRulesAnalyticsScopeController()
+    private(set) var isScopeFilterLocked = false
+    private(set) var lockedScopeLabel: String?
 
     private let ai: any AIRepository
     private let trades: any TradeRepository
@@ -47,36 +52,43 @@ final class GeneralTradeAICoachViewModel {
     func tradeForAttachment(_ id: TradeID) -> Trade? {
         attachedTradesByID[id]
             ?? detailCache.trade(id: id)
-            ?? tradePickerTrades.first(where: { $0.id == id })
     }
 
     func presentTradePicker() {
         ExperienceHaptics.play(.selection)
+        ensureTradePickerStore()
         showsTradePicker = true
     }
 
-    func loadTradePickerIfNeeded() async {
-        guard tradePickerTrades.isEmpty, !isLoadingTradePicker, let profileID else { return }
-        isLoadingTradePicker = true
-        defer { isLoadingTradePicker = false }
-        do {
-            let page = try await trades.trades(
-                ownedBy: profileID,
-                accountID: nil,
-                page: PageRequest(limit: 40),
-                publicOnly: false
-            )
-            tradePickerTrades = page.items
-        } catch {
-            tradePickerTrades = []
-        }
+    func ensureTradePickerStore() {
+        guard tradePickerStore == nil, let profileID else { return }
+        tradePickerStore = AICoachTradePickerStore(trades: trades, profileID: profileID)
     }
 
     func stageTrade(_ trade: Trade) {
-        pendingSharedTrade = trade
+        guard !pendingAttachedTrades.contains(where: { $0.id == trade.id }) else {
+            showsTradePicker = false
+            return
+        }
+        pendingAttachedTrades.append(trade)
         attachedTradesByID[trade.id] = trade
         detailCache.seedPresentationSeed(TradeSummaryMapper.presentationSeed(fromListTrade: trade))
         showsTradePicker = false
+    }
+
+    func removeStagedTrade(_ id: TradeID) {
+        pendingAttachedTrades.removeAll { $0.id == id }
+    }
+
+    func stageTrades(_ trades: [Trade]) {
+        for trade in trades {
+            stageTrade(trade)
+        }
+        tradePickerStore?.clearSelection()
+    }
+
+    var stagedTradeIDsForPicker: Set<TradeID> {
+        Set(pendingAttachedTrades.map(\.id))
     }
 
     func bootstrap(initialConversationID: AIConversationID?) async {
@@ -124,6 +136,62 @@ final class GeneralTradeAICoachViewModel {
         }
     }
 
+    func requestDeleteConversation(_ id: AIConversationID) {
+        pendingDeleteConversationID = id
+        showsDeleteConversationConfirmation = true
+    }
+
+    func cancelDeleteConversation() {
+        pendingDeleteConversationID = nil
+        showsDeleteConversationConfirmation = false
+    }
+
+    func confirmDeleteConversation() async {
+        guard let id = pendingDeleteConversationID else { return }
+        isDeletingConversation = true
+        defer { isDeletingConversation = false }
+        showsDeleteConversationConfirmation = false
+        defer { pendingDeleteConversationID = nil }
+        do {
+            try await ai.deleteAICoachConversation(id: id)
+            conversations.removeAll { $0.id == id }
+            if conversationID == id {
+                resetToFreshConversation()
+            }
+        } catch {
+            deleteConversationErrorMessage = UserFacingError.message(for: error)
+        }
+    }
+
+    func resetToFreshConversation() {
+        conversationID = nil
+        conversationTitle = "General Trade AI"
+        messages = []
+        pendingPersistTurn = nil
+        persistErrorMessage = nil
+        errorMessage = nil
+        pendingAttachedTrades = []
+        pendingAttachmentData = nil
+        draft = ""
+        isScopeFilterLocked = false
+        lockedScopeLabel = nil
+        if let profileID {
+            scopeController.hydrate(profileID: profileID, accounts: accounts)
+        }
+    }
+
+  private func applyLockedScopeIfNeeded(_ scope: TradeAIPortfolioScope?) {
+        guard let scope, let profileID else { return }
+        TradeAIPortfolioScopeImport.apply(
+            scope,
+            to: scopeController,
+            accounts: accounts,
+            profileID: profileID
+        )
+        isScopeFilterLocked = scope.scopeLocked == true || !messages.isEmpty
+        lockedScopeLabel = scope.scopeLabel ?? lockedScopeLabel
+    }
+
     func presentRename(for item: TradeAIConversationInboxItem) {
         showsConversationSwitcher = false
         renameTargetID = item.id
@@ -167,6 +235,10 @@ final class GeneralTradeAICoachViewModel {
         do {
             let loaded = try await ai.loadConversationMessages(conversationID: id)
             messages = loaded.1.sorted { $0.createdAt < $1.createdAt }
+            applyLockedScopeIfNeeded(loaded.0.portfolioScope)
+            if isScopeFilterLocked {
+                lockedScopeLabel = loaded.0.portfolioScope?.scopeLabel ?? lockedScopeLabel
+            }
             await hydrateAttachedTradesFromMessages()
             errorMessage = nil
         } catch {
@@ -223,11 +295,11 @@ final class GeneralTradeAICoachViewModel {
         pendingPersistTurn = nil
 
         var attachments: [TradeAIAttachment] = []
-        if let trade = pendingSharedTrade {
-            pendingSharedTrade = nil
-            attachments.append(.attachedTrade(trade.id))
-            attachedTradesByID[trade.id] = trade
+        for staged in pendingAttachedTrades {
+            attachments.append(.attachedTrade(staged.id))
+            attachedTradesByID[staged.id] = staged
         }
+        pendingAttachedTrades = []
         if let imageData = pendingAttachmentData {
             pendingAttachmentData = nil
             do {
@@ -238,7 +310,7 @@ final class GeneralTradeAICoachViewModel {
                         conversationID: conversationID
                     )
                 )
-                attachments = [uploaded]
+                attachments.append(uploaded)
             } catch {
                 errorMessage = "We couldn't upload that image. Try again."
                 return
@@ -283,6 +355,11 @@ final class GeneralTradeAICoachViewModel {
                 content: turn.reply
             )
             messages.append(assistant)
+            isScopeFilterLocked = true
+            if lockedScopeLabel == nil {
+                lockedScopeLabel =
+                    "\(scopeController.accountMenuTitle) · \(scopeController.scopeFilterTimeLabel)"
+            }
             if turn.shouldPersist {
                 pendingPersistTurn = nil
                 persistErrorMessage = nil
@@ -439,16 +516,56 @@ struct GeneralTradeAICoachView: View {
             TradingRulesAnalyticsFiltersSheet(scope: viewModel.scopeController)
                 .onAppear { viewModel.scopeController.prepareDraftScopeFilters() }
         }
+        .onChange(of: viewModel.scopeController.showsFiltersSheet) { _, presented in
+            if presented, viewModel.isScopeFilterLocked {
+                viewModel.scopeController.showsFiltersSheet = false
+            }
+        }
+        .onChange(of: viewModel.scopeController.showsTimePeriodSheet) { _, presented in
+            if presented, viewModel.isScopeFilterLocked {
+                viewModel.scopeController.showsTimePeriodSheet = false
+            }
+        }
         .sheet(isPresented: $viewModel.showsTradePicker) {
-            TradeSharePickerSheet(
-                trades: viewModel.tradePickerTrades,
-                imagePipeline: data.imagePipeline,
-                isLoading: viewModel.isLoadingTradePicker,
-                title: "Attach Trade",
-                onSelect: { viewModel.stageTrade($0) },
-                onClose: { viewModel.showsTradePicker = false }
+            if let store = viewModel.tradePickerStore {
+                TradeSharePickerSheet.aiCoachMultiAttach(
+                    store: store,
+                    imagePipeline: data.imagePipeline,
+                    alreadyStagedIDs: viewModel.stagedTradeIDsForPicker,
+                    onAttach: { viewModel.stageTrades($0) },
+                    onClose: { viewModel.showsTradePicker = false }
+                )
+                .task { await store.loadIfNeeded() }
+            }
+        }
+        .alert("Delete Conversation?", isPresented: $viewModel.showsDeleteConversationConfirmation) {
+            Button("Cancel", role: .cancel) {
+                viewModel.cancelDeleteConversation()
+            }
+            Button(
+                viewModel.isDeletingConversation ? "Deleting…" : "Delete",
+                role: .destructive
+            ) {
+                Task { await viewModel.confirmDeleteConversation() }
+            }
+            .disabled(viewModel.isDeletingConversation)
+        } message: {
+            Text("This conversation and its messages will be permanently deleted.")
+        }
+        .alert(
+            "Couldn't Delete Conversation",
+            isPresented: Binding(
+                get: { viewModel.deleteConversationErrorMessage != nil },
+                set: { presented in
+                    if !presented { viewModel.deleteConversationErrorMessage = nil }
+                }
             )
-            .task { await viewModel.loadTradePickerIfNeeded() }
+        ) {
+            Button("OK", role: .cancel) {
+                viewModel.deleteConversationErrorMessage = nil
+            }
+        } message: {
+            Text(viewModel.deleteConversationErrorMessage ?? "")
         }
         .task {
             await viewModel.bootstrap(initialConversationID: initialConversationID)

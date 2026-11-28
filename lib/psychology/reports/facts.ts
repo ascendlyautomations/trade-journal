@@ -18,6 +18,8 @@ import type {
   PsychologyInsightCard,
   PsychologyReportTrade,
 } from "./types.ts"
+import { buildBehavioralPatternInsights } from "../behavioralPatternInsights.ts"
+import { computeScopePsychologyTradeMetrics } from "../scopePsychologyTradeMetrics.ts"
 
 function factInsight(
   card: PsychologyInsightCard,
@@ -202,6 +204,8 @@ function factsFingerprint(facts: Omit<PsychologyCoachFacts, "factsHash">): strin
   return JSON.stringify({
     scope: facts.scope,
     baseline: facts.baseline,
+    scopeTradePsychology: facts.scopeTradePsychology,
+    behavioralPatterns: facts.behavioralPatterns?.map((row) => row.id),
     comparisons: facts.comparisons?.map((row) => row.id),
     trends: facts.trends.map((row) => row.id),
     guardrails: facts.guardrailFacts,
@@ -244,6 +248,11 @@ export function buildPsychologyCoachFacts(
     ).values(),
   ]
 
+  const scopePsychology = computeScopePsychologyTradeMetrics(trades)
+  const behavioralPatterns = buildBehavioralPatternInsights(trades, checkIns).map(
+    (card) => factInsight(card, report.sections)
+  )
+
   const facts: PsychologyCoachFacts = {
     generatedAt: now.getTime(),
     factsHash: "",
@@ -283,6 +292,13 @@ export function buildPsychologyCoachFacts(
     guardrailFacts: guardrails,
     dataGaps: buildPsychologyDataGapMessages(report, trades),
     hasMinimumData: report.baseline.tradeCount >= 5,
+    scopeTradePsychology: {
+      averageConviction: scopePsychology.averageConviction,
+      averageExecutionRating: scopePsychology.averageExecutionRating,
+      planAdherencePercent: scopePsychology.planAdherencePercent,
+      psychologyCoveragePercent: scopePsychology.psychologyCoveragePercent,
+    },
+    behavioralPatterns,
   }
   const deterministic = buildPsychologyCoachDeterministicSummary(facts)
   facts.deterministicCoach = {

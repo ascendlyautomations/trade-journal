@@ -10,6 +10,16 @@ export type AiPortfolioScope = {
   preset?: "all_time" | "last_7" | "last_30" | "last_90" | "custom"
   startDate?: string | null
   endDate?: string | null
+  /** Dashboard account type filter (all, live, funded, sim, backtest, evaluation). */
+  accountMode?: string | null
+  showPublicOnly?: boolean
+  /** When true, metrics dedupe copy-traded sibling rows (copy-trading account scopes). */
+  dedupeCopyMetrics?: boolean
+  scopeLabel?: string | null
+  resolvedStartDate?: string | null
+  resolvedEndDate?: string | null
+  scopeLocked?: boolean
+  lockedAt?: string | null
 }
 
 export type AiMessageAttachment = {

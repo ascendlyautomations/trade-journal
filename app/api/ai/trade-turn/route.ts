@@ -21,7 +21,14 @@ import {
 } from "@/lib/server/ai/aiConversationService"
 import type { AiTurnUserMessageInput } from "@/lib/server/ai/aiConversationTypes"
 import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
-import { resolveOpenAiImageUrls } from "@/lib/server/ai/aiCoachAttachmentResolver"
+import {
+  buildAttachedTradesPromptSection,
+  buildEnrichedCoachPriorMessages,
+  resolveOpenAiImageUrls,
+  tradeIdsFromAttachments,
+  warmAuthoritativeTradeContextCache,
+} from "@/lib/server/ai/aiCoachAttachmentResolver"
+import { extractPriorUserTextFromWireMessages } from "@/lib/server/ai/tradingIntelligence/extractPriorUserText"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -108,10 +115,19 @@ export async function POST(req: Request) {
     return rateLimitExceededResponse(rate.retryAfterSec)
   }
 
+  const userQuestionText =
+    userMsg.openaiContent?.trim() || userMsg.displayContent.trim()
+
+  const priorUserText = extractPriorUserTextFromWireMessages(
+    body.messages ?? [],
+    userMsg.displayContent
+  )
+
   const context = await buildAuthoritativeTradeContext(
     supabaseServiceRole,
     user.id,
-    tradeId
+    tradeId,
+    { userQuestion: userQuestionText, priorUserText }
   )
   if (!context) {
     return NextResponse.json(
@@ -125,10 +141,35 @@ export async function POST(req: Request) {
   }
 
   const userAttachments = parseAttachments(userMsg.attachments)
+  const attachedTradeIds = tradeIdsFromAttachments(userAttachments).filter(
+    (id) => id !== tradeId
+  )
+  const priorWire = body.messages ?? []
+  const priorTradeIds = priorWire.flatMap((m) =>
+    m?.role === "user"
+      ? tradeIdsFromAttachments(parseAttachments(m.attachments))
+      : []
+  )
+  const contextCache = await warmAuthoritativeTradeContextCache(
+    supabaseServiceRole,
+    user.id,
+    [...priorTradeIds, ...attachedTradeIds]
+  )
+  const attachedTradesBlock =
+    attachedTradeIds.length > 0
+      ? await buildAttachedTradesPromptSection(
+          supabaseServiceRole,
+          user.id,
+          attachedTradeIds,
+          contextCache
+        )
+      : ""
+
   const uploadUrls = await resolveOpenAiImageUrls(
     supabaseServiceRole,
     user.id,
-    userAttachments
+    userAttachments,
+    contextCache
   )
 
   const imageUrl = publicImageUrlFromStoragePath(context.imagePath)
@@ -147,38 +188,31 @@ export async function POST(req: Request) {
     openaiContent: userMsg.openaiContent,
   })
 
-  const primaryPrompt = `${buildAuthoritativeTradeAnalysisPrompt(context, {
+  let primaryPrompt = `${buildAuthoritativeTradeAnalysisPrompt(context, {
     hasScreenshot: Boolean(imageUrl) || uploadUrls.length > 0,
     deferOutputFormat: true,
   })}
 
 ${userDirective}`
 
-  const priorMessages = await Promise.all(
-    (body.messages ?? [])
-      .filter(
-        (m): m is { role: string; content: string; attachments?: unknown } =>
-          !!m &&
-          typeof m.role === "string" &&
-          typeof m.content === "string" &&
-          (m.role === "user" || m.role === "assistant")
-      )
-      .map(async (m) => {
-        const attachments = parseAttachments(m.attachments)
-        const urls =
-          m.role === "user"
-            ? await resolveOpenAiImageUrls(
-                supabaseServiceRole,
-                user.id,
-                attachments
-              )
-            : []
-        return {
-          role: m.role as "user" | "assistant",
-          content: m.content,
-          imageUrls: urls,
-        }
-      })
+  if (attachedTradesBlock.trim()) {
+    primaryPrompt += `
+
+ADDITIONAL TRADES FOR COMPARISON (attached by user; not the primary conversation trade):
+${attachedTradesBlock}
+
+COMPARISON RULES:
+- The PRIMARY trade for this conversation remains the anchor trade (${tradeId}).
+- When the user asks to compare, contrast execution, psychology, sizing, rules, and outcomes between the PRIMARY trade and attached trades only using supplied data.
+- Attached trade blocks include their own scoped trading intelligence; do not merge or widen the primary trade's historical scope.
+- Each attached trade's chart screenshot is sent when available — analyze only what is visible.`
+  }
+
+  const priorMessages = await buildEnrichedCoachPriorMessages(
+    supabaseServiceRole,
+    user.id,
+    priorWire,
+    contextCache
   )
 
   const persistAttachments = [...userAttachments]

@@ -25,7 +25,10 @@ struct PsychologyAnalyticsFreePreviewView: View {
             navigationCoordinator: navigationCoordinator,
             preferences: data.tradingPreferences,
             viewerID: activeProfileID,
-            detailCache: data.detailCache
+            detailCache: data.detailCache,
+            scopedTrades: DemoCanonicalDataset.trades().filter { $0.mode != .backtest },
+            scopedCheckIns: DemoCanonicalDataset.checkIns(),
+            filterInteractionDisabled: true
         )
         .accessibilityIdentifier("psychologyAnalytics.freePreview")
     }

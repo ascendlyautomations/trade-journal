@@ -496,7 +496,10 @@ struct HomeNavigationStack: View {
                 data: appEnvironment.data
             )
         case .psychologyCoach:
-            PsychologyCoachHomeRouteView(data: appEnvironment.data)
+            PsychologyCoachHomeRouteView(
+                data: appEnvironment.data,
+                navigationCoordinator: coordinator
+            )
         case .tradeAIConversation(let tradeID, let conversationID):
             TradeAIConversationHostView(
                 tradeID: tradeID,
@@ -1620,6 +1623,7 @@ struct PsychologyAnalyticsHomeRouteView: View {
     @State private var isRefreshing = false
     @State private var loadGeneration = 0
     @State private var freePreviewPresentation: PsychologyAnalyticsPreviewSupport.SamplePresentation?
+    @State private var scopeController = PsychologyAnalyticsScopeController()
 
     private var restrictsPremiumPsychologyAndAI: Bool {
         _ = entitlementGateRevision
@@ -1660,6 +1664,23 @@ struct PsychologyAnalyticsHomeRouteView: View {
         )
     }
 
+    private var scopedPresentationTrades: [Trade] {
+        guard let profileID = activeProfileID else { return [] }
+        let accounts = SessionAccountsStore.shared.cached(for: profileID) ?? []
+        let scope = scopeController.resolvedScope(profileID: profileID).filter
+        let owner = SessionOwnerTradesStore.shared.cached(for: profileID) ?? []
+        return PsychologyAnalyticsTradeScope.scopedTrades(
+            ownerTrades: owner,
+            accounts: accounts,
+            scope: scope
+        )
+    }
+
+    private var scopedPresentationCheckIns: [TraderDailyCheckIn] {
+        guard let profileID = activeProfileID else { return [] }
+        return PsychologyAnalyticsCheckInGate.mergedCheckIns(profileID: profileID)
+    }
+
     var body: some View {
         Group {
             if showsEntitlementVerification {
@@ -1696,7 +1717,14 @@ struct PsychologyAnalyticsHomeRouteView: View {
                     navigationCoordinator: navigationCoordinator,
                     preferences: data.tradingPreferences,
                     viewerID: activeProfileID,
-                    detailCache: data.detailCache
+                    detailCache: data.detailCache,
+                    scopeController: scopeController,
+                    loadDependencies: loadDependencies,
+                    scopedTrades: scopedPresentationTrades,
+                    scopedCheckIns: scopedPresentationCheckIns,
+                    onScopeRecompute: {
+                        Task { await recomputeForScopeChange() }
+                    }
                 )
                 .id(presentationRevision)
                 .overlay(alignment: .top) {
@@ -1765,6 +1793,12 @@ struct PsychologyAnalyticsHomeRouteView: View {
         .onReceive(NotificationCenter.default.publisher(for: .monetizationConfigurationDidChange)) { _ in
             entitlementGateRevision += 1
         }
+        .onOwnerAccountMutation {
+            scopeController.handleAccountMutation(detailCache: data.detailCache)
+        }
+        .onCopyTradingGroupsMutation {
+            scopeController.handleCopyTradingGroupsMutation()
+        }
     }
 
     private var reportMatchesActiveViewer: Bool {
@@ -1794,30 +1828,75 @@ struct PsychologyAnalyticsHomeRouteView: View {
             }
         }
 
+        let accounts = await loadAccountsForScope(profileID: profileID)
+        scopeController.hydrate(profileID: profileID, accounts: accounts)
+        let resolvedScope = scopeController.resolvedScope(profileID: profileID)
+
         let hadReport = PsychologyAnalyticsSessionStore.shared.report != nil
         isRefreshing = !hadReport
         defer { isRefreshing = false }
 
         let outcome = await PsychologyAnalyticsPresentationBridge.refresh(
-            dependencies: loadDependencies
+            dependencies: loadDependencies,
+            scope: resolvedScope
         )
         guard generation == loadGeneration else { return }
         loadOutcome = outcome
         presentationRevision = PsychologyAnalyticsSessionStore.shared.contentRevision
+    }
+
+    private func recomputeForScopeChange() async {
+        guard let profileID = activeProfileID else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let scope = scopeController.resolvedScope(profileID: profileID)
+        _ = await scopeController.recomputeImmediately(dependencies: loadDependencies)
+        _ = scope
+        presentationRevision = PsychologyAnalyticsSessionStore.shared.contentRevision
+    }
+
+    private func loadAccountsForScope(profileID: ProfileID) async -> [TradingAccount] {
+        if let cached = SessionAccountsStore.shared.cached(for: profileID), !cached.isEmpty {
+            return cached
+        }
+        if let seeded = data.detailCache.accounts(for: profileID), !seeded.isEmpty {
+            return seeded
+        }
+        do {
+            return try await SessionAccountsStore.shared.accounts(
+                for: profileID,
+                detailCache: data.detailCache,
+                repository: data.trades,
+                forceNetwork: false,
+                viewerProfileID: profileID
+            )
+        } catch {
+            return SessionAccountsStore.shared.cached(for: profileID) ?? []
+        }
     }
 }
 
 /// Loads a Messages inbox thread without dashboard hydration.
 private struct PsychologyCoachReopenRouteView: View {
     let data: DataEnvironment
+    let navigationCoordinator: NavigationCoordinator
 
     @State private var facts: PsychologyCoachFacts?
+    @State private var portfolioScope: TradeAIPortfolioScope?
     @State private var loadError: String?
 
     var body: some View {
         Group {
-            if let facts {
-                PsychologyCoachView(facts: facts, ai: data.ai)
+            if let facts, let portfolioScope {
+                PsychologyCoachView(
+                    facts: facts,
+                    portfolioScope: portfolioScope,
+                    ai: data.ai,
+                    trades: data.trades,
+                    detailCache: data.detailCache,
+                    imagePipeline: data.imagePipeline,
+                    navigationCoordinator: navigationCoordinator
+                )
             } else if let loadError {
                 ExperienceEmptyState(
                     icon: .chart,
@@ -1844,7 +1923,13 @@ private struct PsychologyCoachReopenRouteView: View {
                 loadError = "This conversation is missing saved analytics scope."
                 return
             }
+            guard let scope = payload.0.portfolioScope else {
+                loadError = "This conversation is missing server portfolio scope. Open Psychology Analytics and start a new coach thread."
+                return
+            }
             facts = snapshot
+            portfolioScope = scope
+            PsychologyCoachSessionStore.shared.applyPortfolioScope(scope)
         } catch {
             loadError = UserFacingError.message(for: error)
         }
@@ -1854,6 +1939,7 @@ private struct PsychologyCoachReopenRouteView: View {
 /// Gates `HomeRoute.psychologyCoach` for confirmed Free users.
 private struct PsychologyCoachHomeRouteView: View {
     let data: DataEnvironment
+    let navigationCoordinator: NavigationCoordinator
 
     @State private var entitlementGateRevision = 0
     @State private var didPresentUpgradeGate = false
@@ -1874,9 +1960,27 @@ private struct PsychologyCoachHomeRouteView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .experienceScreenBackground()
             } else if PsychologyCoachSessionStore.shared.pendingReopenConversationID != nil {
-                PsychologyCoachReopenRouteView(data: data)
-            } else if let facts = PsychologyCoachSessionStore.shared.facts {
-                PsychologyCoachView(facts: facts, ai: data.ai)
+                PsychologyCoachReopenRouteView(
+                    data: data,
+                    navigationCoordinator: navigationCoordinator
+                )
+            } else if let facts = PsychologyCoachSessionStore.shared.facts,
+                      let portfolioScope = PsychologyCoachSessionStore.shared.portfolioScope {
+                PsychologyCoachView(
+                    facts: facts,
+                    portfolioScope: portfolioScope,
+                    ai: data.ai,
+                    trades: data.trades,
+                    detailCache: data.detailCache,
+                    imagePipeline: data.imagePipeline,
+                    navigationCoordinator: navigationCoordinator
+                )
+            } else if PsychologyCoachSessionStore.shared.facts != nil {
+                ExperienceEmptyState(
+                    icon: .chart,
+                    title: "Coach unavailable",
+                    message: "Refresh Psychology Analytics to sync your dashboard scope, then open the coach again."
+                )
             } else {
                 ExperienceEmptyState(
                     icon: .chart,

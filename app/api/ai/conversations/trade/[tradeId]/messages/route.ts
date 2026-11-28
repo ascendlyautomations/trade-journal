@@ -3,7 +3,6 @@ import { getRouteUserAuth, supabaseServiceRole } from "@/app/api/_lib/getRouteUs
 import {
   loadConversationMessages,
   loadTradeConversationId,
-  openTradeConversation,
 } from "@/lib/server/ai/aiConversationService"
 
 export const runtime = "nodejs"
@@ -27,15 +26,6 @@ export async function GET(
     user.id,
     tradeId
   )
-
-  if (!conversationId) {
-    const opened = await openTradeConversation(
-      supabaseServiceRole,
-      user.id,
-      tradeId
-    )
-    conversationId = opened.conversationId || null
-  }
 
   if (!conversationId) {
     return NextResponse.json({

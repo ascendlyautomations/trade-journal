@@ -135,20 +135,16 @@ struct DashboardInsightsSection: View {
     private func insightCard(_ insight: DashboardInsightItem) -> some View {
         HStack(alignment: .top, spacing: ExperienceSpacing.sm) {
             VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
-                if let metric = insight.metric {
-                    Text(metric)
-                        .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
-                        .foregroundStyle(toneColor(insight.tone))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                }
-
                 Text(insight.displayTitle)
                     .experienceStyle(.footnote, color: colors.primaryText)
                     .fontWeight(.semibold)
                     .lineLimit(2)
 
                 DashboardExpandableInsightText(text: insight.displayBody)
+
+                if let metric = insight.displayMetric {
+                    insightMetricLine(metric, insight: insight)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -177,9 +173,50 @@ struct DashboardInsightsSection: View {
         .accessibilityHidden(true)
     }
 
+    private func insightMetricLine(_ metric: String, insight: DashboardInsightItem) -> some View {
+        let parts = metric
+            .split(separator: "·", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+
+        return HStack(spacing: 0) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                if index > 0 {
+                    Text(" · ")
+                        .experienceStyle(.caption, color: colors.secondaryText)
+                }
+                if isCurrencySegment(part) {
+                    Text(part)
+                        .font(.system(.caption, design: .rounded).weight(.regular).monospacedDigit())
+                        .foregroundStyle(currencySegmentColor(part, fallback: insight.tone))
+                } else {
+                    Text(part)
+                        .experienceStyle(.caption, color: colors.secondaryText)
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func isCurrencySegment(_ part: String) -> Bool {
+        part.contains("$")
+    }
+
+    private func currencySegmentColor(_ part: String, fallback: DashboardInsightTone) -> Color {
+        if part.hasPrefix("-") || part.hasPrefix("-$") { return colors.loss }
+        if part.hasPrefix("+") || (part.hasPrefix("$") && !part.hasPrefix("$0.00") && !part.hasPrefix("$0")) {
+            let numeric = part
+                .replacingOccurrences(of: "$", with: "")
+                .replacingOccurrences(of: "+", with: "")
+                .replacingOccurrences(of: ",", with: "")
+            if let value = Double(numeric), value > 0.005 { return colors.profit }
+            if let value = Double(numeric), value < -0.005 { return colors.loss }
+        }
+        return toneColor(fallback)
+    }
+
     private func accessibilityLabel(for insight: DashboardInsightItem) -> String {
-        if let metric = insight.metric {
-            return "\(metric). \(insight.displayTitle). \(insight.displayBody)"
+        if let metric = insight.displayMetric {
+            return "\(insight.displayTitle). \(insight.displayBody). \(metric)"
         }
         return "\(insight.displayTitle). \(insight.displayBody)"
     }

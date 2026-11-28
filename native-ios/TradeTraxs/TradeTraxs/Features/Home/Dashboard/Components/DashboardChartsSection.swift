@@ -225,7 +225,7 @@ struct DashboardChartsSection: View {
 
 enum DashboardChartInfo {
     static let winLoss = "Wins are closed trades with realized P&L above zero. Losses are below zero. Breakeven trades are excluded. Win rate is wins divided by wins plus losses."
-    static let tradingSessions = "Net realized P&L for trades tagged NY AM, NY Lunch, NY PM, London, Asia, or After. Bar length is the size of that net, and the count is how many trades use the tag."
+    static let tradingSessions = "Mix of session-tagged trades (NY AM, NY Lunch, NY PM, London, Asia, After). Donut segments are sized by trade count. Legend shows net P&L and win rate for each session."
     static let weekdays = "Net realized P&L by futures trading day. The day rolls at 6 PM Eastern, so an entry at or after 6 PM counts on the next calendar day. Green is a net profit and red is a net loss."
     static let longVsShort = "Long and short trades in this filter. Each side shows trade count, net realized P&L, and win rate among trades with a price. Average R uses realized R when the trade can produce one."
     static let tradingHours = "Net realized P&L by entry hour in Eastern Time. Bar height is the size of that hour’s net. Best and worst are the hours with the highest and lowest net."

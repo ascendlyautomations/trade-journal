@@ -20,8 +20,16 @@ struct GeneralTradeAIConversationView: View {
                     }
 
                     if viewModel.showsConversationStarters {
-                        emptyStateIntro
-                        suggestedQuestions
+                        AICoachSuggestedQuestionsSection(
+                            introTitle: GeneralTradeAISuggestedQuestions.introTitle,
+                            introBody: GeneralTradeAISuggestedQuestions.introBody,
+                            starters: GeneralTradeAISuggestedQuestions.starters,
+                            isDisabled: viewModel.isLoading,
+                            accessibilityRootID: "generalTradeAI",
+                            onSelect: { question in
+                                Task { await viewModel.submitSuggestedQuestion(question) }
+                            }
+                        )
                     }
 
                     ForEach(viewModel.messages) { message in
@@ -80,80 +88,56 @@ struct GeneralTradeAIConversationView: View {
 
     private var pinnedScopeFilterBar: some View {
         ExperiencePinnedAnalyticsFilterBar {
-            TradingRulesAnalyticsFilterBar(
-                scope: viewModel.scopeController,
-                onManageAccounts: {
-                    navigationCoordinator.pushHome(.settings(.tradingAccounts))
-                },
-                onFiltersTap: {
-                    viewModel.scopeController.prepareDraftScopeFilters()
-                    viewModel.scopeController.showsFiltersSheet = true
+            VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
+                if viewModel.isScopeFilterLocked {
+                    AICoachScopeLockIndicator(
+                        label: viewModel.lockedScopeLabel ?? "Scope locked for this conversation"
+                    )
                 }
-            )
+                TradingRulesAnalyticsFilterBar(
+                    scope: viewModel.scopeController,
+                    onManageAccounts: {
+                        navigationCoordinator.pushHome(.settings(.tradingAccounts))
+                    },
+                    onFiltersTap: {
+                        viewModel.scopeController.prepareDraftScopeFilters()
+                        viewModel.scopeController.showsFiltersSheet = true
+                    },
+                    interactionDisabled: viewModel.isScopeFilterLocked
+                )
+                .opacity(viewModel.isScopeFilterLocked ? 0.72 : 1)
+            }
         }
         .accessibilityIdentifier("generalTradeAI.scopeFilters")
     }
 
-    private var emptyStateIntro: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
-            Text(GeneralTradeAISuggestedQuestions.introTitle)
-                .experienceStyle(.headline, color: colors.primaryText)
-            Text(GeneralTradeAISuggestedQuestions.introBody)
-                .experienceStyle(.subheadline, color: colors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, ExperienceSpacing.sm)
-        .accessibilityIdentifier("generalTradeAI.emptyState.intro")
-    }
-
-    private var suggestedQuestions: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
-            Text("Suggested questions")
-                .experienceStyle(.caption2, color: colors.secondaryText)
-                .textCase(.uppercase)
-                .tracking(0.35)
-                .padding(.top, ExperienceSpacing.xs)
-
-            ForEach(Array(GeneralTradeAISuggestedQuestions.starters.enumerated()), id: \.offset) { index, question in
-                Button {
-                    Task { await viewModel.submitSuggestedQuestion(question) }
-                } label: {
-                    Text(question)
-                        .experienceStyle(.subheadline, color: colors.primaryText)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, ExperienceSpacing.md)
-                        .padding(.vertical, 10)
-                        .background(
-                            colors.fillSecondary,
-                            in: RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
-                        )
-                }
-                .buttonStyle(.experiencePlain)
-                .disabled(viewModel.isLoading)
-                .accessibilityIdentifier("generalTradeAI.starter.\(index)")
-            }
-        }
-        .accessibilityIdentifier("generalTradeAI.suggestedQuestions")
-    }
-
     private var composer: some View {
-        AITradeCoachComposerBar(
-            draft: $viewModel.draft,
-            isLoading: viewModel.isLoading,
-            showsTradeAttach: true,
-            stagedTrade: viewModel.pendingSharedTrade,
-            pendingImageData: viewModel.pendingAttachmentData,
-            imagePipeline: imagePipeline,
-            onSend: { Task { await viewModel.send() } },
-            onRemoveTrade: { viewModel.pendingSharedTrade = nil },
-            onRemoveImage: { viewModel.pendingAttachmentData = nil },
-            onAttachTrade: { viewModel.presentTradePicker() },
-            onPickedImage: { data in
-                viewModel.pendingAttachmentData = data
-                viewModel.pendingAttachmentMime = "image/jpeg"
+        VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
+            ForEach(viewModel.pendingAttachedTrades, id: \.id) { staged in
+                if let imagePipeline {
+                    MessageComposerTradeStagingRow(
+                        trade: staged,
+                        imagePipeline: imagePipeline,
+                        onRemove: { viewModel.removeStagedTrade(staged.id) }
+                    )
+                }
             }
-        )
+            AITradeCoachComposerBar(
+                draft: $viewModel.draft,
+                isLoading: viewModel.isLoading,
+                showsTradeAttach: true,
+                stagedTrade: nil,
+                pendingImageData: viewModel.pendingAttachmentData,
+                imagePipeline: imagePipeline,
+                onSend: { Task { await viewModel.send() } },
+                onRemoveTrade: {},
+                onRemoveImage: { viewModel.pendingAttachmentData = nil },
+                onAttachTrade: { viewModel.presentTradePicker() },
+                onPickedImage: { data in
+                    viewModel.pendingAttachmentData = data
+                    viewModel.pendingAttachmentMime = "image/jpeg"
+                }
+            )
+        }
     }
 }

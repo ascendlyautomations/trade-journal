@@ -1,0 +1,213 @@
+import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
+import {
+  buildSampleTradeRows,
+  formatRulesBlock,
+} from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
+import {
+  extractTickerCandidates,
+  selectContextModules,
+} from "@/lib/server/ai/tradingIntelligence/contextRouter"
+import type {
+  ComposedCoachContext,
+  ContextModuleId,
+  TradingIntelligenceBundle,
+} from "@/lib/server/ai/tradingIntelligence/types"
+import { knownPnl } from "@/lib/analytics/knownPnl"
+
+function formatBaseline(bundle: TradingIntelligenceBundle): string {
+  const p = bundle.performance
+  const r = bundle.resolved
+  return [
+    `SCOPE: ${r.scopeLabel}`,
+    r.resolvedStartDate ? `Start: ${r.resolvedStartDate}` : "Start: (unbounded)",
+    r.resolvedEndDate ? `End: ${r.resolvedEndDate}` : "End: (unbounded)",
+    bundle.scope.scopeDescription
+      ? `Comparison scope: ${bundle.scope.scopeDescription}`
+      : "",
+    `FULL-POPULATION PERFORMANCE (n=${p.tradeCount} trades, priced=${p.pricedCount}):`,
+    p.winRate != null ? `Win rate: ${p.winRate}%` : "Win rate: n/a",
+    `Net P&L: ${p.netPnL.toFixed(2)}`,
+    p.profitFactor != null
+      ? `Profit factor: ${p.profitFactor.toFixed(2)}`
+      : "Profit factor: n/a",
+    p.expectancy != null
+      ? `Expectancy: $${p.expectancy.toFixed(2)}`
+      : "Expectancy: n/a",
+    `Max drawdown: $${p.maxDrawdown.toFixed(2)}`,
+    p.avgRr != null ? `Average RR: ${p.avgRr.toFixed(2)}` : "Average RR: n/a",
+    `Psychology baseline: win rate ${bundle.coachFacts.baseline.winRate != null ? (bundle.coachFacts.baseline.winRate * 100).toFixed(1) + "%" : "n/a"}, expectancy ${bundle.coachFacts.baseline.expectancy?.toFixed(2) ?? "n/a"}`,
+  ]
+    .filter(Boolean)
+    .join("\n")
+}
+
+function formatCoverage(bundle: TradingIntelligenceBundle): string {
+  const c = bundle.coverage
+  return [
+    "DATA COVERAGE:",
+    `Eligible trades: ${c.eligibleTradeCount}`,
+    `Matched check-in trading days: ${c.matchedCheckInDayCount}`,
+    `Check-ins in range: ${c.checkInCountInScope}`,
+    `Trades with confidence: ${c.tradesWithConfidence}`,
+    `Trades with execution rating: ${c.tradesWithExecutionRating}`,
+    `Trades with emotion: ${c.tradesWithEmotion}`,
+    `Trades with plan adherence logged: ${c.tradesWithFollowedPlan}`,
+    `Trades with mistake type: ${c.tradesWithMistake}`,
+    ...c.limitations.map((l) => `Limitation: ${l}`),
+    "Do not infer unavailable statistics from sampled rows.",
+  ].join("\n")
+}
+
+function formatComparisons(facts: PsychologyCoachFacts, limit: number): string {
+  const rows = facts.comparisons.slice(0, limit)
+  if (rows.length === 0) return "PSYCHOLOGY COMPARISONS: insufficient data."
+  return [
+    "PSYCHOLOGY COMPARISONS (full-scope engine, correlation not causation):",
+    ...rows.map(
+      (row) =>
+        `- [${row.id}] ${row.headline} · ${row.sampleLine} · reliability=${row.reliability}`
+    ),
+  ].join("\n")
+}
+
+function formatTopInsights(facts: PsychologyCoachFacts, limit: number): string {
+  const rows = facts.topInsights.slice(0, limit)
+  if (rows.length === 0) return ""
+  return [
+    "TOP INSIGHTS:",
+    ...rows.map(
+      (row) =>
+        `- ${row.headline} (n=${row.sampleSize ?? "?"}, ${row.reliability ?? "unknown"})`
+    ),
+  ].join("\n")
+}
+
+function performanceBreakdowns(bundle: TradingIntelligenceBundle): string {
+  const bySession = new Map<string, { n: number; net: number }>()
+  for (const t of bundle.rawTrades) {
+    const key = String(t.session ?? "").trim() || "(not logged)"
+    const pnl = knownPnl(t.pnl)
+    const cur = bySession.get(key) ?? { n: 0, net: 0 }
+    cur.n += 1
+    if (pnl != null) cur.net += pnl
+    bySession.set(key, cur)
+  }
+  const lines = [...bySession.entries()]
+    .sort((a, b) => b[1].net - a[1].net)
+    .slice(0, 8)
+    .map(([k, v]) => `  - ${k}: n=${v.n}, net P&L ${v.net.toFixed(2)}`)
+  return `PERFORMANCE BREAKDOWNS (full scope):\nBy session:\n${lines.join("\n") || "  - (no data)"}`
+}
+
+function peerTradesForAnchor(
+  bundle: TradingIntelligenceBundle,
+  anchorTradeId: string | null | undefined
+): string {
+  if (!anchorTradeId) return ""
+  const anchor = bundle.rawTrades.find((t) => String(t.id) === anchorTradeId)
+  if (!anchor) return ""
+  const ticker = String(anchor.ticker ?? "").toUpperCase()
+  const strategy = String(anchor.strategy ?? "").trim()
+  const peers = bundle.rawTrades.filter((t) => {
+    if (String(t.id) === anchorTradeId) return false
+    if (ticker && String(t.ticker ?? "").toUpperCase() === ticker) return true
+    if (strategy && String(t.strategy ?? "").trim() === strategy) return true
+    return false
+  })
+  const peerMetrics = peers.length
+  const wins = peers.filter((t) => (knownPnl(t.pnl) ?? 0) > 0).length
+  const priced = peers.filter((t) => knownPnl(t.pnl) != null).length
+  const wr = priced > 0 ? ((wins / priced) * 100).toFixed(1) : "n/a"
+  const net = peers.reduce((s, t) => s + (knownPnl(t.pnl) ?? 0), 0)
+  return [
+    `PEER CONTEXT (same ticker/strategy, full scope, excludes selected trade):`,
+    `Ticker ${ticker || "n/a"} / strategy "${strategy || "n/a"}": n=${peerMetrics}, win rate ${wr}%, net P&L ${net.toFixed(2)}`,
+    buildSampleTradeRows(bundle, {
+      tradeIds: peers.slice(-15).map((t) => String(t.id ?? "")),
+      cap: 15,
+    }),
+  ].join("\n\n")
+}
+
+export function composeCoachContext(input: {
+  bundle: TradingIntelligenceBundle
+  coach: "trade" | "portfolio" | "psychology"
+  userQuestion: string
+  priorUserText?: string
+  anchorTradeId?: string | null
+}): ComposedCoachContext {
+  const modules = selectContextModules({
+    userQuestion: input.userQuestion,
+    priorUserText: input.priorUserText ?? "",
+    coach: input.coach,
+  })
+
+  const parts: string[] = []
+  const limitations = [...input.bundle.coverage.limitations]
+
+  if (modules.has("baseline")) parts.push(formatBaseline(input.bundle))
+  if (modules.has("coverage")) parts.push(formatCoverage(input.bundle))
+
+  if (modules.has("performance_breakdowns")) {
+    parts.push(performanceBreakdowns(input.bundle))
+  }
+
+  if (modules.has("psychology_comparisons")) {
+    parts.push(formatComparisons(input.bundle.coachFacts, 10))
+    parts.push(formatTopInsights(input.bundle.coachFacts, 6))
+  }
+
+  if (modules.has("matched_days")) {
+    parts.push(
+      `MATCHED CHECK-IN DAYS: n=${input.bundle.report.matchedDayCount} (complete check-in + trade on same calendar day).`
+    )
+  }
+
+  if (modules.has("cross_dimensional")) {
+    parts.push(input.bundle.crossDimensionalText)
+  }
+
+  if (modules.has("trading_rules")) {
+    parts.push(formatRulesBlock(input.bundle))
+  }
+
+  if (modules.has("streaks_discipline")) {
+    const streak = input.bundle.coachFacts.guardrailFacts
+    parts.push(
+      `STREAK / DISCIPLINE GUARDRAILS: ${JSON.stringify(streak ?? {})}`
+    )
+  }
+
+  if (modules.has("peer_trades")) {
+    const peer = peerTradesForAnchor(
+      input.bundle,
+      input.anchorTradeId ?? input.bundle.anchorTradeId
+    )
+    if (peer) parts.push(peer)
+  }
+
+  let sampleRowBlock = ""
+  if (modules.has("sample_rows") || extractTickerCandidates(input.userQuestion).length) {
+    const tickers = extractTickerCandidates(input.userQuestion)
+    sampleRowBlock = buildSampleTradeRows(input.bundle, {
+      tickers: tickers.length ? tickers : undefined,
+      cap: 25,
+    })
+    limitations.push(
+      "Targeted trade rows are samples for illustration; authoritative metrics are in full-population sections above."
+    )
+  }
+
+  return {
+    authorityBlock: parts.filter(Boolean).join("\n\n"),
+    limitations,
+    sampleRowBlock,
+    activeModules: [...modules] as ContextModuleId[],
+  }
+}
+
+export function coachFactsForPsychologyPrompt(
+  bundle: TradingIntelligenceBundle
+): PsychologyCoachFacts {
+  return bundle.coachFacts
+}

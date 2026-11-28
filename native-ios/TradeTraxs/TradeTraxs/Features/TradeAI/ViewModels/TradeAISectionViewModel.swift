@@ -19,11 +19,17 @@ final class TradeAISectionViewModel {
     var draft = ""
     var pendingAttachmentData: Data?
     var pendingAttachmentMime = "image/jpeg"
+    var pendingAttachedTrades: [Trade] = []
+    var showsTradePicker = false
+    private(set) var tradePickerStore: AICoachTradePickerStore?
 
     let analysisOptions = TradeAISuggestedPrompts.all
 
     private let tradeID: TradeID
     private let ai: any AIRepository
+    private let trades: (any TradeRepository)?
+    private let detailCache: DetailPresentationCache?
+    private var attachedTradesByID: [TradeID: Trade] = [:]
     private var context: TradeAIContext?
     private var analyzeTask: Task<Void, Never>?
     private var historyTask: Task<Void, Never>?
@@ -31,9 +37,70 @@ final class TradeAISectionViewModel {
     private var pendingPersistTurn: (user: TradeAIMessage, assistant: TradeAIMessage)?
     private(set) var conversationID: AIConversationID?
 
-    init(tradeID: TradeID, ai: any AIRepository) {
+    init(
+        tradeID: TradeID,
+        ai: any AIRepository,
+        trades: (any TradeRepository)? = nil,
+        detailCache: DetailPresentationCache? = nil
+    ) {
         self.tradeID = tradeID
         self.ai = ai
+        self.trades = trades
+        self.detailCache = detailCache
+    }
+
+    var canAttachTrades: Bool {
+        trades != nil && detailCache != nil
+    }
+
+    func tradeForAttachment(_ id: TradeID) -> Trade? {
+        if id == tradeID { return trade }
+        return attachedTradesByID[id]
+            ?? detailCache?.trade(id: id)
+    }
+
+    func presentTradePicker() {
+        guard canAttachTrades else { return }
+        ExperienceHaptics.play(.selection)
+        ensureTradePickerStore()
+        showsTradePicker = true
+    }
+
+    func ensureTradePickerStore() {
+        guard tradePickerStore == nil,
+              let trades,
+              let profileID = SessionBootstrapStore.shared.last.map({ ProfileID($0.data.viewer.id) })
+        else { return }
+        let store = AICoachTradePickerStore(trades: trades, profileID: profileID)
+        store.excludedTradeIDs = [tradeID]
+        tradePickerStore = store
+    }
+
+    func stageTrade(_ trade: Trade) {
+        guard trade.id != tradeID else { return }
+        guard !pendingAttachedTrades.contains(where: { $0.id == trade.id }) else {
+            showsTradePicker = false
+            return
+        }
+        pendingAttachedTrades.append(trade)
+        attachedTradesByID[trade.id] = trade
+        detailCache?.seedPresentationSeed(TradeSummaryMapper.presentationSeed(fromListTrade: trade))
+        showsTradePicker = false
+    }
+
+    func removeStagedTrade(_ id: TradeID) {
+        pendingAttachedTrades.removeAll { $0.id == id }
+    }
+
+    func stageTrades(_ trades: [Trade]) {
+        for trade in trades {
+            stageTrade(trade)
+        }
+        tradePickerStore?.clearSelection()
+    }
+
+    var stagedTradeIDsForPicker: Set<TradeID> {
+        Set(pendingAttachedTrades.map(\.id))
     }
 
     /// Refresh context whenever Trade Detail finishes loading / refreshing the trade.
@@ -75,6 +142,7 @@ final class TradeAISectionViewModel {
             guard !Task.isCancelled else { return }
             if !history.isEmpty {
                 messages = history.sorted { $0.createdAt < $1.createdAt }
+                await hydrateAttachedTradesFromMessages()
             }
         } catch {
             // Soft-fail history, analysis still works offline from empty state.
@@ -126,6 +194,11 @@ final class TradeAISectionViewModel {
         pendingPersistTurn = nil
 
         var attachments: [TradeAIAttachment] = []
+        for staged in pendingAttachedTrades {
+            attachments.append(.attachedTrade(staged.id))
+            attachedTradesByID[staged.id] = staged
+        }
+        pendingAttachedTrades = []
         if let imageData = pendingAttachmentData {
             pendingAttachmentData = nil
             do {
@@ -136,7 +209,7 @@ final class TradeAISectionViewModel {
                         conversationID: conversationID
                     )
                 )
-                attachments = [uploaded]
+                attachments.append(uploaded)
             } catch {
                 errorMessage = "We couldn't upload that image. Try again."
                 return
@@ -286,6 +359,25 @@ final class TradeAISectionViewModel {
             return UserFacingError.map(network).message
         }
         return "We couldn't complete the analysis. Please try again."
+    }
+
+    private func hydrateAttachedTradesFromMessages() async {
+        guard canAttachTrades, let trades else { return }
+        let ids = Set(messages.flatMap { $0.attachments.compactMap(\.tradeID) })
+            .filter { $0 != tradeID }
+        guard !ids.isEmpty else { return }
+        for id in ids where attachedTradesByID[id] == nil {
+            if let cached = detailCache?.trade(id: id) {
+                attachedTradesByID[id] = cached
+                continue
+            }
+            if let loaded = try? await trades.trade(id: id) {
+                attachedTradesByID[id] = loaded
+                detailCache?.seedPresentationSeed(
+                    TradeSummaryMapper.presentationSeed(fromListTrade: loaded)
+                )
+            }
+        }
     }
 
     private static func developmentReply(

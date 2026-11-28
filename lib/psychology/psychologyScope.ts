@@ -1,13 +1,12 @@
-const PSYCHOLOGY_SCOPE_TRADE_CAP = 500
-
 function scopedTradeFingerprint(
   trades: ReadonlyArray<{ id?: unknown; updated_at?: unknown; created_at?: unknown }>
 ): string {
   const ids = trades
     .map((row) => String(row.id ?? ""))
     .filter(Boolean)
-    .slice(0, PSYCHOLOGY_SCOPE_TRADE_CAP)
-  return `${ids.length}:${ids[0] ?? ""}:${ids[ids.length - 1] ?? ""}`
+  const n = ids.length
+  if (n === 0) return "0"
+  return `${n}:${ids[0] ?? ""}:${ids[n - 1] ?? ""}`
 }
 
 export type PsychologyAnalyticsScope = {

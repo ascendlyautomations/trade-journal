@@ -232,6 +232,17 @@ nonisolated enum TradingRulesComplianceAnalytics {
         return value < 0 ? "-$\(text)" : "$\(text)"
     }
 
+    /// Display-only R:R / threshold text for violation `detail` strings (max 2 fractional digits).
+    private static func formatRrForViolationDetail(_ value: Double) -> String {
+        guard value.isFinite else { return "–" }
+        let rounded = (value * 100).rounded() / 100
+        var text = String(format: "%.2f", rounded)
+        while text.contains("."), let last = text.last, last == "0" || last == "." {
+            text.removeLast()
+        }
+        return text
+    }
+
     private static func optionalIntString(_ value: Int?) -> String {
         guard let value else { return "" }
         return String(value)
@@ -487,9 +498,9 @@ nonisolated enum TradingRulesComplianceAnalytics {
             let ok = planned >= minRr
             let detail: String
             if ok {
-                detail = "Planned R:R \(planned) met minimum \(minRr)."
+                detail = "Planned R:R \(formatRrForViolationDetail(planned)) met minimum \(formatRrForViolationDetail(minRr))."
             } else {
-                detail = "Planned R:R \(planned) below minimum \(minRr)."
+                detail = "Planned R:R \(formatRrForViolationDetail(planned)) below minimum \(formatRrForViolationDetail(minRr))."
             }
             state.recordTrade(
                 rule: .minPlannedRr,
@@ -541,9 +552,9 @@ nonisolated enum TradingRulesComplianceAnalytics {
             let ok = maxRr >= target
             let detail: String
             if ok {
-                detail = "Max R \(maxRr) reached target \(target)."
+                detail = "Max R \(formatRrForViolationDetail(maxRr)) reached target \(formatRrForViolationDetail(target))."
             } else {
-                detail = "Max R \(maxRr) below target \(target)."
+                detail = "Max R \(formatRrForViolationDetail(maxRr)) below target \(formatRrForViolationDetail(target))."
             }
             state.recordTrade(
                 rule: .targetRrMax,

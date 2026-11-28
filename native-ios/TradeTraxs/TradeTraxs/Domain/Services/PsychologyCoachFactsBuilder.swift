@@ -54,6 +54,11 @@ nonisolated enum PsychologyCoachFactsBuilder {
 
         let gaps = dataGaps(report: report, enriched: enriched)
         let hasMinimum = report.baseline.tradeCount >= 5
+        let scopePsychologyMetrics = PsychologyScopeTradeMetrics.compute(for: trades)
+        let scopePsychologyFacts = PsychologyScopeTradeMetrics.coachFacts(from: scopePsychologyMetrics)
+        let behavioralPatterns = PsychologyBehavioralPatternInsightsBuilder.coachInsights(
+            from: PsychologyBehavioralPatternInsightsBuilder.build(trades: trades, checkIns: checkIns)
+        )
         let deterministic = PsychologyCoachDeterministicCoach.buildSummary(from: baseFactsForDeterministic(
             baseline: baseline,
             topInsights: topInsights,
@@ -86,7 +91,9 @@ nonisolated enum PsychologyCoachFactsBuilder {
             ),
             guardrailFacts: comparison.guardrails,
             dataGaps: gaps,
-            hasMinimumData: hasMinimum
+            hasMinimumData: hasMinimum,
+            scopeTradePsychology: scopePsychologyFacts,
+            behavioralPatterns: behavioralPatterns
         )
         facts.factsHash = hash(facts)
         return facts
@@ -114,7 +121,14 @@ nonisolated enum PsychologyCoachFactsBuilder {
             deterministicCoach: .init(overview: "", doingWell: [], watchItems: [], recommendations: []),
             guardrailFacts: guardrails,
             dataGaps: gaps,
-            hasMinimumData: hasMinimum
+            hasMinimumData: hasMinimum,
+            scopeTradePsychology: .init(
+                averageConviction: nil,
+                averageExecutionRating: nil,
+                planAdherencePercent: nil,
+                psychologyCoveragePercent: 0
+            ),
+            behavioralPatterns: []
         )
     }
 

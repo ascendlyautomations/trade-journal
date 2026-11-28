@@ -144,7 +144,14 @@ export async function hydratePsychologySession(
   }
 
   const report = buildPsychologyAnalyticsReport(journalTrades, checkIns, new Date(), preferences)
-  const facts = buildPsychologyCoachFacts(report, journalTrades, checkIns, new Date(), preferences)
+  const facts = buildPsychologyCoachFacts(
+    report,
+    journalTrades,
+    checkIns,
+    new Date(),
+    preferences,
+    { label: scope.label, fingerprint: scopeFingerprint }
+  )
   const summary = buildPsychologyCoachDeterministicSummary(facts)
   setPsychologySession({
     report,

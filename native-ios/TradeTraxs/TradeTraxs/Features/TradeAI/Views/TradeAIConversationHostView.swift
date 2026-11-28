@@ -20,7 +20,12 @@ struct TradeAIConversationHostView: View {
         self.data = data
         self.navigationCoordinator = navigationCoordinator
         _viewModel = State(
-            initialValue: TradeAISectionViewModel(tradeID: tradeID, ai: data.ai)
+            initialValue: TradeAISectionViewModel(
+                tradeID: tradeID,
+                ai: data.ai,
+                trades: data.trades,
+                detailCache: data.detailCache
+            )
         )
     }
 
@@ -40,6 +45,18 @@ struct TradeAIConversationHostView: View {
         }
         .task(id: tradeID) {
             await hydrateTradeContext()
+        }
+        .sheet(isPresented: $viewModel.showsTradePicker) {
+            if let store = viewModel.tradePickerStore {
+                TradeSharePickerSheet.aiCoachMultiAttach(
+                    store: store,
+                    imagePipeline: data.imagePipeline,
+                    alreadyStagedIDs: viewModel.stagedTradeIDsForPicker,
+                    onAttach: { viewModel.stageTrades($0) },
+                    onClose: { viewModel.showsTradePicker = false }
+                )
+                .task { await store.loadIfNeeded() }
+            }
         }
     }
 

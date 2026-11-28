@@ -1,15 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
-import {
-  buildAnalyzeTradeHistoryContext,
-  formatTradeDataSection,
-} from "@/lib/analyzeTradePrompt"
-import {
-  formatTradingRulesContextBlock,
-  loadTradingRulesAnalyticsForUser,
-} from "@/lib/server/ai/aiTradingRulesContext"
+import { formatTradeDataSection } from "@/lib/analyzeTradePrompt"
+import { resolveDashboardTradeDate } from "@/lib/dashboardTradeDate"
 import { fetchPsychologyCheckInWindowRpc } from "@/lib/dailyCheckIn/fetchPsychologyCheckInWindowRpc"
 import { psychologyTradeDateKey } from "@/lib/psychology/tradeDateKey"
+import { buildTradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
+import { composeCoachContext } from "@/lib/server/ai/tradingIntelligence/composeCoachContext"
+import {
+  accountModeFromTradeRow,
+  buildTradeAnchorScope,
+} from "@/lib/server/ai/tradingIntelligence/resolveScope"
+import {
+  formatRulesBlock,
+} from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
+import { formatTradingRulesContextBlock } from "@/lib/server/ai/aiTradingRulesContext"
 
 const TRADE_SELECT =
   "id,user_id,account_id,ticker,direction,pnl,rr,realized_rr,max_rr_reached,full_tp,early_exit,exit_rr,entry_price,exit_price,entry_time,exit_time,trade_date,date,session,strategy,mode,contracts,dollar_risk,points,notes,public_description,top_confluences,mistake_type,confidence,emotion,followed_plan,psychology_notes,exit_emotion,execution_rating,account_type,trade_mode,duration_seconds,duration_text,image_url,created_at"
@@ -63,7 +67,8 @@ export type AuthoritativeTradeContext = {
 export async function buildAuthoritativeTradeContext(
   db: Db,
   userId: string,
-  tradeId: string
+  tradeId: string,
+  options?: { userQuestion?: string; priorUserText?: string }
 ): Promise<AuthoritativeTradeContext | null> {
   const { data: tradeRow, error: tradeError } = await db
     .from("trades")
@@ -75,6 +80,7 @@ export async function buildAuthoritativeTradeContext(
   if (tradeError || !tradeRow) return null
 
   let accountLabel: string | null = null
+  let linkedMode: string | null = null
   if (tradeRow.account_id) {
     const { data: account } = await db
       .from("accounts")
@@ -82,21 +88,32 @@ export async function buildAuthoritativeTradeContext(
       .eq("id", tradeRow.account_id)
       .maybeSingle()
     accountLabel = account?.name?.trim() || null
+    linkedMode = account?.mode ? String(account.mode) : null
   }
 
-  const { data: historyRows } = await db
-    .from("trades")
-    .select(
-      "id, ticker, pnl, rr, direction, session, strategy, created_at, duration_seconds, duration_text, entry_time, exit_time"
-    )
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(120)
+  const entryAtMs = resolveDashboardTradeDate(tradeRow)?.getTime() ?? Date.now()
+  const intelScope = buildTradeAnchorScope({
+    accountId: tradeRow.account_id ? String(tradeRow.account_id) : null,
+    accountMode: accountModeFromTradeRow(
+      tradeRow as Record<string, unknown>,
+      linkedMode
+    ),
+    entryAtMs,
+  })
 
-  const historyContext = buildAnalyzeTradeHistoryContext(
-    (historyRows ?? []) as Record<string, unknown>[],
-    tradeId
-  )
+  const bundle = await buildTradingIntelligenceBundle(db, userId, intelScope, {
+    anchorTradeId: tradeId,
+  })
+
+  const composed = composeCoachContext({
+    bundle,
+    coach: "trade",
+    userQuestion:
+      options?.userQuestion?.trim() ||
+      "Explain this trade in context of my historical patterns.",
+    priorUserText: options?.priorUserText ?? "",
+    anchorTradeId: tradeId,
+  })
 
   const tradeForPrompt: Record<string, unknown> = {
     ...tradeRow,
@@ -145,7 +162,7 @@ export async function buildAuthoritativeTradeContext(
       entry_time: tradeRow.entry_time,
       created_at: tradeRow.created_at,
     })
-  const checkIns = await fetchPsychologyCheckInWindowRpc(
+    const checkIns = await fetchPsychologyCheckInWindowRpc(
       db,
       tradeRow.account_id ?? undefined
     )
@@ -158,19 +175,21 @@ export async function buildAuthoritativeTradeContext(
       "DAILY PSYCHOLOGY CHECK-IN: Unable to load check-ins for this trade date."
   }
 
-  let rulesBlock =
-    "TRADING RULES: Preference data unavailable — do not infer compliance."
-  try {
-    const complianceRows = [...(historyRows ?? []), tradeRow]
-    const rulesAnalytics = await loadTradingRulesAnalyticsForUser(
-      db,
-      userId,
-      complianceRows as Record<string, unknown>[]
-    )
-    rulesBlock = formatTradingRulesContextBlock(rulesAnalytics, { tradeId })
-  } catch {
-    rulesBlock = "TRADING RULES: Evaluation failed to load — skip compliance claims."
+  let rulesBlock = formatRulesBlock(bundle)
+  if (bundle.rulesAnalytics) {
+    rulesBlock += `\n\nTHIS TRADE:\n${formatTradingRulesContextBlock(bundle.rulesAnalytics, { tradeId })}`
   }
+
+  const intelligenceBlock = [
+    "SCOPED TRADING INTELLIGENCE (full population for account history through this entry):",
+    composed.authorityBlock,
+    composed.sampleRowBlock,
+    composed.limitations.length
+      ? `LIMITATIONS:\n${composed.limitations.map((l) => `- ${l}`).join("\n")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
 
   const supplementalSections = [
     metaLines.join("\n"),
@@ -186,9 +205,7 @@ export async function buildAuthoritativeTradeContext(
 
   return {
     tradeForPrompt,
-    historyContextText:
-      historyContext?.summaryText ??
-      "TRADER HISTORY: No prior trades available for comparison.",
+    historyContextText: intelligenceBlock,
     supplementalSections,
     imagePath: tradeRow.image_url ?? null,
     accountLabel,

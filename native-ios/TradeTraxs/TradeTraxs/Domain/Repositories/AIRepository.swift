@@ -34,6 +34,9 @@ nonisolated protocol AIRepository: Sendable {
     /// Updates conversation title (`PATCH /api/ai/conversations/:id`).
     func renameAICoachConversation(id: AIConversationID, title: String) async throws
 
+    /// Deletes conversation and messages (`DELETE /api/ai/conversations/:id`).
+    func deleteAICoachConversation(id: AIConversationID) async throws
+
     /// Legacy direct PostgREST insert (deprecated — server persist preferred).
     func persistMessages(_ messages: [TradeAIMessage], tradeID: TradeID) async throws
 

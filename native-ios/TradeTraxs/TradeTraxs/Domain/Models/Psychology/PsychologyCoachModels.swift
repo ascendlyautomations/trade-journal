@@ -17,6 +17,8 @@ nonisolated struct PsychologyCoachFacts: Hashable, Codable, Sendable {
     var guardrailFacts: PsychologyCoachGuardrailFacts
     var dataGaps: [String]
     var hasMinimumData: Bool
+    var scopeTradePsychology: PsychologyCoachScopeTradePsychologyFacts
+    var behavioralPatterns: [PsychologyCoachFactInsight]
 }
 
 nonisolated struct PsychologyCoachScopeFacts: Hashable, Codable, Sendable {
@@ -81,6 +83,13 @@ nonisolated struct PsychologyCoachTrendFact: Hashable, Codable, Sendable {
     var recentSampleSize: Int
     var priorSampleSize: Int
     var reliability: String
+}
+
+nonisolated struct PsychologyCoachScopeTradePsychologyFacts: Hashable, Codable, Sendable {
+    var averageConviction: Double?
+    var averageExecutionRating: Double?
+    var planAdherencePercent: Double?
+    var psychologyCoveragePercent: Double
 }
 
 nonisolated struct PsychologyCoachCheckInAggregates: Hashable, Codable, Sendable {
@@ -162,10 +171,12 @@ nonisolated struct PsychologyCoachAITurnUserMessage: Sendable {
     var id: String
     var displayContent: String
     var createdAt: String?
+    var attachments: [TradeAIAttachment]?
 }
 
 nonisolated struct PsychologyCoachAIRequest: Sendable {
     var facts: PsychologyCoachFacts
+    var portfolioScope: TradeAIPortfolioScope
     var messages: [PsychologyCoachAIMessage]
     var mode: PsychologyCoachAIMode
     var conversationID: AIConversationID?
@@ -186,10 +197,26 @@ nonisolated enum PsychologyCoachAIMode: String, Sendable {
 nonisolated struct PsychologyCoachAIMessage: Hashable, Codable, Sendable {
     var role: String
     var content: String
+    var attachments: [TradeAIAttachment]?
 }
 
 nonisolated struct PsychologyCoachAIResponse: Sendable {
     var reply: String
     var conversationID: AIConversationID?
     var assistantMessageID: String?
+}
+
+nonisolated enum PsychologyCoachSuggestedQuestions {
+    static let introTitle = "Let's improve your trading psychology."
+    static let introBody =
+        "Discover how your mindset, emotions, and discipline impact your trading performance."
+
+    static let starters: [String] = [
+        "What is my biggest psychological weakness?",
+        "Which habits are costing me the most money?",
+        "How does stress affect my trading performance?",
+        "How can I improve my trading discipline?",
+        "Am I following my trading rules consistently?",
+        "What should I focus on next session?",
+    ]
 }

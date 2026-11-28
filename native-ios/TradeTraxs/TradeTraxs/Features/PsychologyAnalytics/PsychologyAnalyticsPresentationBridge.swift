@@ -2,18 +2,20 @@ import Foundation
 
 @MainActor
 enum PsychologyAnalyticsPresentationBridge {
-    private static weak var dashboardViewModel: DashboardViewModel?
+    private(set) static weak var dashboardViewModel: DashboardViewModel?
 
     static func bind(_ viewModel: DashboardViewModel) {
         dashboardViewModel = viewModel
     }
 
     static func refresh(
-        dependencies: PsychologyAnalyticsLoadDependencies
+        dependencies: PsychologyAnalyticsLoadDependencies,
+        scope: PsychologyAnalyticsScopeResolver.Resolved? = nil
     ) async -> PsychologyAnalyticsLoadOutcome {
         await PsychologyAnalyticsSessionLoader.refresh(
             dependencies: dependencies,
-            dashboardViewModel: dashboardViewModel
+            dashboardViewModel: dashboardViewModel,
+            scope: scope
         )
     }
 

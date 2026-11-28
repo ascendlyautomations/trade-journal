@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import { getRouteUserAuth, supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
-import { updateConversationTitle } from "@/lib/server/ai/aiConversationService"
+import {
+  deleteAICoachConversation,
+  updateConversationTitle,
+} from "@/lib/server/ai/aiConversationService"
 
 export const runtime = "nodejs"
 
@@ -47,4 +50,33 @@ export async function PATCH(req: Request, context: RouteContext) {
   }
 
   return NextResponse.json({ conversationId, title: title.trim() })
+}
+
+export async function DELETE(_req: Request, context: RouteContext) {
+  const { user } = await getRouteUserAuth(_req)
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 })
+  }
+
+  const { id } = await context.params
+  const conversationId = id?.trim()
+  if (!conversationId) {
+    return NextResponse.json({ error: "Missing conversation id", code: "invalid_request" }, { status: 400 })
+  }
+
+  const result = await deleteAICoachConversation(
+    supabaseServiceRole,
+    user.id,
+    conversationId
+  )
+
+  if (!result.ok) {
+    const status = result.code === "not_found" ? 404 : 500
+    return NextResponse.json(
+      { error: result.error, code: result.code },
+      { status }
+    )
+  }
+
+  return NextResponse.json({ conversationId, deleted: true })
 }

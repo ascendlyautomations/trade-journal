@@ -63,15 +63,12 @@ describe("psychology Eastern date correlation", () => {
     assert.equal(rows[0]?.checkIn?.id, `c-${dateKey}`)
   })
 
-  it("does not use the 6PM Eastern trading-day rollover", () => {
+  it("uses the same 6PM Eastern trading-day rollover as the dashboard", () => {
     const afterSix = "2026-09-02T22:30:00.000Z"
     const instant = new Date(afterSix)
-    assert.equal(psychologyTradeDateKey(trade("t1", afterSix)), "2026-09-02")
-    assert.equal(getTradingDayKey(instant), "2026-09-03")
-    assert.notEqual(
-      psychologyTradeDateKey(trade("t1", afterSix)),
-      getTradingDayKey(instant)
-    )
+    const dashboardKey = getTradingDayKey(instant)
+    assert.equal(psychologyTradeDateKey(trade("t1", afterSix)), dashboardKey)
+    assert.equal(dashboardKey, "2026-09-03")
   })
 })
 

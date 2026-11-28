@@ -1,10 +1,23 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useState } from "react"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
 import { buildPsychologyCoachDeterministicSummary } from "@/lib/psychology/reports/coach"
 import { normalizeAIGeneratedText } from "@/lib/normalizeAIGeneratedText"
+
+const PSYCHOLOGY_COACH_INTRO_TITLE = "Let's improve your trading psychology."
+const PSYCHOLOGY_COACH_INTRO_BODY =
+  "Discover how your mindset, emotions, and discipline impact your trading performance."
+
+const PSYCHOLOGY_COACH_STARTERS = [
+  "What is my biggest psychological weakness?",
+  "Which habits are costing me the most money?",
+  "How does stress affect my trading performance?",
+  "How can I improve my trading discipline?",
+  "Am I following my trading rules consistently?",
+  "What should I focus on next session?",
+] as const
 
 type CoachMessage = { role: "user" | "assistant"; content: string; id?: string }
 
@@ -29,26 +42,22 @@ export default function PsychologyCoachChat({
   initialMessages = [],
   initialFactsSnapshot = null,
 }: PsychologyCoachChatProps) {
-  const [facts, setFacts] = useState(
-    initialFactsSnapshot ?? initialFacts
-  )
+  const [facts, setFacts] = useState(initialFactsSnapshot ?? initialFacts)
   const deterministic = buildPsychologyCoachDeterministicSummary(facts).overview
-  const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "failed">("idle")
+  const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "failed">(
+    initialMessages.length > 0 ? "ready" : "ready"
+  )
   const [conversationId, setConversationId] = useState<string | null>(
     initialConversationId
   )
   const [messages, setMessages] = useState<CoachMessage[]>(initialMessages)
   const [question, setQuestion] = useState("")
-  const initialLoadDone = useRef(false)
 
   const callCoach = useCallback(
     async (
-      mode: "explain" | "followUp",
       thread: CoachMessage[],
       options?: {
         createConversation?: boolean
-        persistCachedOnly?: boolean
-        cachedReply?: string
         userTurn?: { id: string; displayContent: string }
         assistantMessageId?: string
       }
@@ -61,12 +70,11 @@ export default function PsychologyCoachChat({
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify({
             facts,
-            mode: mode === "followUp" ? "followUp" : "explain",
+            mode: "followUp",
             messages: thread,
             conversationId: conversationId ?? undefined,
-            createConversation: options?.createConversation ?? conversationId == null,
-            persistCachedOnly: options?.persistCachedOnly ?? false,
-            cachedReply: options?.cachedReply,
+            createConversation:
+              options?.createConversation ?? conversationId == null,
             assistantMessageId: options?.assistantMessageId,
             userMessage: options?.userTurn,
           }),
@@ -90,47 +98,22 @@ export default function PsychologyCoachChat({
     [conversationId, facts]
   )
 
-  useEffect(() => {
-    if (initialLoadDone.current) return
-    initialLoadDone.current = true
-    if (initialMessages.length > 0) {
-      setPhase("ready")
-      return
-    }
-    let cancelled = false
-    void (async () => {
-      const result = await callCoach("explain", [], { createConversation: true })
-      if (cancelled || !result) return
-      setMessages([{ role: "assistant", content: result.reply, id: result.assistantMessageId }])
-      setPhase("ready")
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [callCoach, initialMessages.length])
-
-  async function startNewConversation() {
+  function startNewConversation() {
     setConversationId(null)
     setMessages([])
     setFacts(initialFacts)
-    setPhase("loading")
-    const result = await callCoach("explain", [], { createConversation: true })
-    if (result) {
-      setMessages([{ role: "assistant", content: result.reply, id: result.assistantMessageId }])
-      setPhase("ready")
-    }
+    setPhase("ready")
   }
 
-  async function sendFollowUp() {
-    const trimmed = question.trim()
+  async function sendMessage(trimmed: string) {
     if (!trimmed || phase === "loading") return
     const userId = crypto.randomUUID()
     const userMessage: CoachMessage = { role: "user", content: trimmed, id: userId }
     const nextThread = [...messages, userMessage]
     setMessages(nextThread)
     setQuestion("")
-    const result = await callCoach("followUp", nextThread, {
-      createConversation: false,
+    const result = await callCoach(nextThread, {
+      createConversation: conversationId == null,
       userTurn: { id: userId, displayContent: trimmed },
       assistantMessageId: crypto.randomUUID(),
     })
@@ -140,10 +123,23 @@ export default function PsychologyCoachChat({
         { role: "assistant", content: result.reply, id: result.assistantMessageId },
       ])
       setPhase("ready")
+    } else {
+      setMessages((prev) =>
+        prev.length > 0 && prev[prev.length - 1]?.id === userId
+          ? prev.slice(0, -1)
+          : prev
+      )
     }
   }
 
+  async function sendFollowUp() {
+    const trimmed = question.trim()
+    if (!trimmed) return
+    await sendMessage(trimmed)
+  }
+
   const sendDisabled = !question.trim() || phase === "loading"
+  const showsStarters = messages.length === 0 && phase !== "loading"
 
   return (
     <div
@@ -156,7 +152,7 @@ export default function PsychologyCoachChat({
         </p>
         <button
           type="button"
-          onClick={() => void startNewConversation()}
+          onClick={startNewConversation}
           className="text-xs font-medium text-blue-400 hover:text-blue-300"
           disabled={phase === "loading"}
         >
@@ -165,13 +161,31 @@ export default function PsychologyCoachChat({
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <p className="text-xs text-gray-500">
-          Your patterns are computed from your journal. The coach explains them, it
-          never invents statistics.
-        </p>
-
-        {phase === "loading" && messages.length === 0 ? (
-          <p className="text-sm text-gray-400">Loading coach…</p>
+        {showsStarters ? (
+          <div className="space-y-4">
+            <div>
+              <p className="text-base font-semibold text-white">{PSYCHOLOGY_COACH_INTRO_TITLE}</p>
+              <p className="mt-2 text-sm text-gray-400">{PSYCHOLOGY_COACH_INTRO_BODY}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-wide text-gray-500">
+                Suggested questions
+              </p>
+              <ul className="mt-2 space-y-2">
+                {PSYCHOLOGY_COACH_STARTERS.map((starter) => (
+                  <li key={starter}>
+                    <button
+                      type="button"
+                      onClick={() => void sendMessage(starter)}
+                      className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-left text-sm text-gray-100 hover:bg-white/10 disabled:opacity-50"
+                    >
+                      {starter}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         ) : null}
 
         {phase === "failed" && messages.length === 0 ? (
@@ -188,6 +202,10 @@ export default function PsychologyCoachChat({
             <UserBubble key={message.id ?? `u-${index}`} text={message.content} />
           )
         )}
+
+        {phase === "loading" && messages.length > 0 ? (
+          <p className="text-sm text-gray-400">Thinking…</p>
+        ) : null}
       </div>
 
       <div className="border-t border-white/10 p-4">
@@ -195,7 +213,7 @@ export default function PsychologyCoachChat({
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask a follow-up…"
+            placeholder="Ask about your psychology patterns…"
             rows={2}
             className="min-h-[44px] flex-1 resize-none rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white placeholder:text-gray-500"
             disabled={phase === "loading"}
@@ -209,9 +227,6 @@ export default function PsychologyCoachChat({
             Send
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-gray-600">
-          Not financial advice. Correlations in your data are not proof of causation.
-        </p>
       </div>
     </div>
   )

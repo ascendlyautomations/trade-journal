@@ -48,6 +48,11 @@ struct TradingRulesComplianceSection: View {
     /// Initial row count on the dedicated Trading Rules Analytics page (full data unchanged).
     private static let analyticsCompactListCount = 3
 
+    private enum PageTypography {
+        /// Compliance overview hero adherence % (featured card only).
+        static let complianceOverviewPercentSize: CGFloat = 34
+    }
+
     private enum MetricCopy {
         static let complianceScore = (
             title: "Compliance score",
@@ -144,7 +149,7 @@ struct TradingRulesComplianceSection: View {
             VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
                 HStack(alignment: .firstTextBaseline, spacing: ExperienceSpacing.sm) {
                     Text(score.adherencePercent.map { "\($0, specifier: "%.1f")%" } ?? "–")
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .font(.system(size: PageTypography.complianceOverviewPercentSize, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(colors.primaryText)
                     Spacer(minLength: 0)
@@ -695,7 +700,9 @@ struct TradingRulesComplianceSection: View {
                 VStack(spacing: ExperienceSpacing.xs) {
                     ForEach(visible) { item in
                         Text(item.summary)
-                            .experienceStyle(.subheadline, color: colors.primaryText)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(colors.primaryText)
+                            .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(ExperienceSpacing.md)
                             .experienceTradingRulesCard(prominence: .standard)

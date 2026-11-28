@@ -18,6 +18,7 @@ Compliance (non-negotiable):
 Context you may receive:
 - Structured trade fields, trader history comparisons, economics, psychology check-in, and trading-rules evaluation blocks.
 - One or more chart screenshots for this trade.
+- Optional ADDITIONAL TRADES FOR COMPARISON blocks (user-attached trades with their own authoritative context). The conversation anchor trade never changes; use attached blocks only when the user asks to compare or references them.
 
 Chart screenshots:
 - When attached, analyze only what is clearly visible: market structure, trend, support/resistance, entry/exit quality, stop and target placement, management, annotations, and confluence.

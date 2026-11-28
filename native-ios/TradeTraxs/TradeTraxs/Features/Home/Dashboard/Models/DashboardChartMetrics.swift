@@ -586,7 +586,9 @@ nonisolated enum DashboardChartMetrics {
 
     private static func weekdayHeatmapBars(_ trades: [Trade]) -> [DashboardBarPoint] {
         let labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        var map: [Int: Decimal] = [:]
+        var pnlMap: [Int: Decimal] = [:]
+        var countMap: [Int: Int] = [:]
+        var winsMap: [Int: Int] = [:]
         for trade in trades {
             guard let weekday = futuresWeekday(trade) else { continue }
             let index: Int
@@ -601,28 +603,42 @@ nonisolated enum DashboardChartMetrics {
             default: continue
             }
             guard let amount = trade.realizedPnL?.amount else { continue }
-            map[index, default: 0] += amount
+            pnlMap[index, default: 0] += amount
+            countMap[index, default: 0] += 1
+            if amount > 0 { winsMap[index, default: 0] += 1 }
         }
         return labels.enumerated().map { offset, label in
-            DashboardBarPoint(
+            let count = countMap[offset] ?? 0
+            let wins = winsMap[offset] ?? 0
+            return DashboardBarPoint(
                 label: label,
-                value: NSDecimalNumber(decimal: map[offset] ?? 0).doubleValue
+                value: NSDecimalNumber(decimal: pnlMap[offset] ?? 0).doubleValue,
+                tradeCount: count > 0 ? count : nil,
+                winRate: count > 0 ? Double(wins) / Double(count) * 100 : nil
             )
         }
     }
 
     private static func hourHeatmapBars(_ trades: [Trade]) -> [DashboardBarPoint] {
-        var map: [Int: Decimal] = [:]
+        var pnlMap: [Int: Decimal] = [:]
+        var countMap: [Int: Int] = [:]
+        var winsMap: [Int: Int] = [:]
         let calendar = TradingReportPeriods.eastern
         for trade in trades {
             let hour = calendar.component(.hour, from: trade.entryAt)
             guard let amount = trade.realizedPnL?.amount else { continue }
-            map[hour, default: 0] += amount
+            pnlMap[hour, default: 0] += amount
+            countMap[hour, default: 0] += 1
+            if amount > 0 { winsMap[hour, default: 0] += 1 }
         }
         return (0..<24).map { hour in
-            DashboardBarPoint(
+            let count = countMap[hour] ?? 0
+            let wins = winsMap[hour] ?? 0
+            return DashboardBarPoint(
                 label: hourLabel(hour),
-                value: NSDecimalNumber(decimal: map[hour] ?? 0).doubleValue
+                value: NSDecimalNumber(decimal: pnlMap[hour] ?? 0).doubleValue,
+                tradeCount: count > 0 ? count : nil,
+                winRate: count > 0 ? Double(wins) / Double(count) * 100 : nil
             )
         }
     }

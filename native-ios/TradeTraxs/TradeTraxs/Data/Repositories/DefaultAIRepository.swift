@@ -137,9 +137,14 @@ nonisolated struct DefaultAIRepository: AIRepository {
 
         let body = PsychologyCoachBFFBody(
             facts: request.facts,
+            portfolioScope: portfolioScopeBFF(from: request.portfolioScope),
             mode: request.mode.rawValue,
             messages: request.messages.map {
-                PsychologyCoachBFFMessage(role: $0.role, content: $0.content)
+                PsychologyCoachBFFMessage(
+                    role: $0.role,
+                    content: $0.content,
+                    attachments: $0.attachments?.map { TradeTurnBFFAttachment($0) }
+                )
             },
             conversationId: request.conversationID?.rawValue,
             createConversation: request.createConversation,
@@ -148,7 +153,8 @@ nonisolated struct DefaultAIRepository: AIRepository {
                 PsychologyCoachBFFUserMessage(
                     id: $0.id,
                     displayContent: $0.displayContent,
-                    createdAt: $0.createdAt
+                    createdAt: $0.createdAt,
+                    attachments: $0.attachments?.map { TradeTurnBFFAttachment($0) }
                 )
             },
             persistCachedOnly: request.persistCachedOnly,
@@ -292,6 +298,7 @@ private nonisolated struct AnalyzeTradeBFFMessage: Encodable {
 
 private nonisolated struct PsychologyCoachBFFBody: Encodable {
     var facts: PsychologyCoachFacts
+    var portfolioScope: PortfolioScopeBFF
     var mode: String
     var messages: [PsychologyCoachBFFMessage]
     var conversationId: String?
@@ -306,11 +313,13 @@ private nonisolated struct PsychologyCoachBFFUserMessage: Encodable {
     var id: String
     var displayContent: String
     var createdAt: String?
+    var attachments: [TradeTurnBFFAttachment]?
 }
 
 private nonisolated struct PsychologyCoachBFFMessage: Encodable {
     var role: String
     var content: String
+    var attachments: [TradeTurnBFFAttachment]?
 }
 
 private nonisolated struct GeneralTradeCoachBFFBody: Encodable {

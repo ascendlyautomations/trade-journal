@@ -586,12 +586,14 @@ private final class MockAIRepository: AIRepository, @unchecked Sendable {
     }
 
     func loadConversationMessages(conversationID: AIConversationID) async throws -> (TradeAIConversationMeta, [TradeAIMessage]) {
-        (TradeAIConversationMeta(id: conversationID, kind: "trade", tradeID: nil, title: nil, psychologyFactsSnapshot: nil), history)
+        (TradeAIConversationMeta(portfolioScope: nil, id: conversationID, kind: "trade", tradeID: nil, title: nil, psychologyFactsSnapshot: nil), history)
     }
 
     func loadConversationInbox(limit: Int) async throws -> [TradeAIConversationInboxItem] { [] }
 
     func renameAICoachConversation(id: AIConversationID, title: String) async throws {}
+
+    func deleteAICoachConversation(id: AIConversationID) async throws {}
 
     func explainPsychologyCoach(_ request: PsychologyCoachAIRequest) async throws -> PsychologyCoachAIResponse {
         PsychologyCoachAIResponse(reply: reply)

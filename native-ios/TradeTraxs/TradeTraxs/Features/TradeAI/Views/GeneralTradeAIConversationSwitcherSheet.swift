@@ -15,25 +15,18 @@ struct GeneralTradeAIConversationSwitcherSheet: View {
                     ForEach(viewModel.dropdownConversations) { item in
                         conversationRow(item)
                             .listRowBackground(colors.fillSecondary)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    viewModel.requestDeleteConversation(item.id)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                     }
                 }
 
-                Section {
-                    Button {
-                        dismiss()
-                        viewModel.showsNewConversationSheet = true
-                    } label: {
-                        Label {
-                            Text("New Conversation")
-                                .experienceStyle(.body, color: colors.accent)
-                        } icon: {
-                            Image(systemName: "plus.bubble")
-                                .foregroundStyle(colors.accent)
-                        }
-                    }
-                    .listRowBackground(colors.fillSecondary)
-
-                    if viewModel.hasMoreConversationsThanDropdown {
+                if viewModel.hasMoreConversationsThanDropdown {
+                    Section {
                         Button {
                             dismiss()
                             onSeeMore()
@@ -54,10 +47,20 @@ struct GeneralTradeAIConversationSwitcherSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                        viewModel.showsNewConversationSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.body.weight(.semibold))
+                    }
+                    .accessibilityLabel("New Conversation")
+                }
             }
         }
         .experienceSheetChrome(
-            detents: viewModel.hasMoreConversationsThanDropdown ? [.height(420), .medium] : [.height(360)],
+            detents: viewModel.hasMoreConversationsThanDropdown ? [.height(400), .medium] : [.height(340)],
             dragIndicator: .visible
         )
     }

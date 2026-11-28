@@ -19,9 +19,27 @@ import { mapOpenAiErrorToHttp, openAiCoachModel } from "@/lib/server/openAiChatC
 import {
   appendAssistantMessageIdempotent,
   appendTurnIdempotent,
+  countConversationMessages,
   createPsychologyConversation,
+  lockPsychologyConversationPortfolioScope,
   logAiUsage,
 } from "@/lib/server/ai/aiConversationService"
+import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
+import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
+import {
+  buildAttachedTradesPromptSection,
+  enrichCoachPriorMessagesFromWire,
+  resolveOpenAiImageUrls,
+  tradeIdsFromAttachments,
+  warmAuthoritativeTradeContextCache,
+} from "@/lib/server/ai/aiCoachAttachmentResolver"
+import { buildTradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
+import { composeCoachContext } from "@/lib/server/ai/tradingIntelligence/composeCoachContext"
+import {
+  asPortfolioScope,
+  extractPortfolioScopeFromConversation,
+} from "@/lib/server/ai/tradingIntelligence/resolveScope"
+import { extractPriorUserTextFromWireMessages } from "@/lib/server/ai/tradingIntelligence/extractPriorUserText"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -58,13 +76,12 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json()
-    const facts = body?.facts as PsychologyCoachFactsPayload | undefined
+    const clientFacts = body?.facts as PsychologyCoachFactsPayload | undefined
     const mode = typeof body?.mode === "string" ? body.mode : "explain"
     const messages = Array.isArray(body?.messages) ? body.messages : []
-
-    if (!facts || typeof facts !== "object") {
-      return NextResponse.json({ error: "Missing psychology facts" }, { status: 400 })
-    }
+    const bodyPortfolioScope = asPortfolioScope(
+      body?.portfolioScope ?? body?.scope
+    )
 
     if (body?.userId && body.userId !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -81,27 +98,150 @@ export async function POST(req: Request) {
     let conversationId =
       typeof body?.conversationId === "string" ? body.conversationId.trim() : ""
 
-    if (
-      !conversationId &&
-      openAiMode === "explain" &&
-      body?.createConversation !== false
-    ) {
+    const { data: convRow } = conversationId
+      ? await supabaseServiceRole
+          .from("ai_coach_conversations")
+          .select("id, scope, scope_fingerprint, facts_hash")
+          .eq("id", conversationId)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : { data: null }
+
+    const conversationPortfolioScope =
+      extractPortfolioScopeFromConversation(convRow?.scope) ?? null
+
+    const clientPriorTurns = messages.filter(
+      (m: { role?: string; content?: string }) =>
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" &&
+        m.content.trim().length > 0
+    ).length
+    const persistedMessageCount = conversationId
+      ? await countConversationMessages(
+          supabaseServiceRole,
+          user.id,
+          conversationId
+        )
+      : 0
+    const hasPriorTurns =
+      persistedMessageCount > 0 || clientPriorTurns > 0
+
+    let portfolioScope: AiPortfolioScope | null =
+      bodyPortfolioScope ?? conversationPortfolioScope
+
+    if (conversationPortfolioScope?.scopeLocked || hasPriorTurns) {
+      portfolioScope = conversationPortfolioScope ?? bodyPortfolioScope
+    } else if (bodyPortfolioScope && conversationId) {
+      portfolioScope = await lockPsychologyConversationPortfolioScope(
+        supabaseServiceRole,
+        user.id,
+        conversationId,
+        bodyPortfolioScope
+      )
+    }
+
+    if (!portfolioScope && !clientFacts) {
+      return NextResponse.json(
+        { error: "Missing psychology facts or portfolio scope" },
+        { status: 400 }
+      )
+    }
+
+    let facts: PsychologyCoachFactsPayload | undefined = clientFacts
+    let serverIntelligenceAppendix = ""
+    const analyticsSource: "server" | "client_snapshot" = portfolioScope
+      ? "server"
+      : "client_snapshot"
+
+    if (portfolioScope) {
+      const bundle = await buildTradingIntelligenceBundle(
+        supabaseServiceRole,
+        user.id,
+        portfolioScope,
+        { scopeFingerprint: convRow?.scope_fingerprint ?? undefined }
+      )
+      facts = bundle.coachFacts as unknown as PsychologyCoachFactsPayload
+      const userQuestion =
+        typeof body?.userMessage?.displayContent === "string"
+          ? body.userMessage.displayContent
+          : messages
+              .filter((m: { role?: string }) => m.role === "user")
+              .map((m: { content?: string }) => String(m.content ?? ""))
+              .slice(-1)[0] ?? ""
+      const priorUserText = extractPriorUserTextFromWireMessages(
+        messages,
+        typeof body?.userMessage?.displayContent === "string"
+          ? body.userMessage.displayContent
+          : undefined
+      )
+      const composed = composeCoachContext({
+        bundle,
+        coach: "psychology",
+        userQuestion: String(userQuestion),
+        priorUserText,
+      })
+      serverIntelligenceAppendix = [
+        "NUMBERS AUTHORITY: Server-built analytics and SERVER TRADING INTELLIGENCE below override any conflicting figures in the client facts payload.",
+        composed.authorityBlock,
+        composed.sampleRowBlock,
+        composed.limitations.length
+          ? `LIMITATIONS:\n${composed.limitations.map((l) => `- ${l}`).join("\n")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n")
+    } else if (!facts) {
+      return NextResponse.json(
+        {
+          error:
+            "No server scope metadata for this conversation. Reopen Psychology Coach from analytics with a locked scope.",
+        },
+        { status: 409 }
+      )
+    } else {
+      serverIntelligenceAppendix = [
+        "ANALYTICS SOURCE: client snapshot (server portfolio scope missing).",
+        "Do not assume this snapshot matches the current dashboard filter.",
+      ].join("\n")
+    }
+
+    const hasThreadMessages = messages.some(
+      (m: { role?: string; content?: string }) =>
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" &&
+        m.content.trim().length > 0
+    )
+
+    if (!conversationId && body?.createConversation !== false && (persistCachedOnly || hasThreadMessages)) {
       tracePhase = "create_conversation"
-      const scope = facts.scope ?? {}
+      const scope = facts!.scope ?? {}
+      const createPortfolioScope =
+        portfolioScope && !portfolioScope.scopeLocked
+          ? { ...portfolioScope, scopeLabel: portfolioScope.scopeLabel ?? scope.label }
+          : portfolioScope ?? undefined
       const created = await createPsychologyConversation(supabaseServiceRole, user.id, {
         title: `Psychology Coach · ${scope.label ?? "Analytics"}`,
         scopeLabel: String(scope.label ?? "Analytics"),
-        scopeFingerprint: String(scope.fingerprint ?? facts.factsHash ?? ""),
-        factsHash: String(facts.factsHash ?? ""),
+        scopeFingerprint: String(scope.fingerprint ?? facts!.factsHash ?? ""),
+        factsHash: String(facts!.factsHash ?? ""),
         scope: {
           label: scope.label,
           fingerprint: scope.fingerprint,
-          factsHash: facts.factsHash,
+          factsHash: facts!.factsHash,
         },
+        portfolioScope: createPortfolioScope,
         factsSnapshot: facts as unknown as Record<string, unknown>,
       })
       if (created.conversationId) {
         conversationId = created.conversationId
+        if (bodyPortfolioScope) {
+          portfolioScope = await lockPsychologyConversationPortfolioScope(
+            supabaseServiceRole,
+            user.id,
+            conversationId,
+            bodyPortfolioScope
+          )
+        }
       } else if (created.error) {
         console.warn("[PsychologyCoachTrace] conversation.create_failed", {
           traceId,
@@ -150,23 +290,94 @@ export async function POST(req: Request) {
       })
     }
 
+    const isHeadlessCoachMode = mode === "summary" || mode === "reportSummary"
+    if (
+      !persistCachedOnly &&
+      !hasThreadMessages &&
+      openAiMode === "explain" &&
+      !isHeadlessCoachMode
+    ) {
+      return NextResponse.json(
+        { error: "Send a message to start Psychology Coach." },
+        { status: 400 }
+      )
+    }
+
     tracePhase = "openai"
-    const openAiMessages = buildPsychologyCoachOpenAiMessages(facts, openAiMode, messages)
+    const openAiMessages = buildPsychologyCoachOpenAiMessages(facts!, mode, messages)
     const turn = splitPsychologyCoachOpenAiTurn(openAiMessages)
+    if (serverIntelligenceAppendix.trim()) {
+      turn.primaryUserPrompt += `\n\nSERVER TRADING INTELLIGENCE (${analyticsSource}):\n${serverIntelligenceAppendix}`
+    }
+
+    const userAttachments = parseAttachments(
+      body?.userMessage?.attachments
+    )
+    const currentTradeIds = tradeIdsFromAttachments(userAttachments)
+    const threadTradeIds = messages.flatMap(
+      (m: { role?: string; attachments?: unknown }) =>
+        m?.role === "user"
+          ? tradeIdsFromAttachments(parseAttachments(m.attachments))
+          : []
+    )
+    const contextCache = await warmAuthoritativeTradeContextCache(
+      supabaseServiceRole,
+      user.id,
+      [...threadTradeIds, ...currentTradeIds]
+    )
+    const attachedTradesBlock =
+      currentTradeIds.length > 0
+        ? await buildAttachedTradesPromptSection(
+            supabaseServiceRole,
+            user.id,
+            currentTradeIds,
+            contextCache
+          )
+        : ""
+
+    let primaryUserPrompt = turn.primaryUserPrompt
+    if (attachedTradesBlock.trim()) {
+      primaryUserPrompt += `
+
+ATTACHED TRADES (reference only; locked portfolio scope unchanged):
+${attachedTradesBlock}
+
+Compare or contrast attached trades only when the user asks. Do not change portfolio-scope analytics.`
+    }
+
+    const attachmentUrls = await resolveOpenAiImageUrls(
+      supabaseServiceRole,
+      user.id,
+      userAttachments,
+      contextCache
+    )
+    const primaryImages = attachmentUrls.map((url) => ({
+      kind: "image_url" as const,
+      url,
+    }))
+
+    const priorMessages = await enrichCoachPriorMessagesFromWire(
+      supabaseServiceRole,
+      user.id,
+      turn.priorMessages,
+      messages,
+      contextCache
+    )
 
     console.info("[PsychologyCoachTrace] openai.request", {
       traceId,
       phase: tracePhase,
       model: openAiCoachModel(),
       mode: openAiMode,
-      anchorUserChars: turn.primaryUserPrompt.length,
-      priorTurns: turn.priorMessages.length,
+      anchorUserChars: primaryUserPrompt.length,
+      priorTurns: priorMessages.length,
     })
 
     const completion = await runTradeAiCompletion({
       systemPrompt: turn.systemPrompt,
-      primaryUserPrompt: turn.primaryUserPrompt,
-      priorMessages: turn.priorMessages,
+      primaryUserPrompt,
+      primaryImages,
+      priorMessages,
     })
 
     const reply = completion.reply
@@ -212,6 +423,7 @@ export async function POST(req: Request) {
             displayContent: userMsg.displayContent.trim(),
             openaiContent: userMsg.displayContent.trim(),
             promptKey: "psychology_follow_up",
+            attachments: userAttachments,
             createdAt: userMsg.createdAt ?? null,
           },
           {
@@ -240,7 +452,8 @@ export async function POST(req: Request) {
       }
     }
 
-    const factsHash = typeof facts.factsHash === "string" ? facts.factsHash : null
+    const factsHash =
+      typeof facts?.factsHash === "string" ? facts.factsHash : null
     if (factsHash && mode === "summary") {
       await supabaseServiceRole.from("psychology_coach_snapshots").upsert(
         {

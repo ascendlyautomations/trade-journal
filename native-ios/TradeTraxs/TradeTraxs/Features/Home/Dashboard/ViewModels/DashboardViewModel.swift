@@ -4478,11 +4478,10 @@ final class DashboardViewModel {
                     checkIns: gateCheckIns,
                     profileID: profileID,
                     scope: scope,
-                    preferences: preferenceContext
+                    preferences: preferenceContext,
+                    accounts: accounts
                 )
             }
-            let summary = PsychologyCoachDeterministicCoach.buildSummary(from: facts)
-            PsychologyCoachSessionStore.shared.update(facts: facts, summary: summary)
         }
 
         let todayKey = TraderPsychologyAnalyticsFoundation.todayCheckInDateKey()

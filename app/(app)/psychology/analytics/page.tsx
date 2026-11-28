@@ -13,16 +13,14 @@ import {
   focusPsychologySection,
   getPsychologySession,
 } from "@/lib/psychology/psychologySessionStore"
-import { usePsychologySessionHydration } from "@/lib/psychology/usePsychologySessionHydration"
+import { usePsychologyAnalyticsScopeHydration } from "@/lib/psychology/usePsychologyAnalyticsScopeHydration"
+import PsychologyAnalyticsScopeFilters from "@/app/components/psychology/PsychologyAnalyticsScopeFilters"
 import { showsPsychologyInsightsRequirement } from "@/lib/psychology/unlockProgress"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
 import { useEffect } from "react"
 import TradingPreferenceDiscovery from "@/app/components/analytics/TradingPreferenceDiscovery"
 import { useUserProfile } from "@/lib/useUserProfile"
-import TradingRulesCompliancePanel from "@/app/components/analytics/trading-rules/TradingRulesCompliancePanel"
-import { useTradingRulesCompliance } from "@/lib/analytics/useTradingRulesCompliance"
-import { useCachedTrades } from "@/lib/useAppDataCache"
 
 function PsychologyAnalyticsPageContent() {
   useScrollPageTopOnMount()
@@ -37,14 +35,16 @@ function PsychologyAnalyticsPageContent() {
     journalTrades,
     checkIns,
     scope,
-  } = usePsychologySessionHydration()
+    scopeLabel,
+    prefs,
+    applyPrefs,
+    accounts,
+    copyGroups,
+    behavioralPatternCards,
+    scopePsychologyMetrics,
+    isPro,
+  } = usePsychologyAnalyticsScopeHydration()
   const { user } = useUserProfile()
-  const { trades: scopeTrades } = useCachedTrades(user?.id)
-  const tradingRules = useTradingRulesCompliance(
-    user?.id,
-    scopeTrades,
-    Boolean(report)
-  )
 
   useEffect(() => {
     if (highlight) {
@@ -115,20 +115,27 @@ function PsychologyAnalyticsPageContent() {
           trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
         </p>
       ) : null}
-      <TradingRulesCompliancePanel
-        analytics={tradingRules.analytics}
-        loading={tradingRules.loading}
-        error={tradingRules.error}
-        compact
-      />
-
       <PsychologyAnalyticsDetail
         report={report}
         summary={summary}
         highlightedSectionID={sectionFocus}
         journalTrades={journalTrades}
         checkIns={checkIns}
-        scopeLabel={scope?.label ?? null}
+        scopeLabel={scopeLabel ?? scope?.label ?? null}
+        behavioralPatternCards={behavioralPatternCards}
+        scopePsychologyMetrics={scopePsychologyMetrics}
+        filterRow={
+          <PsychologyAnalyticsScopeFilters
+            prefs={prefs}
+            onPrefsChange={applyPrefs}
+            accounts={accounts}
+            isPro={isPro}
+            copyGroups={copyGroups}
+            onRequestCopyGroups={() => {
+              /* copy groups load when account picker opens */
+            }}
+          />
+        }
       />
     </div>
   )

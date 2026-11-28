@@ -67,12 +67,7 @@ extension DefaultAIRepository {
         let body = CreateConversationBFFBody(
             kind: "general_trade",
             title: request.title,
-            scope: PortfolioScopeBFF(
-                preset: request.scope.preset,
-                accountIds: request.scope.accountIds,
-                startDate: request.scope.startDate,
-                endDate: request.scope.endDate
-            )
+            scope: portfolioScopeBFF(from: request.scope)
         )
         let data = try transport.encodeJSON(body)
         let response = try await transport.send(
@@ -146,12 +141,7 @@ extension DefaultAIRepository {
             conversationId: request.conversationID?.rawValue,
             createConversation: request.conversationID == nil,
             title: request.title,
-            scope: PortfolioScopeBFF(
-                preset: request.scope.preset,
-                accountIds: request.scope.accountIds,
-                startDate: request.scope.startDate,
-                endDate: request.scope.endDate
-            ),
+            scope: portfolioScopeBFF(from: request.scope),
             userMessage: TradeTurnBFFUserMessage(
                 id: request.userMessage.id,
                 displayContent: request.userMessage.content,
@@ -256,7 +246,9 @@ extension DefaultAIRepository {
         guard let conversationRow = decoded.conversation else {
             throw AppError.unknown(message: "Conversation not found")
         }
+        let scopePayload = conversationRow.scope.flatMap { tradeAIPortfolioScope(from: $0) }
         let meta = TradeAIConversationMeta(
+            portfolioScope: scopePayload,
             id: AIConversationID(conversationRow.id),
             kind: conversationRow.kind,
             tradeID: conversationRow.trade_id.flatMap { TradeID($0) },
@@ -302,6 +294,29 @@ extension DefaultAIRepository {
                 lastMessageAt: row.last_message_at.flatMap(ISO8601.date(from:))
             )
         }
+    }
+
+    func deleteAICoachConversation(id: AIConversationID) async throws {
+        try await ensureThirdPartyAIConsent()
+        guard let transport = supabase.transport else {
+            throw AppError.unknown(message: "Network transport unavailable")
+        }
+
+        let response = try await transport.send(
+            host: .bff,
+            path: "/api/ai/conversations/\(id.rawValue)",
+            method: .delete,
+            requiresAuthentication: true,
+            acceptsNonSuccessStatusCodes: true
+        )
+
+        if (200 ... 299).contains(response.statusCode) {
+            return
+        }
+
+        struct Response: Decodable { var error: String? }
+        let decoded = try? JSONDecoder().decode(Response.self, from: response.data)
+        throw AppError.unknown(message: decoded?.error ?? "Could not delete this conversation.")
     }
 
     func renameAICoachConversation(id: AIConversationID, title: String) async throws {
@@ -378,11 +393,50 @@ private nonisolated struct PortfolioTurnBFFBody: Encodable, Sendable {
     var messages: [TradeTurnBFFWireMessage]
 }
 
-private nonisolated struct PortfolioScopeBFF: Encodable, Sendable {
+nonisolated func portfolioScopeBFF(from scope: TradeAIPortfolioScope) -> PortfolioScopeBFF {
+    PortfolioScopeBFF(
+        preset: scope.preset,
+        accountIds: scope.accountIds,
+        startDate: scope.startDate,
+        endDate: scope.endDate,
+        accountMode: scope.accountMode,
+        showPublicOnly: scope.showPublicOnly,
+        dedupeCopyMetrics: scope.dedupeCopyMetrics,
+        scopeLabel: scope.scopeLabel,
+        scopeLocked: scope.scopeLocked,
+        resolvedStartDate: scope.resolvedStartDate,
+        resolvedEndDate: scope.resolvedEndDate
+    )
+}
+
+private nonisolated func tradeAIPortfolioScope(from bff: PortfolioScopeBFF) -> TradeAIPortfolioScope {
+    TradeAIPortfolioScope(
+        preset: bff.preset,
+        accountIds: bff.accountIds,
+        startDate: bff.startDate,
+        endDate: bff.endDate,
+        accountMode: bff.accountMode,
+        showPublicOnly: bff.showPublicOnly,
+        dedupeCopyMetrics: bff.dedupeCopyMetrics,
+        scopeLabel: bff.scopeLabel,
+        scopeLocked: bff.scopeLocked,
+        resolvedStartDate: bff.resolvedStartDate,
+        resolvedEndDate: bff.resolvedEndDate
+    )
+}
+
+nonisolated struct PortfolioScopeBFF: Codable, Sendable {
     var preset: String
     var accountIds: [String]?
     var startDate: String?
     var endDate: String?
+    var accountMode: String?
+    var showPublicOnly: Bool?
+    var dedupeCopyMetrics: Bool?
+    var scopeLabel: String?
+    var scopeLocked: Bool?
+    var resolvedStartDate: String?
+    var resolvedEndDate: String?
 }
 
 private nonisolated struct CreateConversationBFFBody: Encodable, Sendable {
@@ -400,7 +454,7 @@ private nonisolated struct TradeTurnBFFUserMessage: Encodable, Sendable {
     var createdAt: String
 }
 
-private nonisolated struct TradeTurnBFFAttachment: Encodable, Sendable {
+nonisolated struct TradeTurnBFFAttachment: Encodable, Sendable {
     var kind: String
     var url: String?
     var storagePath: String?
@@ -438,6 +492,7 @@ nonisolated struct ConversationMessagesBFFResponse: Decodable, Sendable {
         var kind: String
         var trade_id: String?
         var title: String?
+        var scope: PortfolioScopeBFF?
         var factsSnapshot: PsychologyCoachFacts?
     }
 

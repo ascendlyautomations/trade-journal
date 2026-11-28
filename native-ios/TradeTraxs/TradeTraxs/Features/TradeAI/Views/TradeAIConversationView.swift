@@ -30,7 +30,9 @@ struct TradeAIConversationView: View {
                         TradeAIMessageCard(
                             message: message,
                             imagePipeline: imagePipeline,
-                            showsTradeAttachments: false
+                            tradeForAttachment: { viewModel.tradeForAttachment($0) },
+                            onOpenTrade: onOpenTradeDetail,
+                            renderingMode: .preferMarkdown
                         )
                         .id(message.id)
                     }
@@ -111,51 +113,49 @@ struct TradeAIConversationView: View {
     }
 
     private var presetQuestions: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
-            Text("Suggested questions")
-                .experienceStyle(.caption2, color: colors.secondaryText)
-                .textCase(.uppercase)
-                .tracking(0.35)
-                .padding(.top, ExperienceSpacing.xs)
-
-            ForEach(TradeAISuggestedPrompts.conversationStarters) { preset in
-                Button {
+        AICoachSuggestedQuestionsSection(
+            introTitle: "Trade AI",
+            introBody: "Ask about execution, risk, psychology, and what to improve on this trade.",
+            starters: TradeAISuggestedPrompts.conversationStarters.map(\.title),
+            isDisabled: viewModel.isAnalyzing,
+            accessibilityRootID: "tradeAI",
+            onSelect: { title in
+                if let preset = TradeAISuggestedPrompts.conversationStarters.first(where: { $0.title == title }) {
                     Task { await viewModel.submitPreset(preset) }
-                } label: {
-                    Text(preset.title)
-                        .experienceStyle(.subheadline, color: colors.primaryText)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, ExperienceSpacing.md)
-                        .padding(.vertical, 10)
-                        .background(
-                            colors.fillSecondary,
-                            in: RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
-                        )
                 }
-                .buttonStyle(.experiencePlain)
-                .disabled(viewModel.isAnalyzing)
-                .accessibilityIdentifier("tradeAI.conversation.preset.\(preset.id)")
             }
-        }
+        )
     }
 
     private var composer: some View {
-        AITradeCoachComposerBar(
-            draft: $viewModel.draft,
-            isLoading: viewModel.isAnalyzing,
-            showsTradeAttach: false,
-            stagedTrade: nil,
-            pendingImageData: viewModel.pendingAttachmentData,
-            imagePipeline: imagePipeline,
-            onSend: { Task { await viewModel.send() } },
-            onRemoveTrade: {},
-            onRemoveImage: { viewModel.pendingAttachmentData = nil },
-            onAttachTrade: {},
-            onPickedImage: { data in
-                viewModel.pendingAttachmentData = data
-                viewModel.pendingAttachmentMime = "image/jpeg"
+        VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
+            if viewModel.canAttachTrades {
+                ForEach(viewModel.pendingAttachedTrades, id: \.id) { staged in
+                    if let imagePipeline {
+                        MessageComposerTradeStagingRow(
+                            trade: staged,
+                            imagePipeline: imagePipeline,
+                            onRemove: { viewModel.removeStagedTrade(staged.id) }
+                        )
+                    }
+                }
             }
-        )
+            AITradeCoachComposerBar(
+                draft: $viewModel.draft,
+                isLoading: viewModel.isAnalyzing,
+                showsTradeAttach: viewModel.canAttachTrades,
+                stagedTrade: nil,
+                pendingImageData: viewModel.pendingAttachmentData,
+                imagePipeline: imagePipeline,
+                onSend: { Task { await viewModel.send() } },
+                onRemoveTrade: {},
+                onRemoveImage: { viewModel.pendingAttachmentData = nil },
+                onAttachTrade: { viewModel.presentTradePicker() },
+                onPickedImage: { data in
+                    viewModel.pendingAttachmentData = data
+                    viewModel.pendingAttachmentMime = "image/jpeg"
+                }
+            )
+        }
     }
 }

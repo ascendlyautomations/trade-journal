@@ -8,7 +8,8 @@ enum PsychologyAnalyticsReportComposer {
         checkIns: [TraderDailyCheckIn],
         profileID: ProfileID,
         scope: PsychologyAnalyticsScopeResolver.Resolved,
-        preferences: PreferenceRuleContext? = nil
+        preferences: PreferenceRuleContext? = nil,
+        accounts: [TradingAccount] = []
     ) {
         let unlock = PsychologyInsightsUnlockProgress(
             tradingDayCheckInCount: PsychologyCheckInHistoryGate.countPsychologyCheckInHistoryDays(
@@ -42,7 +43,13 @@ enum PsychologyAnalyticsReportComposer {
             scope: PsychologyCoachScopeFacts(label: scope.label, fingerprint: scope.fingerprint)
         )
         let summary = PsychologyCoachDeterministicCoach.buildSummary(from: facts)
-        PsychologyCoachSessionStore.shared.update(facts: facts, summary: summary)
+        var portfolioScope = TradeAIPortfolioScopeMapper.map(scope.filter, accounts: accounts)
+        portfolioScope.scopeLabel = scope.label
+        PsychologyCoachSessionStore.shared.update(
+            facts: facts,
+            summary: summary,
+            portfolioScope: portfolioScope
+        )
     }
 
     static func publish(
@@ -50,7 +57,8 @@ enum PsychologyAnalyticsReportComposer {
         checkIns: [TraderDailyCheckIn],
         profileID: ProfileID,
         scope: PsychologyAnalyticsScopeResolver.Resolved,
-        preferences: PreferenceRuleContext? = nil
+        preferences: PreferenceRuleContext? = nil,
+        accounts: [TradingAccount] = []
     ) {
         let report = TraderPsychologyAnalyticsEngine.buildReport(
             trades: scopedTrades,
@@ -63,7 +71,8 @@ enum PsychologyAnalyticsReportComposer {
             checkIns: checkIns,
             profileID: profileID,
             scope: scope,
-            preferences: preferences
+            preferences: preferences,
+            accounts: accounts
         )
     }
 }

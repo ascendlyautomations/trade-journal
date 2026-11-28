@@ -6,32 +6,64 @@ nonisolated enum TradeAIPortfolioScopeMapper {
         _ filter: DashboardClientScopeFilter,
         accounts: [TradingAccount]
     ) -> TradeAIPortfolioScope {
+        let shared = sharedFields(from: filter, accounts: accounts)
+
         if let custom = filter.customInterval {
             return TradeAIPortfolioScope(
                 preset: "custom",
-                accountIds: accountIds(from: filter, accounts: accounts),
+                accountIds: shared.accountIds,
                 startDate: dayString(custom.start),
-                endDate: dayString(custom.end)
+                endDate: dayString(custom.end),
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
             )
         }
 
         switch filter.dateRange {
         case .all:
-            return TradeAIPortfolioScope(preset: "all_time", accountIds: accountIds(from: filter, accounts: accounts))
+            return TradeAIPortfolioScope(
+                preset: "all_time",
+                accountIds: shared.accountIds,
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
+            )
         case .sevenDays:
-            return TradeAIPortfolioScope(preset: "last_7", accountIds: accountIds(from: filter, accounts: accounts))
+            return TradeAIPortfolioScope(
+                preset: "last_7",
+                accountIds: shared.accountIds,
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
+            )
         case .thirtyDays:
-            return TradeAIPortfolioScope(preset: "last_30", accountIds: accountIds(from: filter, accounts: accounts))
+            return TradeAIPortfolioScope(
+                preset: "last_30",
+                accountIds: shared.accountIds,
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
+            )
         case .ninetyDays:
-            return TradeAIPortfolioScope(preset: "last_90", accountIds: accountIds(from: filter, accounts: accounts))
+            return TradeAIPortfolioScope(
+                preset: "last_90",
+                accountIds: shared.accountIds,
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
+            )
         case .oneYear:
             let end = Date()
             let start = Calendar.current.date(byAdding: .day, value: -365, to: end) ?? end
             return TradeAIPortfolioScope(
                 preset: "custom",
-                accountIds: accountIds(from: filter, accounts: accounts),
+                accountIds: shared.accountIds,
                 startDate: dayString(start),
-                endDate: dayString(end)
+                endDate: dayString(end),
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
             )
         case .ytd:
             let end = Date()
@@ -43,11 +75,28 @@ nonisolated enum TradeAIPortfolioScopeMapper {
             let start = Calendar.current.date(from: comps) ?? end
             return TradeAIPortfolioScope(
                 preset: "custom",
-                accountIds: accountIds(from: filter, accounts: accounts),
+                accountIds: shared.accountIds,
                 startDate: dayString(start),
-                endDate: dayString(end)
+                endDate: dayString(end),
+                accountMode: shared.accountMode,
+                showPublicOnly: shared.showPublicOnly,
+                dedupeCopyMetrics: shared.dedupeCopyMetrics
             )
         }
+    }
+
+    private static func sharedFields(
+        from filter: DashboardClientScopeFilter,
+        accounts: [TradingAccount]
+    ) -> (accountIds: [String]?, accountMode: String, showPublicOnly: Bool, dedupeCopyMetrics: Bool) {
+        (
+            accountIds: accountIds(from: filter, accounts: accounts),
+            accountMode: filter.accountMode.rawValue,
+            showPublicOnly: filter.showPublicOnly,
+            dedupeCopyMetrics: DashboardAccountFilterCopyTradingSupport.shouldDedupeCopyMetrics(
+                for: filter.accountFilter
+            )
+        )
     }
 
     private static func accountIds(

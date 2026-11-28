@@ -4,6 +4,7 @@ struct TradingRulesAnalyticsFilterBar: View {
     @Bindable var scope: TradingRulesAnalyticsScopeController
     var onManageAccounts: () -> Void
     var onFiltersTap: () -> Void
+    var interactionDisabled = false
 
     @Environment(\.themeColors) private var colors
 
@@ -37,7 +38,7 @@ struct TradingRulesAnalyticsFilterBar: View {
             selectedFilter: scope.accountFilter,
             copyGroups: OwnerAccountFilterMenuSupport.copyGroups(for: profileID),
             isLoadingCopyGroups: OwnerAccountFilterMenuSupport.isLoadingCopyGroups(for: profileID),
-            onSelectFilter: { scope.setAccountFilter($0) },
+            onSelectFilter: { guard !interactionDisabled else { return }; scope.setAccountFilter($0) },
             onManageAccounts: onManageAccounts,
             onManageCopyGroups: { scope.openManageCopyTradingGroups() },
             onRequestCopyGroups: {
@@ -57,6 +58,7 @@ struct TradingRulesAnalyticsFilterBar: View {
 
     private var timePeriodButton: some View {
         Button {
+            guard !interactionDisabled else { return }
             scope.openTimePeriodFilters()
         } label: {
             HStack(spacing: 4) {
@@ -85,7 +87,10 @@ struct TradingRulesAnalyticsFilterBar: View {
     }
 
     private var advancedFiltersButton: some View {
-        Button(action: onFiltersTap) {
+        Button {
+            guard !interactionDisabled else { return }
+            onFiltersTap()
+        } label: {
             HStack(spacing: 4) {
                 Image(systemName: "line.3.horizontal.decrease.circle")
                     .font(.footnote.weight(.semibold))

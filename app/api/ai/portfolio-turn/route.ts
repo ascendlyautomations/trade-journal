@@ -10,21 +10,25 @@ import { buildPortfolioAnalysisContext } from "@/lib/server/ai/aiPortfolioContex
 import { runTradeAiCompletion } from "@/lib/server/ai/aiOpenAiTurn"
 import {
   appendTurnIdempotent,
+  countConversationMessages,
   createPortfolioConversation,
+  lockPortfolioConversationScope,
   logAiUsage,
 } from "@/lib/server/ai/aiConversationService"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
 import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
 import {
   buildAttachedTradesPromptSection,
-  enrichPriorUserTurnContent,
+  buildEnrichedCoachPriorMessages,
   resolveOpenAiImageUrls,
   tradeIdsFromAttachments,
+  warmAuthoritativeTradeContextCache,
 } from "@/lib/server/ai/aiCoachAttachmentResolver"
 import {
   PORTFOLIO_TURN_SYSTEM_PROMPT,
   buildPortfolioTurnPrimaryPrompt,
 } from "@/lib/generalTradeCoachPrompt"
+import { extractPriorUserTextFromWireMessages } from "@/lib/server/ai/tradingIntelligence/extractPriorUserText"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -106,8 +110,34 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Conversation not found", code: "not_found" }, { status: 404 })
   }
 
-  if (!body.scope && convRow.scope && typeof convRow.scope === "object") {
-    scope = convRow.scope as AiPortfolioScope
+  const storedScope =
+    convRow.scope && typeof convRow.scope === "object"
+      ? (convRow.scope as AiPortfolioScope)
+      : null
+
+  const persistedMessageCount = await countConversationMessages(
+    supabaseServiceRole,
+    user.id,
+    conversationId
+  )
+  const clientPriorTurns = (body.messages ?? []).filter(
+    (m) => m && (m.role === "user" || m.role === "assistant")
+  ).length
+  const hasPriorTurns =
+    persistedMessageCount > 0 || clientPriorTurns > 0
+
+  if (storedScope?.scopeLocked || hasPriorTurns) {
+    scope =
+      storedScope ??
+      body.scope ?? { preset: "all_time", accountIds: "all" }
+  } else {
+    scope = body.scope ?? storedScope ?? { preset: "all_time", accountIds: "all" }
+    scope = await lockPortfolioConversationScope(
+      supabaseServiceRole,
+      user.id,
+      conversationId,
+      scope
+    )
   }
 
   const rate = await consumeDurableUserRateLimit(user.id, "ai_analyze_trade")
@@ -115,29 +145,43 @@ export async function POST(req: Request) {
     return rateLimitExceededResponse(rate.retryAfterSec)
   }
 
+  const userQuestion =
+    userMsg.openaiContent?.trim() || userMsg.displayContent.trim()
+
+  const priorUserText = extractPriorUserTextFromWireMessages(
+    body.messages ?? [],
+    userMsg.displayContent
+  )
+
   const portfolio = await buildPortfolioAnalysisContext(
     supabaseServiceRole,
     user.id,
-    scope
+    scope,
+    { userQuestion, priorUserText }
   )
 
   const userAttachments = parseAttachments(userMsg.attachments)
   const attachedTradeIds = tradeIdsFromAttachments(userAttachments)
+  const priorWire = body.messages ?? []
+  const priorTradeIds = priorWire.flatMap((m) =>
+    m?.role === "user"
+      ? tradeIdsFromAttachments(parseAttachments(m.attachments))
+      : []
+  )
+  const contextCache = await warmAuthoritativeTradeContextCache(
+    supabaseServiceRole,
+    user.id,
+    [...priorTradeIds, ...attachedTradeIds]
+  )
   const attachedTradesBlock =
     attachedTradeIds.length > 0
       ? await buildAttachedTradesPromptSection(
           supabaseServiceRole,
           user.id,
-          attachedTradeIds
+          attachedTradeIds,
+          contextCache
         )
       : ""
-
-  const priorTurnCount = (body.messages ?? []).filter(
-    (m) => m && (m.role === "user" || m.role === "assistant")
-  ).length
-
-  const userQuestion =
-    userMsg.openaiContent?.trim() || userMsg.displayContent.trim()
 
   const primaryPrompt = buildPortfolioTurnPrimaryPrompt({
     scopeLabel: portfolio.scopeLabel,
@@ -146,53 +190,25 @@ export async function POST(req: Request) {
     limitations: portfolio.limitations,
     attachedTradesBlock: attachedTradesBlock || undefined,
     userQuestion,
-    hasPriorTurns: priorTurnCount > 0,
+    hasPriorTurns,
   })
 
   const attachmentUrls = await resolveOpenAiImageUrls(
     supabaseServiceRole,
     user.id,
-    userAttachments
+    userAttachments,
+    contextCache
   )
   const primaryImages = attachmentUrls.map((url) => ({
     kind: "image_url" as const,
     url,
   }))
 
-  const priorMessages = await Promise.all(
-    (body.messages ?? [])
-      .filter(
-        (m): m is { role: string; content: string; attachments?: unknown } =>
-          !!m &&
-          typeof m.role === "string" &&
-          typeof m.content === "string" &&
-          (m.role === "user" || m.role === "assistant")
-      )
-      .map(async (m) => {
-        const attachments = parseAttachments(m.attachments)
-        const urls =
-          m.role === "user"
-            ? await resolveOpenAiImageUrls(
-                supabaseServiceRole,
-                user.id,
-                attachments
-              )
-            : []
-        const content =
-          m.role === "user"
-            ? await enrichPriorUserTurnContent(
-                supabaseServiceRole,
-                user.id,
-                m.content,
-                attachments
-              )
-            : m.content
-        return {
-          role: m.role as "user" | "assistant",
-          content,
-          imageUrls: urls,
-        }
-      })
+  const priorMessages = await buildEnrichedCoachPriorMessages(
+    supabaseServiceRole,
+    user.id,
+    priorWire,
+    contextCache
   )
 
   try {

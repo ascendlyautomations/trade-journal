@@ -254,7 +254,7 @@ struct DemoAIRepository: AIRepository {
 
     func loadConversationMessages(conversationID: AIConversationID) async throws -> (TradeAIConversationMeta, [TradeAIMessage]) {
         _ = conversationID
-        return (TradeAIConversationMeta(id: conversationID, kind: "trade", tradeID: nil, title: nil, psychologyFactsSnapshot: nil), [])
+        return (TradeAIConversationMeta(portfolioScope: nil, id: conversationID, kind: "trade", tradeID: nil, title: nil, psychologyFactsSnapshot: nil), [])
     }
 
     func loadConversationInbox(limit: Int) async throws -> [TradeAIConversationInboxItem] {
@@ -265,6 +265,10 @@ struct DemoAIRepository: AIRepository {
     func renameAICoachConversation(id: AIConversationID, title: String) async throws {
         _ = id
         _ = title
+    }
+
+    func deleteAICoachConversation(id: AIConversationID) async throws {
+        _ = id
     }
 
     func explainPsychologyCoach(_ request: PsychologyCoachAIRequest) async throws -> PsychologyCoachAIResponse {

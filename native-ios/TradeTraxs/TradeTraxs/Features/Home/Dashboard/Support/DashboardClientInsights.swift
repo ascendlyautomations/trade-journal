@@ -74,12 +74,7 @@ nonisolated enum DashboardClientInsights {
     ) -> DashboardInsightItem? {
         let best = qualifiedBestStrategy(from: trades, highlights: highlights)
         guard let best else { return nil }
-        let winRateText: String
-        if let winRate = best.winRate {
-            winRateText = String(format: "%.0f", winRate)
-        } else {
-            winRateText = "–"
-        }
+        let winRatePart = best.winRate.map { winRatePercentLabel($0) } ?? "–"
         let pnl = money(Decimal(best.netPnL))
         return DashboardInsightItem(
             id: "client.advanced.best_strategy",
@@ -88,7 +83,7 @@ nonisolated enum DashboardClientInsights {
             kind: .session,
             tone: best.netPnL >= 0 ? .positive : .negative,
             section: .advancedEdge,
-            metric: "\(winRateText)% · \(pnl) · \(best.trades) trades"
+            metric: "\(winRatePart) win rate · \(pnl) · \(best.trades) trades"
         )
     }
 
@@ -373,7 +368,13 @@ nonisolated enum DashboardClientInsights {
         NumberDisplay.currency(value, minimumFractionDigits: 2, maximumFractionDigits: 2)
     }
 
-    private static func percent(_ value: Double) -> String {
-        "\(Int(value * 100))"
+    /// Win rate from a 0–1 fraction for insight copy.
+    private static func percent(_ fraction0to1: Double) -> String {
+        "\(Int((fraction0to1 * 100).rounded()))%"
+    }
+
+    /// Win rate already expressed 0–100 (strategy highlights).
+    private static func winRatePercentLabel(_ points0to100: Double) -> String {
+        "\(Int(points0to100.rounded()))%"
     }
 }

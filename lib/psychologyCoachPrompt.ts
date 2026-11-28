@@ -1,4 +1,11 @@
 import { AI_COACH_MARKDOWN_FORMATTING } from "@/lib/aiCoachMarkdownFormatting"
+import {
+  AI_COACH_NUMERIC_DISPLAY_RULES,
+  roundMoneyForPrompt,
+  roundNullableForPrompt,
+  roundPercentForPrompt,
+  roundWinRateFractionForPrompt,
+} from "@/lib/aiCoachNumericFormatting"
 
 export const PSYCHOLOGY_COACH_SYSTEM_PROMPT = `You are TradeTraxs Psychology Coach, a trading-behavior coach, NOT a financial advisor.
 
@@ -12,8 +19,13 @@ CRITICAL RULES:
 7. Associated patterns are correlations, not proof of causation, say so when relevant.
 8. Cite sample sizes and both sides of comparisons when you mention a pattern.
 9. Writing style: do not use em dashes (—). Use commas instead.
+10. Tie psychological patterns to trading outcomes in the facts (win rate, expectancy, P&L, sample sizes).
+11. Prioritize concrete behavioral changes the trader can apply in the next session over repeating the same stats.
+12. Note sample-size or correlation limits once when it matters for a claim, not in every paragraph.
 
 You may answer follow-up questions ONLY about the user's psychology/performance analytics in the facts payload.
+
+${AI_COACH_NUMERIC_DISPLAY_RULES}
 
 ${AI_COACH_MARKDOWN_FORMATTING}`
 
@@ -117,28 +129,120 @@ export type PsychologyCoachFactsPayload = {
   guardrailFacts?: Record<string, unknown>
   dataGaps?: string[]
   hasMinimumData?: boolean
+  scopeTradePsychology?: {
+    averageConviction?: number | null
+    averageExecutionRating?: number | null
+    planAdherencePercent?: number | null
+    psychologyCoveragePercent?: number
+  }
+  behavioralPatterns?: Array<{
+    id?: string
+    category?: string
+    headline?: string
+    detail?: string
+    sampleSize?: number
+    reliability?: string
+  }>
 }
 
-const INITIAL_MODE_INSTRUCTION = `Produce an evidence-driven psychology coaching brief for this trader.
+const INITIAL_MODE_INSTRUCTION = `Answer the trader's psychology coaching question using ONLY the facts JSON.
 
-Use ONLY numbers from the facts JSON. When data is limited, say so in the opening answer and keep the rest brief.
+Open with a direct answer, then support it with evidence-linked detail. Use descriptive ## headings when the reply is substantive.
+Connect mindset or check-in patterns to measurable outcomes. Give 2-3 actionable behavioral guardrails when relevant.
+End with one sentence naming the focus for the next session.
 
-Structure with descriptive ## headings that fit the data (for example patterns, risks, guardrails), not a fixed template.
-Cover: strongest supported pattern with sample sizes, concrete comparisons, weaknesses tied to facts, 2-3 behavioral guardrails, and end with one sentence for next session focus.
+When data is limited, say so briefly and avoid filler.`
 
-Do not repeat the same point across sections. No motivational filler.`
+const FOLLOW_UP_MODE_INSTRUCTION = `Answer the trader's question as a psychology and behavior coach.
 
-const FOLLOW_UP_MODE_INSTRUCTION = `Answer the trader's follow-up in natural conversational prose.
+Stay grounded in the facts payload. Cite specific formatted numbers and sample sizes when they strengthen the answer.
+If the question cannot be answered from facts, say what is missing and what to log next.
+Prefer actionable behavioral improvements over restating dashboard statistics.`
 
-Stay grounded in the facts payload. Reference specific numbers and sample sizes when relevant. If the question cannot be answered from facts, say what is missing.
+/** Rounds coach-facing numeric fields in the facts JSON embedded in prompts only. */
+export function formatPsychologyCoachFactsForPrompt(
+  facts: PsychologyCoachFactsPayload
+): PsychologyCoachFactsPayload {
+  const roundWin = (v: number | null | undefined) =>
+    roundNullableForPrompt(v, roundWinRateFractionForPrompt)
+  const roundMoney = (v: number | null | undefined) =>
+    roundNullableForPrompt(v, roundMoneyForPrompt)
 
-${AI_COACH_MARKDOWN_FORMATTING}`
+  const baseline = facts.baseline
+    ? {
+        ...facts.baseline,
+        winRate: roundWin(facts.baseline.winRate),
+        expectancy: roundMoney(facts.baseline.expectancy),
+        averagePnL: roundMoney(facts.baseline.averagePnL),
+      }
+    : facts.baseline
+
+  const mapSide = (side: PsychologyCoachComparisonSide | undefined) => {
+    if (!side) return side
+    return {
+      ...side,
+      winRate: roundWin(side.winRate),
+      expectancy: roundMoney(side.expectancy),
+      averagePnL: roundMoney(side.averagePnL),
+    }
+  }
+
+  const comparisons = facts.comparisons?.map((row) => ({
+    ...row,
+    left: mapSide(row.left),
+    right: mapSide(row.right),
+  }))
+
+  const topInsights = facts.topInsights?.map((row) => ({
+    ...row,
+    winRate: roundWin(row.winRate),
+    expectancy: roundMoney(row.expectancy),
+    averagePnL: roundMoney(row.averagePnL),
+  }))
+
+  const checkInAggregates = facts.checkInAggregates
+    ? {
+        ...facts.checkInAggregates,
+        averageSleepHours: roundMoney(facts.checkInAggregates.averageSleepHours),
+        averageStress: roundMoney(facts.checkInAggregates.averageStress),
+        averageMood: roundMoney(facts.checkInAggregates.averageMood),
+        averageConfidence: roundMoney(facts.checkInAggregates.averageConfidence),
+        averageEnergy: roundMoney(facts.checkInAggregates.averageEnergy),
+        averageFocus: roundMoney(facts.checkInAggregates.averageFocus),
+      }
+    : facts.checkInAggregates
+
+  const tradingRulesCompliance = facts.tradingRulesCompliance
+    ? {
+        ...facts.tradingRulesCompliance,
+        adherencePercent: roundNullableForPrompt(
+          facts.tradingRulesCompliance.adherencePercent,
+          roundPercentForPrompt
+        ),
+        topViolationRules: facts.tradingRulesCompliance.topViolationRules?.map((row) => ({
+          ...row,
+          followedWinRate: roundWin(row.followedWinRate),
+          violatedWinRate: roundWin(row.violatedWinRate),
+        })),
+      }
+    : facts.tradingRulesCompliance
+
+  return {
+    ...facts,
+    baseline,
+    comparisons,
+    topInsights,
+    checkInAggregates,
+    tradingRulesCompliance,
+  }
+}
 
 export function buildPsychologyCoachUserPrompt(
   facts: PsychologyCoachFactsPayload,
   mode: string
 ): string {
-  const factsJson = JSON.stringify(facts, null, 2)
+  const displayFacts = formatPsychologyCoachFactsForPrompt(facts)
+  const factsJson = JSON.stringify(displayFacts, null, 2)
 
   const modeInstruction =
     mode === "summary"

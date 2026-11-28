@@ -21,9 +21,24 @@ nonisolated enum PsychologyAnalyticsScopeResolver {
         profileID: ProfileID,
         linkedAccountModes: [TradingAccountID: TradingAccountMode]
     ) -> Resolved {
+        let stored =
+            PsychologyAnalyticsScopePersistence.load(profileID: profileID)
+            ?? DashboardScopeFilterPersistence.load(profileID: profileID)
+        return buildResolved(
+            profileID: profileID,
+            stored: stored,
+            linkedAccountModes: linkedAccountModes
+        )
+    }
+
+    static func resolve(
+        profileID: ProfileID,
+        stored: DashboardScopeFilterPersistence.Stored?,
+        linkedAccountModes: [TradingAccountID: TradingAccountMode]
+    ) -> Resolved {
         buildResolved(
             profileID: profileID,
-            stored: DashboardScopeFilterPersistence.load(profileID: profileID),
+            stored: stored,
             linkedAccountModes: linkedAccountModes
         )
     }

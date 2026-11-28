@@ -3,13 +3,15 @@ import Foundation
 /// Joins per-trade psychology with owner-only daily check-ins for future analytics.
 /// Does not produce user-facing insights, data foundation only.
 nonisolated enum TraderPsychologyAnalyticsFoundation {
-    /// Eastern trade-date key, same as `trades.trade_date` and `check_in_date`.
+    /// Dashboard-aligned futures trading day (6 PM America/New_York), same as web `getDashboardTradingDayKey`.
     static func tradeDateKey(for trade: Trade) -> String {
-        TradingSessionLabel.easternTradeDateString(from: trade.entryAt)
+        DashboardTradingDayKey.key(for: trade)
+            ?? TradingSessionLabel.easternTradeDateString(from: trade.entryAt)
     }
 
     static func tradeDateKey(for date: Date) -> String {
-        TradingSessionLabel.easternTradeDateString(from: date)
+        DashboardTradingDayKey.key(for: date)
+            ?? TradingSessionLabel.easternTradeDateString(from: date)
     }
 
     static func todayCheckInDateKey(now: Date = Date()) -> String {

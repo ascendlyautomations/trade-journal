@@ -1,31 +1,53 @@
 import SwiftUI
 
-/// Full-screen Psychology Coach thread — layout parity with ``TradeAIConversationView``.
+/// Full-screen Psychology Coach thread — layout parity with ``GeneralTradeAIConversationView``.
 struct PsychologyCoachConversationView: View {
-    let messages: [AICoachConversationMessage]
-    let isLoading: Bool
-    let isLoadingBootstrap: Bool
-    @Binding var draft: String
-    let onSend: () -> Void
+    @Bindable var viewModel: PsychologyCoachViewModel
+    let imagePipeline: (any ImagePipeline)?
+    let navigationCoordinator: NavigationCoordinator
 
-    @State private var messageScrollAnchorID: UUID?
+    @State private var scrollPosition: String?
+
+    @Environment(\.themeColors) private var colors
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
-                    if isLoadingBootstrap && messages.isEmpty {
+                    if viewModel.isLoadingHistory && viewModel.messages.isEmpty {
                         ExperienceIndeterminateProgress()
                             .padding(.top, ExperienceSpacing.sm)
                     }
 
-                    ForEach(messages) { message in
-                        AICoachMessageCard(
-                            role: message.role,
-                            content: message.content,
-                            assistantTitle: "Psychology Coach"
+                    if viewModel.showsConversationStarters {
+                        AICoachSuggestedQuestionsSection(
+                            introTitle: PsychologyCoachSuggestedQuestions.introTitle,
+                            introBody: PsychologyCoachSuggestedQuestions.introBody,
+                            starters: PsychologyCoachSuggestedQuestions.starters,
+                            isDisabled: viewModel.isLoading,
+                            accessibilityRootID: "psychologyCoach",
+                            onSelect: { question in
+                                Task { await viewModel.submitSuggestedQuestion(question) }
+                            }
+                        )
+                    }
+
+                    ForEach(viewModel.messages) { message in
+                        TradeAIMessageCard(
+                            message: message,
+                            imagePipeline: imagePipeline,
+                            tradeForAttachment: { viewModel.tradeForAttachment($0) },
+                            onOpenTrade: { tradeID in
+                                navigationCoordinator.pushHome(.tradeDetail(tradeID))
+                            },
+                            renderingMode: .preferMarkdown
                         )
                         .id(message.id)
+                    }
+
+                    if viewModel.isLoading && !viewModel.messages.isEmpty {
+                        ExperienceIndeterminateProgress()
+                            .padding(.top, ExperienceSpacing.xs)
                     }
                 }
                 .padding(.horizontal, ExperienceSpacing.md)
@@ -33,31 +55,52 @@ struct PsychologyCoachConversationView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .aiCoachConversationMessageScroll()
-            .scrollPosition(id: $messageScrollAnchorID, anchor: .bottom)
-            .onChange(of: messages.count) { _, count in
+            .scrollPosition(id: $scrollPosition, anchor: .bottom)
+            .onChange(of: viewModel.messages.count) { _, count in
                 guard count > 0 else { return }
-                messageScrollAnchorID = messages.last?.id
+                scrollPosition = viewModel.messages.last?.id
             }
 
             composer
         }
         .aiCoachConversationRootChrome()
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if viewModel.isScopeLocked {
+                ExperiencePinnedAnalyticsFilterBar {
+                    AICoachScopeLockIndicator(label: viewModel.lockedScopeLabel)
+                }
+            }
+        }
         .toolbar(.hidden, for: .tabBar)
     }
 
     private var composer: some View {
-        AITradeCoachComposerBar(
-            draft: $draft,
-            isLoading: isLoading,
-            showsTradeAttach: false,
-            stagedTrade: nil,
-            pendingImageData: nil,
-            imagePipeline: nil,
-            onSend: onSend,
-            onRemoveTrade: {},
-            onRemoveImage: {},
-            onAttachTrade: {},
-            onPickedImage: { _ in }
-        )
+        VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
+            ForEach(viewModel.pendingAttachedTrades, id: \.id) { staged in
+                if let imagePipeline {
+                    MessageComposerTradeStagingRow(
+                        trade: staged,
+                        imagePipeline: imagePipeline,
+                        onRemove: { viewModel.removeStagedTrade(staged.id) }
+                    )
+                }
+            }
+            AITradeCoachComposerBar(
+                draft: $viewModel.draft,
+                isLoading: viewModel.isLoading,
+                showsTradeAttach: true,
+                stagedTrade: nil,
+                pendingImageData: viewModel.pendingAttachmentData,
+                imagePipeline: imagePipeline,
+                onSend: { Task { await viewModel.send() } },
+                onRemoveTrade: {},
+                onRemoveImage: { viewModel.pendingAttachmentData = nil },
+                onAttachTrade: { viewModel.presentTradePicker() },
+                onPickedImage: { data in
+                    viewModel.pendingAttachmentData = data
+                    viewModel.pendingAttachmentMime = "image/jpeg"
+                }
+            )
+        }
     }
 }

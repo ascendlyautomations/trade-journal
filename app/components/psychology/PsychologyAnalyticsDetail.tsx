@@ -1,10 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
 import PsychologyCoachEntryLink from "./PsychologyCoachEntryLink"
 import PsychologySummarySection from "./PsychologySummarySection"
-import PsychologyAnalyticsOverview from "./PsychologyAnalyticsOverview"
+import PsychologyAnalyticsOverview, {
+  psychologyInsightsDisclaimerText,
+} from "./PsychologyAnalyticsOverview"
+import type { PsychologyInsightCard } from "@/lib/psychology/reports/types"
+import type { ScopePsychologyTradeMetrics } from "@/lib/psychology/scopePsychologyTradeMetrics"
 import PsychologyAnalyticsMetricsRow from "./PsychologyAnalyticsMetricsRow"
 import type { PsychologyAnalyticsReport } from "@/lib/psychology/reports/types"
 import type { PsychologyCoachSummary } from "@/lib/psychology/reports/coach"
@@ -18,6 +21,9 @@ type PsychologyAnalyticsDetailProps = {
   journalTrades?: readonly PsychologyReportTrade[]
   checkIns?: readonly TraderDailyCheckIn[]
   scopeLabel?: string | null
+  filterRow?: React.ReactNode
+  behavioralPatternCards?: readonly PsychologyInsightCard[]
+  scopePsychologyMetrics: ScopePsychologyTradeMetrics
 }
 
 export default function PsychologyAnalyticsDetail({
@@ -27,6 +33,9 @@ export default function PsychologyAnalyticsDetail({
   journalTrades = [],
   checkIns = [],
   scopeLabel,
+  filterRow,
+  behavioralPatternCards = [],
+  scopePsychologyMetrics,
 }: PsychologyAnalyticsDetailProps) {
   const highlightRef = useRef<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -59,24 +68,26 @@ export default function PsychologyAnalyticsDetail({
           report={report}
           journalTrades={journalTrades}
           checkIns={checkIns}
-          scopeLabel={scopeLabel}
+          filterRow={filterRow}
+          scopePsychologyMetrics={scopePsychologyMetrics}
         />
       </div>
-
-      <Link
-        href="/check-in-history"
-        className="flex w-full items-center justify-center rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 max-md:order-4 max-md:min-h-11"
-      >
-        Check-In History
-      </Link>
 
       <div className="max-md:order-5">
       {insightCards.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-base font-semibold text-white">Insights</h2>
-          <p className="text-xs text-gray-500">
-            What your results have lined up with. These are associations, not causes.
-          </p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-white">Insights</h2>
+            <button
+              type="button"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/15 text-[11px] font-semibold text-gray-400"
+              aria-label="About psychology insights"
+              title={psychologyInsightsDisclaimerText()}
+              data-testid="psychologyAnalytics.insights.info"
+            >
+              i
+            </button>
+          </div>
           <div className="space-y-2">
             {insightCards.map((card) => (
               <article
@@ -102,6 +113,26 @@ export default function PsychologyAnalyticsDetail({
         </div>
       )}
       </div>
+
+      {behavioralPatternCards.length > 0 ? (
+        <div className="max-md:order-5 space-y-3" data-testid="psychologyAnalytics.behavioralPatterns">
+          <h2 className="text-base font-semibold text-white">Behavioral patterns</h2>
+          <div className="space-y-2">
+            {behavioralPatternCards.map((card) => (
+              <article
+                key={card.id}
+                className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-400">
+                  {card.sectionTitle}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-white">{card.headline}</p>
+                <p className="mt-1 text-xs text-gray-400">{card.detail}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {summary ? (
         <div className="max-md:order-6">

@@ -27,6 +27,16 @@ struct GeneralTradeAIConversationsListView: View {
                                     .frame(width: 32, height: 32)
                             }
                             .buttonStyle(.experiencePlain)
+                            Button {
+                                viewModel.requestDeleteConversation(item.id)
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(colors.error)
+                                    .frame(width: 32, height: 32)
+                            }
+                            .buttonStyle(.experiencePlain)
+                            .accessibilityLabel("Delete \(item.title ?? "conversation")")
                         }
 
                         Button {
@@ -42,6 +52,13 @@ struct GeneralTradeAIConversationsListView: View {
                         .disabled(isEditing)
                     }
                     .listRowBackground(colors.fillSecondary)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            viewModel.requestDeleteConversation(item.id)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
                 }
             }
         }

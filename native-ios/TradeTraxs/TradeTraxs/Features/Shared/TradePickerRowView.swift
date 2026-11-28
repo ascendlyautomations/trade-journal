@@ -4,11 +4,24 @@ import SwiftUI
 struct TradePickerRowView: View {
     let trade: Trade
     let imagePipeline: any ImagePipeline
+    var isSelected: Bool = false
+    var showsSelectionCheckmark: Bool = false
+    var isDisabled: Bool = false
 
     @Environment(\.themeColors) private var colors
 
     var body: some View {
         HStack(alignment: .center, spacing: ExperienceSpacing.sm) {
+            if showsSelectionCheckmark {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(
+                        isDisabled
+                            ? colors.tertiaryText
+                            : (isSelected ? colors.accent : colors.secondaryText)
+                    )
+                    .accessibilityHidden(true)
+            }
             TradePreviewThumbnail(
                 trade: trade,
                 imagePipeline: imagePipeline,
@@ -41,7 +54,9 @@ struct TradePickerRowView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 2)
+        .opacity(isDisabled ? 0.55 : 1)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func pnlColor(for money: Money?) -> Color {
