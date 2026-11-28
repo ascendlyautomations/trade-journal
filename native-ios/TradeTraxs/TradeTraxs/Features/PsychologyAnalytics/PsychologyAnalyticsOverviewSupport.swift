@@ -22,9 +22,9 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
         guard !trades.isEmpty else {
             return TagCoverage(convictionPercent: 0, emotionPercent: 0, planPercent: 0, executionPercent: 0)
         }
-        let total = Decimal(trades.count)
+        let tradeCount = trades.count
         func percent(_ count: Int) -> Int {
-            Int((Decimal(count) / total * 100).rounded(.toNearestOrAwayFromZero))
+            percentRoundedInt(numerator: count, denominator: tradeCount)
         }
         let conviction = trades.filter { $0.confidence != nil }.count
         let emotion = trades.filter { trade in
@@ -58,7 +58,9 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
         for day in matchedDays {
             let row = day.checkIn
             if let value = row.sleepHours { sleepHours.append(value) }
-            morning.append(Decimal(row.morningRating))
+            if let value = row.morningRating {
+                morning.append(Decimal(value))
+            }
             if let value = row.stressLevel { stress.append(Decimal(value)) }
             if let value = row.energyLevel { energy.append(Decimal(value)) }
             if let value = row.focusLevel { focus.append(Decimal(value)) }
@@ -87,8 +89,20 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
         PsychologyScopeTradeMetrics.compute(for: trades)
     }
 
+    private static let percentScale = Decimal(100)
+
+    private static func percentRoundedInt(numerator: Int, denominator: Int) -> Int {
+        guard denominator > 0 else { return 0 }
+        let scaled = (Decimal(numerator) / Decimal(denominator)) * percentScale
+        var rounded = Decimal.zero
+        var input = scaled
+        NSDecimalRound(&rounded, &input, 0, .plain)
+        return NSDecimalNumber(decimal: rounded).intValue
+    }
+
     private static func average(_ values: [Decimal]) -> Decimal? {
         guard !values.isEmpty else { return nil }
-        return values.reduce(0, +) / Decimal(values.count)
+        let sum = values.reduce(into: Decimal.zero) { $0 += $1 }
+        return sum / Decimal(values.count)
     }
 }

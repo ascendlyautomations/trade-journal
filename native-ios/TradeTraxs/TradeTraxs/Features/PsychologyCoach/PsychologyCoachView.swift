@@ -107,7 +107,7 @@ final class PsychologyCoachViewModel {
 
     private func hydrateAttachedTradesFromMessages() async {
         let ids = Set(messages.flatMap { $0.attachments.compactMap(\.tradeID) })
-        guard !ids.isEmpty, let trades else { return }
+        guard !ids.isEmpty else { return }
         for id in ids where attachedTradesByID[id] == nil {
             if let cached = detailCache.trade(id: id) {
                 attachedTradesByID[id] = cached
@@ -535,7 +535,7 @@ struct PsychologyCoachView: View {
         }
         .toolbar(.hidden, for: .tabBar)
         .sheet(isPresented: $viewModel.showsTradePicker) {
-            if let store = viewModel.tradePickerStore {
+            if let store = viewModel.tradePickerStore, let imagePipeline {
                 TradeSharePickerSheet.aiCoachMultiAttach(
                     store: store,
                     imagePipeline: imagePipeline,

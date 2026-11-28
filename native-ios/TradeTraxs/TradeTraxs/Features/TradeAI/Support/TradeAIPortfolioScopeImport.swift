@@ -23,8 +23,8 @@ enum TradeAIPortfolioScopeImport {
                 controller.dateRange = .thirtyDays
                 controller.hasUserSelectedDateRange = true
             }
-        } else if let preset = scope.preset, preset != "custom" {
-            switch preset {
+        } else if scope.preset != "custom" {
+            switch scope.preset {
             case "last_7": controller.dateRange = .sevenDays
             case "last_30": controller.dateRange = .thirtyDays
             case "last_90": controller.dateRange = .ninetyDays
@@ -34,10 +34,8 @@ enum TradeAIPortfolioScopeImport {
             controller.customDateInterval = nil
         }
 
-        if let ids = scope.accountIds, ids.count == 1, let match = ids.first,
-           let accountID = TradingAccountID(match)
-        {
-            controller.accountFilter = .account(accountID)
+        if let ids = scope.accountIds, ids.count == 1, let match = ids.first {
+            controller.accountFilter = .account(TradingAccountID(match))
         } else {
             controller.accountFilter = .all
         }

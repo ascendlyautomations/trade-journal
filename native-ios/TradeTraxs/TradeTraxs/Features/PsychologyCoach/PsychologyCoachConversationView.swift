@@ -77,10 +77,10 @@ struct PsychologyCoachConversationView: View {
     private var composer: some View {
         VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
             ForEach(viewModel.pendingAttachedTrades, id: \.id) { staged in
-                if let imagePipeline {
+                if let pipeline = imagePipeline {
                     MessageComposerTradeStagingRow(
                         trade: staged,
-                        imagePipeline: imagePipeline,
+                        imagePipeline: pipeline,
                         onRemove: { viewModel.removeStagedTrade(staged.id) }
                     )
                 }

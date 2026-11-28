@@ -51,26 +51,8 @@ nonisolated enum PsychologyBehavioralPatternInsightsBuilder {
         }
         let emotionBuckets = byEmotion.filter { $0.value.count >= minSide }
         if emotionBuckets.count >= 2 {
-            let ranked = emotionBuckets.map { key, bucket in
-                (emotion: key, metrics: TraderPsychologyAnalyticsEngine.metrics(for: bucket))
-            }
-            .sorted { ($0.metrics.averagePnL?.amount ?? 0) > ($1.metrics.averagePnL?.amount ?? 0) }
-            if let best = ranked.first, let worst = ranked.last, best.emotion != worst.emotion {
-                cards.append(
-                    insight(
-                        id: "behavioral.emotion",
-                        sectionTitle: "Emotional state vs. performance",
-                        headline: "“\(best.emotion)” vs “\(worst.emotion)”",
-                        detail: detailPair(
-                            leftLabel: best.emotion,
-                            left: best.metrics,
-                            rightLabel: worst.emotion,
-                            right: worst.metrics
-                        ),
-                        sampleSize: best.metrics.tradeCount + worst.metrics.tradeCount,
-                        ranking: 0.48
-                    )
-                )
+            if let pair = bestAndWorstEmotionPair(from: emotionBuckets) {
+                cards.append(emotionComparisonCard(best: pair.best, worst: pair.worst))
             }
         }
 
@@ -80,14 +62,7 @@ nonisolated enum PsychologyBehavioralPatternInsightsBuilder {
             guard !tag.isEmpty else { continue }
             byMistake[tag, default: []].append(trade)
         }
-        var worstMistake: (label: String, loss: Decimal, count: Int)?
-        for (label, bucket) in byMistake where bucket.count >= minMistakeTrades {
-            let loss = bucket.compactMap(\.realizedPnL?.amount).filter { $0 < 0 }.reduce(0, +)
-            if loss < 0, worstMistake == nil || loss < worstMistake!.loss {
-                worstMistake = (label, loss, bucket.count)
-            }
-        }
-        if let worstMistake {
+        if let worstMistake = worstMistakeTag(from: byMistake) {
             cards.append(
                 insight(
                     id: "behavioral.mistakes",
@@ -150,6 +125,73 @@ nonisolated enum PsychologyBehavioralPatternInsightsBuilder {
                 averagePnL: nil
             )
         }
+    }
+
+    private struct EmotionRankRow {
+        let emotion: String
+        let metrics: PsychologyGroupMetrics
+        let averagePnLAmount: Decimal
+    }
+
+    private struct EmotionComparisonPair {
+        let best: EmotionRankRow
+        let worst: EmotionRankRow
+    }
+
+    private struct MistakeTagSummary {
+        let label: String
+        let loss: Decimal
+        let count: Int
+    }
+
+    private static func rankedEmotionRows(_ buckets: [String: [Trade]]) -> [EmotionRankRow] {
+        buckets.map { key, bucket in
+            let metrics = TraderPsychologyAnalyticsEngine.metrics(for: bucket)
+            let amount: Decimal = metrics.averagePnL ?? 0
+            return EmotionRankRow(emotion: key, metrics: metrics, averagePnLAmount: amount)
+        }
+        .sorted { $0.averagePnLAmount > $1.averagePnLAmount }
+    }
+
+    private static func bestAndWorstEmotionPair(from buckets: [String: [Trade]]) -> EmotionComparisonPair? {
+        let ranked = rankedEmotionRows(buckets)
+        guard let best = ranked.first, let worst = ranked.last, best.emotion != worst.emotion else {
+            return nil
+        }
+        return EmotionComparisonPair(best: best, worst: worst)
+    }
+
+    private static func emotionComparisonCard(best: EmotionRankRow, worst: EmotionRankRow) -> PsychologyInsightCard {
+        insight(
+            id: "behavioral.emotion",
+            sectionTitle: "Emotional state vs. performance",
+            headline: "“\(best.emotion)” vs “\(worst.emotion)”",
+            detail: detailPair(
+                leftLabel: best.emotion,
+                left: best.metrics,
+                rightLabel: worst.emotion,
+                right: worst.metrics
+            ),
+            sampleSize: best.metrics.tradeCount + worst.metrics.tradeCount,
+            ranking: 0.48
+        )
+    }
+
+    private static func worstMistakeTag(from byMistake: [String: [Trade]]) -> MistakeTagSummary? {
+        var worst: MistakeTagSummary?
+        for (label, bucket) in byMistake where bucket.count >= minMistakeTrades {
+            let losses: [Decimal] = bucket.compactMap(\.realizedPnL?.amount).filter { $0 < 0 }
+            let loss: Decimal = losses.reduce(into: Decimal.zero) { $0 += $1 }
+            guard loss < 0 else { continue }
+            if let current = worst {
+                if loss < current.loss {
+                    worst = MistakeTagSummary(label: label, loss: loss, count: bucket.count)
+                }
+            } else {
+                worst = MistakeTagSummary(label: label, loss: loss, count: bucket.count)
+            }
+        }
+        return worst
     }
 
     private static func comparisonCard(

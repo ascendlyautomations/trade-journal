@@ -1,7 +1,7 @@
 import Foundation
 
 /// Normalizes dashboard insight prose (client + server) for display without changing analytics.
-enum DashboardInsightCopyFormatter {
+nonisolated enum DashboardInsightCopyFormatter {
     /// Ensures numeric win-rate values include a `%` before the words "win rate" or after "was"/"drops to".
     static func fixWinRatePercentSymbols(_ text: String) -> String {
         var result = text
