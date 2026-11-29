@@ -325,6 +325,12 @@ actor NetworkConcurrencyCoordinator {
             {
                 return .visible
             }
+            if method == .get,
+               ActiveScreenBootstrapPriorityGate.home.prefersVisibleBootstrap,
+               path.hasPrefix("/rest/v1/trader_daily_check_ins")
+            {
+                return .visible
+            }
             if method == .get, isPrimaryKeyEntityLookup(path: path, queryItems: queryItems) {
                 return .visible
             }

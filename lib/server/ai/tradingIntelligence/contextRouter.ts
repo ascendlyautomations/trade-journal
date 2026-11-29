@@ -98,9 +98,16 @@ export function selectContextModules(input: {
   if (input.coach === "trade") {
     active.add("peer_trades")
     active.add("dashboard_analytics")
-    if (/psychology|sleep|execution|conviction|plan/i.test(blob)) {
-      active.add("cross_dimensional")
-      active.add("psychology_comparisons")
+    active.add("psychology_comparisons")
+    active.add("cross_dimensional")
+    active.add("trading_rules")
+    active.add("performance_breakdowns")
+    active.add("matched_days")
+    active.add("check_in_trends")
+    active.add("anchor_comparisons")
+    active.add("trade_notes")
+    if (/revenge|streak|after loss|tilt|discipline/i.test(blob)) {
+      active.add("streaks_discipline")
     }
   }
 

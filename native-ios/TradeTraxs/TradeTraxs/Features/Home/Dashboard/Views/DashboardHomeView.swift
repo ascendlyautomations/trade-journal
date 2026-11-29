@@ -214,13 +214,7 @@ struct DashboardHomeView: View {
             OwnerAccountFilterDropdownController.shared.dismiss()
             viewModel.handleCopyTradingGroupsMutation()
         }
-        .onChange(of: withdrawalsHistory.ledgerEntryCount()) { _, _ in
-            viewModel.syncAfterWithdrawalStoreMutation()
-        }
-        .onChange(of: withdrawalsHistory.completedPropCycleCount()) { _, _ in
-            viewModel.syncAfterWithdrawalStoreMutation()
-        }
-        .onChange(of: withdrawalsHistory.achievementPayouts.count) { _, _ in
+        .onChange(of: withdrawalsHistory.mutationRevision) { _, _ in
             viewModel.syncAfterWithdrawalStoreMutation()
         }
         .onChange(of: BrokerIntegrationMutationStore.shared.revision) { _, _ in

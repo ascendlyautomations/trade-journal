@@ -126,6 +126,11 @@ final class DashboardViewModel {
     private var chartOverlayFetchSettledSelectionKey: String?
     private var tradingRulesRecomputeTask: Task<Void, Never>?
     private var tradingRulesRecomputeSequence: UInt64 = 0
+    private var lastTradingAnalyticsRecomputeFingerprint: UInt64?
+    private var psychologyRecomputeTask: Task<Void, Never>?
+    private var psychologyRecomputeSequence: UInt64 = 0
+    private var lastPsychologyRecomputeFingerprint: UInt64?
+    private var psychologyCheckInsHydrateTask: Task<Void, Never>?
     private var tradingRulesColdPresentationBootstrapped = false
     private var prioritizedOwnerTradesForRulesTask: Task<Void, Never>?
     /// TraxsPro Dashboard interactive preview, canonical trades only, no owner store hydration.
@@ -204,12 +209,18 @@ final class DashboardViewModel {
         aggregateChartHydrateTask?.cancel()
         scopeFilterTradesHydrateTask?.cancel()
         tradingRulesHydrationTask?.cancel()
+        psychologyCheckInsHydrateTask?.cancel()
+        psychologyRecomputeTask?.cancel()
         loadTask = nil
         secondaryTask = nil
         accountChartHydrateTask = nil
         aggregateChartHydrateTask = nil
         scopeFilterTradesHydrateTask = nil
         tradingRulesHydrationTask = nil
+        psychologyCheckInsHydrateTask = nil
+        psychologyRecomputeTask = nil
+        lastTradingAnalyticsRecomputeFingerprint = nil
+        lastPsychologyRecomputeFingerprint = nil
         tradingRulesColdPresentationBootstrapped = false
         prioritizedOwnerTradesForRulesTask?.cancel()
         prioritizedOwnerTradesForRulesTask = nil
@@ -696,8 +707,10 @@ final class DashboardViewModel {
         }
         lastDisplayedEquityHeroChartPoints = []
         withdrawalRecordsHydrationComplete = true
+        let payoutBefore = payoutTotal
         refreshAuthoritativePayoutTotal()
         attachAccountLevelPayoutsToSummary()
+        if payoutTotal == payoutBefore { return }
         recompute()
     }
 
@@ -1067,8 +1080,10 @@ final class DashboardViewModel {
                 accountFilter: accountFilter,
                 scope: scope
             )
-            payoutTotal = total
-            attachAccountLevelPayoutsToSummary()
+            if payoutTotal != total {
+                payoutTotal = total
+                attachAccountLevelPayoutsToSummary()
+            }
             return PayoutsCardDisplay(
                 formatted: ProfileDisplay.formatMoney(total),
                 tone: total > 0 ? .positive : .neutral,
@@ -1123,8 +1138,10 @@ final class DashboardViewModel {
             cyclesByAccount: cycles,
             achievementPayouts: withdrawalsHistory.achievementPayouts
         )
-        payoutTotal = total
-        attachAccountLevelPayoutsToSummary()
+        if payoutTotal != total {
+            payoutTotal = total
+            attachAccountLevelPayoutsToSummary()
+        }
         #if DEBUG
         DashboardWithdrawalsTotalProbe.log(
             withdrawalsPageTotal: withdrawalsPageTotal,
@@ -3118,7 +3135,45 @@ final class DashboardViewModel {
             && SessionViewerGate.shared.allowsDisplay(owner: profileID.rawValue)
     }
 
-    private func recompute() {
+    private func tradingAnalyticsRecomputeFingerprint() -> UInt64 {
+        var hasher = Hasher()
+        hasher.combine(ContentMutationStore.shared.revision)
+        hasher.combine(AccountMutationStore.shared.revision)
+        hasher.combine(analyticsV3Revision)
+        hasher.combine(scopeMetricsSelectionToken)
+        hasher.combine(accountFilter)
+        hasher.combine(dateRange)
+        hasher.combine(customDateInterval?.start)
+        hasher.combine(customDateInterval?.end)
+        hasher.combine(accountTypeFilter)
+        hasher.combine(showPublicOnly)
+        hasher.combine(tradeInputs.count)
+        hasher.combine(payoutTotal)
+        hasher.combine(WithdrawalsHistoryStore.shared.mutationRevision)
+        hasher.combine(usesDashboardAnalyticsV3)
+        hasher.combine(analyticsV3Bootstrap != nil)
+        hasher.combine(isScopeFilteredMetricsLoading)
+        return UInt64(bitPattern: Int64(hasher.finalize()))
+    }
+
+    private func psychologyRecomputeFingerprint() -> UInt64 {
+        var hasher = Hasher()
+        hasher.combine(ContentMutationStore.shared.revision)
+        hasher.combine(SessionDailyCheckInsStore.shared.dataRevision)
+        hasher.combine(TraderDailyCheckInStore.shared.todayCheckIn?.updatedAt)
+        hasher.combine(tradeInputs.count)
+        hasher.combine(scopeMetricsSelectionToken)
+        hasher.combine(accountFilter)
+        hasher.combine(dateRange)
+        hasher.combine(customDateInterval?.start)
+        hasher.combine(customDateInterval?.end)
+        hasher.combine(accountTypeFilter)
+        hasher.combine(showPublicOnly)
+        hasher.combine(PreferenceComplianceEngine.fingerprint(preferenceContext))
+        return UInt64(bitPattern: Int64(hasher.finalize()))
+    }
+
+    private func recompute(bypassCoalesce: Bool = false) {
         if let profileID, !SessionViewerGate.shared.allowsDisplay(owner: profileID.rawValue) {
             summary = nil
             hasLoaded = false
@@ -3132,6 +3187,15 @@ final class DashboardViewModel {
         }
         resolveAutomaticDateRangeIfNeeded()
         refreshAuthoritativePayoutTotal()
+        let analyticsFingerprint = tradingAnalyticsRecomputeFingerprint()
+        if !bypassCoalesce,
+           summary != nil,
+           analyticsFingerprint == lastTradingAnalyticsRecomputeFingerprint
+        {
+            attachAccountLevelPayoutsToSummary()
+            return
+        }
+        lastTradingAnalyticsRecomputeFingerprint = analyticsFingerprint
         let scope = clientScopeFilter()
         let scopedTradeInputs = tradeInputsForScopeFiltering()
 
@@ -3193,7 +3257,7 @@ final class DashboardViewModel {
         )
         summary = assigningAccountLevelPayouts(to: result)
         refreshEquityChartPresentation()
-        recomputePsychology()
+        scheduleRecomputePsychologyCoalesced()
         scheduleTradingRulesComplianceRecompute()
         refreshDashboardReadinessProbes()
     }
@@ -3223,7 +3287,7 @@ final class DashboardViewModel {
         )
         summary = assigningAccountLevelPayouts(to: result)
         refreshEquityChartPresentation()
-        recomputePsychology()
+        scheduleRecomputePsychologyCoalesced()
         scheduleTradingRulesComplianceRecompute()
         refreshDashboardReadinessProbes()
     }
@@ -3789,7 +3853,7 @@ final class DashboardViewModel {
             dateRange: dateRange,
             accountCharts: chartsOverlay
         ) != nil else {
-            recomputePsychology()
+            scheduleRecomputePsychologyCoalesced()
             return
         }
         let equityCount = selectedChartOverlayLoaded
@@ -3824,7 +3888,7 @@ final class DashboardViewModel {
         #if DEBUG
         runV3ParityAgainstLegacyDiskCacheIfPresent(bootstrap: bootstrap)
         #endif
-        recomputePsychology()
+        scheduleRecomputePsychologyCoalesced()
     }
 
     /// V3 SQL aggregates targeted `rr`; journal overlay uses filtered owner trades (web parity).
@@ -4459,7 +4523,23 @@ final class DashboardViewModel {
         )
     }
 
-    private func recomputePsychology() {
+    private func scheduleRecomputePsychologyCoalesced() {
+        psychologyRecomputeSequence &+= 1
+        let sequence = psychologyRecomputeSequence
+        psychologyRecomputeTask?.cancel()
+        psychologyRecomputeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 48_000_000)
+            guard let self, !Task.isCancelled, sequence == self.psychologyRecomputeSequence else { return }
+            self.recomputePsychology()
+        }
+    }
+
+    private func recomputePsychology(bypassCoalesce: Bool = false) {
+        let fingerprint = psychologyRecomputeFingerprint()
+        if !bypassCoalesce, fingerprint == lastPsychologyRecomputeFingerprint {
+            return
+        }
+        lastPsychologyRecomputeFingerprint = fingerprint
         let trades = resolvedFilteredTradesForDashboard()
         let gateCheckIns = psychologyCheckInsForUnlockGate()
         let report = TraderPsychologyAnalyticsEngine.buildReport(
@@ -4616,13 +4696,18 @@ final class DashboardViewModel {
         profileID: ProfileID,
         forceNetwork: Bool
     ) async {
-        let window = PsychologyDashboardCheckInsLoader.dashboardWindow()
-        if SessionDailyCheckInsStore.shared.needsLoad(
-            for: profileID,
-            startDate: window.start,
-            endDate: window.end
-        ) {
-            await hydrateCheckIns(profileID: profileID, forceNetwork: forceNetwork, reason: "secondary")
+        if let hydrateTask = psychologyCheckInsHydrateTask {
+            await hydrateTask.value
+        } else {
+            let window = PsychologyDashboardCheckInsLoader.dashboardWindow()
+            if SessionDailyCheckInsStore.shared.needsLoad(
+                for: profileID,
+                startDate: window.start,
+                endDate: window.end
+            ), !PsychologyDashboardCheckInsCoordinator.hasInFlight(profileID: profileID)
+            {
+                await hydrateCheckIns(profileID: profileID, forceNetwork: forceNetwork, reason: "secondary")
+            }
         }
         if TradingRulesComplianceSupport.hasConfiguredRules(context: preferenceContext),
            !SessionOwnerTradesStore.shared.isCompleteSnapshot(for: profileID)
@@ -4704,8 +4789,14 @@ final class DashboardViewModel {
         profileID: ProfileID,
         forceNetwork: Bool
     ) {
-        Task { [weak self] in
-            await self?.primePsychologyCheckInsForDashboard(
+        guard psychologyCheckInsHydrateTask == nil,
+              !PsychologyDashboardCheckInsCoordinator.hasInFlight(profileID: profileID)
+        else { return }
+        psychologyCheckInsHydrateTask = Task { [weak self] in
+            guard let self else { return }
+            defer { self.psychologyCheckInsHydrateTask = nil }
+            await AuthenticatedLaunchPhasing.waitUntilDeferredStartupNetworkingAllowed()
+            await self.primePsychologyCheckInsForDashboard(
                 profileID: profileID,
                 forceNetwork: forceNetwork
             )
@@ -4726,7 +4817,20 @@ final class DashboardViewModel {
            )
         {
             psychologyUnlockMetricsReady = true
-            recomputePsychology()
+            scheduleRecomputePsychologyCoalesced()
+            refreshDashboardReadinessProbes()
+            return
+        }
+
+        if psychologyCheckInsHydrationInFlight {
+            _ = try? await PsychologyDashboardCheckInsCoordinator.load(
+                profileID: profileID,
+                dailyCheckIns: dailyCheckIns,
+                rpc: rpc,
+                forceNetwork: forceNetwork
+            )
+            psychologyUnlockMetricsReady = true
+            scheduleRecomputePsychologyCoalesced()
             refreshDashboardReadinessProbes()
             return
         }
@@ -4751,14 +4855,14 @@ final class DashboardViewModel {
             guard !Task.isCancelled else { return }
             commitPsychologyCheckInsForGate(items, profileID: profileID, window: range)
             psychologyUnlockMetricsReady = true
-            recomputePsychology()
+            recomputePsychology(bypassCoalesce: true)
             scheduleTradingRulesComplianceRecompute()
             refreshDashboardReadinessProbes()
         } catch {
             await loadPsychologyCheckInsHistoryFallback(profileID: profileID, range: range)
             commitEmptyPsychologyCheckInWindowIfNeeded(profileID: profileID, window: range)
             psychologyUnlockMetricsReady = true
-            recomputePsychology()
+            recomputePsychology(bypassCoalesce: true)
             refreshDashboardReadinessProbes()
         }
     }

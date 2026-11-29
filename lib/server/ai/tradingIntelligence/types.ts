@@ -1,4 +1,6 @@
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
+import type { TradePopulationId } from "@/lib/server/ai/tradingIntelligence/tradePopulationIds"
+import type { AnalyticsTradeRecord } from "@/lib/server/ai/tradingIntelligence/dynamicAnalytics/preparePopulation"
 import type { TradingRulesComplianceAnalytics } from "@/lib/analytics/tradingRulesComplianceAnalytics"
 import type { TraderDailyCheckIn } from "@/lib/dailyCheckIn/types"
 import type { PsychologyAnalyticsReport } from "@/lib/psychology/reports/types"
@@ -37,6 +39,13 @@ export type PerformanceBaseline = {
   pricedCount: number
 }
 
+export type TradeAnalyticsPopulation = {
+  id: TradePopulationId
+  label: string
+  scopeDescription: string
+  analyticsRecords: AnalyticsTradeRecord[]
+}
+
 export type TradingIntelligenceBundle = {
   scope: TradingIntelligenceScope
   resolved: ResolvedPortfolioScope
@@ -50,6 +59,8 @@ export type TradingIntelligenceBundle = {
   crossDimensionalText: string
   dashboardAnalytics: DashboardCoachAnalytics
   anchorTradeId?: string | null
+  /** Individual Trade AI only — extra tool/query populations. */
+  tradeAnalyticsPopulations?: TradeAnalyticsPopulation[]
 }
 
 export type ContextModuleId =
@@ -65,6 +76,8 @@ export type ContextModuleId =
   | "sample_rows"
   | "dashboard_analytics"
   | "trade_notes"
+  | "check_in_trends"
+  | "anchor_comparisons"
 
 export type ComposedCoachContext = {
   authorityBlock: string

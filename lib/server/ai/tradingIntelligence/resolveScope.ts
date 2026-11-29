@@ -35,6 +35,47 @@ export function buildTradeAnchorScope(input: {
   }
 }
 
+/** All eligible accounts through anchor entry — primary Individual Trade AI intelligence scope. */
+export function buildTradeAllAccountsBeforeEntryScope(input: {
+  accountMode: string | null
+  entryAtMs: number
+}): TradingIntelligenceScope {
+  const mode = input.accountMode?.trim() || "all"
+  return {
+    preset: "all_time",
+    accountMode: mode,
+    scopeDescription: `All eligible accounts (account mode "${mode}"), trades on or before the selected trade entry — retrospective context available at entry.`,
+    historyBeforeEntryMs: input.entryAtMs,
+  }
+}
+
+export function buildTradeSameAccountBeforeEntryScope(input: {
+  accountId: string | null
+  accountMode: string | null
+  entryAtMs: number
+}): TradingIntelligenceScope {
+  const mode = input.accountMode?.trim() || "all"
+  return {
+    preset: "all_time",
+    accountIds: input.accountId ? [input.accountId] : undefined,
+    accountMode: mode,
+    scopeDescription: `Same account as selected trade, account mode "${mode}", trades on or before entry — account-specific retrospective context.`,
+    historyBeforeEntryMs: input.entryAtMs,
+  }
+}
+
+/** Full eligible journal (respects account mode / copy dedupe); includes trades after anchor entry. */
+export function buildTradeCurrentJournalScope(input: {
+  accountMode: string | null
+}): TradingIntelligenceScope {
+  const mode = input.accountMode?.trim() || "all"
+  return {
+    preset: "all_time",
+    accountMode: mode,
+    scopeDescription: `Full eligible journal across accounts (mode "${mode}") including trades after the selected trade — use only when later outcomes matter.`,
+  }
+}
+
 export function accountModeFromTradeRow(
   trade: Record<string, unknown>,
   linkedAccountMode: string | null

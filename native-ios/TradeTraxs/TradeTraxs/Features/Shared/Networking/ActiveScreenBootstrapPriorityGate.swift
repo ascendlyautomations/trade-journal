@@ -46,7 +46,8 @@ nonisolated enum ActiveScreenBootstrapPriorityGate {
         case BackendV2Versioning.RPCName.dashboard.rawValue,
              BackendV2Versioning.RPCName.analyticsDashboardBootstrapV3.rawValue,
              BackendV2Versioning.RPCName.analyticsDashboardAccountChartsV3.rawValue,
-             BackendV2Versioning.RPCName.analyticsDashboardAggregateChartsV3.rawValue:
+             BackendV2Versioning.RPCName.analyticsDashboardAggregateChartsV3.rawValue,
+             BackendV2Versioning.RPCName.psychologyCheckInWindow.rawValue:
             return ActiveScreenBootstrapPriorityGate.home.prefersVisibleBootstrap
         default:
             return false

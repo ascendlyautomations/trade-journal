@@ -94,6 +94,7 @@ enum SessionScopedCaches {
             await DailyCheckInReminderCoordinator.shared.cancelAll()
             await TradeImportReminderCoordinator.shared.cancelAll()
             await PerformanceReportReminderCoordinator.shared.cancelAll()
+            await PerformanceReportReminderServerSyncFlight.shared.resetSessionState()
         }
         SessionDailyCheckInsStore.shared.invalidate()
         PsychologyDashboardCheckInsCoordinator.reset()

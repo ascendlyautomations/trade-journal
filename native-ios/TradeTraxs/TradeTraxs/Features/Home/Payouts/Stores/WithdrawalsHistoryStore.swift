@@ -11,8 +11,13 @@ final class WithdrawalsHistoryStore {
     private(set) var ledgerByAccount: [TradingAccountID: [AccountPayoutEntry]] = [:]
     private(set) var cyclesByAccount: [TradingAccountID: [AccountPayoutCycle]] = [:]
     private(set) var achievementPayouts: [PayoutHistoryItem] = []
+    private(set) var mutationRevision: UInt64 = 0
 
     private init() {}
+
+    private func bumpMutationRevision() {
+        mutationRevision &+= 1
+    }
 
     var isEmpty: Bool {
         ledgerByAccount.values.allSatisfy(\.isEmpty) && cyclesByAccount.values.allSatisfy(\.isEmpty)
@@ -47,6 +52,7 @@ final class WithdrawalsHistoryStore {
         self.profileID = profileID
         ledgerByAccount = Self.mergeLedger(local: ledgerByAccount, server: grouped)
         SessionPayoutEntriesStore.shared.seed(ledgerByAccount, profileID: profileID)
+        bumpMutationRevision()
     }
 
     func setLedgerEntries(
@@ -59,6 +65,7 @@ final class WithdrawalsHistoryStore {
         grouped[accountID] = entries
         ledgerByAccount = grouped
         SessionPayoutEntriesStore.shared.setEntries(entries, accountID: accountID, profileID: profileID)
+        bumpMutationRevision()
     }
 
     func prependLedgerEntry(_ entry: AccountPayoutEntry, profileID: ProfileID) {
@@ -71,6 +78,7 @@ final class WithdrawalsHistoryStore {
         ledgerByAccount = grouped
         SessionPayoutEntriesStore.shared.prepend(entry, profileID: profileID)
         WithdrawalsTrace.storeIdentity("prependLedgerEntry")
+        bumpMutationRevision()
     }
 
     func replaceLedgerEntry(_ entry: AccountPayoutEntry, profileID: ProfileID) {
@@ -81,6 +89,7 @@ final class WithdrawalsHistoryStore {
         grouped[entry.accountID] = rows
         ledgerByAccount = grouped
         SessionPayoutEntriesStore.shared.replace(entry, profileID: profileID)
+        bumpMutationRevision()
     }
 
     func removeLedgerEntry(
@@ -97,6 +106,7 @@ final class WithdrawalsHistoryStore {
             accountID: accountID,
             profileID: profileID
         )
+        bumpMutationRevision()
     }
 
     func applyCyclesSnapshot(
@@ -108,6 +118,7 @@ final class WithdrawalsHistoryStore {
         for (accountID, cycles) in cyclesByAccount {
             SessionPayoutCyclesStore.shared.seed(cycles, for: accountID, profileID: profileID)
         }
+        bumpMutationRevision()
     }
 
     /// Confirmed prop payout, visible immediately without waiting on refetch.
@@ -124,6 +135,7 @@ final class WithdrawalsHistoryStore {
         cyclesByAccount = grouped
         SessionPayoutCyclesStore.shared.seed(rows, for: cycle.accountID, profileID: profileID)
         WithdrawalsTrace.storeIdentity("prependCompletedPropCycle")
+        bumpMutationRevision()
     }
 
     func replaceAccountCycles(
@@ -136,10 +148,12 @@ final class WithdrawalsHistoryStore {
         grouped[accountID] = cycles
         cyclesByAccount = grouped
         SessionPayoutCyclesStore.shared.seed(cycles, for: accountID, profileID: profileID)
+        bumpMutationRevision()
     }
 
     func setAchievementPayouts(_ items: [PayoutHistoryItem]) {
         achievementPayouts = items
+        bumpMutationRevision()
     }
 
     func ledgerEntryCount() -> Int {
@@ -193,11 +207,13 @@ final class WithdrawalsHistoryStore {
             ledgerByAccount = [:]
             cyclesByAccount = [:]
             achievementPayouts = []
+            bumpMutationRevision()
         } else if profileID == nil {
             self.profileID = nil
             ledgerByAccount = [:]
             cyclesByAccount = [:]
             achievementPayouts = []
+            bumpMutationRevision()
         }
     }
 }

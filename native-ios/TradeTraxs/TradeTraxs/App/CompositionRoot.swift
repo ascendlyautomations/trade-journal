@@ -634,18 +634,22 @@ enum CompositionRoot {
                 await DailyCheckInReminderCoordinator.shared.sync()
                 await TradeImportReminderCoordinator.shared.sync()
                 if let profileID = sessionManager.currentSession.map({ ProfileID($0.userID.rawValue) }) {
-                    await PerformanceReportReminderCoordinator.shared.reconcile(profileID: profileID)
-                    if let refresher = data.billing as? MonetizationConfigurationRefreshing {
-                        await refresher.refreshMonetizationConfiguration(for: profileID)
-                    }
-                }
-                if IosSubscriptionReleaseConfiguration.iosPaywallEnabled {
-                    await data.storeKitSubscriptions.startTransactionListenerIfNeeded()
-                    do {
-                        try await data.storeKitSubscriptions.syncVerifiedTransactionsToServer()
-                        await authLifecycle.refreshBillingEntitlementsOnForeground?()
-                    } catch {
-                        // A failed StoreKit upload does not change the last entitlement snapshot.
+                    if IosSubscriptionReleaseConfiguration.iosPaywallEnabled {
+                        await data.storeKitSubscriptions.startTransactionListenerIfNeeded()
+                        do {
+                            try await data.storeKitSubscriptions.syncVerifiedTransactionsToServer()
+                            await authLifecycle.refreshBillingEntitlementsOnForeground?()
+                        } catch {
+                            if let refresher = data.billing as? MonetizationConfigurationRefreshing {
+                                await refresher.refreshMonetizationConfiguration(for: profileID)
+                            }
+                            await PerformanceReportReminderCoordinator.shared.reconcile(profileID: profileID)
+                        }
+                    } else {
+                        if let refresher = data.billing as? MonetizationConfigurationRefreshing {
+                            await refresher.refreshMonetizationConfiguration(for: profileID)
+                        }
+                        await PerformanceReportReminderCoordinator.shared.reconcile(profileID: profileID)
                     }
                 }
             }

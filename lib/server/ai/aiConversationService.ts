@@ -72,14 +72,15 @@ export async function createPsychologyConversation(
     factsSnapshot?: Record<string, unknown>
   }
 ): Promise<{ conversationId: string; error?: string }> {
+  const portfolioScope = input.portfolioScope
+    ? await enrichPortfolioScopeLabels(db, userId, input.portfolioScope)
+    : undefined
   const scopePayload = {
     ...(input.scope ?? {}),
     label: input.scopeLabel,
     fingerprint: input.scopeFingerprint,
     factsHash: input.factsHash,
-    ...(input.portfolioScope
-      ? { portfolioScope: input.portfolioScope }
-      : {}),
+    ...(portfolioScope ? { portfolioScope } : {}),
     ...(input.factsSnapshot ? { factsSnapshot: input.factsSnapshot } : {}),
   }
   const { data, error } = await db
@@ -106,11 +107,12 @@ export async function createPortfolioConversation(
   title: string,
   scope: AiPortfolioScope
 ): Promise<{ conversationId: string; error?: string }> {
-  const preset = scope.preset ?? "all_time"
+  const enriched = await enrichPortfolioScopeLabels(db, userId, scope)
   const scopeLabel =
-    preset === "custom"
-      ? `Custom · ${scope.startDate ?? ""} – ${scope.endDate ?? ""}`
-      : preset.replace(/_/g, " ")
+    enriched.scopeLabel?.trim() ||
+    (enriched.preset === "custom"
+      ? `Custom · ${enriched.startDate ?? ""} – ${enriched.endDate ?? ""}`
+      : (enriched.preset ?? "all_time").replace(/_/g, " "))
 
   const { data, error } = await db
     .from(conversations)
@@ -118,8 +120,8 @@ export async function createPortfolioConversation(
       user_id: userId,
       kind: "general_trade",
       title: title.trim() || "General Trade AI",
-      scope_label: scopeLabel,
-      scope: scope as unknown as Json,
+      scope_label: enriched.scopeDescription?.trim() || scopeLabel,
+      scope: enriched as unknown as Json,
     })
     .select("id")
     .single()

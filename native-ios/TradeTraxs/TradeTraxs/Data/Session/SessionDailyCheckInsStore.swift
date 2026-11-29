@@ -6,15 +6,21 @@ final class SessionDailyCheckInsStore {
     static let shared = SessionDailyCheckInsStore()
 
     private(set) var checkIns: [TraderDailyCheckIn] = []
+    private(set) var dataRevision: UInt64 = 0
     private var profileID: ProfileID?
     private var loadedRange: (start: String, end: String)?
 
     private init() {}
 
+    private func bumpDataRevision() {
+        dataRevision &+= 1
+    }
+
     func seed(_ checkIns: [TraderDailyCheckIn], for profileID: ProfileID, range: (start: String, end: String)) {
         self.profileID = profileID
         self.checkIns = checkIns
         self.loadedRange = range
+        bumpDataRevision()
     }
 
     func upsert(_ checkIn: TraderDailyCheckIn) {
@@ -33,12 +39,14 @@ final class SessionDailyCheckInsStore {
             checkIns.append(checkIn)
             checkIns.sort { $0.checkInDate > $1.checkInDate }
         }
+        bumpDataRevision()
     }
 
     func invalidate() {
         checkIns = []
         profileID = nil
         loadedRange = nil
+        bumpDataRevision()
     }
 
     func needsLoad(

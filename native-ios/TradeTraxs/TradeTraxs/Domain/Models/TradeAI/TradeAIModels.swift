@@ -260,6 +260,8 @@ nonisolated struct TradeAIPortfolioScope: Hashable, Codable, Sendable {
     var scopeDetailLabel: String? = nil
     var scopeDescription: String? = nil
     var accountFilterKey: String? = nil
+    /// Frozen account or copy-group title for locked-scope display when menus are not hydrated yet.
+    var accountFilterDisplayName: String? = nil
     var scopeLocked: Bool?
     var resolvedStartDate: String?
     var resolvedEndDate: String?

@@ -38,6 +38,11 @@ final class TradingRulesAnalyticsScopeController {
         accountTypeFilter != .all || showPublicOnly
     }
 
+    /// Active when time period or advanced filters differ from defaults (AI coach Filters button).
+    var showsCombinedScopeFilterIndicator: Bool {
+        showsTimePeriodFilterIndicator || showsAdvancedFilterIndicator
+    }
+
     func hydrate(profileID: ProfileID, accounts: [TradingAccount]) {
         self.profileID = profileID
         self.accounts = accounts
@@ -215,6 +220,31 @@ final class TradingRulesAnalyticsScopeController {
         ExperienceHaptics.play(.selection)
         accountTypeFilter = draftScopeFilters.accountType
         showPublicOnly = draftScopeFilters.visibility == .publicOnly
+        showsFiltersSheet = false
+        publishScopeChange()
+    }
+
+    func resetDraftScopeFilters() {
+        draftScopeFilters = .defaults
+    }
+
+    func applyAllFiltersFromDraft() {
+        ExperienceHaptics.play(.selection)
+        let draft = draftScopeFilters
+        if draft.timePeriod == .custom {
+            let start = draft.customStart ?? Date()
+            let end = draft.customEnd ?? start
+            customDateInterval = DashboardScopeFilterSupport.normalizedCustomInterval(start: start, end: end)
+            hasUserSelectedDateRange = true
+        } else {
+            customDateInterval = nil
+            if let range = draft.timePeriod.dateRange {
+                dateRange = range
+                hasUserSelectedDateRange = true
+            }
+        }
+        accountTypeFilter = draft.accountType
+        showPublicOnly = draft.visibility == .publicOnly
         showsFiltersSheet = false
         publishScopeChange()
     }

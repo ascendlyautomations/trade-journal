@@ -22,6 +22,8 @@ export type AiPortfolioScope = {
   scopeDescription?: string | null
   /** Mirrors iOS dashboard account filter persistence (`all`, account id, copy-trading). */
   accountFilterKey?: string | null
+  /** Frozen account or copy-group label for locked threads. */
+  accountFilterDisplayName?: string | null
   resolvedStartDate?: string | null
   resolvedEndDate?: string | null
   scopeLocked?: boolean

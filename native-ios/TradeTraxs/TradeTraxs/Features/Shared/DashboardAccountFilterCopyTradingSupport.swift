@@ -67,6 +67,33 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    /// Restore a persisted filter key without collapsing copy scopes to All Accounts when groups are not loaded yet.
+    static func restoredFilter(
+        fromPersistenceKey key: String?,
+        accounts: [TradingAccount],
+        copyGroups: [CopyTradingGroup],
+        preserveUnresolvedCopyScope: Bool
+    ) -> DashboardAccountFilter {
+        let raw = filter(fromPersistenceKey: key)
+        guard preserveUnresolvedCopyScope else {
+            return sanitizedFilter(raw, accounts: accounts, copyGroups: copyGroups)
+        }
+        switch raw {
+        case .copyTradingGroup(let groupID):
+            let trimmed = groupID.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return .all }
+            if copyGroups.contains(where: { $0.id == trimmed }) {
+                return sanitizedFilter(raw, accounts: accounts, copyGroups: copyGroups)
+            }
+            return .copyTradingGroup(trimmed)
+        case .copyTradingAll:
+            if copyGroups.isEmpty { return .copyTradingAll }
+            return sanitizedFilter(raw, accounts: accounts, copyGroups: copyGroups)
+        default:
+            return sanitizedFilter(raw, accounts: accounts, copyGroups: copyGroups)
+        }
+    }
+
     static func sanitizedFilter(
         _ filter: DashboardAccountFilter,
         accounts: [TradingAccount],
@@ -136,6 +163,31 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
             }
             return "Copy Trading Group"
         }
+    }
+
+    static func menuTitle(
+        for scope: TradeAIPortfolioScope,
+        accounts: [TradingAccount],
+        copyGroups: [CopyTradingGroup]
+    ) -> String {
+        if let stored = scope.accountFilterDisplayName?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !stored.isEmpty
+        {
+            return stored
+        }
+        if let key = scope.accountFilterKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !key.isEmpty
+        {
+            return menuTitle(
+                for: filter(fromPersistenceKey: key),
+                accounts: accounts,
+                copyGroups: copyGroups
+            )
+        }
+        if let ids = scope.accountIds, ids.count == 1, let id = ids.first {
+            return menuTitle(for: .account(TradingAccountID(id)), accounts: accounts, copyGroups: copyGroups)
+        }
+        return "All Accounts"
     }
 
     static func matchesTrade(

@@ -104,7 +104,7 @@ struct PsychologyCoachConversationView: View {
                             detailLabel: viewModel.lockedScopeDetailLabel
                         )
                     } else {
-                        TradingRulesAnalyticsFilterBar(
+                        AICoachScopeFilterBar(
                             scope: viewModel.scopeController,
                             onManageAccounts: {
                                 navigationCoordinator.pushHome(.settings(.tradingAccounts))

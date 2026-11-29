@@ -20,6 +20,8 @@ import {
   formatRelevantTradeNotes,
   shouldIncludeTradeNotesModule,
 } from "@/lib/server/ai/tradingIntelligence/tradeNoteRetrieval"
+import { formatDailyCheckInTrendsForTradeCoach } from "@/lib/server/ai/tradingIntelligence/formatCheckInTrends"
+import { buildAnchorRelativeComparisons } from "@/lib/server/ai/tradingIntelligence/buildAnchorRelativeComparisons"
 
 function formatBaseline(bundle: TradingIntelligenceBundle, includeEquity: boolean): string {
   const p = bundle.performance
@@ -130,8 +132,11 @@ function peerTradesForAnchor(
   const priced = peers.filter((t) => knownPnl(t.pnl) != null).length
   const wr = priced > 0 ? ((wins / priced) * 100).toFixed(1) : "n/a"
   const net = peers.reduce((s, t) => s + (knownPnl(t.pnl) ?? 0), 0)
+  const scopeNote =
+    bundle.scope.scopeDescription?.trim() ||
+    "scoped trade population (see SCOPE line above)"
   return [
-    `PEER CONTEXT (same ticker/strategy, full scope, excludes selected trade):`,
+    `PEER CONTEXT (same ticker/strategy, ${scopeNote}, excludes selected trade):`,
     `Ticker ${ticker || "n/a"} / strategy "${strategy || "n/a"}": n=${peerMetrics}, win rate ${wr}%, net P&L ${net.toFixed(2)}`,
     buildSampleTradeRows(bundle, {
       tradeIds: peers.slice(-15).map((t) => String(t.id ?? "")),
@@ -159,6 +164,7 @@ export function composeCoachContext(input: {
     input.coach === "portfolio"
 
   if (
+    input.coach === "trade" ||
     shouldIncludeTradeNotesModule(input.userQuestion, input.priorUserText ?? "")
   ) {
     modules.add("trade_notes")
@@ -178,11 +184,14 @@ export function composeCoachContext(input: {
     )
     parts.push(
       formatDashboardCoachAnalyticsForPrompt(input.bundle.dashboardAnalytics, {
-        detail: input.coach === "portfolio" ? "full" : "standard",
+        detail:
+          input.coach === "portfolio" || input.coach === "trade"
+            ? "full"
+            : "standard",
         includeHours:
           /hour|time of day|timing|when do i trade/i.test(
             `${input.priorUserText ?? ""}\n${input.userQuestion}`
-          ) || input.coach === "portfolio",
+          ) || input.coach === "portfolio" || input.coach === "trade",
       })
     )
   }
@@ -225,6 +234,60 @@ export function composeCoachContext(input: {
     if (peer) parts.push(peer)
   }
 
+  if (modules.has("check_in_trends") && input.coach === "trade") {
+    const anchorId = input.anchorTradeId ?? input.bundle.anchorTradeId
+    const anchor = anchorId
+      ? input.bundle.rawTrades.find((t) => String(t.id) === anchorId)
+      : undefined
+    if (anchor) {
+      parts.push(
+        formatDailyCheckInTrendsForTradeCoach({
+          checkIns: input.bundle.checkIns,
+          rawTrades: input.bundle.rawTrades,
+          anchorTrade: anchor as Record<string, unknown>,
+        })
+      )
+    }
+  }
+
+  if (modules.has("anchor_comparisons") && input.coach === "trade") {
+    const anchorId = String(
+      input.anchorTradeId ?? input.bundle.anchorTradeId ?? ""
+    )
+    const anchor = input.bundle.rawTrades.find((t) => String(t.id) === anchorId)
+    if (anchor && anchorId) {
+      parts.push(
+        buildAnchorRelativeComparisons({
+          anchor: anchor as Record<string, unknown>,
+          anchorTradeId: anchorId,
+          populationLabel:
+            input.bundle.scope.scopeDescription ??
+            "all accounts through entry",
+          rows: input.bundle.rawTrades,
+        })
+      )
+      const samePop = input.bundle.tradeAnalyticsPopulations?.find(
+        (p) => p.id === "same_account_before_entry"
+      )
+      if (samePop) {
+        const sameRows = input.bundle.rawTrades.filter((t) => {
+          const acct = String(anchor.account_id ?? "")
+          return acct && String(t.account_id ?? "") === acct
+        })
+        if (sameRows.length > 0) {
+          parts.push(
+            buildAnchorRelativeComparisons({
+              anchor: anchor as Record<string, unknown>,
+              anchorTradeId: anchorId,
+              populationLabel: samePop.scopeDescription,
+              rows: sameRows as typeof input.bundle.rawTrades,
+            })
+          )
+        }
+      }
+    }
+  }
+
   if (modules.has("trade_notes")) {
     parts.push(
       formatRelevantTradeNotes(input.bundle, {
@@ -232,8 +295,23 @@ export function composeCoachContext(input: {
         priorUserText: input.priorUserText,
         anchorTradeId:
           input.anchorTradeId ?? input.bundle.anchorTradeId ?? null,
-        limit: 14,
+        limit: input.coach === "trade" ? 10 : 14,
       })
+    )
+  }
+
+  if (
+    input.coach === "trade" &&
+    input.bundle.tradeAnalyticsPopulations?.length
+  ) {
+    parts.push(
+      [
+        "TRADE AI ANALYTICS POPULATIONS (for compute_trading_analytics population param):",
+        ...input.bundle.tradeAnalyticsPopulations.map(
+          (p) =>
+            `- ${p.id}: ${p.label} — ${p.scopeDescription} (n=${p.analyticsRecords.length} trades in tool population).`
+        ),
+      ].join("\n")
     )
   }
 

@@ -76,11 +76,16 @@ function accountTitleFromIds(
 export function formatPortfolioScopeDetail(scope: AiPortfolioScope): string | null {
   const parts: string[] = []
   if (scope.showPublicOnly) parts.push("Public only")
-  if (scope.dedupeCopyMetrics) parts.push("Deduped copy metrics")
   const trimmed = scope.scopeDetailLabel?.trim()
-  if (trimmed && parts.length === 0) return trimmed
-  if (trimmed && !parts.includes(trimmed)) parts.push(trimmed)
-  return parts.length ? parts.join(" · ") : null
+  if (trimmed) {
+    const legacyDeduped = trimmed
+      .split(" · ")
+      .map((p) => p.trim())
+      .filter((p) => p && p.toLowerCase() !== "deduped copy metrics")
+    if (legacyDeduped.length) parts.push(...legacyDeduped)
+  }
+  const unique = [...new Set(parts)]
+  return unique.length ? unique.join(" · ") : null
 }
 
 export function buildPortfolioScopePrimaryLabel(
@@ -93,12 +98,17 @@ export function buildPortfolioScopePrimaryLabel(
   const accountNames = ctx?.accountNames ?? new Map<string, string>()
   const copyGroupNames = ctx?.copyGroupNames ?? new Map<string, string>()
 
+  const storedDisplay = scope.accountFilterDisplayName?.trim()
   const fromKey = accountTitleFromKey(scope.accountFilterKey, accountNames, copyGroupNames)
   const fromIds = accountTitleFromIds(
     Array.isArray(scope.accountIds) ? scope.accountIds : null,
     accountNames
   )
-  const accountTitle = fromKey ?? fromIds ?? "All Accounts"
+  const accountTitle =
+    storedDisplay ||
+    fromKey ||
+    fromIds ||
+    "All Accounts"
 
   const timeLabel = resolveTimeLabel(scope)
   const parts = [accountTitle]
@@ -170,6 +180,14 @@ export async function enrichPortfolioScopeLabels(
       accountNames,
       copyGroupNames,
     })
+    const keyTitle = accountTitleFromKey(
+      scope.accountFilterKey,
+      accountNames,
+      copyGroupNames
+    )
+    if (keyTitle && keyTitle !== "All Accounts") {
+      next.accountFilterDisplayName = keyTitle
+    }
   }
   if (needsDetail || formatPortfolioScopeDetail(scope)) {
     next.scopeDetailLabel = formatPortfolioScopeDetail({

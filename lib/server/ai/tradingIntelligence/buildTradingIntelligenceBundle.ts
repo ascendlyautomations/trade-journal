@@ -81,7 +81,7 @@ function performanceFromTrades(
   }
 }
 
-function filterHistoryBefore(
+export function filterHistoryBeforeTrades(
   trades: Record<string, unknown>[],
   beforeMs: number | null | undefined
 ): Record<string, unknown>[] {
@@ -121,35 +121,19 @@ function buildCoverage(
   }
 }
 
-export async function buildTradingIntelligenceBundle(
+export async function assembleTradingIntelligenceBundle(
   db: Db,
   userId: string,
   scope: TradingIntelligenceScope,
+  rawTrades: Record<string, unknown>[],
   options?: {
     anchorTradeId?: string | null
     scopeFingerprint?: string
+    baseLimitations?: string[]
   }
 ): Promise<TradingIntelligenceBundle> {
-  const limitations: string[] = []
+  const limitations = [...(options?.baseLimitations ?? [])]
   const resolved = mergeResolvedScope(scope)
-
-  const { trades: fetched, error } = await fetchAllPortfolioTrades(
-    db,
-    userId,
-    scope
-  )
-  if (error) limitations.push(`Trade query failed: ${error}`)
-
-  let rawTrades = fetched
-  if (scope.historyBeforeEntryMs != null) {
-    rawTrades = filterHistoryBefore(
-      rawTrades,
-      scope.historyBeforeEntryMs
-    )
-    limitations.push(
-      `Historical analytics exclude trades after the selected trade's entry time (no future data in comparisons).`
-    )
-  }
 
   const psychologyTrades = rawTrades
     .map((row) => mapPsychologyReportTrade(row))
@@ -256,6 +240,43 @@ export async function buildTradingIntelligenceBundle(
     dashboardAnalytics,
     anchorTradeId: options?.anchorTradeId ?? null,
   }
+}
+
+export async function buildTradingIntelligenceBundle(
+  db: Db,
+  userId: string,
+  scope: TradingIntelligenceScope,
+  options?: {
+    anchorTradeId?: string | null
+    scopeFingerprint?: string
+  }
+): Promise<TradingIntelligenceBundle> {
+  const limitations: string[] = []
+  const resolved = mergeResolvedScope(scope)
+
+  const { trades: fetched, error } = await fetchAllPortfolioTrades(
+    db,
+    userId,
+    scope
+  )
+  if (error) limitations.push(`Trade query failed: ${error}`)
+
+  let rawTrades = fetched
+  if (scope.historyBeforeEntryMs != null) {
+    rawTrades = filterHistoryBeforeTrades(
+      rawTrades,
+      scope.historyBeforeEntryMs
+    )
+    limitations.push(
+      `Historical analytics exclude trades after the selected trade's entry time (no future data in comparisons).`
+    )
+  }
+
+  return assembleTradingIntelligenceBundle(db, userId, scope, rawTrades, {
+    anchorTradeId: options?.anchorTradeId,
+    scopeFingerprint: options?.scopeFingerprint,
+    baseLimitations: limitations,
+  })
 }
 
 export function formatRulesBlock(

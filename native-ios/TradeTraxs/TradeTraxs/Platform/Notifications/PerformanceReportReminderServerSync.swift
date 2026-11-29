@@ -11,11 +11,25 @@ enum PerformanceReportReminderServerSync {
 
   static func reportActive(_ active: Bool) async {
     guard let transport else { return }
+    let installationID = DevicePushInstallationID.current
+    await PerformanceReportReminderServerSyncFlight.shared.reportActiveIfChanged(
+      active,
+      installationID: installationID
+    ) { active in
+      await reportActiveUncoalesced(active, transport: transport, installationID: installationID)
+    }
+  }
+
+  private static func reportActiveUncoalesced(
+    _ active: Bool,
+    transport: SupabaseTransport,
+    installationID: String
+  ) async -> Bool {
     struct Body: Encodable {
       var active: Bool
       var installationId: String
     }
-    let body = Body(active: active, installationId: DevicePushInstallationID.current)
+    let body = Body(active: active, installationId: installationID)
     do {
       let data = try transport.encodeJSON(body)
       let response = try await transport.send(
@@ -29,12 +43,14 @@ enum PerformanceReportReminderServerSync {
         AppLog.notifications.error(
           "Performance report local reminder sync failed: HTTP \(response.statusCode, privacy: .public)"
         )
-        return
+        return false
       }
+      return true
     } catch {
       AppLog.notifications.error(
         "Performance report local reminder sync failed: \(error.localizedDescription, privacy: .public)"
       )
+      return false
     }
   }
 }

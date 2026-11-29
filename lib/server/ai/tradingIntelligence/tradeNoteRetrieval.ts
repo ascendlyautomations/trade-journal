@@ -79,6 +79,7 @@ export function formatRelevantTradeNotes(
       score += 5
     }
     if (score === 0 && terms.length > 0) continue
+    if (score === 0 && terms.length === 0) score = 1
 
     const id = String(t.id ?? "")
     const ticker = String(t.ticker ?? "")

@@ -205,6 +205,13 @@ final class PsychologyCoachViewModel {
         )
         lockedScopeDetailLabel = presentation?.detail
         guard let presentation else { return }
+        let storedPrimary = portfolioScope.scopeLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !storedPrimary.isEmpty, !TradeAIPortfolioScopePresentation.isLegacyDateOnlyLabel(storedPrimary) {
+            if portfolioScope.scopeDetailLabel?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
+                portfolioScope.scopeDetailLabel = presentation.detail
+            }
+            return
+        }
         portfolioScope.scopeLabel = presentation.primary
         portfolioScope.scopeDetailLabel = presentation.detail
     }
@@ -226,7 +233,8 @@ final class PsychologyCoachViewModel {
                 scope,
                 to: scopeController,
                 accounts: accounts,
-                profileID: profileID
+                profileID: profileID,
+                preserveUnresolvedCopyScope: true
             )
         } else if let scope {
             var mutable = scope
@@ -236,7 +244,8 @@ final class PsychologyCoachViewModel {
                 mutable,
                 to: scopeController,
                 accounts: accounts,
-                profileID: profileID
+                profileID: profileID,
+                preserveUnresolvedCopyScope: false
             )
         } else if locked {
             portfolioScope.scopeLocked = true
@@ -493,6 +502,9 @@ final class PsychologyCoachViewModel {
     func selectConversation(_ id: AIConversationID) async {
         conversationSelectionGeneration &+= 1
         let generation = conversationSelectionGeneration
+        if let profileID {
+            OwnerAccountFilterMenuSupport.requestCopyGroupsLoad(profileID: profileID)
+        }
         conversationID = id
         PsychologyCoachSessionStore.shared.noteActiveConversation(id: id)
         if let row = conversations.first(where: { $0.id == id }) {
@@ -1047,12 +1059,14 @@ struct PsychologyCoachView: View {
         )
         .aiCoachBulkDeleteConversationsResultAlert(message: $viewModel.bulkDeleteResultMessage)
         .toolbar(.hidden, for: .tabBar)
-        .sheet(isPresented: $viewModel.scopeController.showsTimePeriodSheet) {
-            TradingRulesAnalyticsTimePeriodSheet(scope: viewModel.scopeController)
-        }
         .sheet(isPresented: $viewModel.scopeController.showsFiltersSheet) {
-            TradingRulesAnalyticsFiltersSheet(scope: viewModel.scopeController)
+            AICoachScopeFiltersSheet(scope: viewModel.scopeController)
                 .onAppear { viewModel.scopeController.prepareDraftScopeFilters() }
+        }
+        .onChange(of: viewModel.scopeController.showsFiltersSheet) { _, presented in
+            if presented, viewModel.isScopeLocked {
+                viewModel.scopeController.showsFiltersSheet = false
+            }
         }
         .sheet(isPresented: $viewModel.showsTradePicker) {
             if let store = viewModel.tradePickerStore, let imagePipeline {

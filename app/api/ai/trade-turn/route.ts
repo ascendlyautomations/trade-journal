@@ -192,6 +192,8 @@ export async function POST(req: Request) {
   let primaryPrompt = `${buildAuthoritativeTradeAnalysisPrompt(context, {
     hasScreenshot: Boolean(imageUrl) || uploadUrls.length > 0,
     deferOutputFormat: true,
+    anchorTradeId: tradeId,
+    hasPriorTurns: priorWire.length > 0,
   })}
 
 ${userDirective}`

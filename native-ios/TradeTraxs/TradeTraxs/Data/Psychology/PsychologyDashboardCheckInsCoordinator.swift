@@ -10,6 +10,10 @@ enum PsychologyDashboardCheckInsCoordinator {
         inFlight.removeAll()
     }
 
+    static func hasInFlight(profileID: ProfileID) -> Bool {
+        inFlight[profileID] != nil
+    }
+
     static func mergedSessionCheckIns(
         profileID: ProfileID,
         window: (start: String, end: String)

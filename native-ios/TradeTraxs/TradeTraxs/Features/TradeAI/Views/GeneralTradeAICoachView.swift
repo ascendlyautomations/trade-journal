@@ -278,6 +278,19 @@ final class GeneralTradeAICoachViewModel {
         }
     }
 
+    private func portfolioScopeForTurn() -> TradeAIPortfolioScope {
+        if isScopeFilterLocked, let conversationID, let cached = conversationScopeCache[conversationID] {
+            return cached
+        }
+        let filter = scopeController.clientScopeFilter()
+        var scope = TradeAIPortfolioScopeMapper.map(filter, accounts: accounts)
+        TradeAIPortfolioScopePresentation.applyPresentation(to: &scope, filter: filter, accounts: accounts)
+        if isScopeFilterLocked {
+            scope.scopeLocked = true
+        }
+        return scope
+    }
+
     private func applyLockedScopePresentation(
         scope: TradeAIPortfolioScope?,
         fallbackScopeLabel: String?
@@ -309,7 +322,8 @@ final class GeneralTradeAICoachViewModel {
                 normalized,
                 to: scopeController,
                 accounts: accounts,
-                profileID: profileID
+                profileID: profileID,
+                preserveUnresolvedCopyScope: true
             )
             applyLockedScopePresentation(
                 scope: normalized,
@@ -322,7 +336,8 @@ final class GeneralTradeAICoachViewModel {
                 scope,
                 to: scopeController,
                 accounts: accounts,
-                profileID: profileID
+                profileID: profileID,
+                preserveUnresolvedCopyScope: false
             )
             lockedScopeLabel = nil
             lockedScopeDetailLabel = nil
@@ -377,6 +392,9 @@ final class GeneralTradeAICoachViewModel {
     func selectConversation(_ id: AIConversationID) async {
         conversationSelectionGeneration &+= 1
         let generation = conversationSelectionGeneration
+        if let profileID {
+            OwnerAccountFilterMenuSupport.requestCopyGroupsLoad(profileID: profileID)
+        }
         conversationID = id
         if let row = conversations.first(where: { $0.id == id }) {
             conversationTitle = row.title ?? "General Trade AI"
@@ -538,9 +556,7 @@ final class GeneralTradeAICoachViewModel {
         isLoading = true
         defer { isLoading = false }
 
-        let filter = scopeController.clientScopeFilter()
-        var scope = TradeAIPortfolioScopeMapper.map(filter, accounts: accounts)
-        TradeAIPortfolioScopePresentation.applyPresentation(to: &scope, filter: filter, accounts: accounts)
+        let scope = portfolioScopeForTurn()
         let apiMessages = GeneralTradeAIAPIMessageBuilder.messagesForAPI(from: messages)
 
         do {
@@ -751,21 +767,13 @@ struct GeneralTradeAICoachView: View {
                 onSave: { Task { await viewModel.submitRename() } }
             )
         }
-        .sheet(isPresented: $viewModel.scopeController.showsTimePeriodSheet) {
-            TradingRulesAnalyticsTimePeriodSheet(scope: viewModel.scopeController)
-        }
         .sheet(isPresented: $viewModel.scopeController.showsFiltersSheet) {
-            TradingRulesAnalyticsFiltersSheet(scope: viewModel.scopeController)
+            AICoachScopeFiltersSheet(scope: viewModel.scopeController)
                 .onAppear { viewModel.scopeController.prepareDraftScopeFilters() }
         }
         .onChange(of: viewModel.scopeController.showsFiltersSheet) { _, presented in
             if presented, viewModel.isScopeFilterLocked {
                 viewModel.scopeController.showsFiltersSheet = false
-            }
-        }
-        .onChange(of: viewModel.scopeController.showsTimePeriodSheet) { _, presented in
-            if presented, viewModel.isScopeFilterLocked {
-                viewModel.scopeController.showsTimePeriodSheet = false
             }
         }
         .sheet(isPresented: $viewModel.showsTradePicker) {

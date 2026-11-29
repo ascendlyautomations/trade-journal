@@ -40,7 +40,7 @@ nonisolated enum CoachMarkdownProsePreparer {
             s = regex.stringByReplacingMatches(in: s, range: range, withTemplate: "$1\n\n$2")
         }
 
-        if let regex = try? NSRegularExpression(pattern: "\\.([A-Z])") {
+        if let regex = try? NSRegularExpression(pattern: "(?<![\\d$])\\.([A-Z])") {
             let range = NSRange(s.startIndex..<s.endIndex, in: s)
             s = regex.stringByReplacingMatches(in: s, range: range, withTemplate: ". $1")
         }

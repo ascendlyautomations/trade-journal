@@ -1,15 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
-import { formatTradeDataSection } from "@/lib/analyzeTradePrompt"
 import { resolveDashboardTradeDate } from "@/lib/dashboardTradeDate"
 import { mapCheckInRow } from "@/lib/dailyCheckIn/repository"
 import { psychologyTradeDateKey } from "@/lib/psychology/tradeDateKey"
-import { buildTradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
 import { composeCoachContext } from "@/lib/server/ai/tradingIntelligence/composeCoachContext"
-import {
-  accountModeFromTradeRow,
-  buildTradeAnchorScope,
-} from "@/lib/server/ai/tradingIntelligence/resolveScope"
+import { buildTradeCoachIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradeCoachIntelligence"
+import { accountModeFromTradeRow } from "@/lib/server/ai/tradingIntelligence/resolveScope"
 import {
   formatRulesBlock,
 } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
@@ -94,18 +90,21 @@ export async function buildAuthoritativeTradeContext(
   }
 
   const entryAtMs = resolveDashboardTradeDate(tradeRow)?.getTime() ?? Date.now()
-  const intelScope = buildTradeAnchorScope({
-    accountId: tradeRow.account_id ? String(tradeRow.account_id) : null,
-    accountMode: accountModeFromTradeRow(
-      tradeRow as Record<string, unknown>,
-      linkedMode
-    ),
-    entryAtMs,
-  })
+  const accountMode = accountModeFromTradeRow(
+    tradeRow as Record<string, unknown>,
+    linkedMode
+  )
 
-  const bundle = await buildTradingIntelligenceBundle(db, userId, intelScope, {
-    anchorTradeId: tradeId,
-  })
+  const { primaryBundle: bundle } = await buildTradeCoachIntelligenceBundle(
+    db,
+    userId,
+    {
+      anchorTradeId: tradeId,
+      accountId: tradeRow.account_id ? String(tradeRow.account_id) : null,
+      accountMode,
+      entryAtMs,
+    }
+  )
 
   const composed = composeCoachContext({
     bundle,
@@ -187,7 +186,7 @@ export async function buildAuthoritativeTradeContext(
   }
 
   const intelligenceBlock = [
-    "SCOPED TRADING INTELLIGENCE (full population for account history through this entry):",
+    "SCOPED TRADING INTELLIGENCE (all eligible accounts through anchor entry unless a section states otherwise):",
     composed.authorityBlock,
     composed.sampleRowBlock,
     composed.limitations.length
@@ -204,9 +203,6 @@ export async function buildAuthoritativeTradeContext(
     psychologyLines.join("\n"),
     checkInBlock,
     rulesBlock,
-    "",
-    "STRUCTURED TRADE FIELDS:",
-    formatTradeDataSection(tradeForPrompt),
   ].join("\n\n")
 
   return {

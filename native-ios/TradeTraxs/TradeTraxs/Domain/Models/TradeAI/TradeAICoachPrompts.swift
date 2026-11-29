@@ -20,8 +20,9 @@ nonisolated enum TradeAICoachPrompts {
   static func apiContentForCustomQuestion(_ question: String) -> String {
     """
     RESPONSE FORMAT (this reply only):
-    Answer the trader's question directly in natural coach prose (max ~280 words unless depth is clearly needed).
+    Answer the trader's question directly in natural coach prose (roughly 120–320 words when history or tool stats matter).
     Do NOT force Verdict / Biggest Insight headings unless they genuinely help readability.
+    Cite sample sizes when comparing this trade to the trader's scoped history.
     No greetings or filler. Blank line between every paragraph and before each ## heading.
     Use **bold** for key stats; "-" bullets or numbered lists for actions.
 

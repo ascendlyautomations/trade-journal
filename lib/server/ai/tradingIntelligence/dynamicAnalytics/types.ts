@@ -79,6 +79,8 @@ export type DynamicAnalyticsFilter = {
 export type DynamicAnalyticsRequest = {
   /** Short label for logs only. */
   purpose?: string
+  /** Individual Trade AI: which historical population to query. */
+  population?: "all_accounts_before_entry" | "same_account_before_entry" | "current_journal"
   filters?: DynamicAnalyticsFilter[]
   groupBy?: AnalyticsDimensionId[]
   metrics?: AnalyticsMetricId[]

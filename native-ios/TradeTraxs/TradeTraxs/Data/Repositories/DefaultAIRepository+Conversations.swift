@@ -536,6 +536,7 @@ nonisolated func portfolioScopeBFF(from scope: TradeAIPortfolioScope) -> Portfol
         scopeDetailLabel: scope.scopeDetailLabel,
         scopeDescription: scope.scopeDescription,
         accountFilterKey: scope.accountFilterKey,
+        accountFilterDisplayName: scope.accountFilterDisplayName,
         scopeLocked: scope.scopeLocked,
         resolvedStartDate: scope.resolvedStartDate,
         resolvedEndDate: scope.resolvedEndDate
@@ -555,6 +556,7 @@ private nonisolated func tradeAIPortfolioScope(from bff: PortfolioScopeBFF) -> T
         scopeDetailLabel: bff.scopeDetailLabel,
         scopeDescription: bff.scopeDescription,
         accountFilterKey: bff.accountFilterKey,
+        accountFilterDisplayName: bff.accountFilterDisplayName,
         scopeLocked: bff.scopeLocked,
         resolvedStartDate: bff.resolvedStartDate,
         resolvedEndDate: bff.resolvedEndDate
@@ -573,6 +575,7 @@ nonisolated struct PortfolioScopeBFF: Codable, Sendable {
     var scopeDetailLabel: String?
     var scopeDescription: String?
     var accountFilterKey: String?
+    var accountFilterDisplayName: String?
     var scopeLocked: Bool?
     var resolvedStartDate: String?
     var resolvedEndDate: String?
