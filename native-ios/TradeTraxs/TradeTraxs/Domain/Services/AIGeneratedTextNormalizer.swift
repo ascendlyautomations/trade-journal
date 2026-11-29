@@ -7,4 +7,9 @@ nonisolated enum AIGeneratedTextNormalizer {
     static func normalize(_ text: String) -> String {
         GeneratedProseNormalizer.normalize(text)
     }
+
+    /// Coach assistant prose: em-dash policy + Markdown block spacing for rendering.
+    static func normalizeCoachReply(_ text: String) -> String {
+        CoachMarkdownProsePreparer.prepare(normalize(text))
+    }
 }

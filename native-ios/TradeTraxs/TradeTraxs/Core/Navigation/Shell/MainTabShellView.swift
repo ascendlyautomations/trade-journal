@@ -276,6 +276,9 @@ struct HomeNavigationStack: View {
             )
             .navigationDestination(for: HomeRoute.self) { route in
                 homeDestination(route)
+                    .experienceChevronOnlyBackNavigationChrome(
+                        when: ExperiencePushedBackChromePolicy.wrapsHome(route)
+                    )
                     .id(store.externalDestinationIdentity(for: ExternalDestinationIdentity.epochKey(for: route)))
             }
         }
@@ -309,7 +312,6 @@ struct HomeNavigationStack: View {
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
-            .experienceChevronOnlyBackNavigationChrome()
         case .tradingDay(let dayKey):
             TradingDayDetailView(
                 dayKey: dayKey,
@@ -374,7 +376,6 @@ struct HomeNavigationStack: View {
             )
         case .checkInHistory:
             CheckInHistoryView(data: appEnvironment.data, navigationCoordinator: coordinator)
-                .experienceChevronOnlyBackNavigationChrome()
         case .checkInDay(let dateKey):
             CheckInDayDetailView(
                 dateKey: dateKey,
@@ -507,6 +508,11 @@ struct HomeNavigationStack: View {
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
+        case .individualTradeAICoach:
+            IndividualTradeAICoachView(
+                data: appEnvironment.data,
+                navigationCoordinator: coordinator
+            )
         case .tradeAIHub, .generalTradeCoach:
             GeneralTradeAICoachView(
                 data: appEnvironment.data,
@@ -567,6 +573,7 @@ struct HomeNavigationStack: View {
         case .tradingScorecard: return DashboardScorecardDisplayCopy.sectionTitle
         case .psychologyCoach: return "Psychology Coach"
         case .generalTradeCoach, .tradeAIHub: return "General Trade AI"
+        case .individualTradeAICoach: return "Individual Trade AI"
         case .tradeAIConversation: return "Trade AI"
         case .checkInHistory: return "Check-In History"
         case .checkInDay: return "Daily Check-In"
@@ -601,6 +608,9 @@ struct FeedNavigationStack: View {
             )
             .navigationDestination(for: FeedRoute.self) { route in
                 feedDestination(route)
+                    .experienceChevronOnlyBackNavigationChrome(
+                        when: ExperiencePushedBackChromePolicy.wrapsFeed(route)
+                    )
                     .id(store.externalDestinationIdentity(for: ExternalDestinationIdentity.epochKey(for: route)))
             }
         }
@@ -624,7 +634,6 @@ struct FeedNavigationStack: View {
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
-            .feedPushedDetailNavigationChrome()
         case .post(let postID):
             PostDetailView(
                 postID: postID,
@@ -632,21 +641,18 @@ struct FeedNavigationStack: View {
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
-            .feedPushedDetailNavigationChrome()
         case .reel(let reelID):
             ClipDetailView(
                 reelID: reelID,
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
-            .feedPushedDetailNavigationChrome()
         case .achievement(let achievementID):
             AchievementDetailView(
                 achievementID: achievementID,
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
-            .feedPushedDetailNavigationChrome()
         case .profile(let profileID):
             ProfileView(
                 profileID: profileID,
@@ -812,6 +818,9 @@ struct MessagesNavigationStack: View {
             )
             .navigationDestination(for: MessagesRoute.self) { route in
                 messagesDestination(route)
+                    .experienceChevronOnlyBackNavigationChrome(
+                        when: ExperiencePushedBackChromePolicy.wrapsMessages(route)
+                    )
                     .id(store.externalDestinationIdentity(for: ExternalDestinationIdentity.epochKey(for: route)))
             }
         }
@@ -1020,6 +1029,9 @@ struct ProfileNavigationStack: View {
             )
             .navigationDestination(for: ProfileRoute.self) { route in
                 profileDestination(route)
+                    .experienceChevronOnlyBackNavigationChrome(
+                        when: ExperiencePushedBackChromePolicy.wrapsProfile(route)
+                    )
                     .id(store.externalDestinationIdentity(for: ExternalDestinationIdentity.epochKey(for: route)))
             }
         }
@@ -1750,7 +1762,6 @@ struct PsychologyAnalyticsHomeRouteView: View {
                 )
             }
         }
-        .experienceChevronOnlyBackNavigationChrome()
         .task(id: activeProfileID?.rawValue) {
             guard !showsPsychologyAnalyticsFreePreview, !showsEntitlementVerification else { return }
             await refreshAnalytics(forceReveal: true)
@@ -1894,6 +1905,8 @@ private struct PsychologyCoachReopenRouteView: View {
                     ai: data.ai,
                     trades: data.trades,
                     detailCache: data.detailCache,
+                    rpc: data.rpc,
+                    session: data.session,
                     imagePipeline: data.imagePipeline,
                     navigationCoordinator: navigationCoordinator
                 )
@@ -1972,6 +1985,8 @@ private struct PsychologyCoachHomeRouteView: View {
                     ai: data.ai,
                     trades: data.trades,
                     detailCache: data.detailCache,
+                    rpc: data.rpc,
+                    session: data.session,
                     imagePipeline: data.imagePipeline,
                     navigationCoordinator: navigationCoordinator
                 )

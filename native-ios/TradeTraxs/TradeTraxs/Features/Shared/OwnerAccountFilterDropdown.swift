@@ -296,8 +296,7 @@ private struct OwnerAccountFilterDropdownPanel: View {
                     title: "Copy Trading",
                     systemImage: "arrow.triangle.branch",
                     showsChevron: true,
-                    isSelected: content.selectedFilter.isCopyTradingScoped
-                        || copyAccountSelectionActive,
+                    isSelected: content.selectedFilter.isCopyTradingScoped,
                     rowHeight: OwnerAccountDropdownSupport.filterMenuAllAccountsRowHeight
                 ) {
                     onPanelChange(.copyTrading)
@@ -316,12 +315,6 @@ private struct OwnerAccountFilterDropdownPanel: View {
                 content.onManageAccounts()
             }
         }
-    }
-
-    private var copyAccountSelectionActive: Bool {
-        guard let id = content.selectedFilter.selectedAccountID else { return false }
-        let linked = DashboardAccountFilterCopyTradingSupport.linkedAccountIDs(from: content.copyGroups)
-        return linked.contains(id.rawValue)
     }
 
     private var copyTradingPanel: some View {

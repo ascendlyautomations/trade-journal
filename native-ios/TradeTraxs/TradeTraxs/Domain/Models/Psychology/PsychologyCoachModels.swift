@@ -1,7 +1,7 @@
 import Foundation
 
 /// Structured facts derived from Phase 4 analytics, sole source for coach copy and AI context.
-nonisolated struct PsychologyCoachFacts: Hashable, Codable, Sendable {
+nonisolated struct PsychologyCoachFacts: Hashable, Sendable {
     var generatedAt: Date
     var factsHash: String
     var scope: PsychologyCoachScopeFacts
@@ -19,6 +19,85 @@ nonisolated struct PsychologyCoachFacts: Hashable, Codable, Sendable {
     var hasMinimumData: Bool
     var scopeTradePsychology: PsychologyCoachScopeTradePsychologyFacts
     var behavioralPatterns: [PsychologyCoachFactInsight]
+}
+
+extension PsychologyCoachFacts: Codable {
+    enum CodingKeys: String, CodingKey {
+        case generatedAt
+        case factsHash
+        case scope
+        case reportMeta
+        case baseline
+        case comparisons
+        case topInsights
+        case combinedPatterns
+        case trends
+        case checkInAggregates
+        case tradingRulesCompliance
+        case deterministicCoach
+        case guardrailFacts
+        case dataGaps
+        case hasMinimumData
+        case scopeTradePsychology
+        case behavioralPatterns
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let millis = try? container.decode(Double.self, forKey: .generatedAt) {
+            generatedAt = Date(timeIntervalSince1970: millis / 1000.0)
+        } else if let millis = try? container.decode(Int.self, forKey: .generatedAt) {
+            generatedAt = Date(timeIntervalSince1970: Double(millis) / 1000.0)
+        } else {
+            generatedAt = try container.decode(Date.self, forKey: .generatedAt)
+        }
+        factsHash = try container.decode(String.self, forKey: .factsHash)
+        scope = try container.decode(PsychologyCoachScopeFacts.self, forKey: .scope)
+        reportMeta = try container.decode(PsychologyCoachReportMetaFacts.self, forKey: .reportMeta)
+        baseline = try container.decode(PsychologyCoachFactMetric.self, forKey: .baseline)
+        comparisons = try container.decode([PsychologyCoachComparisonFact].self, forKey: .comparisons)
+        topInsights = try container.decode([PsychologyCoachFactInsight].self, forKey: .topInsights)
+        combinedPatterns = try container.decode([PsychologyCoachFactInsight].self, forKey: .combinedPatterns)
+        trends = try container.decode([PsychologyCoachTrendFact].self, forKey: .trends)
+        checkInAggregates = try container.decode(PsychologyCoachCheckInAggregates.self, forKey: .checkInAggregates)
+        tradingRulesCompliance = try container.decodeIfPresent(
+            PsychologyCoachTradingRulesFacts.self,
+            forKey: .tradingRulesCompliance
+        )
+        deterministicCoach = try container.decode(
+            PsychologyCoachDeterministicFacts.self,
+            forKey: .deterministicCoach
+        )
+        guardrailFacts = try container.decode(PsychologyCoachGuardrailFacts.self, forKey: .guardrailFacts)
+        dataGaps = try container.decode([String].self, forKey: .dataGaps)
+        hasMinimumData = try container.decode(Bool.self, forKey: .hasMinimumData)
+        scopeTradePsychology = try container.decode(
+            PsychologyCoachScopeTradePsychologyFacts.self,
+            forKey: .scopeTradePsychology
+        )
+        behavioralPatterns = try container.decode([PsychologyCoachFactInsight].self, forKey: .behavioralPatterns)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(generatedAt.timeIntervalSince1970 * 1000.0, forKey: .generatedAt)
+        try container.encode(factsHash, forKey: .factsHash)
+        try container.encode(scope, forKey: .scope)
+        try container.encode(reportMeta, forKey: .reportMeta)
+        try container.encode(baseline, forKey: .baseline)
+        try container.encode(comparisons, forKey: .comparisons)
+        try container.encode(topInsights, forKey: .topInsights)
+        try container.encode(combinedPatterns, forKey: .combinedPatterns)
+        try container.encode(trends, forKey: .trends)
+        try container.encode(checkInAggregates, forKey: .checkInAggregates)
+        try container.encodeIfPresent(tradingRulesCompliance, forKey: .tradingRulesCompliance)
+        try container.encode(deterministicCoach, forKey: .deterministicCoach)
+        try container.encode(guardrailFacts, forKey: .guardrailFacts)
+        try container.encode(dataGaps, forKey: .dataGaps)
+        try container.encode(hasMinimumData, forKey: .hasMinimumData)
+        try container.encode(scopeTradePsychology, forKey: .scopeTradePsychology)
+        try container.encode(behavioralPatterns, forKey: .behavioralPatterns)
+    }
 }
 
 nonisolated struct PsychologyCoachScopeFacts: Hashable, Codable, Sendable {
@@ -204,6 +283,8 @@ nonisolated struct PsychologyCoachAIResponse: Sendable {
     var reply: String
     var conversationID: AIConversationID?
     var assistantMessageID: String?
+    var shouldPersist: Bool = true
+    var persistError: String?
 }
 
 nonisolated enum PsychologyCoachSuggestedQuestions {

@@ -7,10 +7,10 @@ nonisolated enum AICoachTradePickerQuerySupport {
         customStart: Date?,
         customEnd: Date?,
         searchText: String,
+        baseFilters: TradeHistoryFilters = TradeHistoryFilters(),
         now: Date = Date()
     ) -> TradeHistoryQuery {
-        var filters = TradeHistoryFilters()
-        filters.sort = .newest
+        var filters = baseFilters
         switch timePeriod {
         case .all:
             filters.dateRange = .allTime

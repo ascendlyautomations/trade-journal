@@ -51,6 +51,9 @@ struct TradingRulesPreviewContainerView: View {
             }
             .navigationDestination(for: HomeRoute.self) { route in
                 previewDestination(for: route)
+                    .experienceChevronOnlyBackNavigationChrome(
+                        when: ExperiencePushedBackChromePolicy.wrapsHome(route)
+                    )
             }
         }
         .environment(\.traxsProPreviewReadOnly, true)

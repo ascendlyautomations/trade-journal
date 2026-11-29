@@ -16,6 +16,12 @@ export type AiPortfolioScope = {
   /** When true, metrics dedupe copy-traded sibling rows (copy-trading account scopes). */
   dedupeCopyMetrics?: boolean
   scopeLabel?: string | null
+  /** Compact secondary line (public-only, copy dedupe, etc.). */
+  scopeDetailLabel?: string | null
+  /** Full scope narrative for prompts (`primary` + optional detail). */
+  scopeDescription?: string | null
+  /** Mirrors iOS dashboard account filter persistence (`all`, account id, copy-trading). */
+  accountFilterKey?: string | null
   resolvedStartDate?: string | null
   resolvedEndDate?: string | null
   scopeLocked?: boolean

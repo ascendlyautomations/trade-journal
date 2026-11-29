@@ -5,7 +5,7 @@ import {
   openAiRetryDelayMs,
   openAiErrorMetaForLog,
 } from "@/lib/server/openAiRouteSupport"
-import { normalizeAIProseResponse } from "@/lib/normalizeAIGeneratedText"
+import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
 import { tradeScreenshotPublicUrl } from "@/lib/storagePublicUrl"
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions"
 
@@ -153,7 +153,7 @@ export async function runTradeAiCompletion(input: {
   }
 
   const raw = response.choices[0]?.message?.content
-  const reply = normalizeAIProseResponse(raw) ?? raw?.trim()
+  const reply = normalizeAICoachProseResponse(raw) ?? raw?.trim()
   if (!reply) {
     throw Object.assign(new Error("empty_model_response"), {
       code: "empty_model_response",

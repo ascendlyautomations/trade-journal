@@ -145,6 +145,9 @@ final class AddTradeViewModel {
     private let copyTradingGroups: (any CopyTradingGroupRepository)?
     private let contentDrafts: (any ContentDraftRepository)?
     private let onDismiss: () -> Void
+    private var importPreviewCallbacks: ImportPreviewEditCallbacks?
+    private var pendingImportPreviewDraft: TradeDraft?
+    private var pendingImportPreviewScreenshotData: Data?
 
     private var viewerID: ProfileID?
     private var saveTask: Task<Void, Never>?
@@ -246,12 +249,18 @@ final class AddTradeViewModel {
         return false
     }
 
+    var isImportPreviewEditing: Bool {
+        importPreviewCallbacks != nil
+    }
+
     var navigationTitle: String {
-        isEditing ? "Edit Trade" : "Add Trade"
+        if isImportPreviewEditing { return "Review Import" }
+        return isEditing ? "Edit Trade" : "Add Trade"
     }
 
     var primarySaveTitle: String {
-        isEditing ? "Save Changes" : "Save Trade"
+        if isImportPreviewEditing { return "Save" }
+        return isEditing ? "Save Changes" : "Save Trade"
     }
 
     var loadFailureTitle: String {
@@ -489,7 +498,11 @@ final class AddTradeViewModel {
     }
 
     var showsCopyGroupPicker: Bool {
-        !isEditing && !copyGroups.isEmpty
+        !isEditing && !isImportPreviewEditing && !copyGroups.isEmpty
+    }
+
+    var showsClipAndReelAttachments: Bool {
+        !isEditing && !isImportPreviewEditing
     }
 
     var selectedCopyGroup: CopyTradingGroup? {
@@ -854,6 +867,90 @@ final class AddTradeViewModel {
         onDismiss()
     }
 
+    func configureImportPreviewEdit(
+        draft: TradeDraft,
+        pendingScreenshotData: Data?,
+        callbacks: ImportPreviewEditCallbacks
+    ) {
+        importPreviewCallbacks = callbacks
+        pendingImportPreviewDraft = draft
+        pendingImportPreviewScreenshotData = pendingScreenshotData
+    }
+
+    func applyFromTradeDraft(_ draft: TradeDraft, pendingScreenshotData: Data?) {
+        selectedAccountID = draft.accountID
+        symbolText = draft.symbol.ticker
+        side = draft.side
+        entryPriceText = Self.decimalFieldText(draft.entryPrice, style: .tradePrice)
+        exitPriceText = Self.decimalFieldText(draft.exitPrice, style: .tradePrice)
+        contractsText = Self.decimalFieldText(draft.quantity, style: .tradeQuantity)
+        pnlText = Self.decimalFieldText(draft.realizedPnL?.amount, style: .signedPnL)
+        pointsText = Self.decimalFieldText(draft.points, style: .tradeQuantity)
+        plannedRiskText = Self.decimalFieldText(draft.dollarRisk, style: .propFirmAmount)
+        rrText = Self.decimalFieldText(draft.riskReward, style: .riskReward)
+        maxRrReachedText = Self.decimalFieldText(draft.maxRrReached, style: .riskReward)
+        exitRrText = Self.decimalFieldText(draft.exitRr, style: .riskReward)
+        fullTakeProfit = draft.fullTakeProfit
+        earlyExit = draft.earlyExit
+        entryAt = draft.entryAt
+        if let exit = draft.exitAt {
+            exitAt = exit
+            includeExitTime = true
+        } else {
+            exitAt = draft.entryAt
+            includeExitTime = false
+        }
+        strategyText = draft.strategy ?? ""
+        notesText = draft.noteBody ?? ""
+        let timeframeParts = TradeReviewCatalog.timeframeSelection(for: draft.timeframe)
+        timeframeSelection = timeframeParts.selection
+        customTimeframeText = timeframeParts.custom
+        newsEvent = draft.newsEvent
+        confidenceLevel = draft.confidence ?? 0
+        let emotionParts = TradeReviewCatalog.psychologyPickerState(
+            for: draft.emotion,
+            presets: TradeReviewCatalog.emotions
+        )
+        emotionPickerSelection = emotionParts.selection
+        emotionCustomText = emotionParts.custom
+        let exitEmotionParts = TradeReviewCatalog.psychologyPickerState(
+            for: draft.exitEmotion,
+            presets: TradeReviewCatalog.emotions
+        )
+        exitEmotionPickerSelection = exitEmotionParts.selection
+        exitEmotionCustomText = exitEmotionParts.custom
+        executionRatingLevel = draft.executionRating ?? 0
+        followedPlan = draft.followedPlan
+        let marketParts = TradeReviewCatalog.psychologyPickerState(
+            for: draft.marketCondition,
+            presets: TradeReviewCatalog.marketConditions
+        )
+        marketConditionPickerSelection = marketParts.selection
+        marketConditionCustomText = marketParts.custom
+        psychologyNotesText = draft.psychologyNotes ?? ""
+        screenshotDisplayMode = draft.imageDisplayMode
+        publicCaptionText = draft.publicCaption ?? ""
+        shareToProfile = draft.visibility == .public
+        existingImageURL = draft.imageURL
+        removeExistingScreenshot = false
+        screenshotData = pendingScreenshotData
+        if let pendingScreenshotData, let image = UIImage(data: pendingScreenshotData) {
+            screenshotPreview = image
+        } else {
+            screenshotPreview = nil
+        }
+        Task { await loadExistingScreenshotPreviewIfNeeded() }
+    }
+
+    private func applyPendingImportPreviewDraftIfNeeded() {
+        guard importPreviewCallbacks != nil,
+              let draft = pendingImportPreviewDraft
+        else { return }
+        applyFromTradeDraft(draft, pendingScreenshotData: pendingImportPreviewScreenshotData)
+        pendingImportPreviewDraft = nil
+        pendingImportPreviewScreenshotData = nil
+    }
+
     // MARK: - Private
 
     private func loadAccounts() async {
@@ -871,6 +968,7 @@ final class AddTradeViewModel {
             guard await hydrateEditTradeIfNeeded() else { return }
             reconcileAccountSelection()
             await restorePendingDraftMediaIfNeeded()
+            applyPendingImportPreviewDraftIfNeeded()
             phase = .ready
             #if DEBUG
             AddTradeLoadProbe.noteRequest("fixtures")
@@ -902,6 +1000,7 @@ final class AddTradeViewModel {
             guard await hydrateEditTradeIfNeeded() else { return }
             reconcileAccountSelection()
             await restorePendingDraftMediaIfNeeded()
+            applyPendingImportPreviewDraftIfNeeded()
             phase = .ready
             #if DEBUG
             AddTradeLoadProbe.noteRequest(needsRefresh ? "accountsCache+rest" : "accountsCache", blocking: needsRefresh)
@@ -933,6 +1032,7 @@ final class AddTradeViewModel {
             accounts = loaded
             reconcileAccountSelection()
             await restorePendingDraftMediaIfNeeded()
+            applyPendingImportPreviewDraftIfNeeded()
             phase = .ready
         } catch {
             if accounts.isEmpty {
@@ -940,6 +1040,7 @@ final class AddTradeViewModel {
             } else {
                 reconcileAccountSelection()
                 await restorePendingDraftMediaIfNeeded()
+                applyPendingImportPreviewDraftIfNeeded()
                 phase = .ready
             }
         }
@@ -1139,6 +1240,30 @@ final class AddTradeViewModel {
             saveTask = nil
             return
         }
+        if let callbacks = importPreviewCallbacks {
+            guard let spec = makeTradeSaveUploadSpec(viewerID: viewerID ?? account.ownerProfileID, account: account) else {
+                phase = .ready
+                saveTask = nil
+                return
+            }
+            var draft = spec.draft
+            draft.importSource = .csv
+            if draft.imageURL == nil, !removeExistingScreenshot, let existingImageURL {
+                draft.imageURL = existingImageURL
+            }
+            if removeExistingScreenshot {
+                draft.imageURL = nil
+            }
+            callbacks.onCommit(
+                TradeImportPreviewCommit(draft: draft, screenshotData: screenshotData)
+            )
+            importPreviewCallbacks = nil
+            phase = .ready
+            saveTask = nil
+            onDismiss()
+            return
+        }
+
         guard let viewerID else {
             formError = isEditing ? "Sign in to edit trades." : "Sign in to add trades."
             phase = .ready
@@ -1808,7 +1933,7 @@ final class AddTradeViewModel {
     }
 
     var showsSaveDraft: Bool {
-        !isEditing && contentDrafts != nil && ExploreModeSupport.canWriteContent
+        !isEditing && !isImportPreviewEditing && contentDrafts != nil && ExploreModeSupport.canWriteContent
     }
 
     var canSaveDraft: Bool {

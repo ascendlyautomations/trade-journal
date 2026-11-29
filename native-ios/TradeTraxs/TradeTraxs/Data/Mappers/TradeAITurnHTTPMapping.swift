@@ -60,7 +60,7 @@ nonisolated enum TradeAITurnHTTPMapping {
             trimmed(fallback.error),
         ])
 
-        let normalizedReply = rawReply.map { AIGeneratedTextNormalizer.normalize($0) }
+        let normalizedReply = rawReply.map { AIGeneratedTextNormalizer.normalizeCoachReply($0) }
         let shouldPersistFromServer = decoded?.shouldPersist
         let persistError = trimmed(decoded?.persistError) ?? trimmed(fallback.persistError)
 

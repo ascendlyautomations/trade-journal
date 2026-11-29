@@ -4,7 +4,7 @@ import { useCallback, useState } from "react"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
 import { buildPsychologyCoachDeterministicSummary } from "@/lib/psychology/reports/coach"
-import { normalizeAIGeneratedText } from "@/lib/normalizeAIGeneratedText"
+import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
 
 const PSYCHOLOGY_COACH_INTRO_TITLE = "Let's improve your trading psychology."
 const PSYCHOLOGY_COACH_INTRO_BODY =
@@ -87,7 +87,7 @@ export default function PsychologyCoachChat({
         if (!reply) throw new Error("Empty reply")
         if (data.conversationId) setConversationId(data.conversationId)
         return {
-          reply: normalizeAIGeneratedText(reply),
+          reply: normalizeAICoachProseResponse(reply) ?? reply,
           assistantMessageId: data.assistantMessageId ?? undefined,
         }
       } catch {

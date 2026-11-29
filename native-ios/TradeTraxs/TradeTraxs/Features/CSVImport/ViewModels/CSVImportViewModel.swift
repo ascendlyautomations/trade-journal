@@ -19,6 +19,8 @@ final class CSVImportViewModel {
     private let trades: any TradeRepository
     private let session: any SessionProviding
     private let detailCache: DetailPresentationCache
+    private let uploadService: (any UploadService)?
+    private let objectStorage: (any ObjectStorageProviding)?
     private let onDismiss: () -> Void
 
     private(set) var phase: Phase = .chooseFile
@@ -32,16 +34,21 @@ final class CSVImportViewModel {
     private var rawCSVText: String?
     private var sourceFileName: String = "import.csv"
     private var parseTask: Task<Void, Never>?
+    private var importDraftOverlays: [String: CSVImportTradeDraftOverlay] = [:]
 
     init(
         trades: any TradeRepository,
         session: any SessionProviding,
         detailCache: DetailPresentationCache,
+        uploadService: (any UploadService)? = nil,
+        objectStorage: (any ObjectStorageProviding)? = nil,
         onDismiss: @escaping () -> Void
     ) {
         self.trades = trades
         self.session = session
         self.detailCache = detailCache
+        self.uploadService = uploadService
+        self.objectStorage = objectStorage
         self.onDismiss = onDismiss
     }
 
@@ -172,6 +179,46 @@ final class CSVImportViewModel {
         reviewTradeID = nil
     }
 
+    func importPreviewDraft(for trade: CSVParsedTrade) -> TradeDraft? {
+        guard let account = selectedAccount else { return nil }
+        return CSVImportTradeDraftSupport.resolvedDraft(
+            for: trade,
+            account: account,
+            overlay: importDraftOverlays[trade.id]
+        )
+    }
+
+    func importPreviewScreenshotData(for tradeID: String) -> Data? {
+        CSVImportTradeDraftSupport.pendingScreenshotData(
+            tradeID: tradeID,
+            overlay: importDraftOverlays[tradeID]
+        )
+    }
+
+    func commitImportPreviewEdit(
+        tradeID: String,
+        draft: TradeDraft,
+        screenshotData: Data?
+    ) {
+        importDraftOverlays[tradeID] = CSVImportTradeDraftOverlay(
+            draft: draft,
+            pendingScreenshotData: screenshotData,
+            wasManuallyEdited: true
+        )
+        guard var summary else { return }
+        if let index = summary.trades.firstIndex(where: { $0.id == tradeID }) {
+            var updated = summary.trades[index]
+            CSVImportTradeDraftSupport.syncParsedTrade(&updated, from: draft)
+            summary.trades[index] = updated
+            self.summary = summary
+        }
+        reviewTradeID = nil
+    }
+
+    func wasManuallyEdited(tradeID: String) -> Bool {
+        importDraftOverlays[tradeID]?.wasManuallyEdited == true
+    }
+
     func beginReview(_ trade: CSVParsedTrade) {
         reviewTradeID = trade.id
     }
@@ -211,7 +258,18 @@ final class CSVImportViewModel {
         #endif
         Task {
             do {
-                let drafts = tradesToImport.map { Self.draft(from: $0, account: account) }
+                var drafts = tradesToImport.map {
+                    CSVImportTradeDraftSupport.resolvedDraft(
+                        for: $0,
+                        account: account,
+                        overlay: importDraftOverlays[$0.id]
+                    )
+                }
+                try await uploadPendingImportScreenshots(
+                    trades: tradesToImport,
+                    drafts: &drafts,
+                    viewerID: account.ownerProfileID
+                )
                 #if DEBUG
                 for draft in drafts where draft.exitAt != nil {
                     let seconds = draft.exitAt!.timeIntervalSince(draft.entryAt)
@@ -277,6 +335,7 @@ final class CSVImportViewModel {
         rawCSVText = nil
         columnMappings = []
         reviewTradeID = nil
+        importDraftOverlays = [:]
     }
 
     func fail(_ message: String) {
@@ -434,8 +493,41 @@ final class CSVImportViewModel {
             visibility: .private,
             publicCaption: nil,
             noteBody: trade.notes.isEmpty ? nil : trade.notes,
-            imageURL: nil
+            durationSeconds: trade.durationSeconds,
+            imageURL: nil,
+            importSource: .csv
         )
+    }
+
+    private func uploadPendingImportScreenshots(
+        trades: [CSVParsedTrade],
+        drafts: inout [TradeDraft],
+        viewerID: ProfileID
+    ) async throws {
+        guard let uploadService, let objectStorage else { return }
+        for (trade, index) in zip(trades, drafts.indices) {
+            guard drafts[index].imageURL == nil,
+                  let data = importDraftOverlays[trade.id]?.pendingScreenshotData
+            else { continue }
+            let path = StorageOptimizedMedia.objectPath(
+                prefix: viewerID.rawValue,
+                fileExtension: MediaImagePreparation.fileExtension(forUploadData: data)
+            )
+            let reference = try await uploadService.upload(
+                UploadRequest(
+                    bucket: StorageBucket.screenshots.rawValue,
+                    path: path,
+                    data: data,
+                    contentType: MediaImagePreparation.contentType(forUploadData: data),
+                    purpose: .tradeScreenshot
+                )
+            )
+            let publicURL = objectStorage.publicURL(
+                bucket: StorageBucket.screenshots.rawValue,
+                path: reference.id
+            )?.absoluteString ?? reference.id
+            drafts[index].imageURL = publicURL
+        }
     }
 }
 

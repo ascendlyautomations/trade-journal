@@ -1,7 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Process-wide navigation bar back control, chevron only, no previous-page title.
+/// Process-wide navigation bar chrome. Chevron-only backs are applied per pushed route via
+/// ``ExperienceChevronOnlyBackNavigationChrome``, not global bar appearance (avoids hiding
+/// Settings / Feed back labels on stacks that use the system back button).
 enum ExperienceNavigationBarAppearance {
     /// Mirrored by ``MainTabShellView``, drives ``syncShellBarChrome()`` on tab/theme changes.
     nonisolated(unsafe) static var usesFeedOpaqueChrome = false
@@ -9,14 +11,8 @@ enum ExperienceNavigationBarAppearance {
     /// Set only by ``DashboardHomeView`` while the Dashboard root is visible (Home tab, empty path).
     nonisolated(unsafe) static var dashboardScrollHeaderOpaqueNavBarActive = false
 
-    static func configureArrowOnlyBackButtons() {
-        // Hides the previous screen title beside the system back chevron on pushed pages.
-        let hiddenTitleOffset = UIOffset(horizontal: -1000, vertical: 0)
-        UIBarButtonItem.appearance().setBackButtonTitlePositionAdjustment(
-            hiddenTitleOffset,
-            for: .default
-        )
-    }
+    /// Launch hook retained for tests; chevron-only backs are route-scoped in SwiftUI.
+    static func configureArrowOnlyBackButtons() {}
 
     /// Non-Feed shell chrome, semantic ``navigationBackground`` / ``tabBarBackground`` (pre-opacity SwiftUI parity).
     ///

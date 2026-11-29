@@ -5,12 +5,18 @@ struct TradingRulesAnalyticsFilterBar: View {
     var onManageAccounts: () -> Void
     var onFiltersTap: () -> Void
     var interactionDisabled = false
+    /// When set, shows a lock chip immediately left of the account menu.
+    var scopeLockLabel: String?
 
     @Environment(\.themeColors) private var colors
 
     var body: some View {
         HStack(alignment: .center, spacing: ExperienceSpacing.xs) {
             HStack(spacing: ExperienceSpacing.xs) {
+                if let scopeLockLabel {
+                    AICoachScopeLockIndicator(label: scopeLockLabel)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
                 accountMenu
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                     .layoutPriority(0)

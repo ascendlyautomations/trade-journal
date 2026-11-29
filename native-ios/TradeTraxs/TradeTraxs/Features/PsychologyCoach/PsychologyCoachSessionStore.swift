@@ -13,6 +13,8 @@ final class PsychologyCoachSessionStore {
     private(set) var aiStale = false
   /// When set, ``PsychologyCoachView`` reopens this persisted thread from Messages.
     private(set) var pendingReopenConversationID: AIConversationID?
+    /// Last active Psychology thread (restore on coach reopen when not entering from analytics).
+    private(set) var lastActiveConversationID: AIConversationID?
 
     private init() {}
 
@@ -22,6 +24,10 @@ final class PsychologyCoachSessionStore {
 
     func clearReopenConversation() {
         pendingReopenConversationID = nil
+    }
+
+    func noteActiveConversation(id: AIConversationID?) {
+        lastActiveConversationID = id
     }
 
     func update(
@@ -58,5 +64,6 @@ final class PsychologyCoachSessionStore {
         portfolioScope = nil
         deterministicSummary = nil
         clearAICache()
+        lastActiveConversationID = nil
     }
 }

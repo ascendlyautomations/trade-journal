@@ -8,14 +8,14 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
 
     /// Exact web `PROFILE_REELS_SELECT` from `lib/reels.ts`.
     private static let profileReelsSelect =
-        "id,user_id,caption,video_url,thumbnail_url,duration_seconds,visibility,trade_id,kind,created_at,updated_at,trades!reels_trade_id_fkey(id,public_description,is_public,ticker,direction,pnl,rr)"
+        "id,user_id,caption,video_url,thumbnail_url,duration_seconds,visibility,trade_id,kind,created_at,updated_at,trades!reels_trade_id_fkey(\(Self.reelTradeJoinSelect))"
 
     /// Exact web `REEL_ROW_SELECT` fallback.
     private static let reelRowSelect =
         "id,user_id,caption,video_url,thumbnail_url,duration_seconds,visibility,trade_id,kind,created_at,updated_at"
 
     private static let reelTradeJoinSelect =
-        "id,public_description,is_public,ticker,direction,pnl,rr"
+        "id,public_description,is_public,ticker,direction,pnl,rr,points,contracts,entry_time,exit_time,realized_rr"
 
     /// Feed trade cards, profiles + compact trade embed so list hydrate needs no per-row trade SELECT.
     private static let tradeFeedSelect =
@@ -1644,6 +1644,11 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
         var direction: String?
         var pnl: FlexibleNumber?
         var rr: FlexibleNumber?
+        var points: FlexibleNumber?
+        var contracts: FlexibleNumber?
+        var entry_time: String?
+        var exit_time: String?
+        var realized_rr: FlexibleNumber?
     }
 
     /// Decodes either a single embedded trade object or an array.
@@ -1731,6 +1736,11 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
         dto.public_description = join.public_description
         dto.pnl = join.pnl
         dto.rr = join.rr
+        dto.points = join.points
+        dto.contracts = join.contracts
+        dto.entry_time = join.entry_time
+        dto.exit_time = join.exit_time
+        dto.realized_rr = join.realized_rr
         dto.is_public = join.is_public ?? true
         dto.created_at = row.created_at
         return try? TradeMapper.mapToDomain(dto)
@@ -1755,6 +1765,11 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
             var direction: String?
             var pnl: FlexibleNumber?
             var rr: FlexibleNumber?
+            var points: FlexibleNumber?
+            var contracts: FlexibleNumber?
+            var entry_time: String?
+            var exit_time: String?
+            var realized_rr: FlexibleNumber?
         }
 
         // PostgREST `in` filter, same as web hydrate.
@@ -1778,7 +1793,12 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
                     ticker: row.ticker,
                     direction: row.direction,
                     pnl: row.pnl,
-                    rr: row.rr
+                    rr: row.rr,
+                    points: row.points,
+                    contracts: row.contracts,
+                    entry_time: row.entry_time,
+                    exit_time: row.exit_time,
+                    realized_rr: row.realized_rr
                 )
             )
         })

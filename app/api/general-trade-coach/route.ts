@@ -6,7 +6,7 @@ import {
   buildGeneralTradeCoachPrompt,
 } from "@/lib/generalTradeCoachPrompt"
 import { buildAnalyzeTradeHistoryContext } from "@/lib/analyzeTradePrompt"
-import { normalizeAIProseResponse } from "@/lib/normalizeAIGeneratedText"
+import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
 import {
   consumeDurableUserRateLimit,
   rateLimitExceededResponse,
@@ -109,7 +109,7 @@ export async function POST(req: Request) {
     })
 
     const reply =
-      normalizeAIProseResponse(completion.content) ?? completion.content.trim()
+      normalizeAICoachProseResponse(completion.content) ?? completion.content.trim()
     if (!reply) {
       return NextResponse.json({ error: "No response generated" }, { status: 500 })
     }

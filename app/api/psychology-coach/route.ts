@@ -8,7 +8,6 @@ import {
 } from "@/lib/psychologyCoachPrompt"
 import { runTradeAiCompletion } from "@/lib/server/ai/aiOpenAiTurn"
 import { openAiErrorMetaForLog } from "@/lib/server/openAiRouteSupport"
-import { normalizeAIProseResponse } from "@/lib/normalizeAIGeneratedText"
 import {
   consumeDurableUserRateLimit,
   rateLimitExceededResponse,
@@ -40,6 +39,7 @@ import {
   extractPortfolioScopeFromConversation,
 } from "@/lib/server/ai/tradingIntelligence/resolveScope"
 import { extractPriorUserTextFromWireMessages } from "@/lib/server/ai/tradingIntelligence/extractPriorUserText"
+import { enrichPortfolioScopeLabels } from "@/lib/server/ai/aiPortfolioScopeLabels"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -130,7 +130,20 @@ export async function POST(req: Request) {
       bodyPortfolioScope ?? conversationPortfolioScope
 
     if (conversationPortfolioScope?.scopeLocked || hasPriorTurns) {
-      portfolioScope = conversationPortfolioScope ?? bodyPortfolioScope
+      if (!conversationPortfolioScope) {
+        return NextResponse.json(
+          {
+            error: "Conversation scope is not available for this thread.",
+            code: "scope_not_persisted",
+          },
+          { status: 409 }
+        )
+      }
+      portfolioScope = await enrichPortfolioScopeLabels(
+        supabaseServiceRole,
+        user.id,
+        conversationPortfolioScope
+      )
     } else if (bodyPortfolioScope && conversationId) {
       portfolioScope = await lockPsychologyConversationPortfolioScope(
         supabaseServiceRole,
@@ -149,6 +162,7 @@ export async function POST(req: Request) {
 
     let facts: PsychologyCoachFactsPayload | undefined = clientFacts
     let serverIntelligenceAppendix = ""
+    let usedClientFactsForCheckIns = false
     const analyticsSource: "server" | "client_snapshot" = portfolioScope
       ? "server"
       : "client_snapshot"
@@ -161,6 +175,13 @@ export async function POST(req: Request) {
         { scopeFingerprint: convRow?.scope_fingerprint ?? undefined }
       )
       facts = bundle.coachFacts as unknown as PsychologyCoachFactsPayload
+      const checkInLoadFailed = bundle.coverage.limitations.some((line) =>
+        line.includes("Daily check-ins could not be loaded")
+      )
+      if (checkInLoadFailed && clientFacts) {
+        facts = clientFacts
+        usedClientFactsForCheckIns = true
+      }
       const userQuestion =
         typeof body?.userMessage?.displayContent === "string"
           ? body.userMessage.displayContent
@@ -181,7 +202,9 @@ export async function POST(req: Request) {
         priorUserText,
       })
       serverIntelligenceAppendix = [
-        "NUMBERS AUTHORITY: Server-built analytics and SERVER TRADING INTELLIGENCE below override any conflicting figures in the client facts payload.",
+        usedClientFactsForCheckIns
+          ? "CHECK-IN SOURCE: Client facts snapshot (server check-in query failed). Server trade analytics below still govern scoped trade counts."
+          : "NUMBERS AUTHORITY: Server-built analytics and SERVER TRADING INTELLIGENCE below override any conflicting figures in the client facts payload.",
         composed.authorityBlock,
         composed.sampleRowBlock,
         composed.limitations.length
@@ -211,6 +234,8 @@ export async function POST(req: Request) {
         typeof m.content === "string" &&
         m.content.trim().length > 0
     )
+
+    let conversationCreateError: string | undefined
 
     if (!conversationId && body?.createConversation !== false && (persistCachedOnly || hasThreadMessages)) {
       tracePhase = "create_conversation"
@@ -243,6 +268,7 @@ export async function POST(req: Request) {
           )
         }
       } else if (created.error) {
+        conversationCreateError = created.error
         console.warn("[PsychologyCoachTrace] conversation.create_failed", {
           traceId,
           code: created.error.slice(0, 80),
@@ -286,6 +312,7 @@ export async function POST(req: Request) {
         conversationId: conversationId || null,
         assistantMessageId,
         persistError: persistError ?? null,
+        shouldPersist: !persistError && Boolean(conversationId),
         persistedCached: true,
       })
     }
@@ -403,7 +430,11 @@ Compare or contrast attached trades only when the user asks. Do not change portf
       })
     }
 
-    let persistError: string | undefined
+    let persistError: string | undefined =
+      conversationCreateError && !conversationId
+        ? `conversation_create_failed: ${conversationCreateError}`
+        : undefined
+    let persistedTurn = false
     if (conversationId) {
       const userMsg = body?.userMessage as
         | {
@@ -433,6 +464,7 @@ Compare or contrast attached trades only when the user asks. Do not change portf
           }
         )
         persistError = persisted.error
+        persistedTurn = Boolean(persisted.result)
       } else {
         const persisted = await appendAssistantMessageIdempotent(
           supabaseServiceRole,
@@ -449,8 +481,12 @@ Compare or contrast attached trades only when the user asks. Do not change portf
           }
         )
         persistError = persisted.error
+        persistedTurn = persisted.inserted
       }
     }
+
+    const shouldPersist =
+      !persistError && Boolean(conversationId) && persistedTurn
 
     const factsHash =
       typeof facts?.factsHash === "string" ? facts.factsHash : null
@@ -486,6 +522,7 @@ Compare or contrast attached trades only when the user asks. Do not change portf
       conversationId: conversationId || null,
       assistantMessageId,
       persistError: persistError ?? null,
+      shouldPersist,
     })
   } catch (error) {
     const mapped = mapOpenAiErrorToHttp(error)

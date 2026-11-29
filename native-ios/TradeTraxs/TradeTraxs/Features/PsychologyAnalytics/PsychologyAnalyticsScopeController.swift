@@ -38,6 +38,10 @@ final class PsychologyAnalyticsScopeController {
         accountTypeFilter != .all || showPublicOnly
     }
 
+    var selectedTimePeriodPicker: DashboardTimePeriodPicker {
+        DashboardTimePeriodPicker(dateRange: dateRange, usesCustomRange: customDateInterval != nil)
+    }
+
     func hydrate(profileID: ProfileID, accounts: [TradingAccount]) {
         self.profileID = profileID
         self.accounts = accounts
@@ -54,6 +58,8 @@ final class PsychologyAnalyticsScopeController {
                   dashboard.isPsychologyAnalyticsDashboardSource(profileID: profileID)
         {
             importScope(from: dashboard.clientScopeFilter())
+            resetAdvancedScopeFilters()
+            persistScope(profileID: profileID)
         } else {
             loadPersistedScope(
                 profileID: profileID,
@@ -174,9 +180,29 @@ final class PsychologyAnalyticsScopeController {
         publishScopeChange()
     }
 
+    func applyPresetTimePeriod(_ period: DashboardTimePeriodPicker) {
+        guard period != .custom else {
+            openTimePeriodFilters()
+            return
+        }
+        ExperienceHaptics.play(.selection)
+        prepareDraftScopeFilters()
+        draftScopeFilters.timePeriod = period
+        draftScopeFilters.customStart = nil
+        draftScopeFilters.customEnd = nil
+        applyTimePeriodFromDraft()
+    }
+
     func openTimePeriodFilters() {
         ExperienceHaptics.play(.selection)
         prepareDraftScopeFilters()
+        draftScopeFilters.timePeriod = .custom
+        if draftScopeFilters.customStart == nil {
+            draftScopeFilters.customStart = customDateInterval?.start ?? Date()
+        }
+        if draftScopeFilters.customEnd == nil {
+            draftScopeFilters.customEnd = customDateInterval?.end ?? Date()
+        }
         showsTimePeriodSheet = true
     }
 
@@ -282,6 +308,14 @@ final class PsychologyAnalyticsScopeController {
             resolved.filter.accountFilter,
             accounts: accounts
         )
+        resetAdvancedScopeFilters()
+        persistScope(profileID: profileID)
+    }
+
+    /// Account type / visibility filters are not exposed on Psychology Analytics; keep scope unrestricted.
+    private func resetAdvancedScopeFilters() {
+        accountTypeFilter = .all
+        showPublicOnly = false
     }
 
     private func persistScope(profileID: ProfileID) {
@@ -291,8 +325,8 @@ final class PsychologyAnalyticsScopeController {
                 dateRangeRaw: dateRange.rawValue,
                 customStart: customDateInterval?.start,
                 customEnd: customDateInterval?.end,
-                accountModeRaw: accountTypeFilter.rawValue,
-                showPublicOnly: showPublicOnly,
+                accountModeRaw: ProfileStatisticsMetrics.Mode.all.rawValue,
+                showPublicOnly: false,
                 hasUserSelectedDateRange: hasUserSelectedDateRange,
                 accountFilterKey: DashboardScopeFilterPersistence.accountFilterKey(for: accountFilter)
             )

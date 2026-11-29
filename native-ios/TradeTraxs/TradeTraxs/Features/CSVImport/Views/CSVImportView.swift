@@ -6,8 +6,10 @@ struct CSVImportView: View {
     @State private var viewModel: CSVImportViewModel
     @State private var showsFileImporter = false
     @Environment(\.themeColors) private var colors
+    @Environment(\.appEnvironment) private var appEnvironment
 
     private let embeddedInTradeEntryHub: Bool
+    private let data: DataEnvironment?
 
     init(
         data: DataEnvironment,
@@ -15,11 +17,14 @@ struct CSVImportView: View {
         onDismiss: @escaping () -> Void
     ) {
         self.embeddedInTradeEntryHub = embeddedInTradeEntryHub
+        self.data = data
         _viewModel = State(
             initialValue: CSVImportViewModel(
                 trades: data.trades,
                 session: data.session,
                 detailCache: data.detailCache,
+                uploadService: data.uploadService,
+                objectStorage: data.objectStorage,
                 onDismiss: {
                     CSVImportPresentationGuard.leaveFlow()
                     onDismiss()
@@ -28,8 +33,9 @@ struct CSVImportView: View {
         )
     }
 
-    init(viewModel: CSVImportViewModel, embeddedInTradeEntryHub: Bool = false) {
+    init(viewModel: CSVImportViewModel, data: DataEnvironment, embeddedInTradeEntryHub: Bool = false) {
         self.embeddedInTradeEntryHub = embeddedInTradeEntryHub
+        self.data = data
         _viewModel = State(initialValue: viewModel)
     }
 
@@ -45,7 +51,9 @@ struct CSVImportView: View {
             case .mapping:
                 CSVImportMappingView(viewModel: viewModel)
             case .preview:
-                CSVImportPreviewView(viewModel: viewModel)
+                if let data {
+                    CSVImportPreviewView(viewModel: viewModel, data: data)
+                }
             case .result(let result):
                 CSVImportResultView(
                     result: result,

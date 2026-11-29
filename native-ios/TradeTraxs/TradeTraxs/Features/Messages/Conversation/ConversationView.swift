@@ -97,6 +97,8 @@ struct ConversationView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .experienceScreenBackground(fillsContentArea: false)
         .experienceNavigationTitle(viewModel.isSelectionMode ? viewModel.selectionToolbarTitle : viewModel.title)
+        .experienceChevronOnlyBackNavigationChrome(when: !viewModel.isSelectionMode)
+        .conversationThreadInteractiveContentPopIfAvailable()
         .liveVoiceTopSessionChrome()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
@@ -772,7 +774,7 @@ struct ConversationView: View {
             showsGroupSettings = true
         }
         Button("Members") {
-            showsGroupMembers = true
+            openGroupMembers()
         }
         sharedMediaMenuButton
         muteMenuButton
@@ -848,6 +850,15 @@ struct ConversationView: View {
                 .buttonStyle(.experiencePlain)
                 .accessibilityLabel("View \(viewModel.title)'s profile")
                 .accessibilityHint("Opens profile")
+            } else if viewModel.showsGroupConversationActions {
+                Button {
+                    openGroupMembers()
+                } label: {
+                    conversationHeaderTitleContent
+                }
+                .buttonStyle(.experiencePlain)
+                .accessibilityLabel("Group members")
+                .accessibilityHint("Opens member list")
             } else {
                 conversationHeaderTitleContent
             }
@@ -883,6 +894,11 @@ struct ConversationView: View {
     private func openPeerProfile(_ profileID: ProfileID) {
         ExperienceHaptics.play(.selection)
         navigationCoordinator?.pushMessages(.profile(profileID))
+    }
+
+    private func openGroupMembers() {
+        ExperienceHaptics.play(.selection)
+        showsGroupMembers = true
     }
 
     private var blockedComposerBanner: some View {

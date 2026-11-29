@@ -22,11 +22,8 @@ nonisolated enum TradeAICoachPrompts {
     RESPONSE FORMAT (this reply only):
     Answer the trader's question directly in natural coach prose (max ~280 words unless depth is clearly needed).
     Do NOT force Verdict / Biggest Insight headings unless they genuinely help readability.
-
-    Readable output (Markdown when substantive):
-    - Start with a concise direct answer.
-    - Use ## headings, "-" bullets, numbered lists, and **bold** for key stats and actions.
-    - Put a blank line between paragraphs and before headings.
+    No greetings or filler. Blank line between every paragraph and before each ## heading.
+    Use **bold** for key stats; "-" bullets or numbered lists for actions.
 
     Trader question:
     \(question)
@@ -74,10 +71,10 @@ nonisolated enum TradeAICoachPrompts {
 
   ## Key Improvements
   Number exactly 3 items. Each item MUST be one line in this form:
-  1. **Short title** — What to change, why it matters for this trade, and how to apply it next time.
+  1. **Short title**: What to change, why it matters for this trade, and how to apply it next time.
 
   ## Next Trade Focus
-  One sentence — the #1 habit to practice on the next similar trade.
+  One sentence naming the #1 habit to practice on the next similar trade.
 
   When a chart screenshot is attached, anchor at least one numbered improvement in visible entry, stop, target, or structure.
   """

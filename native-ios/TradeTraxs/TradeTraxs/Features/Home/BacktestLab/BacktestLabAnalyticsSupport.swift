@@ -16,6 +16,7 @@ nonisolated enum BacktestLabAnalyticsSupport {
             return DashboardChartMetrics.compute(
                 from: [],
                 accountFilter: .all,
+                accountMode: .backtest,
                 interval: DateInterval(start: .distantPast, end: .distantFuture),
                 payoutTotal: payoutTotal
             )
@@ -23,6 +24,7 @@ nonisolated enum BacktestLabAnalyticsSupport {
         return DashboardChartMetrics.compute(
             from: inputs,
             accountFilter: .all,
+            accountMode: .backtest,
             interval: DateInterval(start: .distantPast, end: .distantFuture),
             payoutTotal: payoutTotal
         )

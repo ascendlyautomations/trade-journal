@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CSVImportPreviewView: View {
     @Bindable var viewModel: CSVImportViewModel
+    let data: DataEnvironment
     @Environment(\.themeColors) private var colors
 
     var body: some View {
@@ -33,7 +34,18 @@ struct CSVImportPreviewView: View {
                 onBeginReview: { viewModel.beginReview($0) },
                 onCancelReview: { viewModel.cancelReview() },
                 onUpdateTrade: { viewModel.updateTrade($0) },
-                onImport: { viewModel.importTrades() }
+                onImport: { viewModel.importTrades() },
+                csvImportEditData: data,
+                csvImportEditDraft: { viewModel.importPreviewDraft(for: $0) },
+                csvImportEditScreenshotData: { viewModel.importPreviewScreenshotData(for: $0) },
+                onCSVImportEditCommit: { id, draft, screenshot in
+                    viewModel.commitImportPreviewEdit(
+                        tradeID: id,
+                        draft: draft,
+                        screenshotData: screenshot
+                    )
+                },
+                csvImportWasManuallyEdited: { viewModel.wasManuallyEdited(tradeID: $0) }
             )
         }
     }

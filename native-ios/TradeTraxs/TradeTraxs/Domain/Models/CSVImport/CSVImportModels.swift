@@ -104,6 +104,8 @@ nonisolated struct CSVParsedTrade: Hashable, Codable, Sendable, Identifiable {
     var durationSeconds: Int?
     var status: CSVTradeParseStatus
     var warningMessages: [String]
+    /// True when the user edited this row in the import preview Add Trade form.
+    var wasManuallyEdited: Bool = false
 
     var isImportable: Bool {
         status == .ready || status == .needsReview

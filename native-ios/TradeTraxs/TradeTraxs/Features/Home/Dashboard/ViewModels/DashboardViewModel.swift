@@ -1988,15 +1988,31 @@ final class DashboardViewModel {
     }
 
     func browseHoldBucket(label: String) {
-        let range = TradeHistoryLaunchSeed.holdRange(forBucketLabel: label)
-        seedAndOpenTrades(holdRange: range) { _ in }
+        seedAndOpenTrades { filters in
+            filters.holdDurationBucket = label
+        }
+    }
+
+    func browseSymbol(ticker: String) {
+        let trimmed = ticker.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        seedAndOpenTrades { filters in
+            filters.symbolTicker = trimmed
+        }
+    }
+
+    func browseSetup(strategy: String) {
+        let trimmed = strategy.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        seedAndOpenTrades { filters in
+            filters.setupStrategy = trimmed
+        }
     }
 
     private func seedAndOpenTrades(
         weekday: Int? = nil,
         hour: Int? = nil,
         sessionLabel: String? = nil,
-        holdRange: TradeHistoryLaunchSeed.HoldSecondsRange? = nil,
         mutate: (inout TradeHistoryFilters) -> Void
     ) {
         guard !loadsTraxsProPreviewSampleOnly else { return }
@@ -2009,8 +2025,7 @@ final class DashboardViewModel {
                 searchText: "",
                 weekday: weekday,
                 hour: hour,
-                sessionLabel: sessionLabel,
-                holdSecondsRange: holdRange
+                sessionLabel: sessionLabel
             )
         )
         navigationCoordinator.open(.home(.trades))

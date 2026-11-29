@@ -48,6 +48,43 @@ nonisolated enum PsychologyCoachTrace {
         log("bootstrap.failed category=\(category)")
     }
 
+    static func conversationHistoryLoaded(
+        status: Int,
+        byteCount: Int,
+        messageCount: Int,
+        factsDecoded: Bool
+    ) {
+        log(
+            """
+            conversation.history status=\(status) bytes=\(byteCount) decoded=true \
+            messages=\(messageCount) factsDecoded=\(factsDecoded)
+            """
+        )
+    }
+
+    static func conversationHistoryDecodeFailed(status: Int, byteCount: Int, errorType: String) {
+        log(
+            """
+            conversation.history status=\(status) bytes=\(byteCount) decoded=false \
+            decodeErrorType=\(errorType.prefix(80))
+            """
+        )
+    }
+
+    static func conversationHistoryApplied(
+        messageCount: Int,
+        factsApplied: Bool,
+        scopeHydrated: Bool,
+        staleSelection: Bool
+    ) {
+        log(
+            """
+            conversation.apply messages=\(messageCount) factsApplied=\(factsApplied) \
+            scopeHydrated=\(scopeHydrated) staleSelection=\(staleSelection)
+            """
+        )
+    }
+
     private static func log(_ message: String) {
         let line = "[PsychologyCoachTrace] \(message)"
         logger.info("\(line, privacy: .public)")
@@ -62,5 +99,18 @@ nonisolated enum PsychologyCoachTrace {
     static func bootstrapSkipped(reason: String) {}
     static func bootstrapPhase(_ phase: String) {}
     static func bootstrapFailed(category: String) {}
+    static func conversationHistoryLoaded(
+        status: Int,
+        byteCount: Int,
+        messageCount: Int,
+        factsDecoded: Bool
+    ) {}
+    static func conversationHistoryDecodeFailed(status: Int, byteCount: Int, errorType: String) {}
+    static func conversationHistoryApplied(
+        messageCount: Int,
+        factsApplied: Bool,
+        scopeHydrated: Bool,
+        staleSelection: Bool
+    ) {}
 }
 #endif

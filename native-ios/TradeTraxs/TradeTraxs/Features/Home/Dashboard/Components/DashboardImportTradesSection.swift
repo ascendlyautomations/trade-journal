@@ -10,6 +10,9 @@ struct DashboardImportTradesSection: View {
     @State private var showsConnectBrokerSheet = false
     @State private var linkTarget: BrokerIntegrationLinkTarget?
     @State private var createLinkTarget: BrokerIntegrationCreateLinkTarget?
+    @State private var pendingLinkSetupTarget: BrokerTradovatePendingLinkSetupTarget?
+    @State private var pendingLinkCreateTarget: BrokerTradovatePendingLinkSetupTarget?
+    @State private var pendingConfirmTarget: BrokerPendingTradovateLinkConfirmTarget?
     @State private var linkPromptGate = BrokerIntegrationLinkPromptGate()
     @State private var importFlow = BrokerImportFlowModel()
     @State private var brokerViewModel: BrokerIntegrationsViewModel?
@@ -72,27 +75,23 @@ struct DashboardImportTradesSection: View {
 
     private var accountsSheet: some View {
         NavigationStack {
-            ZStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
-                        if !liveTargets.isEmpty {
-                            liveBrokerRows
-                        } else if !store.linkedAccounts.isEmpty {
-                            linkedBrokerRows
-                        } else if accountsStillLoading {
-                            loadingRow
-                        } else if hasConnectedBroker {
-                            needsLinkingCard
-                        } else {
-                            emptyStateRows
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
+                    if !liveTargets.isEmpty {
+                        liveBrokerRows
+                    } else if !store.linkedAccounts.isEmpty {
+                        linkedBrokerRows
+                    } else if accountsStillLoading {
+                        loadingRow
+                    } else if hasConnectedBroker {
+                        needsLinkingCard
+                    } else {
+                        emptyStateRows
                     }
-                    .padding(ExperienceSpacing.md)
                 }
-                .experienceScreenBackground()
-
-                brokerConnectionCoordinator
+                .padding(ExperienceSpacing.md)
             }
+            .experienceScreenBackground()
             .experienceNavigationTitle("Broker Integrations")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -116,11 +115,15 @@ struct DashboardImportTradesSection: View {
                 }
             }
         }
+        .overlay {
+            brokerConnectionCoordinator
+        }
         .brokerIntegrationAutoLinkPromptIfReady(
             viewModel: brokerViewModel,
             gate: linkPromptGate,
             linkTarget: $linkTarget,
-            createLinkTarget: $createLinkTarget
+            createLinkTarget: $createLinkTarget,
+            pendingConfirmTarget: $pendingConfirmTarget
         )
         .experienceSheetChrome()
         .sheet(isPresented: $showsConnectBrokerSheet) {
@@ -418,8 +421,12 @@ struct DashboardImportTradesSection: View {
                 data: data,
                 linkTarget: $linkTarget,
                 createLinkTarget: $createLinkTarget,
+                pendingLinkSetupTarget: $pendingLinkSetupTarget,
+                pendingLinkCreateTarget: $pendingLinkCreateTarget,
+                pendingConfirmTarget: $pendingConfirmTarget,
                 linkPromptGate: linkPromptGate,
-                showsImportedTradesReview: false
+                showsImportedTradesReview: false,
+                connectFlowLogSource: "dashboard.brokerIntegrationsSheet"
             )
         }
     }

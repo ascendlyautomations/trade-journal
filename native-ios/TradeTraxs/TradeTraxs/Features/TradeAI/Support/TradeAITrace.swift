@@ -78,13 +78,19 @@ nonisolated enum TradeAITrace {
         status: Int,
         byteCount: Int,
         decoded: Bool,
-        messageCount: Int
+        messageCount: Int,
+        conversationKind: String? = nil,
+        factsSnapshotPresent: Bool = false,
+        decodeErrorType: String? = nil
     ) {
         let scope = tradeScoped ? "trade" : "conversation"
+        let kind = conversationKind ?? "unknown"
+        let err = decodeErrorType ?? "none"
         log(
             """
-            conversation.history scope=\(scope) status=\(status) bytes=\(byteCount) \
-            decoded=\(decoded) messages=\(messageCount)
+            conversation.history scope=\(scope) kind=\(kind) status=\(status) bytes=\(byteCount) \
+            decoded=\(decoded) messages=\(messageCount) factsSnapshot=\(factsSnapshotPresent) \
+            decodeError=\(err)
             """
         )
     }

@@ -74,6 +74,7 @@ nonisolated enum NavigationPathProbeFormatter {
         case .psychologyCoach: return "psychologyCoach"
         case .generalTradeCoach: return "generalTradeCoach"
         case .tradeAIConversation(_, _): return "tradeAIConversation"
+        case .individualTradeAICoach: return "individualTradeAICoach"
         case .tradeAIHub: return "tradeAIHub"
         case .checkInHistory: return "checkInHistory"
         case .checkInDay: return "checkInDay"

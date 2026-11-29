@@ -22,7 +22,7 @@ nonisolated enum TradeAIAnalyzeHTTPMapping {
             if let text = firstUserFacing([reply, result]) {
                 TradeAITrace.analysisDecoded()
                 return TradeAIAnalyzeResponse(
-                    reply: AIGeneratedTextNormalizer.normalize(text),
+                    reply: AIGeneratedTextNormalizer.normalizeCoachReply(text),
                     shouldPersist: true,
                     backendCode: nil
                 )

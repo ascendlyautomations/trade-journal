@@ -83,7 +83,6 @@ struct RoomMembersView: View {
         }
         .experienceScreenBackground()
         .experienceNavigationTitle("Members")
-        .experienceChevronOnlyBackNavigationChrome()
         .toolbar {
             if viewModel.canManageRoom {
                 ToolbarItem(placement: .topBarTrailing) {

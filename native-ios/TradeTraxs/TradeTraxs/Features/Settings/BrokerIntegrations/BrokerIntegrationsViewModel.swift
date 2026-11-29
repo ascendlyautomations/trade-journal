@@ -492,31 +492,49 @@ final class BrokerIntegrationsViewModel {
         return false
     }
 
-    func beginConnect(for provider: BrokerIntegrationProvider) {
+    func beginConnect(for provider: BrokerIntegrationProvider, flowSource: String = "brokerIntegrations") {
+        BrokerConnectFlowDebugLog.stage("providerSelected", source: flowSource, detail: provider.rawValue)
         switch provider {
         case .tradovate:
-            promptConnectTradovate()
+            promptConnectTradovate(flowSource: flowSource)
         case .rithmic:
             presentRithmicConnect()
         }
     }
 
-    func promptConnectTradovate(reconnectConnectionId: String? = nil) {
-        guard !isBrokerConnectionMutationActive else { return }
+    func promptConnectTradovate(
+        reconnectConnectionId: String? = nil,
+        flowSource: String = "brokerIntegrations"
+    ) {
+        guard !isBrokerConnectionMutationActive else {
+            BrokerConnectFlowDebugLog.stage("environmentPicker.skipped", source: flowSource, detail: "mutationActive")
+            return
+        }
         pendingTradovateReconnectConnectionId = reconnectConnectionId
         showsTradovateEnvironmentPicker = true
+        BrokerConnectFlowDebugLog.stage("environmentPicker.requested", source: flowSource, detail: nil)
     }
 
-    func connectTradovateWithEnvironment(_ apiEnvironment: String) {
+    func connectTradovateWithEnvironment(_ apiEnvironment: String, flowSource: String = "brokerIntegrations") {
+        BrokerConnectFlowDebugLog.stage("environmentPicker.selected", source: flowSource, detail: apiEnvironment)
         showsTradovateEnvironmentPicker = false
         connectTradovate(
             reconnectConnectionId: pendingTradovateReconnectConnectionId,
-            apiEnvironment: apiEnvironment
+            apiEnvironment: apiEnvironment,
+            flowSource: flowSource
         )
     }
 
-    func connectTradovate(reconnectConnectionId: String? = nil, apiEnvironment: String? = nil) {
-        guard !isBrokerConnectionMutationActive else { return }
+    func connectTradovate(
+        reconnectConnectionId: String? = nil,
+        apiEnvironment: String? = nil,
+        flowSource: String = "brokerIntegrations"
+    ) {
+        guard !isBrokerConnectionMutationActive else {
+            BrokerConnectFlowDebugLog.stage("oauth.skipped", source: flowSource, detail: "mutationActive")
+            return
+        }
+        BrokerConnectFlowDebugLog.stage("oauth.begin", source: flowSource, detail: apiEnvironment)
         BrokerOAuthDebugLog.tap()
         activeConnectTask?.cancel()
         activeConnectTask = Task {
@@ -527,23 +545,30 @@ final class BrokerIntegrationsViewModel {
                 activeConnectTask = nil
             }
             do {
+                BrokerConnectFlowDebugLog.stage("authorize.fetch", source: flowSource, detail: nil)
                 let url = try await broker.beginTradovateNativeOAuth(
                     reconnectConnectionId: reconnectConnectionId,
                     apiEnvironment: apiEnvironment
                 )
+                BrokerConnectFlowDebugLog.stage("authorize.urlReceived", source: flowSource, detail: "valid")
+                BrokerConnectFlowDebugLog.stage("webAuth.present", source: flowSource, detail: nil)
                 let outcome = await TradovateBrokerOAuthSession.connect(authorizeURL: url)
                 guard !Task.isCancelled else { return }
                 switch outcome {
                 case .success:
+                    BrokerConnectFlowDebugLog.stage("webAuth.success", source: flowSource, detail: nil)
                     oauthErrorMessage = nil
                     await finishBrokerConnectForAutoLinkDiscovery(presentConnectedMessage: true)
                 case .cancelled:
+                    BrokerConnectFlowDebugLog.stage("webAuth.cancelled", source: flowSource, detail: nil)
                     break
                 case .error(let reason):
+                    BrokerConnectFlowDebugLog.stage("webAuth.error", source: flowSource, detail: reason)
                     oauthErrorMessage = reason ?? "Tradovate connection failed."
                 }
             } catch {
                 if !Task.isCancelled {
+                    BrokerConnectFlowDebugLog.stage("authorize.error", source: flowSource, detail: UserFacingError.message(for: error))
                     oauthErrorMessage = UserFacingError.message(for: error)
                 }
             }

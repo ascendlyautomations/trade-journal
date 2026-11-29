@@ -63,26 +63,26 @@ struct ClipLinkedTradeSection: View {
     // MARK: - Detail card
 
     private var detailCardContent: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
-            Text("Linked Trade")
+        VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
+            HStack(spacing: ExperienceSpacing.xxs) {
+                Text("Linked Trade")
+                    .experienceStyle(.caption, color: colors.secondaryText)
+                    .fontWeight(.semibold)
+                Spacer(minLength: ExperienceSpacing.xs)
+                Image(systemName: "chevron.right")
+                    .font(ExperienceTypography.font(.caption2).weight(.semibold))
+                    .foregroundStyle(colors.tertiaryText)
+                    .accessibilityHidden(true)
+            }
+
+            detailHeadlineRow
+
+            detailSideAndRealizedRrRow
+
+            Text(fields.dateAndExecutionLine)
                 .experienceStyle(.caption, color: colors.secondaryText)
-                .fontWeight(.semibold)
-
-            PublicTradeHeadlineRow(
-                ticker: fields.ticker,
-                realizedPnL: trade.realizedPnL
-            )
-
-            PublicTradeMetaChipRow(
-                trade: trade,
-                showsQuantity: false,
-                showsSession: false,
-                showsRiskReward: false
-            )
-
-            detailExecutionRow
-            detailRiskRewardRow
-            detailMetaRow
+                .lineLimit(2)
+                .monospacedDigit()
 
             if let description = Self.descriptionText(for: trade, clipCaption: displayedClipCaption) {
                 Text(description)
@@ -90,76 +90,75 @@ struct ClipLinkedTradeSection: View {
                     .lineLimit(Self.descriptionLineLimit)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, ExperienceSpacing.xxs)
             }
         }
         .padding(ExperienceSpacing.sm)
-        .background(
-            colors.surfaceSecondary,
-            in: RoundedRectangle(cornerRadius: ExperienceRadius.md, style: .continuous)
-        )
+        .clipLinkedTradeDetailCardChrome(cornerRadius: ExperienceRadius.md)
     }
 
-    private var detailExecutionRow: some View {
-        HStack(alignment: .top, spacing: ExperienceSpacing.sm) {
-            ClipLinkedTradeExecutionColumn(
-                label: "Entry",
-                price: fields.entryPrice,
-                time: fields.entryTime,
-                style: .detailBody
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if fields.exitPrice != nil || fields.exitTime != nil {
-                ClipLinkedTradeExecutionColumn(
-                    label: "Exit",
-                    price: fields.exitPrice,
-                    time: fields.exitTime,
-                    style: .detailBody
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var detailRiskRewardRow: some View {
-        if fields.targetedRr != nil || fields.realizedRr != nil {
-            HStack(alignment: .top, spacing: ExperienceSpacing.sm) {
-                if let targetedRr = fields.targetedRr {
-                    ClipLinkedTradeLabeledMetric(
-                        label: "Targeted R:R",
-                        value: targetedRr,
-                        style: .detailBody
+    private var detailHeadlineRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: ExperienceSpacing.sm) {
+            Group {
+                if let typeLabel = fields.accountTypeLabel {
+                    (
+                        Text(fields.ticker)
+                            .font(ExperienceTypography.headline)
+                            .foregroundStyle(colors.primaryText)
+                        + Text(" | ")
+                            .font(ExperienceTypography.font(.caption))
+                            .foregroundStyle(colors.secondaryText)
+                        + Text(typeLabel)
+                            .font(ExperienceTypography.font(.caption))
+                            .foregroundStyle(colors.secondaryText)
                     )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let realizedRr = fields.realizedRr {
-                    ClipLinkedTradeLabeledMetric(
-                        label: "Realized R:R",
-                        value: realizedRr,
-                        style: .detailBody
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(fields.ticker)
+                        .font(ExperienceTypography.headline)
+                        .foregroundStyle(colors.primaryText)
                 }
             }
-        }
-    }
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .layoutPriority(1)
 
-    @ViewBuilder
-    private var detailMetaRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: ExperienceSpacing.xs) {
-            Text(fields.tradeDate)
-                .experienceStyle(.caption, color: colors.tertiaryText)
+            Spacer(minLength: ExperienceSpacing.xs)
+
+            Text(fields.pnlText)
+                .font(ExperienceTypography.headline.monospacedDigit())
+                .foregroundStyle(pnlMetricColor)
                 .lineLimit(1)
-            if let account = fields.accountCaption {
-                Text("·")
-                    .experienceStyle(.caption, color: colors.tertiaryText)
-                Text(account)
-                    .experienceStyle(.caption, color: colors.secondaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
+                .minimumScaleFactor(0.82)
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var detailSideAndRealizedRrRow: some View {
+        if let line = detailSideAndRealizedRrText {
+            line
+                .font(ExperienceTypography.caption)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var detailSideAndRealizedRrText: Text? {
+        var built: Text?
+        func dot() -> Text {
+            Text(" · ").foregroundColor(colors.tertiaryText)
+        }
+        func appendSegment(_ title: String, color: Color) {
+            if built != nil { built = built! + dot() }
+            built = (built ?? Text("")) + Text(title).foregroundColor(color)
+        }
+
+        let sideTone: BannerTone = trade.side == .long ? .success : .error
+        appendSegment(fields.sideTitle, color: sideTone.color(in: colors))
+        appendSegment(fields.realizedRrText, color: colors.secondaryText)
+
+        return built
     }
 
     // MARK: - Clips overlay
@@ -171,90 +170,52 @@ struct ClipLinkedTradeSection: View {
                 .foregroundStyle(.white.opacity(0.78))
                 .shadow(color: overlayShadowColor, radius: 2, y: 1)
 
-            overlayHeadlineRow
-            overlayEntryExitRow
-            overlayRiskRewardRow
+            overlayTickerPnLSideRow
 
-            Text(fields.tradeDate)
+            overlayRrAndPointsRow
+
+            Text(fields.dateAndExecutionLine)
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.82))
-                .lineLimit(1)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .monospacedDigit()
                 .shadow(color: overlayShadowColor, radius: 2, y: 1)
         }
     }
 
-    private var overlayHeadlineRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+    private var overlayTickerPnLSideRow: some View {
+        (
             Text(fields.pnlText)
-                .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(pnlMetricColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-
-            Text(fields.ticker)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-
-            Text(fields.sideTitle)
-                .font(.caption2.weight(.medium))
+            + Text(" | ")
+                .foregroundStyle(.white.opacity(0.55))
+            + Text(fields.sideTitle)
                 .foregroundStyle(sideOverlayColor)
-                .lineLimit(1)
-        }
+            + Text(" | ")
+                .foregroundStyle(.white.opacity(0.55))
+            + Text(fields.ticker)
+                .foregroundStyle(.white)
+        )
+        .font(.caption.weight(.semibold))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
         .shadow(color: overlayShadowColor, radius: 2, y: 1)
     }
 
-    @ViewBuilder
-    private var overlayEntryExitRow: some View {
-        if fields.entryPrice != nil || fields.exitPrice != nil {
-            HStack(alignment: .top, spacing: ExperienceSpacing.sm) {
-                if let entryPrice = fields.entryPrice {
-                    ClipLinkedTradeExecutionColumn(
-                        label: "Entry",
-                        price: entryPrice,
-                        time: nil,
-                        style: .clipsOverlay
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let exitPrice = fields.exitPrice {
-                    ClipLinkedTradeExecutionColumn(
-                        label: "Exit",
-                        price: exitPrice,
-                        time: nil,
-                        style: .clipsOverlay
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var overlayRiskRewardRow: some View {
-        if fields.targetedRr != nil || fields.realizedRr != nil {
-            HStack(alignment: .firstTextBaseline, spacing: ExperienceSpacing.sm) {
-                if let targetedRr = fields.targetedRr {
-                    overlayRrChip(label: "Target", value: targetedRr)
-                }
-                if let realizedRr = fields.realizedRr {
-                    overlayRrChip(label: "Realized", value: realizedRr)
-                }
-            }
-        }
-    }
-
-    private func overlayRrChip(label: String, value: String) -> some View {
-        HStack(spacing: 3) {
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.75))
-            Text(value)
-                .font(.caption2.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.92))
-        }
+    private var overlayRrAndPointsRow: some View {
+        (
+            Text(fields.realizedRrText)
+            + Text(" · ")
+                .foregroundStyle(.white.opacity(0.55))
+            + Text(fields.pointsLabel)
+        )
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.white.opacity(0.92))
+        .monospacedDigit()
         .lineLimit(1)
+        .minimumScaleFactor(0.85)
         .shadow(color: overlayShadowColor, radius: 2, y: 1)
     }
 
@@ -355,25 +316,24 @@ private struct ClipLinkedTradeExecutionColumn: View {
     }
 }
 
-private struct ClipLinkedTradeLabeledMetric: View {
-    let label: String
-    let value: String
-    let style: ClipLinkedTradeSection.Style
+/// Clip detail linked-trade card: white dashboard card (light) or nested navy (dark).
+private struct ClipLinkedTradeDetailCardChrome: ViewModifier {
+    var cornerRadius: CGFloat
 
-    @Environment(\.themeColors) private var colors
+    @Environment(\.colorScheme) private var colorScheme
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .experienceStyle(.caption2, color: colors.tertiaryText)
-                .lineLimit(1)
-            Text(value)
-                .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
-                .foregroundStyle(colors.primaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+    func body(content: Content) -> some View {
+        if colorScheme == .light {
+            content.experienceDashboardCard(cornerRadius: cornerRadius)
+        } else {
+            content.experienceDashboardNestedCard(cornerRadius: cornerRadius)
         }
-        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension View {
+    func clipLinkedTradeDetailCardChrome(cornerRadius: CGFloat) -> some View {
+        modifier(ClipLinkedTradeDetailCardChrome(cornerRadius: cornerRadius))
     }
 }
 

@@ -388,8 +388,11 @@ struct DemoAdminEditorView: View {
             .adminScreenHeading(editorTitle)
             .toolbar {
                 if dirty {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Back") { confirmsLeave = true }
+                    ToolbarItem(placement: .topBarLeading) {
+                        ExperienceArrowBackButton {
+                            confirmsLeave = true
+                        }
+                        .accessibilityIdentifier("admin.demo.back")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {

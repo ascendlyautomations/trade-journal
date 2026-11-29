@@ -39,21 +39,16 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
         )
     }
 
-    /// Owner account picker — copy-linked accounts appear only under Copy Trading groups.
+    /// Owner account filter main list — every dropdown-eligible account, including copy-group members.
     static func standaloneMenuAccounts(
         from accounts: [TradingAccount],
         copyGroups: [CopyTradingGroup],
         preservingSelection selectedID: TradingAccountID?
     ) -> [TradingAccount] {
-        let linked = linkedAccountIDs(from: copyGroups)
-        guard !linked.isEmpty else {
-            return accounts.sorted {
-                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-            }
-        }
-        var visible = accounts.filter { !linked.contains($0.id.rawValue) }
+        _ = copyGroups
+        var visible = accounts
         if let selectedID,
-           linked.contains(selectedID.rawValue),
+           !visible.contains(where: { $0.id == selectedID }),
            let selected = accounts.first(where: { $0.id == selectedID }) {
             visible.append(selected)
         }
@@ -82,18 +77,8 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
             return filter
         case .copyTradingAll:
             return copyGroups.isEmpty ? .all : filter
-        case .account(let id):
-            let scoped = DashboardAccountScopePolicy.sanitizedFilter(filter, accounts: accounts)
-            guard scoped == filter else { return scoped }
-            let linked = linkedAccountIDs(from: copyGroups)
-            guard linked.contains(id.rawValue) else { return scoped }
-            let groups = copyGroups.filter { group in
-                group.accountIDs.contains(id.rawValue)
-            }
-            if groups.count == 1, let only = groups.first {
-                return .copyTradingGroup(only.id)
-            }
-            return copyGroups.isEmpty ? .all : .copyTradingAll
+        case .account:
+            return DashboardAccountScopePolicy.sanitizedFilter(filter, accounts: accounts)
         case .copyTradingGroup(let groupID):
             let trimmed = groupID.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty,

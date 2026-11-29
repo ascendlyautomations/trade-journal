@@ -126,6 +126,7 @@ struct RoomConversationView: View {
             .experienceScreenBackground(fillsContentArea: false)
             .experienceNavigationTitle(viewModel.title)
             .experienceChevronOnlyBackNavigationChrome()
+            .conversationThreadInteractiveContentPopIfAvailable()
             .toolbar(.hidden, for: .tabBar)
             .toolbar { conversationNavigationToolbarContent }
     }

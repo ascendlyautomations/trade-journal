@@ -1340,6 +1340,23 @@ nonisolated enum TradeDisplay {
         return "RR \(NumberDisplay.decimal(value, minimumFractionDigits: 1, maximumFractionDigits: 1))"
     }
 
+    /// Social/list RR chip text — realized R multiple only (never targeted `riskReward`).
+    static func displayedRealizedRrText(for trade: Trade) -> String {
+        rrText(TradePointsAndRealizedRr.resolveRealizedRr(trade: trade))
+    }
+
+    static func displayedRealizedRrText(for summary: TradeSummary) -> String {
+        displayedRealizedRrText(for: TradeSummaryMapper.previewTrade(from: summary))
+    }
+
+    /// Overlay/list points line (`Pts +3` or `Pts –`).
+    static func displayedPointsLabel(for trade: Trade) -> String {
+        if let points = pointsText(trade.points) {
+            return "Pts \(points)"
+        }
+        return "Pts –"
+    }
+
     /// Compact R multiple, `+7.1R`.
     static func compactRRText(_ value: Decimal?) -> String? {
         guard let value else { return nil }

@@ -54,6 +54,8 @@ enum HomeRoute: Hashable, Codable, Sendable {
     case checkInDay(String)
     /// Full-screen Trade AI conversation for a journal trade.
     case tradeAIConversation(tradeID: TradeID, conversationID: AIConversationID?)
+    /// Individual Trade AI hub (trade-scoped conversation list).
+    case individualTradeAICoach
     /// General Trade AI hub (portfolio conversations).
     case tradeAIHub
     /// Notifications / Activity inbox opened from Dashboard.

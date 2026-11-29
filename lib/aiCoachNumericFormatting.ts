@@ -1,11 +1,11 @@
-/** Display rules injected into coach system prompts. */
-export const AI_COACH_NUMERIC_DISPLAY_RULES = `NUMERIC DISPLAY (in replies only; facts JSON values are authoritative):
-- Win rates: express as percentages with at most one decimal (facts use 0–1 fractions; multiply by 100).
-- Monetary values (average P&L, expectancy): currency with exactly two decimals (e.g. $124.50).
-- Risk-reward: consistent short form such as 1.8:1 when discussing R:R from facts.
-- Never show long floating-point strings (e.g. 0.333333333 or $12.3456789).`
+/** Display rules injected into all TradeTraxs AI coach system prompts. */
+export const AI_COACH_NUMERIC_DISPLAY_RULES = `NUMERIC DISPLAY (in replies only; facts/context JSON values stay authoritative for logic):
+- Win rates and percentages: at most two decimal places in prose; drop unnecessary trailing zeros (e.g. 62.5%, not 62.500% or 0.625 displayed raw).
+- Monetary values (P&L, expectancy, average dollar outcomes): use a consistent currency style with two decimals (e.g. $124.50).
+- Risk-reward: compact forms such as 1.8:1; at most two decimals on each side.
+- Never paste long floating-point strings (e.g. 0.333333333, $12.3456789). Round for human-readable display only.`
 
-/** Round a 0–1 win-rate fraction for prompt display (preserves analytics precision upstream). */
+/** Round a 0–1 win-rate fraction for prompt embedding (full precision remains upstream). */
 export function roundWinRateFractionForPrompt(value: number): number {
   return Math.round(value * 1000) / 1000
 }
@@ -15,7 +15,7 @@ export function roundMoneyForPrompt(value: number): number {
 }
 
 export function roundPercentForPrompt(value: number): number {
-  return Math.round(value * 10) / 10
+  return Math.round(value * 100) / 100
 }
 
 export function roundNullableForPrompt(

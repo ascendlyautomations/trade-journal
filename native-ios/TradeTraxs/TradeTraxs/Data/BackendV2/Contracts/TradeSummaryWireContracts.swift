@@ -17,6 +17,7 @@ nonisolated struct TradeSummaryWireV1: Codable, Sendable, Equatable {
     var direction: String?
     var pnl: PostgresFlexibleDouble?
     var rr: PostgresFlexibleDouble?
+    var realized_rr: PostgresFlexibleDouble?
     var points: PostgresFlexibleDouble?
     var contracts: PostgresFlexibleDouble?
     var entry_time: String?

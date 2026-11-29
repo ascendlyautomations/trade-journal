@@ -27,6 +27,8 @@ struct BrokerIntegrationConnectionCoordinator: View {
     @Binding var pendingConfirmTarget: BrokerPendingTradovateLinkConfirmTarget?
     var linkPromptGate: BrokerIntegrationLinkPromptGate? = nil
     var showsImportedTradesReview: Bool
+    /// DEBUG flow tracing for Tradovate connect presentation (Settings vs dashboard sheet vs onboarding).
+    let connectFlowLogSource: String
 
     init(
         viewModel: BrokerIntegrationsViewModel,
@@ -38,7 +40,8 @@ struct BrokerIntegrationConnectionCoordinator: View {
         pendingLinkCreateTarget: Binding<BrokerTradovatePendingLinkSetupTarget?> = .constant(nil),
         pendingConfirmTarget: Binding<BrokerPendingTradovateLinkConfirmTarget?> = .constant(nil),
         linkPromptGate: BrokerIntegrationLinkPromptGate? = nil,
-        showsImportedTradesReview: Bool
+        showsImportedTradesReview: Bool,
+        connectFlowLogSource: String = "settings.brokerIntegrations"
     ) {
         self.viewModel = viewModel
         self.manageAccountsViewModel = manageAccountsViewModel
@@ -50,10 +53,15 @@ struct BrokerIntegrationConnectionCoordinator: View {
         _pendingConfirmTarget = pendingConfirmTarget
         self.linkPromptGate = linkPromptGate
         self.showsImportedTradesReview = showsImportedTradesReview
+        self.connectFlowLogSource = connectFlowLogSource
     }
 
     var body: some View {
-        connectMutationLoadingOverlay
+        ZStack {
+            Color.clear
+                .allowsHitTesting(false)
+            connectMutationLoadingOverlay
+        }
             .onReceive(NotificationCenter.default.publisher(for: .tradovateBrokerOAuthCompleted)) { note in
                 let status = note.userInfo?[TradovateBrokerOAuthNotificationPayload.statusKey] as? String
                 let reason = note.userInfo?[TradovateBrokerOAuthNotificationPayload.reasonKey] as? String
@@ -206,10 +214,10 @@ struct BrokerIntegrationConnectionCoordinator: View {
                 titleVisibility: .visible
             ) {
                 Button("Live (production)") {
-                    viewModel.connectTradovateWithEnvironment("live")
+                    viewModel.connectTradovateWithEnvironment("live", flowSource: connectFlowLogSource)
                 }
                 Button("Demo (simulation)") {
-                    viewModel.connectTradovateWithEnvironment("demo")
+                    viewModel.connectTradovateWithEnvironment("demo", flowSource: connectFlowLogSource)
                 }
                 Button("Cancel", role: .cancel) {
                     viewModel.showsTradovateEnvironmentPicker = false
@@ -218,6 +226,9 @@ struct BrokerIntegrationConnectionCoordinator: View {
                 Text(
                     "Choose the Tradovate environment that matches the account you sign in with. Live and Demo use separate API data."
                 )
+            }
+            .onChange(of: viewModel.showsTradovateEnvironmentPicker) { _, isPresented in
+                BrokerConnectFlowDebugLog.environmentPickerVisibility(isPresented, source: connectFlowLogSource)
             }
     }
 

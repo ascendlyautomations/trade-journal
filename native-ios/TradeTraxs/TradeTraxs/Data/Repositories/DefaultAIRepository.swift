@@ -56,7 +56,7 @@ nonisolated struct DefaultAIRepository: AIRepository {
                         id: row.id ?? UUID().uuidString,
                         role: role,
                         content: role == .assistant
-                            ? AIGeneratedTextNormalizer.normalize(row.content ?? "")
+                            ? AIGeneratedTextNormalizer.normalizeCoachReply(row.content ?? "")
                             : (row.content ?? ""),
                         promptKey: AIConversationMessagesBFFDecoding.promptKey(row),
                         attachments: AIConversationMessagesBFFDecoding.attachments(row),
@@ -211,7 +211,7 @@ nonisolated struct DefaultAIRepository: AIRepository {
         guard response.statusCode == 200, let reply, !reply.isEmpty else {
             throw AppError.unknown(message: decoded?.error ?? "Trade AI is unavailable.")
         }
-        return GeneralTradeAIResponse(reply: AIGeneratedTextNormalizer.normalize(reply))
+        return GeneralTradeAIResponse(reply: AIGeneratedTextNormalizer.normalizeCoachReply(reply))
     }
 
     func extractScreenshotTrades(_ request: ScreenshotAIExtractRequest) async throws -> ScreenshotAIExtractResponse {
@@ -358,7 +358,7 @@ private nonisolated struct TradeAIMessageDTO: Decodable {
             id: id ?? UUID().uuidString,
             role: role,
             content: role == .assistant
-                ? AIGeneratedTextNormalizer.normalize(content)
+                ? AIGeneratedTextNormalizer.normalizeCoachReply(content)
                 : content,
             promptKey: prompt_key,
             createdAt: created_at.flatMap(ISO8601.date(from:)) ?? Date()

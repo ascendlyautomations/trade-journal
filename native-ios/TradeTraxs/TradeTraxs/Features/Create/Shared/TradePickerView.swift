@@ -15,6 +15,7 @@ struct TradePickerView: View {
     var maximumNewSelections: Int?
     /// When set, search/date/pagination use server trade history (AI coach attach flows).
     var pickerStore: AICoachTradePickerStore?
+    var showsScopeBar: Bool = false
     var onSelect: (Trade) -> Void
     var onSelectMultiple: (([Trade]) -> Void)?
     var onClose: () -> Void
@@ -48,6 +49,20 @@ struct TradePickerView: View {
         maximumNewSelections ?? displayTrades.count
     }
 
+    private var serverEmptyTitle: String {
+        if usesServerHistory, pickerStore?.didFailLoad == true {
+            return "Couldn't load trades"
+        }
+        return emptyTitle
+    }
+
+    private var serverEmptyMessage: String {
+        if usesServerHistory, let pickerStore {
+            return pickerStore.emptyStateMessage
+        }
+        return emptyMessage
+    }
+
     private var searchBinding: Binding<String> {
         if let pickerStore {
             return Binding(
@@ -64,11 +79,20 @@ struct TradePickerView: View {
                 ExperienceLoadingSpinner(message: "Loading trades…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if displayTrades.isEmpty {
-                ExperienceEmptyState(
-                    icon: .trades,
-                    title: emptyTitle,
-                    message: emptyMessage
-                )
+                VStack(spacing: ExperienceSpacing.md) {
+                    ExperienceEmptyState(
+                        icon: .trades,
+                        title: serverEmptyTitle,
+                        message: serverEmptyMessage
+                    )
+                    if usesServerHistory, pickerStore?.didFailLoad == true {
+                        ExperienceButton(title: "Try Again", kind: .secondary) {
+                            Task { await pickerStore?.prepareForPresentation() }
+                        }
+                        .padding(.horizontal, ExperienceSpacing.md)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
                     ForEach(filteredTrades) { trade in
@@ -81,7 +105,9 @@ struct TradePickerView: View {
                                     imagePipeline: imagePipeline,
                                     isSelected: isTradeSelected(trade),
                                     showsSelectionCheckmark: true,
-                                    isDisabled: disabledTradeIDs.contains(trade.id)
+                                    isDisabled: disabledTradeIDs.contains(trade.id),
+                                    accountTitle: pickerStore?.displayAccountTitle(for: trade),
+                                    showsExistingConversationBadge: pickerStore?.conversationTradeIDs.contains(trade.id) == true
                                 )
                             }
                             .buttonStyle(.experiencePlain)
@@ -95,7 +121,12 @@ struct TradePickerView: View {
                             Button {
                                 onSelect(trade)
                             } label: {
-                                TradePickerRowView(trade: trade, imagePipeline: imagePipeline)
+                                TradePickerRowView(
+                                    trade: trade,
+                                    imagePipeline: imagePipeline,
+                                    accountTitle: pickerStore?.displayAccountTitle(for: trade),
+                                    showsExistingConversationBadge: pickerStore?.conversationTradeIDs.contains(trade.id) == true
+                                )
                             }
                             .accessibilityIdentifier(pickerAccessibilityID(for: trade))
                         }
@@ -110,7 +141,10 @@ struct TradePickerView: View {
                     }
                 }
                 .experienceInsetGroupedListStyle(pageBackground: false)
-                .searchable(text: searchBinding, prompt: "Search ticker")
+                .searchable(
+                    text: searchBinding,
+                    prompt: usesServerHistory ? "Search trades…" : "Search ticker"
+                )
                 .onChange(of: pickerStore?.searchText) { _, _ in
                     pickerStore?.scheduleSearchReload()
                 }
@@ -118,13 +152,21 @@ struct TradePickerView: View {
         }
         .experienceScreenBackground()
         .experienceNavigationTitle(title)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if showsScopeBar, let pickerStore {
+                AICoachTradePickerScopeBar(store: pickerStore)
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", action: onClose)
             }
-            if usesServerHistory, allowsMultipleSelection, let pickerStore {
+            if usesServerHistory, !showsScopeBar, let pickerStore {
                 ToolbarItem(placement: .topBarTrailing) {
-                    timePeriodButton(store: pickerStore)
+                    HStack(spacing: ExperienceSpacing.xs) {
+                        sortMenu(store: pickerStore)
+                        timePeriodButton(store: pickerStore)
+                    }
                 }
             }
         }
@@ -140,6 +182,39 @@ struct TradePickerView: View {
             }
         }
         .accessibilityIdentifier(rootAccessibilityIdentifier)
+    }
+
+    @ViewBuilder
+    private func sortMenu(store: AICoachTradePickerStore) -> some View {
+        Menu {
+            ForEach(
+                [
+                    TradeHistorySort.newest,
+                    .oldest,
+                    .highestPnL,
+                    .lowestPnL,
+                    .highestRR,
+                    .lowestRR
+                ],
+                id: \.self
+            ) { sort in
+                Button {
+                    store.setSort(sort)
+                } label: {
+                    if store.filters.sort == sort {
+                        Label(sort.title, systemImage: "checkmark")
+                    } else {
+                        Text(sort.title)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.footnote.weight(.semibold))
+                .frame(minWidth: 32, minHeight: 32)
+                .experienceFilterCapsule()
+        }
+        .accessibilityLabel("Sort trades")
     }
 
     @ViewBuilder

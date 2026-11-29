@@ -8,6 +8,8 @@ nonisolated struct TradeSummary: Sendable, Equatable, Hashable, Identifiable, Co
     var side: TradeSide
     var realizedPnL: Money?
     var riskReward: Decimal?
+    /// Persisted realized R multiple when present on summary wire payloads.
+    var realizedRr: Decimal? = nil
     var points: Decimal?
     var quantity: Decimal
     var entryAt: Date

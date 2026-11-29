@@ -11,20 +11,25 @@ struct PsychologyCoachConversationSwitcherSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(viewModel.dropdownConversations) { item in
-                        conversationRow(item)
-                            .listRowBackground(colors.fillSecondary)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    viewModel.requestDeleteConversation(item.id)
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
+                    AICoachConversationInboxListContent(
+                        items: viewModel.dropdownConversations,
+                        activeConversationID: viewModel.conversationID,
+                        isSelectMode: $viewModel.isConversationSelectMode,
+                        selectedIDs: $viewModel.selectedConversationIDs,
+                        defaultTitle: "Psychology Coach",
+                        showsDetailedRows: false,
+                        onRename: { viewModel.presentRename(for: $0) },
+                        onOpen: { id in
+                            Task {
+                                await viewModel.selectConversation(id)
+                                dismiss()
                             }
-                    }
+                        },
+                        onRequestDelete: { viewModel.requestDeleteConversation($0) }
+                    )
                 }
 
-                if viewModel.hasMoreConversationsThanDropdown {
+                if viewModel.hasMoreConversationsThanDropdown, !viewModel.isConversationSelectMode {
                     Section {
                         Button {
                             dismiss()
@@ -34,67 +39,52 @@ struct PsychologyCoachConversationSwitcherSheet: View {
                                 .experienceStyle(.body, color: colors.accent)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .listRowBackground(colors.fillSecondary)
+                        .listRowBackground(AICoachConversationListChrome.rowBackground(colors))
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
             .experiencePlainListStyle()
-            .experienceScreenBackground()
-            .experienceNavigationTitle("Conversations")
+            .aiCoachConversationListCanvas(presentation: .sheet)
+            .aiCoachConversationListNavigationTitle(
+                "Conversations",
+                isSelectMode: viewModel.isConversationSelectMode
+            )
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
+                AICoachConversationListToolbar(
+                    isSelectMode: $viewModel.isConversationSelectMode,
+                    totalCount: viewModel.dropdownConversations.count,
+                    showsNewConversation: true,
+                    onDismissSheet: { dismiss() },
+                    onNewConversation: {
                         dismiss()
-                        viewModel.startNewConversation()
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.body.weight(.semibold))
+                        DispatchQueue.main.async {
+                            viewModel.showsNewConversationSheet = true
+                        }
+                    },
+                    onSelectAll: {
+                        viewModel.selectAllListedConversations(viewModel.dropdownConversations)
+                    },
+                    onDeselectAll: viewModel.deselectAllConversations
+                )
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if viewModel.isConversationSelectMode, !viewModel.selectedConversationIDs.isEmpty {
+                    AICoachConversationBulkDeleteBar(
+                        count: viewModel.selectedConversationIDs.count,
+                        isDeleting: viewModel.isBulkDeletingConversations
+                    ) {
+                        viewModel.requestBulkDeleteSelectedConversations()
                     }
-                    .accessibilityLabel("New Conversation")
                 }
             }
         }
+        .background(colors.sheetBackground.ignoresSafeArea())
         .experienceSheetChrome(
-            detents: viewModel.hasMoreConversationsThanDropdown ? [.height(400), .medium] : [.height(340)],
+            detents: [.medium, .large],
             dragIndicator: .visible
         )
-    }
-
-    private func conversationRow(_ item: TradeAIConversationInboxItem) -> some View {
-        HStack(spacing: ExperienceSpacing.sm) {
-            Button {
-                viewModel.presentRename(for: item)
-            } label: {
-                Image(systemName: "pencil")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(colors.secondaryText)
-                    .frame(width: ExperienceAccessibility.minTouchTarget, height: ExperienceAccessibility.minTouchTarget)
-            }
-            .buttonStyle(.experiencePlain)
-
-            Button {
-                Task {
-                    await viewModel.selectConversation(item.id)
-                    dismiss()
-                }
-            } label: {
-                HStack(spacing: ExperienceSpacing.xs) {
-                    Text(item.title ?? "Psychology Coach")
-                        .experienceStyle(.body, color: colors.primaryText)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if viewModel.conversationID == item.id {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(colors.accent)
-                    }
-                }
-            }
-            .buttonStyle(.experiencePlain)
+        .onDisappear {
+            viewModel.beginRenameIfPending()
         }
     }
 }

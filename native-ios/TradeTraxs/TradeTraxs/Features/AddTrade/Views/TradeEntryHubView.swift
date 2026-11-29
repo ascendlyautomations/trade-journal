@@ -33,6 +33,8 @@ struct TradeEntryHubView: View {
                 trades: data.trades,
                 session: data.session,
                 detailCache: data.detailCache,
+                uploadService: data.uploadService,
+                objectStorage: data.objectStorage,
                 onDismiss: {
                     CSVImportPresentationGuard.leaveFlow()
                     onDismiss()
@@ -59,6 +61,7 @@ struct TradeEntryHubView: View {
                 case .csv:
                     CSVImportView(
                         viewModel: csvImportViewModel,
+                        data: data,
                         embeddedInTradeEntryHub: true
                     )
                     .accessibilityIdentifier("tradeEntry.importCSV")

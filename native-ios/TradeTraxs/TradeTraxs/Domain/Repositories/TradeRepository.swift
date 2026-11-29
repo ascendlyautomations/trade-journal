@@ -114,7 +114,7 @@ extension TradeRepository {
         throw AppError.unknown(message: "Live drawdown settings are unavailable.")
     }
 
-    /// Web Backtest Lab, owner rows where `mode == backtest` (journal list excludes these).
+    /// Web Backtest Lab, owner rows classified via ``BacktestLabTradeScope`` (journal list excludes these).
     func backtestLabTrades(ownedBy profileID: ProfileID) async throws -> [Trade] {
         let loaded = try await trades(
             ownedBy: profileID,
@@ -124,7 +124,7 @@ extension TradeRepository {
             limit: 10_000
         )
         return loaded
-            .filter { $0.mode == .backtest }
+            .filter(BacktestLabTradeScope.isBacktestTrade)
             .sorted { $0.createdAt > $1.createdAt }
     }
 
@@ -401,6 +401,26 @@ nonisolated enum TradeHistoryLocalMatch {
         }
 
         if filters.pictureOnly, ProfileCardMediaPresence.tradeMedia(in: trade) == nil {
+            return false
+        }
+
+        if let symbol = filters.symbolTicker?.trimmingCharacters(in: .whitespacesAndNewlines), !symbol.isEmpty {
+            if trade.symbol.ticker.localizedCaseInsensitiveCompare(symbol) != .orderedSame {
+                return false
+            }
+        }
+
+        if let setup = filters.setupStrategy?.trimmingCharacters(in: .whitespacesAndNewlines), !setup.isEmpty {
+            let raw = trade.strategy?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if raw.localizedCaseInsensitiveCompare(setup) != .orderedSame {
+                return false
+            }
+        }
+
+        if let bucket = filters.holdDurationBucket?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !bucket.isEmpty,
+           !TradeHistoryHoldDurationBuckets.matches(trade: trade, bucketLabel: bucket)
+        {
             return false
         }
 

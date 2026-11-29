@@ -83,7 +83,8 @@ struct BrokerOnboardingView: View {
                 pendingLinkCreateTarget: $pendingLinkCreateTarget,
                 pendingConfirmTarget: $pendingConfirmTarget,
                 linkPromptGate: linkPromptGate,
-                showsImportedTradesReview: false
+                showsImportedTradesReview: false,
+                connectFlowLogSource: "onboarding.broker"
             )
         }
         .brokerIntegrationAutoLinkPrompt(
@@ -243,7 +244,7 @@ struct BrokerOnboardingView: View {
     }
 
     private func connect(_ provider: BrokerIntegrationProvider) {
-        viewModel.beginConnect(for: provider)
+        viewModel.beginConnect(for: provider, flowSource: "onboarding.broker")
     }
 
     private var tradovateNoAccountsSection: some View {

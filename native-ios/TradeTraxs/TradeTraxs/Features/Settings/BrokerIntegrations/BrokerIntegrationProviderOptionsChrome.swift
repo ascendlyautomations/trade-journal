@@ -115,6 +115,6 @@ struct BrokerIntegrationConnectBrokerSheet: View {
     private func connect(_ provider: BrokerIntegrationProvider) {
         ExperienceHaptics.play(.selection)
         dismiss()
-        viewModel.beginConnect(for: provider)
+        viewModel.beginConnect(for: provider, flowSource: "dashboard.connectBrokerSheet")
     }
 }

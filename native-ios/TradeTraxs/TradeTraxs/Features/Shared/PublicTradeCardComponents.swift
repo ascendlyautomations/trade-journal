@@ -128,8 +128,8 @@ struct PublicTradeMetaChipRow: View {
             {
                 PublicTradeMetaChip(title: accountCaption, tone: .info)
             }
-            if showsRiskReward, trade.riskReward != nil {
-                PublicTradeMetaChip(title: TradeDisplay.rrText(trade.riskReward), tone: .info)
+            if showsRiskReward {
+                PublicTradeMetaChip(title: TradeDisplay.displayedRealizedRrText(for: trade), tone: .info)
             }
             if let points = TradeDisplay.pointsText(trade.points) {
                 PublicTradeMetaChip(title: "Pts \(points)", tone: .info)
@@ -175,8 +175,8 @@ struct PublicTradeMetaChipRow: View {
             {
                 PublicTradeMetaChip(title: accountCaption, tone: .info)
             }
-            if showsRiskReward, summary.riskReward != nil {
-                PublicTradeMetaChip(title: TradeDisplay.rrText(summary.riskReward), tone: .info)
+            if showsRiskReward {
+                PublicTradeMetaChip(title: TradeDisplay.displayedRealizedRrText(for: summary), tone: .info)
             }
             if let points = TradeDisplay.pointsText(summary.points) {
                 PublicTradeMetaChip(title: "Pts \(points)", tone: .info)
@@ -229,11 +229,8 @@ struct PublicTradeFeedMetaInlineRow: View {
             color: sideTone.color(in: colors)
         )
 
-        if showsRiskReward, summary.riskReward != nil {
-            appendSegment(
-                TradeDisplay.rrText(summary.riskReward),
-                color: colors.secondaryText
-            )
+        if showsRiskReward, let rr = feedRealizedRrLabel(for: summary) {
+            appendSegment(rr, color: colors.secondaryText)
         }
         if let points = TradeDisplay.pointsText(summary.points) {
             appendSegment("Pts \(points)", color: colors.secondaryText)
@@ -249,6 +246,22 @@ struct PublicTradeFeedMetaInlineRow: View {
         }
 
         return built
+    }
+
+    /// Feed inline row — realized R only (no targeted `riskReward` fallback).
+    private func feedRealizedRrLabel(for summary: TradeSummary) -> String? {
+        let trade = TradeSummaryMapper.previewTrade(from: summary)
+        if let stored = trade.realizedRr, TradePointsAndRealizedRr.isPlausibleRealizedRr(stored) {
+            return feedRrFormatting(stored)
+        }
+        if let computed = TradePointsAndRealizedRr.computeRealizedRrFromPricesAndPlan(trade: trade) {
+            return feedRrFormatting(computed)
+        }
+        return nil
+    }
+
+    private func feedRrFormatting(_ value: Decimal) -> String {
+        "RR \(NumberDisplay.decimal(value, minimumFractionDigits: 1, maximumFractionDigits: 1))"
     }
 }
 

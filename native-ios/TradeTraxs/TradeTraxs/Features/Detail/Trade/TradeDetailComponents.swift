@@ -59,11 +59,9 @@ struct TradeDetailCompactHeader: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
 
-                    if let rr = TradeDisplay.compactRRText(trade.riskReward) {
-                        Text(rr)
-                            .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(colors.secondaryText)
-                    }
+                    Text(TradeDisplay.displayedRealizedRrText(for: trade))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(colors.secondaryText)
 
                     TradeJournalVisibilityLabel(visibility: trade.visibility)
                         .accessibilityIdentifier("detail.trade.visibility")
@@ -134,11 +132,9 @@ struct SocialTradeDetailHeader: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
 
-                    if let rr = TradeDisplay.compactRRText(trade.riskReward) {
-                        Text(rr)
-                            .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(colors.secondaryText)
-                    }
+                    Text(TradeDisplay.displayedRealizedRrText(for: trade))
+                        .font(.system(.subheadline, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(colors.secondaryText)
                 }
             }
 

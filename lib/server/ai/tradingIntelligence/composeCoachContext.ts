@@ -13,12 +13,14 @@ import type {
   TradingIntelligenceBundle,
 } from "@/lib/server/ai/tradingIntelligence/types"
 import { knownPnl } from "@/lib/analytics/knownPnl"
+import { resolvedScopeLabelForAI } from "@/lib/server/ai/aiPortfolioScopeLabels"
 
 function formatBaseline(bundle: TradingIntelligenceBundle): string {
   const p = bundle.performance
   const r = bundle.resolved
+  const scopeNarrative = resolvedScopeLabelForAI(bundle.scope)
   return [
-    `SCOPE: ${r.scopeLabel}`,
+    `SCOPE: ${scopeNarrative}`,
     r.resolvedStartDate ? `Start: ${r.resolvedStartDate}` : "Start: (unbounded)",
     r.resolvedEndDate ? `End: ${r.resolvedEndDate}` : "End: (unbounded)",
     bundle.scope.scopeDescription

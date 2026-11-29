@@ -24,6 +24,12 @@ struct TradeImportPreviewContent: View {
     let onCancelReview: () -> Void
     let onUpdateTrade: (CSVParsedTrade) -> Void
     let onImport: () -> Void
+  /// When set, opens Add Trade for full import preview editing (CSV flow).
+    var csvImportEditData: DataEnvironment? = nil
+    var csvImportEditDraft: ((CSVParsedTrade) -> TradeDraft?)? = nil
+    var csvImportEditScreenshotData: ((String) -> Data?)? = nil
+    var onCSVImportEditCommit: ((String, TradeDraft, Data?) -> Void)? = nil
+    var csvImportWasManuallyEdited: ((String) -> Bool)? = nil
     /// Screenshot Phase 2, fill breakdown + duplicate badges (nil for CSV import).
     var screenshotMetadataByTradeID: [String: ScreenshotImportTradeMetadata] = [:]
     var onToggleImportSelection: ((String) -> Void)? = nil
@@ -138,14 +144,36 @@ struct TradeImportPreviewContent: View {
             .background(colors.backgroundPrimary.opacity(0.96))
         }
         .sheet(item: reviewBinding) { trade in
-            NavigationStack {
-                CSVImportTradeReviewView(
-                    trade: trade,
-                    onSave: onUpdateTrade,
-                    onCancel: onCancelReview
-                )
+            if let data = csvImportEditData,
+               let draft = csvImportEditDraft?(trade),
+               let onCommit = onCSVImportEditCommit
+            {
+                NavigationStack {
+                    AddTradeView(
+                        data: data,
+                        importPreviewEdit: (
+                            draft: draft,
+                            pendingScreenshotData: csvImportEditScreenshotData?(trade.id),
+                            callbacks: ImportPreviewEditCallbacks(
+                                onCommit: { commit in
+                                    onCommit(trade.id, commit.draft, commit.screenshotData)
+                                }
+                            )
+                        ),
+                        onDismiss: onCancelReview
+                    )
+                }
+                .experienceProtectedFormDismiss()
+            } else {
+                NavigationStack {
+                    CSVImportTradeReviewView(
+                        trade: trade,
+                        onSave: onUpdateTrade,
+                        onCancel: onCancelReview
+                    )
+                }
+                .experienceProtectedFormDismiss()
             }
-            .experienceProtectedFormDismiss()
         }
         .accessibilityIdentifier("\(config.accessibilityPrefix).preview")
     }
@@ -179,6 +207,12 @@ struct TradeImportPreviewContent: View {
                 Text(trade.side == .long ? "LONG" : "SHORT")
                     .experienceStyle(.caption, color: colors.secondaryText)
                 Spacer()
+                if trade.wasManuallyEdited || csvImportWasManuallyEdited?(trade.id) == true {
+                    Label("Edited", systemImage: "pencil")
+                        .font(.caption)
+                        .foregroundStyle(colors.tertiaryText)
+                        .labelStyle(.titleAndIcon)
+                }
                 statusBadge(for: trade, metadata: metadata)
             }
 

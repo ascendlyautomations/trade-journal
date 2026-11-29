@@ -109,7 +109,7 @@ struct PropFirmIncomeHistoryListView: View {
                             }
                         }
                     }
-                    .modifier(ReportDetailInsetSurface(cornerRadius: ExperienceRadius.md))
+                    .experienceDashboardCard(cornerRadius: ExperienceRadius.md)
                     .padding(.horizontal, ExperienceSpacing.md)
                     .padding(.bottom, ExperienceSpacing.xxxl)
                 }
@@ -165,7 +165,7 @@ struct PropFirmExpenseHistoryListView: View {
                             }
                         }
                     }
-                    .modifier(ReportDetailInsetSurface(cornerRadius: ExperienceRadius.md))
+                    .experienceDashboardCard(cornerRadius: ExperienceRadius.md)
                     .padding(.horizontal, ExperienceSpacing.md)
                     .padding(.bottom, ExperienceSpacing.xxxl)
                 }

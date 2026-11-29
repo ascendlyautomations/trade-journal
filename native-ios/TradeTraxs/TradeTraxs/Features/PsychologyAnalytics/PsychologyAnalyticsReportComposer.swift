@@ -44,7 +44,11 @@ enum PsychologyAnalyticsReportComposer {
         )
         let summary = PsychologyCoachDeterministicCoach.buildSummary(from: facts)
         var portfolioScope = TradeAIPortfolioScopeMapper.map(scope.filter, accounts: accounts)
-        portfolioScope.scopeLabel = scope.label
+        TradeAIPortfolioScopePresentation.applyPresentation(
+            to: &portfolioScope,
+            filter: scope.filter,
+            accounts: accounts
+        )
         PsychologyCoachSessionStore.shared.update(
             facts: facts,
             summary: summary,

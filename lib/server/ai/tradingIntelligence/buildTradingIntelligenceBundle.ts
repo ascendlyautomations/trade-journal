@@ -7,12 +7,13 @@ import { compareDashboardTradesChronological } from "@/lib/dashboardTradeDate"
 import { loadTradingPreferenceBundle } from "@/lib/analytics/tradingPreferencesStore"
 import type { PreferenceRuleContext } from "@/lib/analytics/preferenceCompliance"
 import { isCompleteCheckIn } from "@/lib/dailyCheckIn/validation"
-import { fetchPsychologyCheckInWindowRpc } from "@/lib/dailyCheckIn/fetchPsychologyCheckInWindowRpc"
+import { fetchPsychologyCheckInsForCoach } from "@/lib/server/dailyCheckIn/fetchPsychologyCheckInsForCoach"
 import { buildMatchedTradingDays } from "@/lib/psychology/matchedTradingDays"
 import { buildPsychologyAnalyticsReport } from "@/lib/psychology/reports/engine"
 import { buildPsychologyCoachFacts } from "@/lib/psychology/reports/facts"
 import { mapPsychologyReportTrade } from "@/lib/psychology/reports/journalTrades"
 import { mergeResolvedScope } from "@/lib/server/ai/aiPortfolioScopeResolve"
+import { resolvedScopeLabelForAI } from "@/lib/server/ai/aiPortfolioScopeLabels"
 import { fetchAllPortfolioTrades } from "@/lib/server/ai/aiPortfolioTradeQuery"
 import {
   formatTradingRulesContextBlock,
@@ -153,24 +154,24 @@ export async function buildTradingIntelligenceBundle(
     .map((row) => mapPsychologyReportTrade(row))
     .filter((row): row is NonNullable<typeof row> => row != null)
 
-  const accountId =
-    Array.isArray(scope.accountIds) && scope.accountIds.length === 1
-      ? scope.accountIds[0]
-      : undefined
-
-  let checkIns: Awaited<ReturnType<typeof fetchPsychologyCheckInWindowRpc>> = []
-  try {
-    checkIns = await fetchPsychologyCheckInWindowRpc(db, accountId)
-    checkIns = checkIns.filter((c) => {
-      if (!resolved.resolvedStartDate && !resolved.resolvedEndDate) return true
-      if (resolved.resolvedStartDate && c.checkInDate < resolved.resolvedStartDate)
-        return false
-      if (resolved.resolvedEndDate && c.checkInDate > resolved.resolvedEndDate)
-        return false
-      return true
-    })
-  } catch {
-    limitations.push("Daily check-ins could not be loaded for this scope.")
+  const checkInLoad = await fetchPsychologyCheckInsForCoach(
+    db,
+    userId,
+    rawTrades,
+    resolved
+  )
+  const checkIns = checkInLoad.checkIns
+  if (checkInLoad.status === "error") {
+    limitations.push(
+      `Daily check-ins could not be loaded (${checkInLoad.error ?? "unknown"}).`
+    )
+  } else if (
+    checkInLoad.status === "empty" &&
+    checkInLoad.tradeDayKeys.length > 0
+  ) {
+    limitations.push(
+      "No daily check-ins matched trading days in this scope (log check-ins on days you trade)."
+    )
   }
 
   const preferencesBundle = await loadTradingPreferenceBundle(db, userId)
@@ -198,7 +199,7 @@ export async function buildTradingIntelligenceBundle(
     new Date(),
     preferences,
     {
-      label: scope.scopeDescription ?? resolved.scopeLabel,
+      label: resolvedScopeLabelForAI(scope),
       fingerprint,
     }
   )

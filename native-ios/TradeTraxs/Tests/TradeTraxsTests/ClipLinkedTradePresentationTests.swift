@@ -2,33 +2,29 @@ import XCTest
 @testable import TradeTraxs
 
 final class ClipLinkedTradePresentationTests: XCTestCase {
-    func testOmitsHiddenPricesAndExitTimeWhenAbsent() {
-        var trade = ProfileTradeFixtures.samples(owner: ProfileID("clip.linked"))[0]
-        trade.entryPrice = 21_450.25
-        trade.exitPrice = nil
-        trade.exitAt = nil
-        trade.riskReward = nil
-        trade.realizedRr = nil
-        trade.publicAccountBadge = nil
-
-        let fields = ClipLinkedTradePresentation.fields(for: trade)
-
-        XCTAssertEqual(fields.entryPrice, TradeDisplay.executionPriceText(21_450.25, display: .fullPrecision))
-        XCTAssertNil(fields.exitPrice)
-        XCTAssertNil(fields.exitTime)
-        XCTAssertNil(fields.targetedRr)
-        XCTAssertNil(fields.realizedRr)
-        XCTAssertNil(fields.accountCaption)
-    }
-
-    func testIncludesTargetedAndRealizedRrWhenPresent() {
+    func testFieldsIncludeRealizedRrAndPointsLabels() {
         var trade = ProfileTradeFixtures.samples(owner: ProfileID("clip.linked"))[0]
         trade.riskReward = 2.5
-        trade.realizedRr = 1.5
+        trade.realizedRr = Decimal(string: "-0.3")
+        trade.points = Decimal(string: "-5")
+        trade.exitAt = trade.entryAt.addingTimeInterval(42 * 60)
 
         let fields = ClipLinkedTradePresentation.fields(for: trade)
 
-        XCTAssertEqual(fields.targetedRr, "+2.5R")
-        XCTAssertEqual(fields.realizedRr, "+1.5R")
+        XCTAssertEqual(fields.realizedRrText, "RR -0.3")
+        XCTAssertEqual(fields.pointsLabel, "Pts -5")
+        XCTAssertTrue(fields.dateAndExecutionLine.contains("·"))
+    }
+
+    func testRealizedRrDashWhenUnavailable() {
+        var trade = ProfileTradeFixtures.samples(owner: ProfileID("clip.linked"))[0]
+        trade.riskReward = 2.5
+        trade.realizedRr = nil
+        trade.points = nil
+
+        let fields = ClipLinkedTradePresentation.fields(for: trade)
+
+        XCTAssertEqual(fields.realizedRrText, "–")
+        XCTAssertEqual(fields.pointsLabel, "Pts –")
     }
 }

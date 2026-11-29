@@ -8,7 +8,6 @@ struct TradeAIConversationHostView: View {
     let navigationCoordinator: NavigationCoordinator
 
     @State private var viewModel: TradeAISectionViewModel
-
     init(
         tradeID: TradeID,
         conversationID: AIConversationID?,
@@ -24,7 +23,9 @@ struct TradeAIConversationHostView: View {
                 tradeID: tradeID,
                 ai: data.ai,
                 trades: data.trades,
-                detailCache: data.detailCache
+                detailCache: data.detailCache,
+                rpc: data.rpc,
+                session: data.session
             )
         )
     }
@@ -38,6 +39,29 @@ struct TradeAIConversationHostView: View {
                 navigationCoordinator.pushHome(.tradeDetail(id))
             }
         )
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                AICoachCoachSwitcherMenu(current: .individualTrade) { surface in
+                    switch surface {
+                    case .individualTrade:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .individualTradeAICoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    case .generalTrade:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .generalTradeCoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    case .psychology:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .psychologyCoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    }
+                }
+            }
+        }
         .onAppear {
             if let conversationID {
                 viewModel.noteConversationID(conversationID)
@@ -55,7 +79,6 @@ struct TradeAIConversationHostView: View {
                     onAttach: { viewModel.stageTrades($0) },
                     onClose: { viewModel.showsTradePicker = false }
                 )
-                .task { await store.loadIfNeeded() }
             }
         }
     }

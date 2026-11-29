@@ -232,16 +232,55 @@ extension DefaultAIRepository {
             requiresAuthentication: true
         )
 
-        let decoded = try JSONDecoder().decode(ConversationMessagesBFFResponse.self, from: response.data)
+        let decoded: ConversationMessagesBFFResponse
+        do {
+            decoded = try JSONDecoder().decode(
+                ConversationMessagesBFFResponse.self,
+                from: response.data
+            )
+        } catch {
+            #if DEBUG
+            let decodeKind = decodeConversationKindHint(from: response.data)
+            TradeAITrace.conversationHistoryLoaded(
+                tradeScoped: false,
+                status: response.statusCode,
+                byteCount: response.data.count,
+                decoded: false,
+                messageCount: 0,
+                conversationKind: decodeKind,
+                factsSnapshotPresent: decodeFactsSnapshotPresent(from: response.data),
+                decodeErrorType: String(describing: type(of: error))
+            )
+            PsychologyCoachTrace.conversationHistoryDecodeFailed(
+                status: response.statusCode,
+                byteCount: response.data.count,
+                errorType: String(describing: type(of: error))
+            )
+            #endif
+            throw error
+        }
         #if DEBUG
         let mappedCount = (decoded.messages ?? []).count
+        let kind = decoded.conversation?.kind
+        let factsPresent = decoded.conversation?.factsSnapshot != nil
         TradeAITrace.conversationHistoryLoaded(
             tradeScoped: false,
             status: response.statusCode,
             byteCount: response.data.count,
             decoded: true,
-            messageCount: mappedCount
+            messageCount: mappedCount,
+            conversationKind: kind,
+            factsSnapshotPresent: factsPresent,
+            decodeErrorType: nil
         )
+        if kind == "psychology" {
+            PsychologyCoachTrace.conversationHistoryLoaded(
+                status: response.statusCode,
+                byteCount: response.data.count,
+                messageCount: mappedCount,
+                factsDecoded: factsPresent
+            )
+        }
         #endif
         guard let conversationRow = decoded.conversation else {
             throw AppError.unknown(message: "Conversation not found")
@@ -249,6 +288,7 @@ extension DefaultAIRepository {
         let scopePayload = conversationRow.scope.flatMap { tradeAIPortfolioScope(from: $0) }
         let meta = TradeAIConversationMeta(
             portfolioScope: scopePayload,
+            scopeLabel: conversationRow.scope_label,
             id: AIConversationID(conversationRow.id),
             kind: conversationRow.kind,
             tradeID: conversationRow.trade_id.flatMap { TradeID($0) },
@@ -263,7 +303,7 @@ extension DefaultAIRepository {
                 id: row.id ?? UUID().uuidString,
                 role: role,
                 content: role == .assistant
-                    ? AIGeneratedTextNormalizer.normalize(row.content ?? "")
+                    ? AIGeneratedTextNormalizer.normalizeCoachReply(row.content ?? "")
                     : (row.content ?? ""),
                 promptKey: AIConversationMessagesBFFDecoding.promptKey(row),
                 attachments: AIConversationMessagesBFFDecoding.attachments(row),
@@ -290,6 +330,7 @@ extension DefaultAIRepository {
                 kind: row.kind ?? "trade",
                 tradeID: row.trade_id.flatMap { TradeID($0) },
                 title: row.title,
+                scopeLabel: row.scope_label,
                 preview: row.last_message_preview,
                 lastMessageAt: row.last_message_at.flatMap(ISO8601.date(from:))
             )
@@ -403,6 +444,9 @@ nonisolated func portfolioScopeBFF(from scope: TradeAIPortfolioScope) -> Portfol
         showPublicOnly: scope.showPublicOnly,
         dedupeCopyMetrics: scope.dedupeCopyMetrics,
         scopeLabel: scope.scopeLabel,
+        scopeDetailLabel: scope.scopeDetailLabel,
+        scopeDescription: scope.scopeDescription,
+        accountFilterKey: scope.accountFilterKey,
         scopeLocked: scope.scopeLocked,
         resolvedStartDate: scope.resolvedStartDate,
         resolvedEndDate: scope.resolvedEndDate
@@ -419,6 +463,9 @@ private nonisolated func tradeAIPortfolioScope(from bff: PortfolioScopeBFF) -> T
         showPublicOnly: bff.showPublicOnly,
         dedupeCopyMetrics: bff.dedupeCopyMetrics,
         scopeLabel: bff.scopeLabel,
+        scopeDetailLabel: bff.scopeDetailLabel,
+        scopeDescription: bff.scopeDescription,
+        accountFilterKey: bff.accountFilterKey,
         scopeLocked: bff.scopeLocked,
         resolvedStartDate: bff.resolvedStartDate,
         resolvedEndDate: bff.resolvedEndDate
@@ -434,6 +481,9 @@ nonisolated struct PortfolioScopeBFF: Codable, Sendable {
     var showPublicOnly: Bool?
     var dedupeCopyMetrics: Bool?
     var scopeLabel: String?
+    var scopeDetailLabel: String?
+    var scopeDescription: String?
+    var accountFilterKey: String?
     var scopeLocked: Bool?
     var resolvedStartDate: String?
     var resolvedEndDate: String?
@@ -486,14 +536,51 @@ private nonisolated struct PersistTurnAssistantMessage: Encodable, Sendable {
     var createdAt: String
 }
 
+private nonisolated func decodeConversationKindHint(from data: Data) -> String? {
+    guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let conversation = object["conversation"] as? [String: Any],
+          let kind = conversation["kind"] as? String
+    else { return nil }
+    return kind
+}
+
+private nonisolated func decodeFactsSnapshotPresent(from data: Data) -> Bool {
+    guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let conversation = object["conversation"] as? [String: Any]
+    else { return false }
+    return conversation["factsSnapshot"] != nil
+}
+
 nonisolated struct ConversationMessagesBFFResponse: Decodable, Sendable {
     struct Conversation: Decodable, Sendable {
         var id: String
         var kind: String
         var trade_id: String?
         var title: String?
+        var scope_label: String?
         var scope: PortfolioScopeBFF?
         var factsSnapshot: PsychologyCoachFacts?
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case kind
+            case trade_id
+            case title
+            case scope_label
+            case scope
+            case factsSnapshot
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            kind = try container.decode(String.self, forKey: .kind)
+            trade_id = try container.decodeIfPresent(String.self, forKey: .trade_id)
+            title = try container.decodeIfPresent(String.self, forKey: .title)
+            scope_label = try container.decodeIfPresent(String.self, forKey: .scope_label)
+            scope = try container.decodeIfPresent(PortfolioScopeBFF.self, forKey: .scope)
+            factsSnapshot = try? container.decode(PsychologyCoachFacts.self, forKey: .factsSnapshot)
+        }
     }
 
     struct MessageRow: Decodable, Sendable {
@@ -576,6 +663,7 @@ private nonisolated struct ConversationInboxBFFResponse: Decodable, Sendable {
         var kind: String?
         var trade_id: String?
         var title: String?
+        var scope_label: String?
         var last_message_preview: String?
         var last_message_at: String?
     }

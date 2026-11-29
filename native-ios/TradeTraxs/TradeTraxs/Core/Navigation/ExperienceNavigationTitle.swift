@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// Inline navigation bar metrics shared by custom back controls.
+enum ExperienceNavigationBarChrome {
+    /// Pulls chevron-only leading items left to match the system back chevron (e.g. “‹ Profile”).
+    static let chevronOnlyBackLeadingInset: CGFloat = 5
+}
+
 extension View {
     /// TradeTraxs navigation convention: the screen name lives in the compact top bar.
     ///
@@ -35,6 +41,19 @@ extension View {
             }
         }
     }
+
+    /// Chevron-only leading back for unsaved-change guards (same styling as ``ExperienceArrowBackButton``).
+    func experienceArrowBackToolbarButton(
+        accessibilityIdentifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                ExperienceArrowBackButton(action: action)
+                    .accessibilityIdentifier(accessibilityIdentifier)
+            }
+        }
+    }
 }
 
 /// Chevron-only back affordance, preserves accessibility label without visible title text.
@@ -49,11 +68,13 @@ struct ExperienceArrowBackButton: View {
                 .foregroundStyle(colors.accent)
                 .frame(
                     minWidth: ExperienceAccessibility.minTouchTarget,
-                    minHeight: ExperienceAccessibility.minTouchTarget
+                    minHeight: ExperienceAccessibility.minTouchTarget,
+                    alignment: .leading
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.experiencePlain)
+        .padding(.leading, -ExperienceNavigationBarChrome.chevronOnlyBackLeadingInset)
         .accessibilityLabel("Back")
     }
 }

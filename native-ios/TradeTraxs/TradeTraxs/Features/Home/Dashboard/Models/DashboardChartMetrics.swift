@@ -195,7 +195,12 @@ nonisolated enum DashboardChartMetrics {
                 sortKey: $0.trade.id.rawValue
             )
         }
-        let profileStats = ProfileStatisticsMetrics.compute(from: statsInputs, selectedMode: .all)
+        let profileStatsMode: ProfileStatisticsMetrics.Mode =
+            accountMode == .backtest ? .backtest : .all
+        let profileStats = ProfileStatisticsMetrics.compute(
+            from: statsInputs,
+            selectedMode: profileStatsMode
+        )
 
         let longCount = trades.filter { $0.side == .long }.count
         let shortCount = tradeCount - longCount

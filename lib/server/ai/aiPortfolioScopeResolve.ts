@@ -121,13 +121,18 @@ export function lockPortfolioScope(
     endDate: resolved.resolvedEndDate,
     resolvedStartDate: resolved.resolvedStartDate,
     resolvedEndDate: resolved.resolvedEndDate,
-    scopeLabel: resolved.scopeLabel,
+    scopeLabel: scope.scopeLabel?.trim() || resolved.scopeLabel,
     scopeLocked: true,
     lockedAt: now.toISOString(),
   }
   if (scope.preset !== "all_time" && resolved.resolvedStartDate) {
     locked.preset = "custom"
   }
+  const detail = locked.scopeDetailLabel?.trim()
+  const primary = locked.scopeLabel?.trim() || resolved.scopeLabel
+  locked.scopeDescription =
+    scope.scopeDescription?.trim() ||
+    (detail ? `${primary}\n${detail}` : primary)
   return locked
 }
 

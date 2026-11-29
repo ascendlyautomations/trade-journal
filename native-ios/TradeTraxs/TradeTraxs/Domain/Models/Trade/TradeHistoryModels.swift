@@ -1,5 +1,44 @@
 import Foundation
 
+/// Dashboard hold-time histogram buckets (exit − entry), aligned with ``DashboardChartMetrics``.
+nonisolated enum TradeHistoryHoldDurationBuckets: Sendable {
+  static let dashboardLabels = ["<5m", "5–15m", "15–60m", "1–4h", "4h+"]
+
+  struct SecondsRange: Equatable, Sendable {
+    var lower: TimeInterval
+    var upper: TimeInterval
+
+    func contains(_ seconds: TimeInterval) -> Bool {
+      seconds >= lower && seconds < upper
+    }
+  }
+
+  static func range(forLabel label: String) -> SecondsRange? {
+    switch label {
+    case "<5m": return SecondsRange(lower: 0, upper: 300)
+    case "5–15m", "5-15m": return SecondsRange(lower: 300, upper: 900)
+    case "15–60m", "15-60m": return SecondsRange(lower: 900, upper: 3_600)
+    case "1–4h", "1-4h": return SecondsRange(lower: 3_600, upper: 14_400)
+    case "4h+": return SecondsRange(lower: 14_400, upper: TimeInterval.greatestFiniteMagnitude)
+    default: return nil
+    }
+  }
+
+  static func label(forSeconds seconds: TimeInterval) -> String? {
+    dashboardLabels.first { label in
+      range(forLabel: label)?.contains(seconds) == true
+    }
+  }
+
+  static func matches(trade: Trade, bucketLabel: String) -> Bool {
+    guard let range = range(forLabel: bucketLabel) else { return true }
+    guard let exit = trade.exitAt else { return false }
+    let duration = exit.timeIntervalSince(trade.entryAt)
+    guard duration > 0 else { return false }
+    return range.contains(duration)
+  }
+}
+
 /// Owner journal filters, web `/trades` semantics + native numeric P&L / RR bounds.
 ///
 /// Server-applied where possible (account, visibility, date, direction, P&L range,
@@ -21,6 +60,12 @@ nonisolated struct TradeHistoryFilters: Hashable, Sendable {
     var visibility: TradeHistoryVisibilityFilter = .any
     /// When enabled, only trades with a screenshot (`trades.image_url`).
     var pictureOnly: Bool = false
+    /// Exact ticker match (dashboard symbol performance drill-down).
+    var symbolTicker: String?
+    /// Exact setup / strategy label (dashboard setup performance drill-down).
+    var setupStrategy: String?
+    /// Dashboard hold-time bucket label (for example `5–15m`).
+    var holdDurationBucket: String?
     var sort: TradeHistorySort = .newest
 
     /// Any non-default filter or sort selection.
@@ -40,6 +85,9 @@ nonisolated struct TradeHistoryFilters: Hashable, Sendable {
         if tradingSession != .all { return true }
         if visibility != .any { return true }
         if pictureOnly { return true }
+        if symbolTicker?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false { return true }
+        if setupStrategy?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false { return true }
+        if holdDurationBucket?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false { return true }
         return false
     }
 
@@ -89,6 +137,15 @@ nonisolated struct TradeHistoryFilters: Hashable, Sendable {
         if pictureOnly {
             chips.append(.init(id: "pictureOnly", title: "Trades With Pictures"))
         }
+        if let symbolTicker = Self.nonEmpty(symbolTicker) {
+            chips.append(.init(id: "symbolTicker", title: symbolTicker.uppercased()))
+        }
+        if let setupStrategy = Self.nonEmpty(setupStrategy) {
+            chips.append(.init(id: "setupStrategy", title: setupStrategy))
+        }
+        if let holdDurationBucket = Self.nonEmpty(holdDurationBucket) {
+            chips.append(.init(id: "holdDurationBucket", title: "Hold \(holdDurationBucket)"))
+        }
         return chips
     }
 
@@ -109,8 +166,17 @@ nonisolated struct TradeHistoryFilters: Hashable, Sendable {
         case "tradingSession": tradingSession = .all
         case "visibility": visibility = .any
         case "pictureOnly": pictureOnly = false
+        case "symbolTicker": symbolTicker = nil
+        case "setupStrategy": setupStrategy = nil
+        case "holdDurationBucket": holdDurationBucket = nil
         default: break
         }
+    }
+
+    private static func nonEmpty(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     mutating func reset() {

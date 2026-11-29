@@ -23,19 +23,44 @@ enum TradeAIPortfolioScopeImport {
                 controller.dateRange = .thirtyDays
                 controller.hasUserSelectedDateRange = true
             }
-        } else if scope.preset != "custom" {
+        } else {
             switch scope.preset {
             case "last_7": controller.dateRange = .sevenDays
             case "last_30": controller.dateRange = .thirtyDays
             case "last_90": controller.dateRange = .ninetyDays
             case "all_time": controller.dateRange = .all
+            case "custom":
+                break
             default: break
             }
-            controller.customDateInterval = nil
+            if scope.preset != "custom" {
+                controller.customDateInterval = nil
+            }
         }
 
-        if let ids = scope.accountIds, ids.count == 1, let match = ids.first {
+        let copyGroups = OwnerAccountFilterMenuSupport.copyGroups(for: profileID)
+        if let key = scope.accountFilterKey?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !key.isEmpty
+        {
+            let restored = DashboardAccountFilterCopyTradingSupport.filter(fromPersistenceKey: key)
+            controller.accountFilter = DashboardAccountFilterCopyTradingSupport.sanitizedFilter(
+                restored,
+                accounts: accounts,
+                copyGroups: copyGroups
+            )
+        } else if let ids = scope.accountIds, ids.count == 1, let match = ids.first {
             controller.accountFilter = .account(TradingAccountID(match))
+        } else if let ids = scope.accountIds, ids.count > 1 {
+            let idSet = Set(ids)
+            if let matchedGroup = copyGroups.first(where: { group in
+                DashboardAccountFilterCopyTradingSupport
+                    .accountIDs(forGroupID: group.id, groups: copyGroups) == idSet
+            }) {
+                controller.accountFilter = .copyTradingGroup(matchedGroup.id)
+            } else {
+                let linked = DashboardAccountFilterCopyTradingSupport.linkedAccountIDs(from: copyGroups)
+                controller.accountFilter = idSet == linked ? .copyTradingAll : .all
+            }
         } else {
             controller.accountFilter = .all
         }
@@ -53,7 +78,5 @@ enum TradeAIPortfolioScopeImport {
             controller.showPublicOnly = false
         }
 
-        _ = accounts
-        _ = profileID
     }
 }

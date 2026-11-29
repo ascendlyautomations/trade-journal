@@ -208,14 +208,8 @@ struct SettingsTradingAccountsView: View {
         .toolbar {
             if viewModel.hasUnsavedAccountDisplayChanges {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
+                    ExperienceArrowBackButton {
                         showsUnsavedAccountDisplayDialog = true
-                    } label: {
-                        HStack(spacing: ExperienceSpacing.xxs) {
-                            Image(systemName: "chevron.backward")
-                                .fontWeight(.semibold)
-                            Text("Back")
-                        }
                     }
                     .accessibilityIdentifier("manageAccounts.back")
                 }

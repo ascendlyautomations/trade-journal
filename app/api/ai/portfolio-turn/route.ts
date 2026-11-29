@@ -29,6 +29,8 @@ import {
   buildPortfolioTurnPrimaryPrompt,
 } from "@/lib/generalTradeCoachPrompt"
 import { extractPriorUserTextFromWireMessages } from "@/lib/server/ai/tradingIntelligence/extractPriorUserText"
+import { extractPortfolioScopeFromConversation } from "@/lib/server/ai/tradingIntelligence/resolveScope"
+import { enrichPortfolioScopeLabels } from "@/lib/server/ai/aiPortfolioScopeLabels"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -110,10 +112,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Conversation not found", code: "not_found" }, { status: 404 })
   }
 
-  const storedScope =
-    convRow.scope && typeof convRow.scope === "object"
-      ? (convRow.scope as AiPortfolioScope)
-      : null
+  const storedScope = extractPortfolioScopeFromConversation(convRow.scope)
 
   const persistedMessageCount = await countConversationMessages(
     supabaseServiceRole,
@@ -127,9 +126,16 @@ export async function POST(req: Request) {
     persistedMessageCount > 0 || clientPriorTurns > 0
 
   if (storedScope?.scopeLocked || hasPriorTurns) {
-    scope =
-      storedScope ??
-      body.scope ?? { preset: "all_time", accountIds: "all" }
+    if (!storedScope) {
+      return NextResponse.json(
+        {
+          error: "Conversation scope is not available for this thread.",
+          code: "scope_not_persisted",
+        },
+        { status: 409 }
+      )
+    }
+    scope = await enrichPortfolioScopeLabels(supabaseServiceRole, user.id, storedScope)
   } else {
     scope = body.scope ?? storedScope ?? { preset: "all_time", accountIds: "all" }
     scope = await lockPortfolioConversationScope(

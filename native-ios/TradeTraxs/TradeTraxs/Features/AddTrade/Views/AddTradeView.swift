@@ -36,6 +36,11 @@ struct AddTradeView: View {
         mode: AddTradeViewModel.Mode = .create,
         embeddedInTradeEntryHub: Bool = false,
         restoredDraft: ContentDraft? = nil,
+        importPreviewEdit: (
+            draft: TradeDraft,
+            pendingScreenshotData: Data?,
+            callbacks: ImportPreviewEditCallbacks
+        )? = nil,
         onDismiss: @escaping () -> Void
     ) {
         self.embeddedInTradeEntryHub = embeddedInTradeEntryHub
@@ -61,6 +66,13 @@ struct AddTradeView: View {
                 onDismiss: onDismiss
             )
         )
+        if let importPreviewEdit {
+            _viewModel.wrappedValue.configureImportPreviewEdit(
+                draft: importPreviewEdit.draft,
+                pendingScreenshotData: importPreviewEdit.pendingScreenshotData,
+                callbacks: importPreviewEdit.callbacks
+            )
+        }
     }
 
     init(viewModel: AddTradeViewModel, embeddedInTradeEntryHub: Bool = false) {
@@ -282,7 +294,7 @@ struct AddTradeView: View {
 
     /// Optional CTA. Hidden with no reserved space once a broker connection exists.
     private var showsConnectBrokerCard: Bool {
-        guard case .create = viewModel.mode, brokerData != nil else { return false }
+        guard case .create = viewModel.mode, !viewModel.isImportPreviewEditing, brokerData != nil else { return false }
         let store = BrokerImportEligibilityStore.shared
         return store.isReady && store.connectionCount == 0 && !store.hasSupportedConnection
     }
@@ -404,7 +416,16 @@ struct AddTradeView: View {
                             .addTradeFormRow()
                     }
                 }
-                if viewModel.selectedCopyGroup == nil {
+                if viewModel.isImportPreviewEditing, let account = viewModel.selectedAccount {
+                    HStack {
+                        Text("Account")
+                            .foregroundStyle(colors.primaryText)
+                        Spacer(minLength: ExperienceSpacing.sm)
+                        Text(account.name)
+                            .foregroundStyle(colors.secondaryText)
+                    }
+                    .addTradeFormRow()
+                } else if viewModel.selectedCopyGroup == nil {
                     accountPicker
                         .addTradeFormRow()
                 }
@@ -865,70 +886,72 @@ struct AddTradeView: View {
             )
             .accessibilityIdentifier("addTrade.media.picker")
 
-            if let draft = viewModel.reelDraft {
-                HStack(spacing: ExperienceSpacing.sm) {
-                    if let thumb = draft.thumbnailPreview {
-                        Image(uiImage: thumb)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 44, height: 64)
-                            .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    } else {
-                        Image(systemName: "play.rectangle.fill")
-                            .foregroundStyle(colors.accent)
-                            .frame(width: 44, height: 64)
+            if viewModel.showsClipAndReelAttachments {
+                if let draft = viewModel.reelDraft {
+                    HStack(spacing: ExperienceSpacing.sm) {
+                        if let thumb = draft.thumbnailPreview {
+                            Image(uiImage: thumb)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 44, height: 64)
+                                .clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        } else {
+                            Image(systemName: "play.rectangle.fill")
+                                .foregroundStyle(colors.accent)
+                                .frame(width: 44, height: 64)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("New clip draft")
+                                .experienceStyle(.body, color: colors.primaryText)
+                            Text(draft.formattedDuration)
+                                .experienceStyle(.caption, color: colors.secondaryText)
+                            Text(viewModel.clipContextNote)
+                                .experienceStyle(.caption, color: colors.tertiaryText)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                        Button {
+                            viewModel.clearClip()
+                            clipVideoItem = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(colors.secondaryText)
+                        }
+                        .accessibilityLabel("Remove clip draft")
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("New clip draft")
-                            .experienceStyle(.body, color: colors.primaryText)
-                        Text(draft.formattedDuration)
-                            .experienceStyle(.caption, color: colors.secondaryText)
-                        Text(viewModel.clipContextNote)
-                            .experienceStyle(.caption, color: colors.tertiaryText)
-                            .lineLimit(2)
+                    .accessibilityIdentifier("addTrade.reelDraft")
+                } else if let reel = viewModel.linkedReel {
+                    HStack(spacing: ExperienceSpacing.sm) {
+                        TradeClipLinkRowView(
+                            reel: reel,
+                            imagePipeline: viewModel.clipLinkImagePipeline,
+                            objectStorage: viewModel.clipLinkObjectStorage,
+                            presentation: .linkedSelection
+                        )
+                        Button {
+                            viewModel.clearClip()
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(colors.secondaryText)
+                        }
+                        .accessibilityLabel("Remove linked clip")
                     }
-                    Spacer()
-                    Button {
-                        viewModel.clearClip()
-                        clipVideoItem = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(colors.secondaryText)
-                    }
-                    .accessibilityLabel("Remove clip draft")
+                    .accessibilityIdentifier("addTrade.linkedReel")
                 }
-                .accessibilityIdentifier("addTrade.reelDraft")
-            } else if let reel = viewModel.linkedReel {
-                HStack(spacing: ExperienceSpacing.sm) {
-                    TradeClipLinkRowView(
-                        reel: reel,
-                        imagePipeline: viewModel.clipLinkImagePipeline,
-                        objectStorage: viewModel.clipLinkObjectStorage,
-                        presentation: .linkedSelection
-                    )
-                    Button {
-                        viewModel.clearClip()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(colors.secondaryText)
-                    }
-                    .accessibilityLabel("Remove linked clip")
-                }
-                .accessibilityIdentifier("addTrade.linkedReel")
-            }
 
-            Button {
-                showsClipMenu = true
-            } label: {
-                Label(
-                    (viewModel.reelDraft == nil && viewModel.linkedReel == nil)
-                        ? "Add Clip"
-                        : "Change Clip",
-                    systemImage: "play.rectangle"
-                )
+                Button {
+                    showsClipMenu = true
+                } label: {
+                    Label(
+                        (viewModel.reelDraft == nil && viewModel.linkedReel == nil)
+                            ? "Add Clip"
+                            : "Change Clip",
+                        systemImage: "play.rectangle"
+                    )
+                }
+                .accessibilityIdentifier("addTrade.addClip")
             }
-            .accessibilityIdentifier("addTrade.addClip")
         } header: {
             addTradeSectionHeader("Media & Content")
         }

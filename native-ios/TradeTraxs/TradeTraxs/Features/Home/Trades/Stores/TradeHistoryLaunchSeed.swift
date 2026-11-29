@@ -6,6 +6,8 @@ import Foundation
 /// Uses existing ``TradeHistoryFilters`` plus optional local-only constraints.
 @MainActor
 enum TradeHistoryLaunchSeed {
+    typealias HoldSecondsRange = TradeHistoryHoldDurationBuckets.SecondsRange
+
     struct Payload: Equatable, Sendable {
         var filters: TradeHistoryFilters
         var searchText: String = ""
@@ -15,17 +17,8 @@ enum TradeHistoryLaunchSeed {
         var hour: Int? = nil
         /// Matches ``Trade.sessionLabel`` (case-insensitive contains).
         var sessionLabel: String? = nil
-        /// Hold duration seconds range (half-open), matching Dashboard histogram buckets.
+        /// Legacy hold seed — migrated into ``TradeHistoryFilters.holdDurationBucket``.
         var holdSecondsRange: HoldSecondsRange? = nil
-    }
-
-    struct HoldSecondsRange: Equatable, Sendable {
-        var lower: TimeInterval
-        var upper: TimeInterval
-
-        func contains(_ seconds: TimeInterval) -> Bool {
-            seconds >= lower && seconds < upper
-        }
     }
 
     private static var pending: Payload?
@@ -44,14 +37,7 @@ enum TradeHistoryLaunchSeed {
 
     /// Maps Dashboard histogram bucket labels to duration ranges.
     static func holdRange(forBucketLabel label: String) -> HoldSecondsRange? {
-        switch label {
-        case "<5m": return HoldSecondsRange(lower: 0, upper: 300)
-        case "5–15m", "5-15m": return HoldSecondsRange(lower: 300, upper: 900)
-        case "15–60m", "15-60m": return HoldSecondsRange(lower: 900, upper: 3_600)
-        case "1–4h", "1-4h": return HoldSecondsRange(lower: 3_600, upper: 14_400)
-        case "4h+": return HoldSecondsRange(lower: 14_400, upper: TimeInterval.greatestFiniteMagnitude)
-        default: return nil
-        }
+        TradeHistoryHoldDurationBuckets.range(forLabel: label)
     }
 
     static func calendarWeekday(forHeatmapLabel label: String) -> Int? {

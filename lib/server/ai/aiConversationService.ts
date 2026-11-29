@@ -9,6 +9,7 @@ import type {
 import { AI_COACH_ATTACHMENTS_BUCKET } from "@/lib/server/ai/aiAttachmentStorage"
 import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
 import { lockPortfolioScope } from "@/lib/server/ai/aiPortfolioScopeResolve"
+import { enrichPortfolioScopeLabels } from "@/lib/server/ai/aiPortfolioScopeLabels"
 
 type Db = SupabaseClient<Database>
 
@@ -366,24 +367,21 @@ export async function lockPsychologyConversationPortfolioScope(
     return currentNested
   }
 
-  const locked = lockPortfolioScope(portfolioScope)
-  const label =
-    locked.scopeLabel?.trim() ||
-    (locked.preset === "custom" && locked.startDate
-      ? `Custom · ${locked.startDate} – ${locked.endDate}`
-      : String(locked.preset ?? "all_time").replace(/_/g, " "))
+  let locked = lockPortfolioScope(portfolioScope)
+  locked = await enrichPortfolioScopeLabels(db, userId, locked)
+  const label = locked.scopeLabel?.trim() || "Analytics"
 
   const nextScope: Record<string, unknown> = {
     ...scopeObj,
     portfolioScope: locked,
-    label: scopeObj.label ?? label,
+    label: locked.scopeDescription?.trim() || scopeObj.label || label,
   }
 
   const { data: updated } = await db
     .from(conversations)
     .update({
       scope: nextScope as Json,
-      scope_label: String(scopeObj.label ?? label),
+      scope_label: locked.scopeDescription?.trim() || String(scopeObj.label ?? label),
       updated_at: new Date().toISOString(),
     })
     .eq("id", conversationId)
@@ -425,18 +423,15 @@ export async function lockPortfolioConversationScope(
     return currentScope
   }
 
-  const locked = lockPortfolioScope(scope)
-  const label =
-    locked.scopeLabel?.trim() ||
-    (locked.preset === "custom" && locked.startDate
-      ? `Custom · ${locked.startDate} – ${locked.endDate}`
-      : String(locked.preset ?? "all_time").replace(/_/g, " "))
+  let locked = lockPortfolioScope(scope)
+  locked = await enrichPortfolioScopeLabels(db, userId, locked)
+  const label = locked.scopeLabel?.trim() || "General Trade AI"
 
   const { data: updated } = await db
     .from(conversations)
     .update({
       scope: locked as Json,
-      scope_label: label,
+      scope_label: locked.scopeDescription?.trim() || label,
       updated_at: new Date().toISOString(),
     })
     .eq("id", conversationId)

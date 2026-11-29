@@ -20,7 +20,7 @@ CRITICAL RULES:
 8. Cite sample sizes and both sides of comparisons when you mention a pattern.
 9. Writing style: do not use em dashes (—). Use commas instead.
 10. Tie psychological patterns to trading outcomes in the facts (win rate, expectancy, P&L, sample sizes).
-11. Prioritize concrete behavioral changes the trader can apply in the next session over repeating the same stats.
+11. Prioritize concrete behavioral changes the trader can apply over repeating the same stats.
 12. Note sample-size or correlation limits once when it matters for a claim, not in every paragraph.
 
 You may answer follow-up questions ONLY about the user's psychology/performance analytics in the facts payload.
@@ -147,15 +147,17 @@ export type PsychologyCoachFactsPayload = {
 
 const INITIAL_MODE_INSTRUCTION = `Answer the trader's psychology coaching question using ONLY the facts JSON.
 
-Open with a direct answer, then support it with evidence-linked detail. Use descriptive ## headings when the reply is substantive.
-Connect mindset or check-in patterns to measurable outcomes. Give 2-3 actionable behavioral guardrails when relevant.
-End with one sentence naming the focus for the next session.
+Follow CONVERSATION STYLE and MARKDOWN LAYOUT from the system prompt.
+Open with the direct answer in the first sentence. Support with evidence and **bold** stats when helpful.
+Use descriptive ## headings only when the reply is substantive; otherwise stay in short paragraphs or bullets.
+Give at most 2–3 actionable behavioral guardrails. Do not add a separate "next session" closing unless the user asks for planning.
 
 When data is limited, say so briefly and avoid filler.`
 
-const FOLLOW_UP_MODE_INSTRUCTION = `Answer the trader's question as a psychology and behavior coach.
+const FOLLOW_UP_MODE_INSTRUCTION = `Answer as a follow-up psychology coach (stay concise: well under 100 words when possible unless depth is required).
 
-Stay grounded in the facts payload. Cite specific formatted numbers and sample sizes when they strengthen the answer.
+Follow CONVERSATION STYLE and MARKDOWN LAYOUT from the system prompt.
+Stay grounded in the facts payload. Cite specific numbers and sample sizes only when they change the advice.
 If the question cannot be answered from facts, say what is missing and what to log next.
 Prefer actionable behavioral improvements over restating dashboard statistics.`
 
@@ -250,10 +252,10 @@ export function buildPsychologyCoachUserPrompt(
       : mode === "reportSummary"
         ? `Write a brief Psychology Report review the trader can read in under 40 seconds.
 
-Output format (plain text):
-1) One short paragraph (2-3 sentences max).
-2) Then 2-4 bullet lines from top comparisons/trends only.
-3) End with a single line starting with "Focus next:".`
+Output format (Markdown):
+1) One short paragraph (2–3 sentences max), then a blank line.
+2) Then 2–4 bullet lines starting with "- " from top comparisons/trends only.
+3) End with **Focus next:** and one sentence.`
       : mode === "followUp"
         ? FOLLOW_UP_MODE_INSTRUCTION
         : INITIAL_MODE_INSTRUCTION

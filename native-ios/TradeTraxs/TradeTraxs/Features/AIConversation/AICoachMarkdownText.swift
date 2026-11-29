@@ -8,7 +8,9 @@ struct AICoachMarkdownText: View {
     @Environment(\.themeColors) private var colors
 
     var body: some View {
-        let source = AIGeneratedTextNormalizer.normalize(content)
+        let source = CoachMarkdownProsePreparer.prepare(
+            AIGeneratedTextNormalizer.normalize(content)
+        )
         if let attributed = try? AttributedString(
             markdown: source,
             options: AttributedString.MarkdownParsingOptions(interpretedSyntax: .full)

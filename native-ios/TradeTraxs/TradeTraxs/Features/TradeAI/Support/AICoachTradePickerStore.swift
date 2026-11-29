@@ -6,13 +6,22 @@ import Observation
 @Observable
 final class AICoachTradePickerStore {
     private let trades: any TradeRepository
+    private let rpc: (any RPCClient)?
+    private let detailCache: DetailPresentationCache?
+    private let session: (any SessionProviding)?
     let profileID: ProfileID
-    var excludedTradeIDs: Set<TradeID> = []
+    /// Trades that already have an Individual Trade AI thread (badge only, not excluded from list).
+    var conversationTradeIDs: Set<TradeID> = []
+
+    private(set) var accounts: [TradingAccount] = []
+    var filters = TradeHistoryFilters()
 
     private(set) var tradesList: [Trade] = []
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
     private(set) var didFailLoad = false
+    private(set) var lastLoadErrorMessage: String?
+    private(set) var hasCompletedLoad = false
 
     var searchText = ""
     var selectedIDs: Set<TradeID> = []
@@ -34,9 +43,28 @@ final class AICoachTradePickerStore {
 
     private let pageSize = 40
 
-    init(trades: any TradeRepository, profileID: ProfileID) {
+    init(
+        trades: any TradeRepository,
+        rpc: (any RPCClient)?,
+        detailCache: DetailPresentationCache?,
+        session: (any SessionProviding)?,
+        profileID: ProfileID
+    ) {
         self.trades = trades
+        self.rpc = rpc
+        self.detailCache = detailCache
+        self.session = session
         self.profileID = profileID
+    }
+
+    func matchesInfrastructure(
+        rpc: (any RPCClient)?,
+        detailCache: DetailPresentationCache?,
+        session: (any SessionProviding)?
+    ) -> Bool {
+        let hasRPCPath = rpc != nil && detailCache != nil
+        let existingHasRPC = self.rpc != nil && self.detailCache != nil
+        return hasRPCPath == existingHasRPC && (session != nil) == (self.session != nil)
     }
 
     var canLoadMore: Bool { nextCursor != nil && !isLoadingMore }
@@ -80,8 +108,86 @@ final class AICoachTradePickerStore {
         draftCustomEnd = nil
     }
 
+    var emptyStateMessage: String {
+        if didFailLoad {
+            return lastLoadErrorMessage ?? "Couldn't load trades. Check your connection and try again."
+        }
+        if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || appliedTimePeriod != .all {
+            return "No trades match your search or date filters."
+        }
+        return "Log a trade first, then attach it here."
+    }
+
+    func prepareForPresentation() async {
+        hydrateAccounts()
+        await reload()
+    }
+
+    func hydrateAccounts() {
+        guard let detailCache else { return }
+        accounts = detailCache.accounts(for: profileID) ?? []
+    }
+
+    var accountMenuTitle: String {
+        OwnerAccountFilterMenuSupport.menuTitle(
+            filter: filters.account,
+            accounts: accounts,
+            profileID: profileID
+        )
+    }
+
+    var accountsForMenu: [TradingAccount] {
+        let selectedID: TradingAccountID? = {
+            if case .account(let id) = filters.account { return id }
+            return nil
+        }()
+        let visible = OwnerAccountDropdownSupport.menuAccounts(
+            profileID: profileID,
+            fallback: accounts,
+            preservingSelection: selectedID
+        )
+        return DashboardAccountScopePolicy.menuAccounts(
+            from: visible,
+            preservingSelection: selectedID
+        )
+    }
+
+    func setAccountFilter(_ filter: DashboardAccountFilter) {
+        let resolved = OwnerAccountMutationSync.reconciledAccountFilter(
+            filter,
+            accounts: accounts,
+            profileID: profileID
+        )
+        guard filters.account != resolved else { return }
+        ExperienceHaptics.play(.selection)
+        filters.account = resolved
+        Task { await reload() }
+    }
+
+    func setSort(_ sort: TradeHistorySort) {
+        guard filters.sort != sort else { return }
+        ExperienceHaptics.play(.selection)
+        filters.sort = sort
+        Task { await reload() }
+    }
+
+    func displayAccountTitle(for trade: Trade) -> String? {
+        guard let accountID = trade.accountID else { return nil }
+        if let account = accounts.first(where: { $0.id == accountID }) {
+            return TradingAccountDisplay.optionalTitle(
+                name: account.name,
+                accountNumber: account.accountNumber,
+                audience: .owner
+            )
+        }
+        if let name = detailCache?.accountName(for: accountID) {
+            return TradingAccountDisplay.optionalTitle(name: name, audience: .owner)
+        }
+        return nil
+    }
+
     func loadIfNeeded() async {
-        guard tradesList.isEmpty, !isLoading else { return }
+        guard !hasCompletedLoad, !isLoading else { return }
         await reload()
     }
 
@@ -113,21 +219,47 @@ final class AICoachTradePickerStore {
             }
         }
         nextCursor = nil
+
+        guard let activeProfileID = await resolvedProfileID() else {
+            guard generation == loadGeneration else { return }
+            tradesList = []
+            nextCursor = nil
+            didFailLoad = true
+            lastLoadErrorMessage = SessionViewerIdentity.sessionUnavailableMessage
+            hasCompletedLoad = true
+            #if DEBUG
+            AICoachTradePickerTrace.profileUnavailable(reason: "reload")
+            #endif
+            return
+        }
+
         do {
             let query = currentQuery
-            let page = try await trades.tradeHistory(
-                ownedBy: profileID,
+            let page = try await AICoachTradePickerHistoryLoader.loadPage(
+                profileID: activeProfileID,
                 query: query,
-                page: PageRequest(limit: pageSize)
+                cursor: nil,
+                limit: pageSize,
+                trades: trades,
+                rpc: rpc,
+                detailCache: detailCache
             )
             guard generation == loadGeneration else { return }
-            tradesList = filteredItems(page.items)
+            tradesList = page.items
             nextCursor = page.nextCursor
+            didFailLoad = false
+            lastLoadErrorMessage = nil
+            hasCompletedLoad = true
+            detailCache?.seed(
+                journalSummaries: page.items.map(TradeSummaryMapper.ownerJournal(fromListTrade:))
+            )
         } catch {
             guard generation == loadGeneration else { return }
             tradesList = []
             nextCursor = nil
             didFailLoad = true
+            lastLoadErrorMessage = UserFacingError.message(for: error)
+            hasCompletedLoad = true
         }
     }
 
@@ -136,19 +268,30 @@ final class AICoachTradePickerStore {
         let generation = loadGeneration
         isLoadingMore = true
         defer { isLoadingMore = false }
+
+        guard let activeProfileID = await resolvedProfileID() else { return }
+
         do {
-            let page = try await trades.tradeHistory(
-                ownedBy: profileID,
+            let page = try await AICoachTradePickerHistoryLoader.loadPage(
+                profileID: activeProfileID,
                 query: currentQuery,
-                page: PageRequest(cursor: cursor, limit: pageSize)
+                cursor: cursor,
+                limit: pageSize,
+                trades: trades,
+                rpc: rpc,
+                detailCache: detailCache
             )
             guard generation == loadGeneration else { return }
-            let incoming = filteredItems(page.items)
+            let incoming = page.items
             let existing = Set(tradesList.map(\.id))
             tradesList.append(contentsOf: incoming.filter { !existing.contains($0.id) })
             nextCursor = page.nextCursor
         } catch {
-            // Keep existing rows; user can scroll again to retry.
+            guard generation == loadGeneration else { return }
+            lastLoadErrorMessage = UserFacingError.message(for: error)
+            #if DEBUG
+            AICoachTradePickerTrace.loadFailed(operation: "trades.history.page", error: error)
+            #endif
         }
     }
 
@@ -180,12 +323,12 @@ final class AICoachTradePickerStore {
             timePeriod: appliedTimePeriod,
             customStart: appliedCustomStart,
             customEnd: appliedCustomEnd,
-            searchText: searchText
+            searchText: searchText,
+            baseFilters: filters
         )
     }
 
-    private func filteredItems(_ items: [Trade]) -> [Trade] {
-        guard !excludedTradeIDs.isEmpty else { return items }
-        return items.filter { !excludedTradeIDs.contains($0.id) }
+    private func resolvedProfileID() async -> ProfileID? {
+        await AICoachTradePickerBootstrap.resolveProfileID(stored: profileID, session: session)
     }
 }

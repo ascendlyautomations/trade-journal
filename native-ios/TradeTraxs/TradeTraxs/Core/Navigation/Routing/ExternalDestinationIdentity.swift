@@ -199,6 +199,8 @@ enum ExternalDestinationIdentity {
             return "screen:general-trade-coach"
         case .tradeAIHub:
             return "screen:trade-ai-hub"
+        case .individualTradeAICoach:
+            return "screen:individual-trade-ai-coach"
         case .tradeAIConversation(let tradeID, let conversationID):
             if let conversationID {
                 return "trade-ai:\(tradeID.rawValue):\(conversationID.rawValue)"

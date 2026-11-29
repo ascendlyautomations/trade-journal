@@ -19,6 +19,7 @@ struct FeedItemRow: View {
     var onShare: (() -> Void)?
 
     @Environment(\.themeColors) private var colors
+    @Environment(\.experienceTheme) private var theme
     @State private var showsVaultSheet = false
 
     private var vaultRef: VaultContentRef? { VaultContentRef.from(entry.interactionTarget) }
@@ -425,22 +426,12 @@ struct FeedItemRow: View {
         tradeMetrics(summary, opensOnTap: opensOnTap)
     }
 
-    private func feedAccountProviderName(for summary: TradeSummary) -> String? {
-        guard let trade = detailCache.trade(id: summary.id),
-              let accountID = trade.accountID
-        else { return nil }
-        return detailCache.accountName(for: accountID)
-    }
-
     private func tradeMetrics(_ summary: TradeSummary, opensOnTap: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
-            PublicTradeHeadlineRow(
-                ticker: summary.symbol.ticker,
-                realizedPnL: summary.realizedPnL
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .feedOpensOnTap(opensOnTap, action: onOpen)
-            .accessibilityIdentifier("feed.trade.headline")
+            feedTradeHeadlineRow(summary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .feedOpensOnTap(opensOnTap, action: onOpen)
+                .accessibilityIdentifier("feed.trade.headline")
 
             feedTradeAccountOrCopyLine(summary, opensOnTap: opensOnTap)
 
@@ -462,6 +453,59 @@ struct FeedItemRow: View {
         }
     }
 
+    private func feedTradeHeadlineRow(_ summary: TradeSummary) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: ExperienceSpacing.sm) {
+            Group {
+                if let typeLabel = feedTradeAccountTypeLabel(summary) {
+                    (
+                        Text(summary.symbol.ticker)
+                            .font(ExperienceTypography.headline)
+                            .foregroundStyle(colors.primaryText)
+                        + Text(" | ")
+                            .font(ExperienceTypography.font(.caption))
+                            .foregroundStyle(colors.secondaryText)
+                        + Text(typeLabel)
+                            .font(ExperienceTypography.font(.caption))
+                            .foregroundStyle(colors.secondaryText)
+                    )
+                } else {
+                    Text(summary.symbol.ticker)
+                        .font(ExperienceTypography.headline)
+                        .foregroundStyle(colors.primaryText)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .layoutPriority(1)
+
+            Spacer(minLength: ExperienceSpacing.xs)
+
+            Text(TradeDisplay.pnlText(summary.realizedPnL))
+                .font(ExperienceTypography.headline.monospacedDigit())
+                .foregroundStyle(
+                    theme.metricColor(
+                        for: NSDecimalNumber(decimal: summary.realizedPnL?.amount ?? 0).doubleValue
+                    )
+                )
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func feedTradeAccountTypeLabel(_ summary: TradeSummary) -> String? {
+        if let badge = summary.publicAccountBadge?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+            !badge.isEmpty
+        {
+            return badge
+        }
+        if let accountMode = summary.accountMode {
+            return TradeDisplay.accountModeCompactTitle(accountMode)
+        }
+        return nil
+    }
+
     @ViewBuilder
     private func feedTradeAccountOrCopyLine(
         _ summary: TradeSummary,
@@ -478,17 +522,6 @@ struct FeedItemRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("feed.trade.copyTradedTitle")
             .feedOpensOnTap(opensOnTap, action: onOpen)
-        } else if let accountCaption = TradeDisplay.publicPostedAccountCaption(
-            providerName: feedAccountProviderName(for: summary),
-            accountMode: summary.accountMode,
-            publicAccountBadge: summary.publicAccountBadge
-        ) {
-            Text(accountCaption)
-                .experienceStyle(.caption, color: colors.secondaryText)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("feed.trade.accountType")
-                .feedOpensOnTap(opensOnTap, action: onOpen)
         }
     }
 

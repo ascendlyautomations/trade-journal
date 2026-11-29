@@ -1,3 +1,5 @@
+import { prepareCoachMarkdownForDisplay } from "@/lib/normalizeCoachMarkdownProse"
+
 /**
  * TradeTraxs AI copy style — user-facing LLM prose only.
  *
@@ -49,4 +51,14 @@ export function normalizeAIProseResponse(
     return text
   }
   return normalizeAIGeneratedText(text)
+}
+
+/** Trade / General Trade / Psychology coach replies — em-dash + Markdown layout. */
+export function normalizeAICoachProseResponse(
+  text: string | null | undefined
+): string | null | undefined {
+  if (text == null || text === "") {
+    return text
+  }
+  return prepareCoachMarkdownForDisplay(normalizeAIGeneratedText(text))
 }

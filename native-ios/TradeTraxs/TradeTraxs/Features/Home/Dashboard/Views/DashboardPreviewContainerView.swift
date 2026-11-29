@@ -51,6 +51,9 @@ struct DashboardPreviewContainerView: View {
             }
             .navigationDestination(for: HomeRoute.self) { route in
                 previewDestination(for: route)
+                    .experienceChevronOnlyBackNavigationChrome(
+                        when: ExperiencePushedBackChromePolicy.wrapsHome(route)
+                    )
             }
         }
         .environment(\.traxsProPreviewReadOnly, true)
@@ -129,7 +132,6 @@ struct DashboardPreviewContainerView: View {
             )
         case .checkInHistory:
             CheckInHistoryView(data: previewData, navigationCoordinator: navigationCoordinator)
-                .experienceChevronOnlyBackNavigationChrome()
         case .checkInDay(let dateKey):
             CheckInDayDetailView(
                 dateKey: dateKey,

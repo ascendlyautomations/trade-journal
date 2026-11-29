@@ -42,16 +42,26 @@ nonisolated enum PsychologyCoachHTTPMapping {
             let rawReply,
             !rawReply.isEmpty
         {
-            let normalized = AIGeneratedTextNormalizer.normalize(rawReply)
+            let normalized = AIGeneratedTextNormalizer.normalizeCoachReply(rawReply)
             guard !normalized.isEmpty else {
                 throw AppError.unknown(message: "No response generated")
             }
             let conversationID = (trimmed(decoded?.conversationId) ?? trimmed(fallback.conversationId))
                 .flatMap { AIConversationID($0) }
+            let persistError = trimmed(decoded?.persistError) ?? trimmed(fallback.persistError)
+            let shouldPersistFromServer = decoded?.shouldPersist ?? fallback.shouldPersist
+            let shouldPersist: Bool
+            if let shouldPersistFromServer {
+                shouldPersist = shouldPersistFromServer && persistError == nil
+            } else {
+                shouldPersist = persistError == nil && conversationID != nil
+            }
             return PsychologyCoachAIResponse(
                 reply: normalized,
                 conversationID: conversationID,
-                assistantMessageID: trimmed(decoded?.assistantMessageId) ?? trimmed(fallback.assistantMessageId)
+                assistantMessageID: trimmed(decoded?.assistantMessageId) ?? trimmed(fallback.assistantMessageId),
+                shouldPersist: shouldPersist,
+                persistError: persistError
             )
         }
 
@@ -86,6 +96,8 @@ nonisolated enum PsychologyCoachHTTPMapping {
         var error: String?
         var conversationId: String?
         var assistantMessageId: String?
+        var persistError: String?
+        var shouldPersist: Bool?
     }
 
     private static func extractFallbackFields(from data: Data) -> FallbackFields {
@@ -96,7 +108,9 @@ nonisolated enum PsychologyCoachHTTPMapping {
             reply: object["reply"] as? String,
             error: object["error"] as? String,
             conversationId: object["conversationId"] as? String,
-            assistantMessageId: object["assistantMessageId"] as? String
+            assistantMessageId: object["assistantMessageId"] as? String,
+            persistError: object["persistError"] as? String,
+            shouldPersist: object["shouldPersist"] as? Bool
         )
     }
 
@@ -151,4 +165,6 @@ nonisolated struct PsychologyCoachBFFResponse: Decodable {
     var error: String?
     var conversationId: String?
     var assistantMessageId: String?
+    var persistError: String?
+    var shouldPersist: Bool?
 }

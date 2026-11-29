@@ -1,4 +1,5 @@
 import { AI_COACH_MARKDOWN_FORMATTING } from "@/lib/aiCoachMarkdownFormatting"
+import { AI_COACH_NUMERIC_DISPLAY_RULES } from "@/lib/aiCoachNumericFormatting"
 
 /**
  * Individual Trade AI turn prompts — used by `/api/ai/trade-turn` only.
@@ -38,6 +39,8 @@ Coaching style:
 - Missing optional fields must NOT dominate the reply.
 - Writing style: do not use em dashes (—). Use commas instead.
 
+${AI_COACH_NUMERIC_DISPLAY_RULES}
+
 Output:
 - Follow the RESPONSE FORMAT section in the latest user message exactly.
 - If that section names markdown headings, use those headings verbatim on their own lines with a blank line before each section body.
@@ -54,7 +57,7 @@ Use EXACTLY these markdown headings (no Verdict section):
 
 ## Key Improvements
 Number exactly 3 items. Each item MUST be one line in this form:
-1. **Short title** — What to change, why it matters for this trade, and how to apply it next time.
+1. **Short title**: What to change, why it matters for this trade, and how to apply it next time.
 
 ## Next Trade Focus
 One sentence — the #1 habit to practice on the next similar trade.`
@@ -62,7 +65,7 @@ One sentence — the #1 habit to practice on the next similar trade.`
 const STANDARD_COACH_FORMAT = `RESPONSE FORMAT (this reply only):
 Ignore any prior templates like Summary / Strengths / Areas for Improvement.
 
-Respond in 120–280 words. No walls of text.
+Respond in about 100–200 words unless RESPONSE QUALITY in the system prompt calls for more. No walls of text. Blank line between paragraphs and before each heading.
 
 Use EXACTLY these markdown headings on their own lines:
 
@@ -94,10 +97,9 @@ Up to 2 factual notes on process (bullets with "- ").
 One sentence takeaway for the next session.`
 
 const CUSTOM_FORMAT = `RESPONSE FORMAT (this reply only):
-Answer the trader's question directly in natural coach prose (max ~280 words unless depth is clearly needed).
+Answer the trader's question directly in natural coach prose (~100–200 words unless depth is clearly needed).
 Do NOT force Verdict / Biggest Insight headings unless they genuinely help readability.
-
-${AI_COACH_MARKDOWN_FORMATTING}`
+Follow RESPONSE QUALITY, MARKDOWN LAYOUT, and NUMERIC DISPLAY from the system prompt.`
 
 function focusDirective(promptKey: string): string {
   switch (promptKey) {

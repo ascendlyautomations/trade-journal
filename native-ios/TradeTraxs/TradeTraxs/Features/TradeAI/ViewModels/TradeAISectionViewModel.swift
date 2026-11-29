@@ -29,6 +29,8 @@ final class TradeAISectionViewModel {
     private let ai: any AIRepository
     private let trades: (any TradeRepository)?
     private let detailCache: DetailPresentationCache?
+    private let rpc: (any RPCClient)?
+    private let session: (any SessionProviding)?
     private var attachedTradesByID: [TradeID: Trade] = [:]
     private var context: TradeAIContext?
     private var analyzeTask: Task<Void, Never>?
@@ -41,12 +43,16 @@ final class TradeAISectionViewModel {
         tradeID: TradeID,
         ai: any AIRepository,
         trades: (any TradeRepository)? = nil,
-        detailCache: DetailPresentationCache? = nil
+        detailCache: DetailPresentationCache? = nil,
+        rpc: (any RPCClient)? = nil,
+        session: (any SessionProviding)? = nil
     ) {
         self.tradeID = tradeID
         self.ai = ai
         self.trades = trades
         self.detailCache = detailCache
+        self.rpc = rpc
+        self.session = session
     }
 
     var canAttachTrades: Bool {
@@ -62,18 +68,25 @@ final class TradeAISectionViewModel {
     func presentTradePicker() {
         guard canAttachTrades else { return }
         ExperienceHaptics.play(.selection)
-        ensureTradePickerStore()
-        showsTradePicker = true
+        Task {
+            await ensureTradePickerStore()
+            showsTradePicker = true
+        }
     }
 
-    func ensureTradePickerStore() {
-        guard tradePickerStore == nil,
-              let trades,
-              let profileID = SessionBootstrapStore.shared.last.map({ ProfileID($0.data.viewer.id) })
-        else { return }
-        let store = AICoachTradePickerStore(trades: trades, profileID: profileID)
-        store.excludedTradeIDs = [tradeID]
-        tradePickerStore = store
+    func ensureTradePickerStore() async {
+        guard let trades else {
+            tradePickerStore = nil
+            return
+        }
+        tradePickerStore = await AICoachTradePickerBootstrap.store(
+            existing: tradePickerStore,
+            trades: trades,
+            rpc: rpc,
+            detailCache: detailCache,
+            session: session,
+            profileID: SessionBootstrapStore.shared.last.map { ProfileID($0.data.viewer.id) }
+        )
     }
 
     func stageTrade(_ trade: Trade) {

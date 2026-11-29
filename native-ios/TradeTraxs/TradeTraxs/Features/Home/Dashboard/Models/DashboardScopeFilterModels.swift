@@ -161,6 +161,14 @@ nonisolated enum DashboardScopeFilterSupport {
             sortKey: trade.id.rawValue
         )
         if selected != .backtest, input.accountMode == .backtest { return false }
+        if selected == .backtest {
+            if trade.mode == .backtest { return true }
+            let token = webDashboardAccountTypeToken(
+                wireMode: trade.wireMode,
+                wireAccountType: trade.wireAccountType
+            )
+            if token == "backtest" { return true }
+        }
         return ProfileStatisticsMetrics.matchesMode(input, selected)
     }
 

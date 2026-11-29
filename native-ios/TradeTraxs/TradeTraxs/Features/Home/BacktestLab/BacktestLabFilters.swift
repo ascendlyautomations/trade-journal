@@ -39,6 +39,19 @@ nonisolated enum BacktestLabTimeFilter: String, CaseIterable, Identifiable, Hash
     }
 }
 
+nonisolated enum BacktestLabTradeScope {
+    /// Web `isBacktestTrade`: `mode` or denormalized `account_type` on the trade row.
+    static func isBacktestTrade(_ trade: Trade) -> Bool {
+        if trade.mode == .backtest { return true }
+        if trade.accountMode == .backtest { return true }
+        let token = DashboardScopeFilterSupport.webDashboardAccountTypeToken(
+            wireMode: trade.wireMode,
+            wireAccountType: trade.wireAccountType
+        )
+        return token == "backtest"
+    }
+}
+
 nonisolated enum BacktestLabFilters {
     /// Accounts created in **Backtest** mode (`accounts.mode`), not name or category alone.
     static func eligibleBacktestAccounts(_ accounts: [TradingAccount]) -> [TradingAccount] {
@@ -78,6 +91,7 @@ nonisolated enum BacktestLabFilters {
         var result = trades
         if !backtestModeAccountIDs.isEmpty {
             result = result.filter { trade in
+                if BacktestLabTradeScope.isBacktestTrade(trade) { return true }
                 guard let accountID = trade.accountID else { return false }
                 return backtestModeAccountIDs.contains(accountID)
             }

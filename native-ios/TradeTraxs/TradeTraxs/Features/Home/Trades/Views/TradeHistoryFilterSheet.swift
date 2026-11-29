@@ -26,6 +26,25 @@ struct TradeHistoryFilterSheet: View {
                         }
                     }
 
+                    inlineFilterField(title: "Symbol") {
+                        TextField("Ticker", text: symbolTickerBinding)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .tradeHistoryFilterControlChrome()
+                            .accessibilityIdentifier("trades.filters.symbol")
+                    }
+
+                    inlineFilterField(title: "Setup") {
+                        TextField("Strategy name", text: setupStrategyBinding)
+                            .autocorrectionDisabled()
+                            .tradeHistoryFilterControlChrome()
+                            .accessibilityIdentifier("trades.filters.setup")
+                    }
+
+                    inlineFilterField(title: "Hold Duration") {
+                        holdDurationDropdownMenu
+                    }
+
                     if viewModel.draftFilters.dateRange == .custom {
                         VStack(spacing: labelControlSpacing) {
                             DatePicker(
@@ -226,5 +245,55 @@ struct TradeHistoryFilterSheet: View {
             get: { viewModel.draftFilters.customEnd ?? Date() },
             set: { viewModel.draftFilters.customEnd = $0 }
         )
+    }
+
+    private var symbolTickerBinding: Binding<String> {
+        Binding(
+            get: { viewModel.draftFilters.symbolTicker ?? "" },
+            set: { raw in
+                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                viewModel.draftFilters.symbolTicker = trimmed.isEmpty ? nil : trimmed
+            }
+        )
+    }
+
+    private var setupStrategyBinding: Binding<String> {
+        Binding(
+            get: { viewModel.draftFilters.setupStrategy ?? "" },
+            set: { raw in
+                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                viewModel.draftFilters.setupStrategy = trimmed.isEmpty ? nil : trimmed
+            }
+        )
+    }
+
+    private var holdDurationDropdownMenu: some View {
+        let selection = viewModel.draftFilters.holdDurationBucket ?? "All"
+        return TradeHistoryFilterDropdownMenu(
+            selectionTitle: selection == "All" ? "All" : "Hold \(selection)",
+            accessibilityLabel: "Hold duration"
+        ) {
+            Button {
+                viewModel.draftFilters.holdDurationBucket = nil
+            } label: {
+                if viewModel.draftFilters.holdDurationBucket == nil {
+                    Label("All", systemImage: "checkmark")
+                } else {
+                    Text("All")
+                }
+            }
+            ForEach(TradeHistoryHoldDurationBuckets.dashboardLabels, id: \.self) { label in
+                Button {
+                    viewModel.draftFilters.holdDurationBucket = label
+                } label: {
+                    if viewModel.draftFilters.holdDurationBucket == label {
+                        Label(label, systemImage: "checkmark")
+                    } else {
+                        Text(label)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("trades.filters.holdDuration")
     }
 }

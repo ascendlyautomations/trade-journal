@@ -198,9 +198,7 @@ struct SharedTradePreviewCard: View {
             if let mode = accountModeLabel(for: trade) {
                 chip(mode, isOutgoing: isOutgoing)
             }
-            if trade.riskReward != nil {
-                chip(TradeDisplay.rrText(trade.riskReward), isOutgoing: isOutgoing)
-            }
+            chip(TradeDisplay.displayedRealizedRrText(for: trade), isOutgoing: isOutgoing)
             chip(TradeDisplay.quantityBadgeText(trade.quantity), isOutgoing: isOutgoing)
         }
     }

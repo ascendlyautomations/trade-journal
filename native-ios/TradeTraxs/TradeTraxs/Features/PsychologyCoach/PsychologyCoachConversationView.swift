@@ -45,10 +45,6 @@ struct PsychologyCoachConversationView: View {
                         .id(message.id)
                     }
 
-                    if viewModel.isLoading && !viewModel.messages.isEmpty {
-                        ExperienceIndeterminateProgress()
-                            .padding(.top, ExperienceSpacing.xs)
-                    }
                 }
                 .padding(.horizontal, ExperienceSpacing.md)
                 .padding(.vertical, ExperienceSpacing.sm)
@@ -61,14 +57,50 @@ struct PsychologyCoachConversationView: View {
                 scrollPosition = viewModel.messages.last?.id
             }
 
+            if viewModel.isLoading {
+                AICoachTypingIndicator()
+            }
+
+            if let persistError = viewModel.persistErrorMessage {
+                HStack {
+                    Text(persistError)
+                        .experienceStyle(.caption, color: colors.secondaryText)
+                    Spacer()
+                    Button("Retry Save") {
+                        Task { await viewModel.retryPersistIfNeeded() }
+                    }
+                    .font(.system(.caption, design: .default).weight(.semibold))
+                    .foregroundStyle(colors.accent)
+                }
+                .padding(.horizontal, ExperienceSpacing.md)
+                .padding(.bottom, ExperienceSpacing.xs)
+            }
+
             composer
         }
         .aiCoachConversationRootChrome()
         .safeAreaInset(edge: .top, spacing: 0) {
-            if viewModel.isScopeLocked {
+            if !viewModel.isConversationScopeHydrating {
                 ExperiencePinnedAnalyticsFilterBar {
-                    AICoachScopeLockIndicator(label: viewModel.lockedScopeLabel)
+                    if viewModel.isScopeLocked {
+                        AICoachScopeLockIndicator(
+                            label: viewModel.lockedScopeLabel,
+                            detailLabel: viewModel.lockedScopeDetailLabel
+                        )
+                    } else {
+                        TradingRulesAnalyticsFilterBar(
+                            scope: viewModel.scopeController,
+                            onManageAccounts: {
+                                navigationCoordinator.pushHome(.settings(.tradingAccounts))
+                            },
+                            onFiltersTap: {
+                                viewModel.scopeController.prepareDraftScopeFilters()
+                                viewModel.scopeController.showsFiltersSheet = true
+                            }
+                        )
+                    }
                 }
+                .accessibilityIdentifier("psychologyCoach.scopeFilters")
             }
         }
         .toolbar(.hidden, for: .tabBar)

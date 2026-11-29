@@ -44,20 +44,12 @@ extension TradeSharePickerSheet {
         alreadyStagedIDs: Set<TradeID>,
         onAttach: @escaping ([Trade]) -> Void,
         onClose: @escaping () -> Void
-    ) -> TradeSharePickerSheet {
-        TradeSharePickerSheet(
-            trades: [],
+    ) -> AICoachTradeAttachSheet {
+        AICoachTradeAttachSheet(
+            store: store,
             imagePipeline: imagePipeline,
-            isLoading: false,
-            pickerStore: store,
-            title: "Attach Trade",
-            allowsMultipleSelection: true,
             disabledTradeIDs: alreadyStagedIDs,
-            maximumNewSelections: AICoachTradeAttachmentLimits.remainingSelectableSlots(
-                alreadyStaged: alreadyStagedIDs.count
-            ),
-            onSelect: { _ in },
-            onSelectMultiple: onAttach,
+            onAttach: onAttach,
             onClose: onClose
         )
     }

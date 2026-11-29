@@ -7,6 +7,8 @@ struct TradePickerRowView: View {
     var isSelected: Bool = false
     var showsSelectionCheckmark: Bool = false
     var isDisabled: Bool = false
+    var accountTitle: String?
+    var showsExistingConversationBadge: Bool = false
 
     @Environment(\.themeColors) private var colors
 
@@ -45,7 +47,17 @@ struct TradePickerRowView: View {
                     .experienceStyle(.caption2, color: colors.tertiaryText)
                     .lineLimit(1)
 
-                if trade.visibility == .private {
+                if let accountTitle, !accountTitle.isEmpty {
+                    Text(accountTitle)
+                        .experienceStyle(.caption2, color: colors.secondaryText)
+                        .lineLimit(1)
+                }
+
+                if showsExistingConversationBadge {
+                    Text("Conversation exists")
+                        .experienceStyle(.caption2, color: colors.accent)
+                        .lineLimit(1)
+                } else if trade.visibility == .private {
                     Text("Private")
                         .experienceStyle(.caption2, color: colors.secondaryText)
                         .lineLimit(1)

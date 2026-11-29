@@ -222,6 +222,27 @@ nonisolated struct DefaultTradeRepository: TradeRepository {
         return Self.mapTradesSkippingFailures(rows)
     }
 
+    /// Full owner journal via RPC (no `entry_time` window) so backtests with missing entry times still load.
+    func backtestLabTrades(ownedBy profileID: ProfileID) async throws -> [Trade] {
+        let viewerID = await session.currentUserID
+        guard viewerID?.rawValue == profileID.rawValue else {
+            return []
+        }
+        struct Params: Encodable {
+            var p_trade_ids: [String]?
+            var p_limit: Int?
+        }
+        let data = try await supabase.database.rpcData(
+            functionName: "rpc_v1_trades_owner_rows",
+            parametersJSON: try JSONEncoder().encode(Params(p_trade_ids: nil, p_limit: nil))
+        )
+        let rows = try Self.decodeOwnerTradeDTOs(from: data)
+        let items = Self.mapTradesSkippingFailures(rows)
+        return items
+            .filter(BacktestLabTradeScope.isBacktestTrade)
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
     private func savedOwnerTrade(id: String) async throws -> Trade {
         guard let dto = try await fetchOwnerTradeDTO(id: id) else {
             throw AppError.unknown(message: "Couldn't save trade. Check your connection and try again.")

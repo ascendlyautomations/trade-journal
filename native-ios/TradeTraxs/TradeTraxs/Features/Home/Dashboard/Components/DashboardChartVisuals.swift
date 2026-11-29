@@ -1058,6 +1058,8 @@ private struct HoldHistogramManualChart<Tooltip: View>: View {
     /// Persistent bucket index for accessibility adjustment only, not set by touch drag.
     @Binding var selectedIndex: Int?
     @GestureState private var inspectLocationX: CGFloat?
+    @State private var gestureBeganAt: Date?
+    var onSelectBucket: ((String) -> Void)?
     let tradeBarFill: (HoldHistogramChartPoint) -> Color
     @ViewBuilder let tooltip: (DashboardHistogramBucket) -> Tooltip
 
@@ -1229,17 +1231,42 @@ private struct HoldHistogramManualChart<Tooltip: View>: View {
                 }
             }
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($inspectLocationX) { value, state, _ in
-                        if plotBounds.contains(value.location) {
-                            state = value.location.x
-                        } else {
-                            state = nil
-                        }
-                    }
-            )
+            .gesture(holdInspectGesture(plotBounds: plotBounds, plotWidth: geo.size.width))
         }
+    }
+
+    private func holdInspectGesture(plotBounds: CGRect, plotWidth: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($inspectLocationX) { value, state, _ in
+                guard plotBounds.contains(value.location) else {
+                    state = nil
+                    return
+                }
+                if DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) {
+                    state = nil
+                    return
+                }
+                state = value.location.x
+            }
+            .onChanged { _ in
+                if gestureBeganAt == nil {
+                    gestureBeganAt = Date()
+                }
+            }
+            .onEnded { value in
+                defer { gestureBeganAt = nil }
+                guard plotBounds.contains(value.startLocation) else { return }
+                guard !DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) else { return }
+                let distance = hypot(value.translation.width, value.translation.height)
+                let duration = Date().timeIntervalSince(gestureBeganAt ?? Date())
+                let isQuickTap = distance < DashboardBarColumnInteraction.quickTapMaxDistance
+                    && duration < DashboardBarColumnInteraction.quickTapMaxDuration
+                guard isQuickTap, let onSelectBucket else { return }
+                let index = bucketIndex(at: value.startLocation.x, plotWidth: plotWidth)
+                guard buckets.indices.contains(index), buckets[index].count > 0 else { return }
+                ExperienceHaptics.play(.selection)
+                onSelectBucket(buckets[index].label)
+            }
     }
 
     @ViewBuilder
@@ -1519,10 +1546,11 @@ struct DashboardHoldHistogramView: View {
             pnlScale: pnlScale,
             colors: colors,
             selectedIndex: $selectedIndex,
+            onSelectBucket: onSelectBucket,
             tradeBarFill: tradeBarFill(for:),
             tooltip: holdTooltip(for:)
         )
-        .accessibilityHint("Press and drag horizontally to inspect each hold-time range.")
+        .accessibilityHint("Quick tap opens trades. Press and drag horizontally to inspect each hold-time range.")
         .accessibilityAdjustableAction { direction in
             guard !buckets.isEmpty else { return }
             let current = selectedIndex ?? 0
@@ -1589,6 +1617,7 @@ struct DashboardHoldHistogramView: View {
 
 struct DashboardSymbolRankedBarsView: View {
     let rows: [DashboardSymbolPerformanceRow]
+    var onSelect: ((String) -> Void)?
 
     @Environment(\.themeColors) private var colors
 
@@ -1599,26 +1628,34 @@ struct DashboardSymbolRankedBarsView: View {
             let maxAbs = max(rows.map { abs($0.netPnL) }.max() ?? 0, 1)
             VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
                 ForEach(rows.prefix(8)) { row in
-                    HStack(spacing: ExperienceSpacing.sm) {
-                        Text(row.ticker)
-                            .font(.system(.callout, design: .rounded).weight(.semibold).monospaced())
-                            .foregroundStyle(colors.primaryText)
-                            .frame(width: 52, alignment: .leading)
-                        GeometryReader { geo in
-                            let width = max(6, geo.size.width * CGFloat(abs(row.netPnL) / maxAbs))
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(row.netPnL >= 0 ? colors.profit.opacity(0.85) : colors.loss.opacity(0.85))
-                                .frame(width: width, height: 12)
-                                .frame(maxWidth: .infinity, alignment: row.netPnL >= 0 ? .leading : .trailing)
+                    Button {
+                        onSelect?(row.ticker)
+                    } label: {
+                        HStack(spacing: ExperienceSpacing.sm) {
+                            Text(row.ticker)
+                                .font(.system(.callout, design: .rounded).weight(.semibold).monospaced())
+                                .foregroundStyle(colors.primaryText)
+                                .frame(width: 52, alignment: .leading)
+                            GeometryReader { geo in
+                                let width = max(6, geo.size.width * CGFloat(abs(row.netPnL) / maxAbs))
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .fill(row.netPnL >= 0 ? colors.profit.opacity(0.85) : colors.loss.opacity(0.85))
+                                    .frame(width: width, height: 12)
+                                    .frame(maxWidth: .infinity, alignment: row.netPnL >= 0 ? .leading : .trailing)
+                            }
+                            .frame(height: 12)
+                            Text(signedMoney(row.netPnL))
+                                .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
+                                .foregroundStyle(row.netPnL >= 0 ? colors.profit : colors.loss)
+                                .frame(width: 72, alignment: .trailing)
                         }
-                        .frame(height: 12)
-                        Text(signedMoney(row.netPnL))
-                            .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(row.netPnL >= 0 ? colors.profit : colors.loss)
-                            .frame(width: 72, alignment: .trailing)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.experiencePlain)
+                    .disabled(onSelect == nil)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(row.ticker), \(signedMoney(row.netPnL)), \(row.trades) trades")
+                    .accessibilityHint(onSelect == nil ? "" : "Opens trades for this symbol")
                 }
             }
         }
@@ -1696,6 +1733,7 @@ struct DashboardLongShortComparisonView: View {
 
 struct DashboardStrategyHighlightsView: View {
     let highlights: DashboardStrategyHighlights
+    var onSelectSetup: ((String) -> Void)?
 
     @Environment(\.themeColors) private var colors
 
@@ -1711,26 +1749,34 @@ struct DashboardStrategyHighlightsView: View {
     }
 
     private func strategyRow(title: String, highlight: DashboardStrategyHighlight, tone: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .experienceStyle(.callout, color: colors.primaryText)
-                .fontWeight(.bold)
-            Text(highlight.strategy)
-                .experienceStyle(.subheadline, color: colors.tertiaryText)
-                .fontWeight(.semibold)
-            HStack(spacing: ExperienceSpacing.sm) {
-                Text(NumberDisplay.chartSignedCurrency(highlight.netPnL))
-                    .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(tone)
-                Text("· \(highlight.trades) trades")
-                    .experienceStyle(.caption2, color: colors.tertiaryText)
-                if let wr = highlight.winRate {
-                    Text("· \(Int(wr.rounded()))% WR")
+        Button {
+            onSelectSetup?(highlight.strategy)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .experienceStyle(.callout, color: colors.primaryText)
+                    .fontWeight(.bold)
+                Text(highlight.strategy)
+                    .experienceStyle(.subheadline, color: colors.tertiaryText)
+                    .fontWeight(.semibold)
+                HStack(spacing: ExperienceSpacing.sm) {
+                    Text(NumberDisplay.chartSignedCurrency(highlight.netPnL))
+                        .font(.system(.caption, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(tone)
+                    Text("· \(highlight.trades) trades")
                         .experienceStyle(.caption2, color: colors.tertiaryText)
+                    if let wr = highlight.winRate {
+                        Text("· \(Int(wr.rounded()))% WR")
+                            .experienceStyle(.caption2, color: colors.tertiaryText)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(.experiencePlain)
+        .disabled(onSelectSetup == nil)
+        .accessibilityHint(onSelectSetup == nil ? "" : "Opens trades for this setup")
     }
 }
 

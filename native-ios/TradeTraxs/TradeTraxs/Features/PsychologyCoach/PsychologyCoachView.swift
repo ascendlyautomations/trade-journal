@@ -17,8 +17,10 @@ final class PsychologyCoachViewModel {
     private(set) var conversations: [TradeAIConversationInboxItem] = []
     private(set) var facts: PsychologyCoachFacts
     private(set) var portfolioScope: TradeAIPortfolioScope
+    private(set) var lockedScopeDetailLabel: String?
     private(set) var bootstrapGeneration = 0
     private(set) var isLoadingHistory = false
+    private(set) var isConversationScopeHydrating = false
 
     var draft = ""
     var pendingAttachmentData: Data?
@@ -26,6 +28,10 @@ final class PsychologyCoachViewModel {
     var showsTradePicker = false
     var pendingAttachedTrades: [Trade] = []
     private(set) var tradePickerStore: AICoachTradePickerStore?
+    var showsNewConversationSheet = false
+    var newConversationTitle = ""
+    var pendingRenameConversation: TradeAIConversationInboxItem?
+    var isRenamingConversation = false
 
     var showsConversationSwitcher = false
     var showsAllConversationsPage = false
@@ -37,30 +43,55 @@ final class PsychologyCoachViewModel {
     var showsDeleteConversationConfirmation = false
     var isDeletingConversation = false
     var deleteConversationErrorMessage: String?
+    var isConversationSelectMode = false
+    var selectedConversationIDs: Set<AIConversationID> = []
+    var showsBulkDeleteConfirmation = false
+    var pendingBulkDeleteIDs: Set<AIConversationID> = []
+    var isBulkDeletingConversations = false
+    var bulkDeleteResultMessage: String?
+
+    private(set) var persistErrorMessage: String?
+    private var pendingPersistTurn: (user: TradeAIMessage, assistant: TradeAIMessage)?
 
     private let ai: any AIRepository
     private let trades: any TradeRepository
     private let detailCache: DetailPresentationCache
+    private let rpc: (any RPCClient)?
+    private let session: (any SessionProviding)?
     private var attachedTradesByID: [TradeID: Trade] = [:]
     private var profileID: ProfileID?
     private var bootstrapInFlight = false
+    private var conversationSelectionGeneration: UInt64 = 0
+    private var conversationScopeCache: [AIConversationID: TradeAIPortfolioScope] = [:]
+    private var accounts: [TradingAccount] = []
+
+    var scopeController = TradingRulesAnalyticsScopeController()
 
     init(
         facts: PsychologyCoachFacts,
         portfolioScope: TradeAIPortfolioScope,
         ai: any AIRepository,
         trades: any TradeRepository,
-        detailCache: DetailPresentationCache
+        detailCache: DetailPresentationCache,
+        rpc: (any RPCClient)?,
+        session: (any SessionProviding)?
     ) {
         self.facts = facts
         self.portfolioScope = portfolioScope
         self.ai = ai
         self.trades = trades
         self.detailCache = detailCache
+        self.rpc = rpc
+        self.session = session
     }
 
     var lockedScopeLabel: String {
-        portfolioScope.scopeLabel ?? facts.scope.label
+        AICoachConversationScopeLock.presentation(
+            scope: portfolioScope,
+            filter: scopeController.clientScopeFilter(),
+            accounts: accounts,
+            fallbackScopeLabel: portfolioScope.scopeLabel ?? facts.scope.label
+        )?.primary ?? facts.scope.label
     }
 
     func tradeForAttachment(_ id: TradeID) -> Trade? {
@@ -70,13 +101,21 @@ final class PsychologyCoachViewModel {
 
     func presentTradePicker() {
         ExperienceHaptics.play(.selection)
-        ensureTradePickerStore()
-        showsTradePicker = true
+        Task {
+            await ensureTradePickerStore()
+            showsTradePicker = true
+        }
     }
 
-    func ensureTradePickerStore() {
-        guard tradePickerStore == nil, let profileID else { return }
-        tradePickerStore = AICoachTradePickerStore(trades: trades, profileID: profileID)
+    func ensureTradePickerStore() async {
+        tradePickerStore = await AICoachTradePickerBootstrap.store(
+            existing: tradePickerStore,
+            trades: trades,
+            rpc: rpc,
+            detailCache: detailCache,
+            session: session,
+            profileID: profileID
+        )
     }
 
     func stageTrade(_ trade: Trade) {
@@ -152,7 +191,70 @@ final class PsychologyCoachViewModel {
     }
 
     var isScopeLocked: Bool {
-        portfolioScope.scopeLocked == true || (conversationID != nil && !messages.isEmpty)
+        AICoachConversationScopeLock.isEffectivelyLocked(
+            scope: portfolioScope,
+            hasPersistedTurns: !messages.isEmpty
+        )
+    }
+
+    private func refreshLockedScopePresentation(fallbackScopeLabel: String?) {
+        let presentation = AICoachConversationScopeLock.presentation(
+            scope: portfolioScope,
+            filter: scopeController.clientScopeFilter(),
+            accounts: accounts,
+            fallbackScopeLabel: fallbackScopeLabel
+        )
+        lockedScopeDetailLabel = presentation?.detail
+        guard let presentation else { return }
+        portfolioScope.scopeLabel = presentation.primary
+        portfolioScope.scopeDetailLabel = presentation.detail
+    }
+
+    private func applyConversationScope(
+        _ scope: TradeAIPortfolioScope?,
+        hasPersistedTurns: Bool,
+        fallbackScopeLabel: String?
+    ) {
+        guard let profileID else { return }
+        let locked = AICoachConversationScopeLock.isEffectivelyLocked(
+            scope: scope,
+            hasPersistedTurns: hasPersistedTurns
+        )
+        if var scope, locked {
+            scope.scopeLocked = true
+            portfolioScope = scope
+            TradeAIPortfolioScopeImport.apply(
+                scope,
+                to: scopeController,
+                accounts: accounts,
+                profileID: profileID
+            )
+        } else if let scope {
+            var mutable = scope
+            mutable.scopeLocked = false
+            portfolioScope = mutable
+            TradeAIPortfolioScopeImport.apply(
+                mutable,
+                to: scopeController,
+                accounts: accounts,
+                profileID: profileID
+            )
+        } else if locked {
+            portfolioScope.scopeLocked = true
+        }
+        if isScopeLocked {
+            refreshLockedScopePresentation(fallbackScopeLabel: fallbackScopeLabel)
+        } else {
+            lockedScopeDetailLabel = nil
+        }
+    }
+
+    func syncPortfolioScopeFromController() {
+        let filter = scopeController.clientScopeFilter()
+        var scope = TradeAIPortfolioScopeMapper.map(filter, accounts: accounts)
+        TradeAIPortfolioScopePresentation.applyPresentation(to: &scope, filter: filter, accounts: accounts)
+        scope.scopeLocked = false
+        portfolioScope = scope
     }
 
     func refreshConversationList() async {
@@ -164,18 +266,45 @@ final class PsychologyCoachViewModel {
         }
     }
 
-    func startNewConversation() {
+    func prepareForNewConversationSheet() {
+        startNewConversation(draftTitle: nil)
+    }
+
+    func createConversationWithTitle() {
+        let title = newConversationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        startNewConversation(draftTitle: title)
+        showsNewConversationSheet = false
+        newConversationTitle = ""
+    }
+
+    func startNewConversation(draftTitle: String? = nil) {
+        conversationSelectionGeneration &+= 1
         PsychologyCoachSessionStore.shared.clearReopenConversation()
         conversationID = nil
-        conversationTitle = "Psychology Coach"
+        conversationTitle = draftTitle ?? "Psychology Coach"
         messages = []
+        pendingPersistTurn = nil
+        persistErrorMessage = nil
+        PsychologyCoachSessionStore.shared.noteActiveConversation(id: nil)
         pendingAttachedTrades = []
         pendingAttachmentData = nil
-        if let scope = PsychologyCoachSessionStore.shared.portfolioScope {
+        draft = ""
+        isConversationScopeHydrating = false
+        portfolioScope.scopeLocked = false
+        if var scope = PsychologyCoachSessionStore.shared.portfolioScope {
+            scope.scopeLocked = false
             portfolioScope = scope
         }
+        if let profileID {
+            scopeController.hydrate(profileID: profileID, accounts: accounts)
+            applyConversationScope(
+                portfolioScope,
+                hasPersistedTurns: false,
+                fallbackScopeLabel: nil
+            )
+        }
         phase = .ready
-        bootstrapGeneration += 1
     }
 
     func requestDeleteConversation(_ id: AIConversationID) {
@@ -186,6 +315,72 @@ final class PsychologyCoachViewModel {
     func cancelDeleteConversation() {
         pendingDeleteConversationID = nil
         showsDeleteConversationConfirmation = false
+    }
+
+    func toggleConversationListSelection(_ id: AIConversationID) {
+        if selectedConversationIDs.contains(id) {
+            selectedConversationIDs.remove(id)
+        } else {
+            selectedConversationIDs.insert(id)
+        }
+    }
+
+    func selectAllListedConversations(_ items: [TradeAIConversationInboxItem]) {
+        selectedConversationIDs = Set(items.map(\.id))
+    }
+
+    func deselectAllConversations() {
+        selectedConversationIDs = []
+    }
+
+    func requestBulkDeleteSelectedConversations() {
+        guard !selectedConversationIDs.isEmpty else { return }
+        pendingBulkDeleteIDs = selectedConversationIDs
+        showsBulkDeleteConfirmation = true
+    }
+
+    func cancelBulkDeleteConversations() {
+        showsBulkDeleteConfirmation = false
+        pendingBulkDeleteIDs = []
+    }
+
+    func confirmBulkDeleteSelectedConversations() async {
+        let ids = pendingBulkDeleteIDs
+        guard !ids.isEmpty else { return }
+        isBulkDeletingConversations = true
+        defer { isBulkDeletingConversations = false }
+        showsBulkDeleteConfirmation = false
+        let activeID = conversationID
+        let result = await AICoachConversationDeletionSupport.deleteConversations(
+            ids: ids,
+            ai: ai,
+            activeConversationID: activeID,
+            onDeleted: { id in
+                conversations.removeAll { $0.id == id }
+                selectedConversationIDs.remove(id)
+            },
+            onActiveConversationDeleted: {
+                startNewConversation()
+            }
+        )
+        pendingBulkDeleteIDs = []
+        if !result.failedIDs.isEmpty {
+            let deletedCount = result.deletedIDs.count
+            let failedCount = result.failedIDs.count
+            var parts: [String] = []
+            if deletedCount > 0 {
+                parts.append("Deleted \(deletedCount) conversation\(deletedCount == 1 ? "" : "s").")
+            }
+            parts.append("\(failedCount) could not be deleted.")
+            if let detail = result.lastErrorMessage {
+                parts.append(detail)
+            }
+            bulkDeleteResultMessage = parts.joined(separator: " ")
+        } else {
+            isConversationSelectMode = false
+            selectedConversationIDs = []
+        }
+        await refreshConversationList()
     }
 
     func confirmDeleteConversation() async {
@@ -206,7 +401,13 @@ final class PsychologyCoachViewModel {
     }
 
     func presentRename(for item: TradeAIConversationInboxItem) {
+        pendingRenameConversation = item
         showsConversationSwitcher = false
+    }
+
+    func beginRenameIfPending() {
+        guard let item = pendingRenameConversation else { return }
+        pendingRenameConversation = nil
         renameTargetID = item.id
         renameDraft = item.title ?? ""
         renameErrorMessage = nil
@@ -220,12 +421,19 @@ final class PsychologyCoachViewModel {
             return
         }
         renameErrorMessage = nil
+        isRenamingConversation = true
+        defer { isRenamingConversation = false }
         do {
             try await ai.renameAICoachConversation(id: target, title: trimmed)
             showsRenameSheet = false
             renameTargetID = nil
             if conversationID == target {
                 conversationTitle = trimmed
+            }
+            if let index = conversations.firstIndex(where: { $0.id == target }) {
+                var row = conversations[index]
+                row.title = trimmed
+                conversations[index] = row
             }
             await refreshConversationList()
         } catch {
@@ -234,25 +442,103 @@ final class PsychologyCoachViewModel {
     }
 
     func selectConversation(_ id: AIConversationID) async {
+        conversationSelectionGeneration &+= 1
+        let generation = conversationSelectionGeneration
         conversationID = id
+        PsychologyCoachSessionStore.shared.noteActiveConversation(id: id)
         if let row = conversations.first(where: { $0.id == id }) {
             conversationTitle = row.title ?? "Psychology Coach"
         }
+        let inboxRow = conversations.first(where: { $0.id == id })
+        let inboxScopeLabel = inboxRow?.scopeLabel
+        let likelyHasTurns = inboxRow?.lastMessageAt != nil
+        if let cached = conversationScopeCache[id] {
+            applyConversationScope(
+                cached,
+                hasPersistedTurns: likelyHasTurns,
+                fallbackScopeLabel: inboxScopeLabel
+            )
+            isConversationScopeHydrating = false
+        } else {
+            isConversationScopeHydrating = true
+        }
+        messages = []
         isLoadingHistory = true
         phase = .loading
-        defer { isLoadingHistory = false }
+        defer {
+            if generation == conversationSelectionGeneration {
+                isLoadingHistory = false
+            }
+        }
         do {
             let loaded = try await ai.loadConversationMessages(conversationID: id)
+            guard generation == conversationSelectionGeneration else { return }
             if let snapshot = loaded.0.psychologyFactsSnapshot {
                 facts = snapshot
             }
-            if let scope = loaded.0.portfolioScope {
-                portfolioScope = scope
+            if let title = loaded.0.title?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty {
+                conversationTitle = title
             }
+            let hasTurns = !loaded.1.isEmpty
+            if var scope = loaded.0.portfolioScope {
+                if AICoachConversationScopeLock.isEffectivelyLocked(
+                    scope: scope,
+                    hasPersistedTurns: hasTurns
+                ) {
+                    scope.scopeLocked = true
+                }
+                conversationScopeCache[id] = scope
+                applyConversationScope(
+                    scope,
+                    hasPersistedTurns: hasTurns,
+                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                )
+            } else if hasTurns {
+                applyConversationScope(
+                    nil,
+                    hasPersistedTurns: true,
+                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                )
+            } else {
+                applyConversationScope(
+                    nil,
+                    hasPersistedTurns: false,
+                    fallbackScopeLabel: nil
+                )
+            }
+            isConversationScopeHydrating = false
             messages = loaded.1
             await hydrateAttachedTradesFromMessages()
+            guard generation == conversationSelectionGeneration else {
+                #if DEBUG
+                PsychologyCoachTrace.conversationHistoryApplied(
+                    messageCount: loaded.1.count,
+                    factsApplied: loaded.0.psychologyFactsSnapshot != nil,
+                    scopeHydrated: loaded.0.portfolioScope != nil,
+                    staleSelection: true
+                )
+                #endif
+                return
+            }
+            #if DEBUG
+            PsychologyCoachTrace.conversationHistoryApplied(
+                messageCount: loaded.1.count,
+                factsApplied: loaded.0.psychologyFactsSnapshot != nil,
+                scopeHydrated: loaded.0.portfolioScope != nil,
+                staleSelection: false
+            )
+            #endif
             phase = .ready
         } catch {
+            guard generation == conversationSelectionGeneration else { return }
+            isConversationScopeHydrating = false
+            #if DEBUG
+            PsychologyCoachTrace.conversationHistoryDecodeFailed(
+                status: 0,
+                byteCount: 0,
+                errorType: String(describing: type(of: error))
+            )
+            #endif
             phase = .failed(Self.userFacingCoachError(error))
         }
     }
@@ -260,6 +546,15 @@ final class PsychologyCoachViewModel {
     func bootstrap(forceRefresh: Bool = false) async {
         _ = forceRefresh
         profileID = SessionBootstrapStore.shared.last.map { ProfileID($0.data.viewer.id) }
+        if let profileID {
+            accounts = detailCache.accounts(for: profileID) ?? []
+            scopeController.hydrate(profileID: profileID, accounts: accounts)
+            applyConversationScope(
+                portfolioScope,
+                hasPersistedTurns: !messages.isEmpty,
+                fallbackScopeLabel: nil
+            )
+        }
         if bootstrapInFlight {
             PsychologyCoachTrace.bootstrapSkipped(reason: "in_flight")
             return
@@ -278,37 +573,49 @@ final class PsychologyCoachViewModel {
         defer { PsychologyCoachSessionStore.shared.clearReopenConversation() }
 
         if let reopen = PsychologyCoachSessionStore.shared.pendingReopenConversationID {
-            conversationID = reopen
-            isLoadingHistory = true
-            phase = .loading
-            defer {
-                isLoadingHistory = false
-            }
-            do {
-                let loaded = try await ai.loadConversationMessages(conversationID: reopen)
-                if let snapshot = loaded.0.psychologyFactsSnapshot {
-                    facts = snapshot
-                }
-                if let scope = loaded.0.portfolioScope {
-                    portfolioScope = scope
-                    PsychologyCoachSessionStore.shared.applyPortfolioScope(scope)
-                }
-                messages = loaded.1
-                conversationTitle = loaded.0.title ?? "Psychology Coach"
-                await hydrateAttachedTradesFromMessages()
-                phase = .ready
-            } catch {
-                PsychologyCoachTrace.bootstrapFailed(
-                    category: String(describing: type(of: error)).prefix(40).description
-                )
-                phase = .failed(Self.userFacingCoachError(error))
-            }
+            PsychologyCoachTrace.bootstrapPhase("reopen_selectConversation")
+            await selectConversation(reopen)
+            PsychologyCoachSessionStore.shared.applyPortfolioScope(portfolioScope)
             return
         }
 
         await refreshConversationList()
+        if PsychologyCoachSessionStore.shared.pendingReopenConversationID == nil,
+           conversationID == nil,
+           messages.isEmpty
+        {
+            let restoreID =
+                PsychologyCoachSessionStore.shared.lastActiveConversationID
+                ?? sortedPsychologyConversations.first(where: { $0.lastMessageAt != nil })?.id
+            if let restoreID,
+               sortedPsychologyConversations.contains(where: { $0.id == restoreID })
+            {
+                await selectConversation(restoreID)
+                return
+            }
+        }
         messages = []
         phase = .ready
+    }
+
+    func retryPersistIfNeeded() async {
+        guard let pending = pendingPersistTurn, let conversationID else { return }
+        persistErrorMessage = nil
+        do {
+            try await ai.persistTurn(
+                TradeAIPersistTurnRequest(
+                    conversationID: conversationID,
+                    userMessage: pending.user,
+                    assistantMessage: pending.assistant
+                )
+            )
+            pendingPersistTurn = nil
+            PsychologyCoachSessionStore.shared.noteActiveConversation(id: conversationID)
+            await refreshConversationList()
+        } catch {
+            persistErrorMessage =
+                "Your reply is on screen, but saving to your account failed. Tap Retry Save."
+        }
     }
 
     private static func userFacingCoachError(_ error: Error) -> String {
@@ -377,6 +684,12 @@ final class PsychologyCoachViewModel {
         )
         messages.append(user)
         phase = .loading
+        persistErrorMessage = nil
+        pendingPersistTurn = nil
+
+        if !isScopeLocked {
+            syncPortfolioScopeFromController()
+        }
 
         do {
             let apiMessages: [PsychologyCoachAIMessage] = messages.map {
@@ -406,6 +719,9 @@ final class PsychologyCoachViewModel {
             if let id = response.conversationID {
                 conversationID = id
                 portfolioScope.scopeLocked = true
+                conversationScopeCache[id] = portfolioScope
+                refreshLockedScopePresentation(fallbackScopeLabel: portfolioScope.scopeLabel)
+                PsychologyCoachSessionStore.shared.noteActiveConversation(id: id)
                 await refreshConversationList()
             }
             let assistant = TradeAIMessage(
@@ -415,6 +731,18 @@ final class PsychologyCoachViewModel {
                 promptKey: "followUp"
             )
             messages.append(assistant)
+            if response.shouldPersist {
+                pendingPersistTurn = nil
+                persistErrorMessage = nil
+            } else if let persistError = response.persistError, !persistError.isEmpty {
+                pendingPersistTurn = (user, assistant)
+                persistErrorMessage =
+                    "Your reply is on screen, but saving to your account failed. Tap Retry Save."
+            } else if response.conversationID == nil {
+                pendingPersistTurn = (user, assistant)
+                persistErrorMessage =
+                    "Your reply is on screen, but saving to your account failed. Tap Retry Save."
+            }
             PsychologyCoachSessionStore.shared.applyCachedAI(
                 explanation: response.reply,
                 factsHash: facts.factsHash
@@ -434,6 +762,10 @@ final class PsychologyCoachViewModel {
 struct PsychologyCoachView: View {
     let imagePipeline: (any ImagePipeline)?
     let navigationCoordinator: NavigationCoordinator
+    private let tradesRepo: any TradeRepository
+    private let rpc: (any RPCClient)?
+    private let detailCache: DetailPresentationCache
+    private let session: (any SessionProviding)?
 
     @State private var viewModel: PsychologyCoachViewModel
     @Environment(\.themeColors) private var colors
@@ -444,18 +776,26 @@ struct PsychologyCoachView: View {
         ai: any AIRepository,
         trades: any TradeRepository,
         detailCache: DetailPresentationCache,
+        rpc: (any RPCClient)?,
+        session: (any SessionProviding)?,
         imagePipeline: (any ImagePipeline)?,
         navigationCoordinator: NavigationCoordinator
     ) {
         self.imagePipeline = imagePipeline
         self.navigationCoordinator = navigationCoordinator
+        self.tradesRepo = trades
+        self.rpc = rpc
+        self.detailCache = detailCache
+        self.session = session
         _viewModel = State(
             initialValue: PsychologyCoachViewModel(
                 facts: facts,
                 portfolioScope: portfolioScope,
                 ai: ai,
                 trades: trades,
-                detailCache: detailCache
+                detailCache: detailCache,
+                rpc: rpc,
+                session: session
             )
         )
     }
@@ -484,7 +824,6 @@ struct PsychologyCoachView: View {
         }
         .aiCoachConversationRootChrome()
         .navigationBarTitleDisplayMode(.inline)
-        .experienceChevronOnlyBackNavigationChrome()
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Button {
@@ -503,6 +842,24 @@ struct PsychologyCoachView: View {
                 }
                 .buttonStyle(.experiencePlain)
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                AICoachCoachSwitcherMenu(current: .psychology) { surface in
+                    switch surface {
+                    case .psychology:
+                        break
+                    case .generalTrade:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .generalTradeCoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    case .individualTrade:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .individualTradeAICoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    }
+                }
+            }
         }
         .navigationDestination(isPresented: $viewModel.showsAllConversationsPage) {
             PsychologyCoachConversationsListView(viewModel: viewModel)
@@ -513,11 +870,23 @@ struct PsychologyCoachView: View {
                 onSeeMore: { viewModel.showsAllConversationsPage = true }
             )
         }
+        .sheet(isPresented: $viewModel.showsNewConversationSheet) {
+            AICoachNewConversationSheet(
+                scopeDescription: "Start a new psychology thread. Scope locks after your first message.",
+                title: $viewModel.newConversationTitle,
+                isCreateDisabled: viewModel.newConversationTitle
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                onCancel: { viewModel.showsNewConversationSheet = false },
+                onCreate: { viewModel.createConversationWithTitle() }
+            )
+            .onAppear { viewModel.prepareForNewConversationSheet() }
+        }
         .sheet(isPresented: $viewModel.showsRenameSheet) {
             AICoachRenameConversationSheet(
                 title: $viewModel.renameDraft,
                 isSaveDisabled: viewModel.renameDraft
-                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || viewModel.isRenamingConversation,
                 onCancel: {
                     viewModel.showsRenameSheet = false
                     viewModel.renameTargetID = nil
@@ -527,13 +896,33 @@ struct PsychologyCoachView: View {
         }
         .alert("Delete Conversation?", isPresented: $viewModel.showsDeleteConversationConfirmation) {
             Button("Cancel", role: .cancel) { viewModel.cancelDeleteConversation() }
-            Button("Delete", role: .destructive) {
+            Button(
+                viewModel.isDeletingConversation ? "Deleting…" : "Delete",
+                role: .destructive
+            ) {
                 Task { await viewModel.confirmDeleteConversation() }
             }
+            .disabled(viewModel.isDeletingConversation)
         } message: {
             Text("This conversation and its messages will be permanently deleted.")
         }
+        .aiCoachDeleteConversationErrorAlert(message: $viewModel.deleteConversationErrorMessage)
+        .aiCoachRenameConversationErrorAlert(message: $viewModel.renameErrorMessage)
+        .aiCoachBulkDeleteConversationsConfirmation(
+            isPresented: $viewModel.showsBulkDeleteConfirmation,
+            count: viewModel.pendingBulkDeleteIDs.count,
+            isDeleting: viewModel.isBulkDeletingConversations,
+            onConfirm: { Task { await viewModel.confirmBulkDeleteSelectedConversations() } }
+        )
+        .aiCoachBulkDeleteConversationsResultAlert(message: $viewModel.bulkDeleteResultMessage)
         .toolbar(.hidden, for: .tabBar)
+        .sheet(isPresented: $viewModel.scopeController.showsTimePeriodSheet) {
+            TradingRulesAnalyticsTimePeriodSheet(scope: viewModel.scopeController)
+        }
+        .sheet(isPresented: $viewModel.scopeController.showsFiltersSheet) {
+            TradingRulesAnalyticsFiltersSheet(scope: viewModel.scopeController)
+                .onAppear { viewModel.scopeController.prepareDraftScopeFilters() }
+        }
         .sheet(isPresented: $viewModel.showsTradePicker) {
             if let store = viewModel.tradePickerStore, let imagePipeline {
                 TradeSharePickerSheet.aiCoachMultiAttach(
@@ -543,7 +932,6 @@ struct PsychologyCoachView: View {
                     onAttach: { viewModel.stageTrades($0) },
                     onClose: { viewModel.showsTradePicker = false }
                 )
-                .task { await store.loadIfNeeded() }
             }
         }
         .task(id: viewModel.bootstrapGeneration) {

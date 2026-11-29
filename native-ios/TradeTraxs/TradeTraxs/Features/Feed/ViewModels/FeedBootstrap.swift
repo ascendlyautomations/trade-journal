@@ -330,6 +330,11 @@ enum FeedBootstrap: ScreenBootstrap {
         return feedItemOrder.compactMap { byID[$0] }
     }
 
+    private static func linkedTradeSummarySufficientForClipOverlay(_ summary: TradeSummary) -> Bool {
+        guard summary.exitAt != nil else { return false }
+        return summary.realizedRr != nil || summary.points != nil
+    }
+
     static func hydrate(
         _ items: [FeedItem],
         feed: any FeedRepository,
@@ -350,7 +355,13 @@ enum FeedBootstrap: ScreenBootstrap {
             guard item.kind == .reel, let id = item.tradeID else { return nil }
             return detailCache.tradeSummary(id: id) == nil ? id : nil
         }
-        let missingTradeIDs = Array(Set(tradeIDs + linkedTradeIDs))
+        let incompleteLinkedTradeIDs = items.compactMap { item -> TradeID? in
+            guard item.kind == .reel, let id = item.tradeID,
+                  let summary = detailCache.tradeSummary(id: id)
+            else { return nil }
+            return linkedTradeSummarySufficientForClipOverlay(summary) ? nil : id
+        }
+        let missingTradeIDs = Array(Set(tradeIDs + linkedTradeIDs + incompleteLinkedTradeIDs))
         if !missingTradeIDs.isEmpty {
             _ = try? await SessionTradeEntityStore.shared.trades(
                 ids: missingTradeIDs,

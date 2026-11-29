@@ -48,6 +48,10 @@ struct TradeAIConversationView: View {
                 scrollPosition = viewModel.messages.last?.id
             }
 
+            if viewModel.isAnalyzing {
+                AICoachTypingIndicator()
+            }
+
             if let error = viewModel.errorMessage {
                 Text(error)
                     .experienceStyle(.caption, color: colors.error)

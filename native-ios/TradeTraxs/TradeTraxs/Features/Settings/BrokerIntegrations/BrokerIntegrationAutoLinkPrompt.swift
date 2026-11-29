@@ -188,6 +188,7 @@ extension View {
         gate: BrokerIntegrationLinkPromptGate,
         linkTarget: Binding<BrokerIntegrationLinkTarget?>,
         createLinkTarget: Binding<BrokerIntegrationCreateLinkTarget?>,
+        pendingConfirmTarget: Binding<BrokerPendingTradovateLinkConfirmTarget?> = .constant(nil),
         onExpandConnectedLogin: ((BrokerIntegrationProvider, String) -> Void)? = nil
     ) -> some View {
         if let viewModel {
@@ -196,7 +197,7 @@ extension View {
                 gate: gate,
                 linkTarget: linkTarget,
                 createLinkTarget: createLinkTarget,
-                pendingConfirmTarget: .constant(nil),
+                pendingConfirmTarget: pendingConfirmTarget,
                 onExpandConnectedLogin: onExpandConnectedLogin
             )
         } else {

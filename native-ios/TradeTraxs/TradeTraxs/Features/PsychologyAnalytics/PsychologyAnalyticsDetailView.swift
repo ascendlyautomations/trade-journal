@@ -86,10 +86,15 @@ struct PsychologyAnalyticsDetailView: View {
     var onScopeRecompute: (() -> Void)?
 
     @Environment(\.themeColors) private var colors
+    @Environment(\.experienceTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var advancedExpanded = false
+    @State private var insightsListExpanded = false
+    @State private var behavioralPatternsListExpanded = false
 
     private static let psychologyInsightsInfo =
         "Cards compare trades in this filter with the daily check-in on the same trading day. They cover sleep, mental state, conviction, discipline, emotion, behavior after losses, and how often you trade. A card appears when that comparison has a matched sample."
+    private static let psychologyOverviewCompactListCount = 3
 
     private var showsFreePreviewOnlyContent: Bool {
         !freePreviewHistorySummaries.isEmpty
@@ -225,13 +230,7 @@ struct PsychologyAnalyticsDetailView: View {
         }
         .sheet(isPresented: scopeSheetBinding(\.showsTimePeriodSheet)) {
             if let scopeController {
-                PsychologyAnalyticsTimePeriodSheet(scope: scopeController)
-            }
-        }
-        .sheet(isPresented: scopeSheetBinding(\.showsFiltersSheet)) {
-            if let scopeController {
-                PsychologyAnalyticsFiltersSheet(scope: scopeController)
-                    .onAppear { scopeController.prepareDraftScopeFilters() }
+                PsychologyAnalyticsCustomTimePeriodSheet(scope: scopeController)
             }
         }
         .onChange(of: scopeClientScopeToken) { _, _ in
@@ -293,12 +292,9 @@ struct PsychologyAnalyticsDetailView: View {
                         onManageAccounts: {
                             navigationCoordinator?.pushHome(.settings(.tradingAccounts))
                         },
-                        onFiltersTap: {
-                            scopeController.prepareDraftScopeFilters()
-                            scopeController.showsFiltersSheet = true
-                        },
                         interactionDisabled: filterInteractionDisabled
                     )
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer(minLength: ExperienceSpacing.xxs)
                 if let onOpenCheckInHistory {
@@ -336,37 +332,32 @@ struct PsychologyAnalyticsDetailView: View {
                         .experienceStyle(.caption, color: colors.tertiaryText)
                         .fontWeight(.semibold)
                     LazyVGrid(
-                        columns: [
-                            GridItem(.flexible()),
-                            GridItem(.flexible()),
-                            GridItem(.flexible()),
-                        ],
-                        spacing: ExperienceSpacing.sm
+                        columns: psychologyOverviewGridColumns,
+                        spacing: ReportKeyMetricsLayout.gridRowSpacing
                     ) {
-                        metricPill(
-                            "Win rate",
+                        centeredScopeMetric(
+                            label: "Win rate",
                             value: TraderPsychologyAnalyticsEngine.formatWinRate(scopeTradeMetrics.winRate)
                         )
-                        if let average = TraderPsychologyAnalyticsEngine.optionalMoney(scopeTradeMetrics.averagePnL) {
-                            metricPill("Average P&L", value: average)
-                        }
-                        if let conviction = scopeTradeMetrics.averageConviction {
-                            metricPill(
-                                "Avg conviction",
-                                value: String(format: "%.1f", NSDecimalNumber(decimal: conviction).doubleValue)
-                            )
-                        }
-                        if let execution = scopeTradeMetrics.averageExecutionRating {
-                            metricPill(
-                                "Avg execution",
-                                value: String(format: "%.1f", NSDecimalNumber(decimal: execution).doubleValue)
-                            )
-                        }
-                        if let plan = scopeTradeMetrics.planAdherencePercent {
-                            metricPill("Plan adherence", value: "\(plan)%")
-                        }
-                        metricPill(
-                            "Psychology coverage",
+                        centeredScopeMetric(
+                            label: "Avg P&L",
+                            value: scopeTradeAveragePnLDisplay,
+                            valueColor: scopeTradeAveragePnLColor
+                        )
+                        centeredScopeMetric(
+                            label: "Conviction",
+                            value: ratingOutOfFive(scopeTradeMetrics.averageConviction)
+                        )
+                        centeredScopeMetric(
+                            label: "Execution",
+                            value: ratingOutOfFive(scopeTradeMetrics.averageExecutionRating)
+                        )
+                        centeredScopeMetric(
+                            label: "Plan",
+                            value: scopeTradeMetrics.planAdherencePercent.map { "\($0)%" } ?? "–"
+                        )
+                        centeredScopeMetric(
+                            label: "Coverage",
                             value: "\(scopeTradeMetrics.psychologyCoveragePercent)%"
                         )
                     }
@@ -378,34 +369,44 @@ struct PsychologyAnalyticsDetailView: View {
             }
 
             if let trends = checkInTrends {
-                VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
-                    Text("Daily check-in trends (matched trading days · \(trends.matchedDayCount))")
-                        .experienceStyle(.caption, color: colors.tertiaryText)
-                        .fontWeight(.semibold)
+                VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
+                    VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
+                        Text("Daily check-in trends")
+                            .experienceStyle(.caption, color: colors.tertiaryText)
+                            .fontWeight(.semibold)
+                        Text(
+                            "\(trends.matchedDayCount) matched trading \(trends.matchedDayCount == 1 ? "day" : "days")"
+                        )
+                        .experienceStyle(.caption2, color: colors.tertiaryText)
+                    }
                     LazyVGrid(
-                        columns: [GridItem(.flexible()), GridItem(.flexible())],
-                        spacing: ExperienceSpacing.sm
+                        columns: psychologyOverviewGridColumns,
+                        spacing: ReportKeyMetricsLayout.gridRowSpacing
                     ) {
-                        if let sleep = trends.averageSleepHours {
-                            metricPill("Avg sleep", value: String(format: "%.1f h", NSDecimalNumber(decimal: sleep).doubleValue))
-                        }
-                        if let morning = trends.averageMorningRating {
-                            metricPill("Morning rating", value: String(format: "%.1f", NSDecimalNumber(decimal: morning).doubleValue))
-                        }
-                        if let stress = trends.averageStress {
-                            metricPill(
-                                "Stress",
-                                value: TraderDailyCheckInStressScale.averageDisplayText(
-                                    for: NSDecimalNumber(decimal: stress).doubleValue
-                                )
-                            )
-                        }
-                        if let energy = trends.averageEnergy {
-                            metricPill("Energy", value: String(format: "%.1f", NSDecimalNumber(decimal: energy).doubleValue))
-                        }
-                        if let focus = trends.averageFocus {
-                            metricPill("Focus", value: String(format: "%.1f", NSDecimalNumber(decimal: focus).doubleValue))
-                        }
+                        centeredScopeMetric(
+                            label: "Sleep",
+                            value: sleepHoursDisplay(trends.averageSleepHours)
+                        )
+                        centeredScopeMetric(
+                            label: "Sleep qual.",
+                            value: ratingOutOfFive(trends.averageSleepQuality)
+                        )
+                        centeredScopeMetric(
+                            label: "Morning",
+                            value: ratingOutOfFive(trends.averageMorningRating)
+                        )
+                        centeredScopeMetric(
+                            label: "Stress",
+                            value: ratingOutOfFive(trends.averageStress)
+                        )
+                        centeredScopeMetric(
+                            label: "Energy",
+                            value: ratingOutOfFive(trends.averageEnergy)
+                        )
+                        centeredScopeMetric(
+                            label: "Focus",
+                            value: ratingOutOfFive(trends.averageFocus)
+                        )
                     }
                 }
                 .padding(ExperienceSpacing.md)
@@ -461,7 +462,10 @@ struct PsychologyAnalyticsDetailView: View {
     }
 
     private var comparisonInsightsSection: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
+        let visible = visibleInsightCards(resolvedInsightCards, isExpanded: insightsListExpanded)
+        let hasMore = resolvedInsightCards.count > Self.psychologyOverviewCompactListCount
+
+        return VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
             HStack(alignment: .firstTextBaseline, spacing: ExperienceSpacing.xs) {
                 Text("Insights")
                     .experienceStyle(.headline, color: colors.primaryText)
@@ -473,7 +477,7 @@ struct PsychologyAnalyticsDetailView: View {
             }
 
             VStack(spacing: ExperienceSpacing.xs) {
-                ForEach(resolvedInsightCards) { card in
+                ForEach(visible) { card in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(card.displayHeadline)
                             .experienceStyle(.subheadline, color: colors.primaryText)
@@ -485,6 +489,14 @@ struct PsychologyAnalyticsDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .experienceDashboardCard(cornerRadius: ExperienceRadius.sm)
                 }
+            }
+
+            psychologyAnalyticsListExpandButton(
+                isExpanded: insightsListExpanded,
+                hasMore: hasMore,
+                accessibilityID: "psychologyAnalytics.insights.showMore"
+            ) {
+                insightsListExpanded.toggle()
             }
         }
         .padding(.horizontal, ExperienceSpacing.md)
@@ -518,11 +530,14 @@ struct PsychologyAnalyticsDetailView: View {
     }
 
     private var behavioralPatternsSection: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
+        let visible = visibleInsightCards(behavioralPatternCards, isExpanded: behavioralPatternsListExpanded)
+        let hasMore = behavioralPatternCards.count > Self.psychologyOverviewCompactListCount
+
+        return VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
             Text("Behavioral patterns")
                 .experienceStyle(.headline, color: colors.primaryText)
             VStack(spacing: ExperienceSpacing.xs) {
-                ForEach(behavioralPatternCards) { card in
+                ForEach(visible) { card in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(card.sectionTitle)
                             .experienceStyle(.caption2, color: colors.tertiaryText)
@@ -537,6 +552,14 @@ struct PsychologyAnalyticsDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .experienceDashboardCard(cornerRadius: ExperienceRadius.sm)
                 }
+            }
+
+            psychologyAnalyticsListExpandButton(
+                isExpanded: behavioralPatternsListExpanded,
+                hasMore: hasMore,
+                accessibilityID: "psychologyAnalytics.behavioralPatterns.showMore"
+            ) {
+                behavioralPatternsListExpanded.toggle()
             }
         }
         .padding(.horizontal, ExperienceSpacing.md)
@@ -652,6 +675,96 @@ struct PsychologyAnalyticsDetailView: View {
         .overlay {
             RoundedRectangle(cornerRadius: ExperienceRadius.sm, style: .continuous)
                 .stroke(colors.border, lineWidth: 1)
+        }
+    }
+
+    private var psychologyOverviewGridColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: ReportKeyMetricsLayout.gridColumnSpacing, alignment: .center),
+            GridItem(.flexible(), spacing: ReportKeyMetricsLayout.gridColumnSpacing, alignment: .center),
+            GridItem(.flexible(), spacing: ReportKeyMetricsLayout.gridColumnSpacing, alignment: .center),
+        ]
+    }
+
+    private var scopeTradeAveragePnLDisplay: String {
+        TraderPsychologyAnalyticsEngine.optionalMoney(scopeTradeMetrics.averagePnL) ?? "–"
+    }
+
+    private var scopeTradeAveragePnLColor: Color {
+        guard let amount = scopeTradeMetrics.averagePnL else {
+            return colors.primaryText
+        }
+        return theme.metricColor(for: NSDecimalNumber(decimal: amount).doubleValue)
+    }
+
+    private func ratingOutOfFive(_ value: Decimal?) -> String {
+        guard let value else { return "–" }
+        return String(format: "%.1f/5", NSDecimalNumber(decimal: value).doubleValue)
+    }
+
+    private func sleepHoursDisplay(_ hours: Decimal?) -> String {
+        guard let hours else { return "–" }
+        return String(format: "%.1fh", NSDecimalNumber(decimal: hours).doubleValue)
+    }
+
+    private func centeredScopeMetric(
+        label: String,
+        value: String,
+        valueColor: Color? = nil
+    ) -> some View {
+        VStack(spacing: ReportKeyMetricsLayout.tileLabelValueSpacing) {
+            Text(value)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(valueColor ?? colors.primaryText)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+            Text(label)
+                .experienceStyle(.caption2, color: colors.tertiaryText)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, ExperienceSpacing.xxs)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func visibleInsightCards(
+        _ cards: [PsychologyInsightCard],
+        isExpanded: Bool
+    ) -> [PsychologyInsightCard] {
+        guard !isExpanded, cards.count > Self.psychologyOverviewCompactListCount else { return cards }
+        return Array(cards.prefix(Self.psychologyOverviewCompactListCount))
+    }
+
+    @ViewBuilder
+    private func psychologyAnalyticsListExpandButton(
+        isExpanded: Bool,
+        hasMore: Bool,
+        accessibilityID: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        if hasMore {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    action()
+                }
+            } label: {
+                HStack(spacing: ExperienceSpacing.xxs) {
+                    Text(isExpanded ? "View Less" : "View More")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(colors.secondaryText)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(colors.tertiaryText)
+                }
+                .padding(.vertical, ExperienceSpacing.xxs)
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier(accessibilityID)
+            .accessibilityLabel(isExpanded ? "View Less" : "View More")
         }
     }
 

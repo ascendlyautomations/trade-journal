@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
 import { formatTradeDataSection } from "@/lib/analyzeTradePrompt"
 import { resolveDashboardTradeDate } from "@/lib/dashboardTradeDate"
-import { fetchPsychologyCheckInWindowRpc } from "@/lib/dailyCheckIn/fetchPsychologyCheckInWindowRpc"
+import { mapCheckInRow } from "@/lib/dailyCheckIn/repository"
 import { psychologyTradeDateKey } from "@/lib/psychology/tradeDateKey"
 import { buildTradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
 import { composeCoachContext } from "@/lib/server/ai/tradingIntelligence/composeCoachContext"
@@ -162,11 +162,15 @@ export async function buildAuthoritativeTradeContext(
       entry_time: tradeRow.entry_time,
       created_at: tradeRow.created_at,
     })
-    const checkIns = await fetchPsychologyCheckInWindowRpc(
-      db,
-      tradeRow.account_id ?? undefined
-    )
-    const match = checkIns.find((c) => c.checkInDate === dayKey)
+    const { data: checkInRow } = await db
+      .from("trader_daily_check_ins")
+      .select(
+        "id,user_id,check_in_date,sleep_hours,sleep_quality,morning_rating,stress_level,energy_level,focus_level,notes,created_at,updated_at"
+      )
+      .eq("user_id", userId)
+      .eq("check_in_date", dayKey)
+      .maybeSingle()
+    const match = checkInRow ? mapCheckInRow(checkInRow) : null
     checkInBlock = formatCheckInSection(
       match ? (match as unknown as Record<string, unknown>) : null
     )

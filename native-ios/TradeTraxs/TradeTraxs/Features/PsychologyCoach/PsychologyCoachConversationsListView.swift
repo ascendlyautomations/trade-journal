@@ -5,58 +5,73 @@ struct PsychologyCoachConversationsListView: View {
 
     @Environment(\.themeColors) private var colors
     @Environment(\.dismiss) private var dismiss
-    @State private var isEditing = false
 
     var body: some View {
         List {
             if viewModel.sortedPsychologyConversations.isEmpty {
                 Text("No conversations yet.")
                     .experienceStyle(.subheadline, color: colors.secondaryText)
+                    .listRowBackground(Color.clear)
             } else {
-                ForEach(viewModel.sortedPsychologyConversations) { item in
-                    HStack(spacing: ExperienceSpacing.sm) {
-                        if isEditing {
-                            Button { viewModel.presentRename(for: item) } label: {
-                                Image(systemName: "pencil")
-                                    .foregroundStyle(colors.secondaryText)
-                            }
-                            .buttonStyle(.experiencePlain)
-                            Button { viewModel.requestDeleteConversation(item.id) } label: {
-                                Image(systemName: "trash")
-                                    .foregroundStyle(colors.error)
-                            }
-                            .buttonStyle(.experiencePlain)
+                AICoachConversationInboxListContent(
+                    items: viewModel.sortedPsychologyConversations,
+                    activeConversationID: viewModel.conversationID,
+                    isSelectMode: $viewModel.isConversationSelectMode,
+                    selectedIDs: $viewModel.selectedConversationIDs,
+                    defaultTitle: "Psychology Coach",
+                    showsDetailedRows: true,
+                    onRename: { viewModel.presentRename(for: $0) },
+                    onOpen: { id in
+                        Task {
+                            await viewModel.selectConversation(id)
+                            dismiss()
                         }
-                        Button {
-                            guard !isEditing else { return }
-                            Task {
-                                await viewModel.selectConversation(item.id)
-                                dismiss()
-                            }
-                        } label: {
-                            Text(item.title ?? "Psychology Coach")
-                                .experienceStyle(.body, color: colors.primaryText)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.experiencePlain)
-                        .disabled(isEditing)
-                    }
-                    .listRowBackground(colors.fillSecondary)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            viewModel.requestDeleteConversation(item.id)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
+                    },
+                    onRequestDelete: { viewModel.requestDeleteConversation($0) }
+                )
+            }
+        }
+        .experiencePlainListStyle()
+        .aiCoachConversationListCanvas(presentation: .navigationPush)
+        .aiCoachConversationListNavigationTitle(
+            "AI Conversations",
+            isSelectMode: viewModel.isConversationSelectMode
+        )
+        .toolbar {
+            AICoachConversationListToolbar(
+                isSelectMode: $viewModel.isConversationSelectMode,
+                totalCount: viewModel.sortedPsychologyConversations.count,
+                onSelectAll: {
+                    viewModel.selectAllListedConversations(viewModel.sortedPsychologyConversations)
+                },
+                onDeselectAll: viewModel.deselectAllConversations
+            )
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if viewModel.isConversationSelectMode, !viewModel.selectedConversationIDs.isEmpty {
+                AICoachConversationBulkDeleteBar(
+                    count: viewModel.selectedConversationIDs.count,
+                    isDeleting: viewModel.isBulkDeletingConversations
+                ) {
+                    viewModel.requestBulkDeleteSelectedConversations()
                 }
             }
         }
-        .experienceNavigationTitle("AI Conversations")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(isEditing ? "Done" : "Edit") { isEditing.toggle() }
-            }
+        .sheet(isPresented: $viewModel.showsRenameSheet) {
+            AICoachRenameConversationSheet(
+                title: $viewModel.renameDraft,
+                isSaveDisabled: viewModel.renameDraft
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || viewModel.isRenamingConversation,
+                onCancel: {
+                    viewModel.showsRenameSheet = false
+                    viewModel.renameTargetID = nil
+                },
+                onSave: { Task { await viewModel.submitRename() } }
+            )
+        }
+        .onDisappear {
+            viewModel.beginRenameIfPending()
         }
     }
 }

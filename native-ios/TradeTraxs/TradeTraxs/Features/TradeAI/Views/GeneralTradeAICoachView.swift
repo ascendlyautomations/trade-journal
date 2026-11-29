@@ -21,12 +21,20 @@ final class GeneralTradeAICoachViewModel {
     var showsAllConversationsPage = false
     var showsRenameSheet = false
     var renameDraft = ""
+    var pendingRenameConversation: TradeAIConversationInboxItem?
     var renameTargetID: AIConversationID?
+    var isRenamingConversation = false
     var renameErrorMessage: String?
     var pendingDeleteConversationID: AIConversationID?
     var showsDeleteConversationConfirmation = false
     var isDeletingConversation = false
     var deleteConversationErrorMessage: String?
+    var isConversationSelectMode = false
+    var selectedConversationIDs: Set<AIConversationID> = []
+    var showsBulkDeleteConfirmation = false
+    var pendingBulkDeleteIDs: Set<AIConversationID> = []
+    var isBulkDeletingConversations = false
+    var bulkDeleteResultMessage: String?
     var showsTradePicker = false
     var pendingAttachedTrades: [Trade] = []
     private(set) var tradePickerStore: AICoachTradePickerStore?
@@ -34,19 +42,33 @@ final class GeneralTradeAICoachViewModel {
     var scopeController = TradingRulesAnalyticsScopeController()
     private(set) var isScopeFilterLocked = false
     private(set) var lockedScopeLabel: String?
+    private(set) var lockedScopeDetailLabel: String?
+    private(set) var isConversationScopeHydrating = false
 
     private let ai: any AIRepository
     private let trades: any TradeRepository
     private let detailCache: DetailPresentationCache
+    private let rpc: (any RPCClient)?
+    private let session: (any SessionProviding)?
     private var accounts: [TradingAccount] = []
     private var profileID: ProfileID?
     private var attachedTradesByID: [TradeID: Trade] = [:]
     private var pendingPersistTurn: (user: TradeAIMessage, assistant: TradeAIMessage)?
+    private var conversationSelectionGeneration: UInt64 = 0
+    private var conversationScopeCache: [AIConversationID: TradeAIPortfolioScope] = [:]
 
-    init(ai: any AIRepository, trades: any TradeRepository, detailCache: DetailPresentationCache) {
+    init(
+        ai: any AIRepository,
+        trades: any TradeRepository,
+        detailCache: DetailPresentationCache,
+        rpc: (any RPCClient)?,
+        session: (any SessionProviding)?
+    ) {
         self.ai = ai
         self.trades = trades
         self.detailCache = detailCache
+        self.rpc = rpc
+        self.session = session
     }
 
     func tradeForAttachment(_ id: TradeID) -> Trade? {
@@ -56,13 +78,21 @@ final class GeneralTradeAICoachViewModel {
 
     func presentTradePicker() {
         ExperienceHaptics.play(.selection)
-        ensureTradePickerStore()
-        showsTradePicker = true
+        Task {
+            await ensureTradePickerStore()
+            showsTradePicker = true
+        }
     }
 
-    func ensureTradePickerStore() {
-        guard tradePickerStore == nil, let profileID else { return }
-        tradePickerStore = AICoachTradePickerStore(trades: trades, profileID: profileID)
+    func ensureTradePickerStore() async {
+        tradePickerStore = await AICoachTradePickerBootstrap.store(
+            existing: tradePickerStore,
+            trades: trades,
+            rpc: rpc,
+            detailCache: detailCache,
+            session: session,
+            profileID: profileID
+        )
     }
 
     func stageTrade(_ trade: Trade) {
@@ -146,6 +176,71 @@ final class GeneralTradeAICoachViewModel {
         showsDeleteConversationConfirmation = false
     }
 
+    func toggleConversationListSelection(_ id: AIConversationID) {
+        if selectedConversationIDs.contains(id) {
+            selectedConversationIDs.remove(id)
+        } else {
+            selectedConversationIDs.insert(id)
+        }
+    }
+
+    func selectAllListedConversations(_ items: [TradeAIConversationInboxItem]) {
+        selectedConversationIDs = Set(items.map(\.id))
+    }
+
+    func deselectAllConversations() {
+        selectedConversationIDs = []
+    }
+
+    func requestBulkDeleteSelectedConversations() {
+        guard !selectedConversationIDs.isEmpty else { return }
+        pendingBulkDeleteIDs = selectedConversationIDs
+        showsBulkDeleteConfirmation = true
+    }
+
+    func cancelBulkDeleteConversations() {
+        showsBulkDeleteConfirmation = false
+        pendingBulkDeleteIDs = []
+    }
+
+    func confirmBulkDeleteSelectedConversations() async {
+        let ids = pendingBulkDeleteIDs
+        guard !ids.isEmpty else { return }
+        isBulkDeletingConversations = true
+        defer { isBulkDeletingConversations = false }
+        showsBulkDeleteConfirmation = false
+        let result = await AICoachConversationDeletionSupport.deleteConversations(
+            ids: ids,
+            ai: ai,
+            activeConversationID: conversationID,
+            onDeleted: { id in
+                conversations.removeAll { $0.id == id }
+                selectedConversationIDs.remove(id)
+            },
+            onActiveConversationDeleted: {
+                resetToFreshConversation()
+            }
+        )
+        pendingBulkDeleteIDs = []
+        if !result.failedIDs.isEmpty {
+            let deletedCount = result.deletedIDs.count
+            let failedCount = result.failedIDs.count
+            var parts: [String] = []
+            if deletedCount > 0 {
+                parts.append("Deleted \(deletedCount) conversation\(deletedCount == 1 ? "" : "s").")
+            }
+            parts.append("\(failedCount) could not be deleted.")
+            if let detail = result.lastErrorMessage {
+                parts.append(detail)
+            }
+            bulkDeleteResultMessage = parts.joined(separator: " ")
+        } else {
+            isConversationSelectMode = false
+            selectedConversationIDs = []
+        }
+        await refreshConversationList()
+    }
+
     func confirmDeleteConversation() async {
         guard let id = pendingDeleteConversationID else { return }
         isDeletingConversation = true
@@ -164,6 +259,7 @@ final class GeneralTradeAICoachViewModel {
     }
 
     func resetToFreshConversation() {
+        conversationSelectionGeneration &+= 1
         conversationID = nil
         conversationTitle = "General Trade AI"
         messages = []
@@ -175,25 +271,76 @@ final class GeneralTradeAICoachViewModel {
         draft = ""
         isScopeFilterLocked = false
         lockedScopeLabel = nil
+        lockedScopeDetailLabel = nil
+        isConversationScopeHydrating = false
         if let profileID {
             scopeController.hydrate(profileID: profileID, accounts: accounts)
         }
     }
 
-  private func applyLockedScopeIfNeeded(_ scope: TradeAIPortfolioScope?) {
-        guard let scope, let profileID else { return }
-        TradeAIPortfolioScopeImport.apply(
-            scope,
-            to: scopeController,
+    private func applyLockedScopePresentation(
+        scope: TradeAIPortfolioScope?,
+        fallbackScopeLabel: String?
+    ) {
+        let presentation = AICoachConversationScopeLock.presentation(
+            scope: scope,
+            filter: scopeController.clientScopeFilter(),
             accounts: accounts,
-            profileID: profileID
+            fallbackScopeLabel: fallbackScopeLabel
         )
-        isScopeFilterLocked = scope.scopeLocked == true || !messages.isEmpty
-        lockedScopeLabel = scope.scopeLabel ?? lockedScopeLabel
+        lockedScopeLabel = presentation?.primary ?? fallbackScopeLabel
+        lockedScopeDetailLabel = presentation?.detail
+    }
+
+    private func applyConversationScope(
+        _ scope: TradeAIPortfolioScope?,
+        hasPersistedTurns: Bool,
+        fallbackScopeLabel: String?
+    ) {
+        guard let profileID else { return }
+        let locked = AICoachConversationScopeLock.isEffectivelyLocked(
+            scope: scope,
+            hasPersistedTurns: hasPersistedTurns
+        )
+        if let scope, locked {
+            var normalized = scope
+            normalized.scopeLocked = true
+            TradeAIPortfolioScopeImport.apply(
+                normalized,
+                to: scopeController,
+                accounts: accounts,
+                profileID: profileID
+            )
+            applyLockedScopePresentation(
+                scope: normalized,
+                fallbackScopeLabel: fallbackScopeLabel
+            )
+        } else if locked, scope == nil {
+            applyLockedScopePresentation(scope: nil, fallbackScopeLabel: fallbackScopeLabel)
+        } else if let scope {
+            TradeAIPortfolioScopeImport.apply(
+                scope,
+                to: scopeController,
+                accounts: accounts,
+                profileID: profileID
+            )
+            lockedScopeLabel = nil
+            lockedScopeDetailLabel = nil
+        } else {
+            lockedScopeLabel = nil
+            lockedScopeDetailLabel = nil
+        }
+        isScopeFilterLocked = locked
     }
 
     func presentRename(for item: TradeAIConversationInboxItem) {
+        pendingRenameConversation = item
         showsConversationSwitcher = false
+    }
+
+    func beginRenameIfPending() {
+        guard let item = pendingRenameConversation else { return }
+        pendingRenameConversation = nil
         renameTargetID = item.id
         renameDraft = item.title ?? ""
         renameErrorMessage = nil
@@ -207,6 +354,8 @@ final class GeneralTradeAICoachViewModel {
             return
         }
         renameErrorMessage = nil
+        isRenamingConversation = true
+        defer { isRenamingConversation = false }
         do {
             try await ai.renameAICoachConversation(id: target, title: trimmed)
             showsRenameSheet = false
@@ -226,30 +375,88 @@ final class GeneralTradeAICoachViewModel {
     }
 
     func selectConversation(_ id: AIConversationID) async {
+        conversationSelectionGeneration &+= 1
+        let generation = conversationSelectionGeneration
         conversationID = id
         if let row = conversations.first(where: { $0.id == id }) {
             conversationTitle = row.title ?? "General Trade AI"
         }
+        let inboxRow = conversations.first(where: { $0.id == id })
+        let inboxScopeLabel = inboxRow?.scopeLabel
+        let likelyHasTurns = inboxRow?.lastMessageAt != nil
+        if let cached = conversationScopeCache[id] {
+            applyConversationScope(
+                cached,
+                hasPersistedTurns: likelyHasTurns,
+                fallbackScopeLabel: inboxScopeLabel
+            )
+            isConversationScopeHydrating = false
+        } else {
+            isConversationScopeHydrating = true
+        }
+        messages = []
         isLoadingHistory = true
-        defer { isLoadingHistory = false }
+        defer {
+            if generation == conversationSelectionGeneration {
+                isLoadingHistory = false
+            }
+        }
         do {
             let loaded = try await ai.loadConversationMessages(conversationID: id)
-            messages = loaded.1.sorted { $0.createdAt < $1.createdAt }
-            applyLockedScopeIfNeeded(loaded.0.portfolioScope)
-            if isScopeFilterLocked {
-                lockedScopeLabel = loaded.0.portfolioScope?.scopeLabel ?? lockedScopeLabel
+            guard generation == conversationSelectionGeneration else { return }
+            let messageCount = loaded.1.count
+            let hasTurns = messageCount > 0
+            if var scope = loaded.0.portfolioScope {
+                if AICoachConversationScopeLock.isEffectivelyLocked(
+                    scope: scope,
+                    hasPersistedTurns: hasTurns
+                ) {
+                    scope.scopeLocked = true
+                }
+                conversationScopeCache[id] = scope
+                applyConversationScope(
+                    scope,
+                    hasPersistedTurns: hasTurns,
+                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                )
+            } else if hasTurns {
+                applyConversationScope(
+                    nil,
+                    hasPersistedTurns: true,
+                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                )
+            } else {
+                applyConversationScope(
+                    nil,
+                    hasPersistedTurns: false,
+                    fallbackScopeLabel: nil
+                )
+                if let profileID {
+                    scopeController.hydrate(profileID: profileID, accounts: accounts)
+                }
             }
+            isConversationScopeHydrating = false
+            messages = loaded.1.sorted { $0.createdAt < $1.createdAt }
             await hydrateAttachedTradesFromMessages()
+            guard generation == conversationSelectionGeneration else { return }
             errorMessage = nil
         } catch {
+            guard generation == conversationSelectionGeneration else { return }
+            isConversationScopeHydrating = false
             errorMessage = UserFacingError.message(for: error)
         }
+    }
+
+    func prepareForNewConversationSheet() {
+        resetToFreshConversation()
     }
 
     func createConversation() async {
         let title = newConversationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
-        let scope = TradeAIPortfolioScopeMapper.map(scopeController.clientScopeFilter(), accounts: accounts)
+        let filter = scopeController.clientScopeFilter()
+        var scope = TradeAIPortfolioScopeMapper.map(filter, accounts: accounts)
+        TradeAIPortfolioScopePresentation.applyPresentation(to: &scope, filter: filter, accounts: accounts)
         isLoading = true
         defer { isLoading = false }
         do {
@@ -259,6 +466,9 @@ final class GeneralTradeAICoachViewModel {
             conversationID = created.conversationID
             conversationTitle = title
             messages = []
+            isScopeFilterLocked = false
+            lockedScopeLabel = nil
+            lockedScopeDetailLabel = nil
             showsNewConversationSheet = false
             newConversationTitle = ""
             await refreshConversationList()
@@ -327,7 +537,9 @@ final class GeneralTradeAICoachViewModel {
         isLoading = true
         defer { isLoading = false }
 
-        let scope = TradeAIPortfolioScopeMapper.map(scopeController.clientScopeFilter(), accounts: accounts)
+        let filter = scopeController.clientScopeFilter()
+        var scope = TradeAIPortfolioScopeMapper.map(filter, accounts: accounts)
+        TradeAIPortfolioScopePresentation.applyPresentation(to: &scope, filter: filter, accounts: accounts)
         let apiMessages = GeneralTradeAIAPIMessageBuilder.messagesForAPI(from: messages)
 
         do {
@@ -355,11 +567,16 @@ final class GeneralTradeAICoachViewModel {
                 content: turn.reply
             )
             messages.append(assistant)
-            isScopeFilterLocked = true
-            if lockedScopeLabel == nil {
-                lockedScopeLabel =
-                    "\(scopeController.accountMenuTitle) · \(scopeController.scopeFilterTimeLabel)"
+            var lockedScope = scope
+            lockedScope.scopeLocked = true
+            if let conversationID {
+                conversationScopeCache[conversationID] = lockedScope
             }
+            applyConversationScope(
+                lockedScope,
+                hasPersistedTurns: true,
+                fallbackScopeLabel: nil
+            )
             if turn.shouldPersist {
                 pendingPersistTurn = nil
                 persistErrorMessage = nil
@@ -443,7 +660,9 @@ struct GeneralTradeAICoachView: View {
             initialValue: GeneralTradeAICoachViewModel(
                 ai: data.ai,
                 trades: data.trades,
-                detailCache: data.detailCache
+                detailCache: data.detailCache,
+                rpc: data.rpc,
+                session: data.session
             )
         )
     }
@@ -455,7 +674,6 @@ struct GeneralTradeAICoachView: View {
             navigationCoordinator: navigationCoordinator
         )
         .navigationBarTitleDisplayMode(.inline)
-        .experienceChevronOnlyBackNavigationChrome()
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Button {
@@ -474,6 +692,24 @@ struct GeneralTradeAICoachView: View {
                 }
                 .buttonStyle(.experiencePlain)
                 .accessibilityLabel("Switch conversation")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                AICoachCoachSwitcherMenu(current: .generalTrade) { surface in
+                    switch surface {
+                    case .generalTrade:
+                        break
+                    case .psychology:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .psychologyCoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    case .individualTrade:
+                        AICoachNavigationSupport.switchCoach(
+                            to: .individualTradeAICoach,
+                            navigationCoordinator: navigationCoordinator
+                        )
+                    }
+                }
             }
         }
         .navigationDestination(isPresented: $viewModel.showsAllConversationsPage) {
@@ -495,12 +731,14 @@ struct GeneralTradeAICoachView: View {
                 onCancel: { viewModel.showsNewConversationSheet = false },
                 onCreate: { Task { await viewModel.createConversation() } }
             )
+            .onAppear { viewModel.prepareForNewConversationSheet() }
         }
         .sheet(isPresented: $viewModel.showsRenameSheet) {
             AICoachRenameConversationSheet(
                 title: $viewModel.renameDraft,
                 isSaveDisabled: viewModel.renameDraft
-                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || viewModel.isRenamingConversation,
                 onCancel: {
                     viewModel.showsRenameSheet = false
                     viewModel.renameTargetID = nil
@@ -535,7 +773,6 @@ struct GeneralTradeAICoachView: View {
                     onAttach: { viewModel.stageTrades($0) },
                     onClose: { viewModel.showsTradePicker = false }
                 )
-                .task { await store.loadIfNeeded() }
             }
         }
         .alert("Delete Conversation?", isPresented: $viewModel.showsDeleteConversationConfirmation) {
@@ -552,21 +789,15 @@ struct GeneralTradeAICoachView: View {
         } message: {
             Text("This conversation and its messages will be permanently deleted.")
         }
-        .alert(
-            "Couldn't Delete Conversation",
-            isPresented: Binding(
-                get: { viewModel.deleteConversationErrorMessage != nil },
-                set: { presented in
-                    if !presented { viewModel.deleteConversationErrorMessage = nil }
-                }
-            )
-        ) {
-            Button("OK", role: .cancel) {
-                viewModel.deleteConversationErrorMessage = nil
-            }
-        } message: {
-            Text(viewModel.deleteConversationErrorMessage ?? "")
-        }
+        .aiCoachDeleteConversationErrorAlert(message: $viewModel.deleteConversationErrorMessage)
+        .aiCoachRenameConversationErrorAlert(message: $viewModel.renameErrorMessage)
+        .aiCoachBulkDeleteConversationsConfirmation(
+            isPresented: $viewModel.showsBulkDeleteConfirmation,
+            count: viewModel.pendingBulkDeleteIDs.count,
+            isDeleting: viewModel.isBulkDeletingConversations,
+            onConfirm: { Task { await viewModel.confirmBulkDeleteSelectedConversations() } }
+        )
+        .aiCoachBulkDeleteConversationsResultAlert(message: $viewModel.bulkDeleteResultMessage)
         .task {
             await viewModel.bootstrap(initialConversationID: initialConversationID)
         }

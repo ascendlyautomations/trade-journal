@@ -12,6 +12,7 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
     struct CheckInTrends: Hashable, Sendable {
         var matchedDayCount: Int
         var averageSleepHours: Decimal?
+        var averageSleepQuality: Decimal?
         var averageMorningRating: Decimal?
         var averageStress: Decimal?
         var averageEnergy: Decimal?
@@ -50,6 +51,7 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
         guard !matchedDays.isEmpty else { return nil }
 
         var sleepHours: [Decimal] = []
+        var sleepQuality: [Decimal] = []
         var morning: [Decimal] = []
         var stress: [Decimal] = []
         var energy: [Decimal] = []
@@ -58,6 +60,7 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
         for day in matchedDays {
             let row = day.checkIn
             if let value = row.sleepHours { sleepHours.append(value) }
+            if let value = row.sleepQuality { sleepQuality.append(Decimal(value)) }
             if let value = row.morningRating {
                 morning.append(Decimal(value))
             }
@@ -69,6 +72,7 @@ nonisolated enum PsychologyAnalyticsOverviewSupport {
         return CheckInTrends(
             matchedDayCount: matchedDays.count,
             averageSleepHours: average(sleepHours),
+            averageSleepQuality: average(sleepQuality),
             averageMorningRating: average(morning),
             averageStress: average(stress),
             averageEnergy: average(energy),

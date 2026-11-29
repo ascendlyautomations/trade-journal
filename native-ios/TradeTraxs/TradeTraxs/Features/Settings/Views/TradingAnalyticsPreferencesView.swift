@@ -715,14 +715,8 @@ struct TradingAnalyticsPreferencesView: View {
     private var tradingRulesToolbar: some ToolbarContent {
         if viewModel.hasUnsavedChanges {
             ToolbarItem(placement: .topBarLeading) {
-                Button {
+                ExperienceArrowBackButton {
                     showsUnsavedDialog = true
-                } label: {
-                    HStack(spacing: ExperienceSpacing.xxs) {
-                        Image(systemName: "chevron.backward")
-                            .fontWeight(.semibold)
-                        Text("Back")
-                    }
                 }
                 .accessibilityIdentifier("settings.tradingAnalytics.back")
             }

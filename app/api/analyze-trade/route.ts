@@ -6,7 +6,7 @@ import {
 } from "@/lib/analyzeTradePrompt"
 import { buildAuthoritativeTradeContext } from "@/lib/server/ai/aiTradeContextBuilder"
 import { buildAuthoritativeTradeAnalysisPrompt } from "@/lib/server/ai/buildTradeAnalysisUserPrompt"
-import { normalizeAIProseResponse } from "@/lib/normalizeAIGeneratedText"
+import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
 import { tradeScreenshotPublicUrl } from "@/lib/storagePublicUrl"
 import {
   consumeDurableUserRateLimit,
@@ -286,7 +286,7 @@ export async function POST(req: Request) {
     )
 
     const rawResult = response.choices[0]?.message?.content
-    const aiResult = normalizeAIProseResponse(rawResult) ?? rawResult?.trim()
+    const aiResult = normalizeAICoachProseResponse(rawResult) ?? rawResult?.trim()
 
     if (!aiResult) {
       console.error("[analyze-trade] Empty model response", {

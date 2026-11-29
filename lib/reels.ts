@@ -59,7 +59,7 @@ export type ReelRow = {
 }
 
 export const REEL_TRADE_JOIN_SELECT =
-  "id, public_description, is_public, ticker, direction, pnl, rr"
+  "id, public_description, is_public, ticker, direction, pnl, rr, points, contracts, entry_time, exit_time, realized_rr"
 
 /** PostgREST FK hint for reels.trade_id → trades.id */
 export const REEL_TRADE_EMBED =

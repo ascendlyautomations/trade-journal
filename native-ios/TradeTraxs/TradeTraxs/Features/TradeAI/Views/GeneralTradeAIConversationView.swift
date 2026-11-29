@@ -62,6 +62,10 @@ struct GeneralTradeAIConversationView: View {
                     .padding(.horizontal, ExperienceSpacing.md)
             }
 
+            if viewModel.isLoading {
+                AICoachTypingIndicator()
+            }
+
             if let persistError = viewModel.persistErrorMessage {
                 HStack {
                     Text(persistError)
@@ -87,13 +91,23 @@ struct GeneralTradeAIConversationView: View {
     }
 
     private var pinnedScopeFilterBar: some View {
+        Group {
+            if viewModel.isConversationScopeHydrating {
+                EmptyView()
+            } else {
+                scopeFilterBarContent
+            }
+        }
+    }
+
+    private var scopeFilterBarContent: some View {
         ExperiencePinnedAnalyticsFilterBar {
-            VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
-                if viewModel.isScopeFilterLocked {
-                    AICoachScopeLockIndicator(
-                        label: viewModel.lockedScopeLabel ?? "Scope locked for this conversation"
-                    )
-                }
+            if viewModel.isScopeFilterLocked {
+                AICoachScopeLockIndicator(
+                    label: viewModel.lockedScopeLabel ?? "Scope locked for this conversation",
+                    detailLabel: viewModel.lockedScopeDetailLabel
+                )
+            } else {
                 TradingRulesAnalyticsFilterBar(
                     scope: viewModel.scopeController,
                     onManageAccounts: {
@@ -102,10 +116,8 @@ struct GeneralTradeAIConversationView: View {
                     onFiltersTap: {
                         viewModel.scopeController.prepareDraftScopeFilters()
                         viewModel.scopeController.showsFiltersSheet = true
-                    },
-                    interactionDisabled: viewModel.isScopeFilterLocked
+                    }
                 )
-                .opacity(viewModel.isScopeFilterLocked ? 0.72 : 1)
             }
         }
         .accessibilityIdentifier("generalTradeAI.scopeFilters")

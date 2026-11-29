@@ -18,7 +18,7 @@ nonisolated enum PsychologyReportTemplate: String, Hashable, Codable, Sendable, 
         switch self {
         case .weekly: return "Weekly Psych Report"
         case .monthly: return "Monthly Psych Report"
-        case .custom: return "Custom Psychology Report"
+        case .custom: return "Custom Psych Report"
         case .sleepPerformance: return "Sleep & Performance"
         case .discipline: return "Discipline Report"
         case .emotions: return "Emotional Trading"

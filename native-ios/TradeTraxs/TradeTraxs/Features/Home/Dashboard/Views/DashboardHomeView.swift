@@ -493,6 +493,8 @@ struct DashboardHomeView: View {
             onBrowseLong: { viewModel.browseLong() },
             onBrowseShort: { viewModel.browseShort() },
             onBrowseHoldBucket: { viewModel.browseHoldBucket(label: $0) },
+            onBrowseSymbol: { viewModel.browseSymbol(ticker: $0) },
+            onBrowseSetup: { viewModel.browseSetup(strategy: $0) },
             premiumChartsPresentation: premiumAnalyticsPresentation,
             showsStandardCharts: false
         )
@@ -584,6 +586,8 @@ struct DashboardHomeView: View {
             onBrowseLong: { viewModel.browseLong() },
             onBrowseShort: { viewModel.browseShort() },
             onBrowseHoldBucket: { viewModel.browseHoldBucket(label: $0) },
+            onBrowseSymbol: { viewModel.browseSymbol(ticker: $0) },
+            onBrowseSetup: { viewModel.browseSetup(strategy: $0) },
             premiumChartsPresentation: premiumAnalyticsPresentation
         )
         .padding(.bottom, ExperienceSpacing.xxl)

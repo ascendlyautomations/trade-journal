@@ -342,7 +342,7 @@ struct PropFirmExpensesView: View {
                         }
                     }
                 }
-                .modifier(ReportDetailInsetSurface(cornerRadius: ExperienceRadius.md))
+                .experienceDashboardCard(cornerRadius: ExperienceRadius.md)
                 .padding(.horizontal, ExperienceSpacing.md)
                 if yearScopedIncome.count > historyPreviewLimit {
                     viewMoreButton {
@@ -680,7 +680,7 @@ struct PropFirmExpensesView: View {
                         }
                     }
                 }
-                .modifier(ReportDetailInsetSurface(cornerRadius: ExperienceRadius.md))
+                .experienceDashboardCard(cornerRadius: ExperienceRadius.md)
                 .padding(.horizontal, ExperienceSpacing.md)
                 if yearScopedFilteredExpenses.count > historyPreviewLimit {
                     viewMoreButton {
@@ -1272,7 +1272,7 @@ private struct TrackerIncomeEditorSheet: View {
 }
 
 /// Expense Tracker section tiles: white dashboard cards in light mode, nested fills in dark mode.
-private struct PropFirmExpenseTrackerSectionCard: ViewModifier {
+struct PropFirmExpenseTrackerSectionCard: ViewModifier {
     var cornerRadius: CGFloat
 
     @Environment(\.colorScheme) private var colorScheme
@@ -1286,7 +1286,7 @@ private struct PropFirmExpenseTrackerSectionCard: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     func propFirmExpenseTrackerSectionCard(cornerRadius: CGFloat = ExperienceRadius.md) -> some View {
         modifier(PropFirmExpenseTrackerSectionCard(cornerRadius: cornerRadius))
     }

@@ -14,6 +14,8 @@ struct DashboardChartsSection: View {
     var onBrowseLong: (() -> Void)?
     var onBrowseShort: (() -> Void)?
     var onBrowseHoldBucket: ((String) -> Void)?
+    var onBrowseSymbol: ((String) -> Void)?
+    var onBrowseSetup: ((String) -> Void)?
     /// TraxsPro chart blocks, Hold, Hours, R:R, Setup, Drawdown when enforcement is on.
     var premiumChartsPresentation: ProPremiumFeaturePresentation = .unrestricted
     /// When false, only TraxsPro chart blocks render (TraxsPro Dashboard preview).
@@ -132,7 +134,10 @@ struct DashboardChartsSection: View {
     private var symbolPerformanceBlock: some View {
         if !summary.symbolPerformance.isEmpty {
             chartBlock(title: "Symbol Performance", info: DashboardChartInfo.symbolPerformance) {
-                DashboardSymbolRankedBarsView(rows: summary.symbolPerformance)
+                DashboardSymbolRankedBarsView(
+                    rows: summary.symbolPerformance,
+                    onSelect: onBrowseSymbol
+                )
             }
         }
     }
@@ -181,7 +186,10 @@ struct DashboardChartsSection: View {
         if let strategies,
            strategies.best != nil || strategies.worst != nil {
             chartBlock(title: "Setup Performance", info: DashboardChartInfo.setupPerformance) {
-                DashboardStrategyHighlightsView(highlights: strategies)
+                DashboardStrategyHighlightsView(
+                    highlights: strategies,
+                    onSelectSetup: onBrowseSetup
+                )
             }
         }
     }

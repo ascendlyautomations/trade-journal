@@ -39,7 +39,6 @@ final class TradeHistoryViewModel {
     private var localWeekday: Int?
     private var localHour: Int?
     private var localSessionLabel: String?
-    private var localHoldRange: TradeHistoryLaunchSeed.HoldSecondsRange?
 
 
     private var profileID: ProfileID?
@@ -106,7 +105,23 @@ final class TradeHistoryViewModel {
     }
 
     var activeChips: [TradeHistoryFilterChip] {
-        filters.activeChips { displayAccountTitle(for: $0) ?? accountNames[$0] }
+        var chips = filters.activeChips { displayAccountTitle(for: $0) ?? accountNames[$0] }
+        chips.append(contentsOf: dashboardBrowseChips)
+        return chips
+    }
+
+    private var dashboardBrowseChips: [TradeHistoryFilterChip] {
+        var chips: [TradeHistoryFilterChip] = []
+        if let weekday = localWeekday, let label = weekdayHeatmapLabel(for: weekday) {
+            chips.append(.init(id: "browseWeekday", title: label))
+        }
+        if let hour = localHour {
+            chips.append(.init(id: "browseHour", title: "Hour \(String(format: "%02d", hour))"))
+        }
+        if let session = localSessionLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !session.isEmpty {
+            chips.append(.init(id: "browseSession", title: session))
+        }
+        return chips
     }
 
     var showsClearAllChips: Bool {
@@ -236,8 +251,7 @@ final class TradeHistoryViewModel {
     }
 
     private var hasLocalBrowseConstraints: Bool {
-        localWeekday != nil || localHour != nil
-            || localSessionLabel != nil || localHoldRange != nil
+        localWeekday != nil || localHour != nil || localSessionLabel != nil
     }
 
     var canLoadMore: Bool { nextCursor != nil && !isLoadingMore }
@@ -376,7 +390,16 @@ final class TradeHistoryViewModel {
 
     func removeChip(_ chip: TradeHistoryFilterChip) {
         ExperienceHaptics.play(.selection)
-        filters.clearChip(id: chip.id)
+        switch chip.id {
+        case "browseWeekday":
+            localWeekday = nil
+        case "browseHour":
+            localHour = nil
+        case "browseSession":
+            localSessionLabel = nil
+        default:
+            filters.clearChip(id: chip.id)
+        }
         Task { await reload(reason: "chip") }
     }
 
@@ -384,12 +407,16 @@ final class TradeHistoryViewModel {
         localWeekday = nil
         localHour = nil
         localSessionLabel = nil
-        localHoldRange = nil
     }
 
     private func applyLaunchSeedIfNeeded() {
         guard let seed = TradeHistoryLaunchSeed.consume() else { return }
         filters = seed.filters
+        if filters.holdDurationBucket == nil, let range = seed.holdSecondsRange {
+            filters.holdDurationBucket = TradeHistoryHoldDurationBuckets.dashboardLabels.first { label in
+                TradeHistoryHoldDurationBuckets.range(forLabel: label) == range
+            }
+        }
         searchText = seed.searchText
         localWeekday = seed.weekday
         localHour = seed.hour
@@ -399,9 +426,37 @@ final class TradeHistoryViewModel {
             else { return nil }
             return raw
         }()
-        localHoldRange = seed.holdSecondsRange
         hasLoaded = false
         lastQueryKey = nil
+    }
+
+    private static func dashboardFuturesWeekday(for trade: Trade) -> Int? {
+        guard let key = DashboardTradingDayKey.key(for: trade) else { return nil }
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        let calendar = TradingReportPeriods.eastern
+        guard let date = calendar.date(from: DateComponents(
+            calendar: calendar,
+            timeZone: calendar.timeZone,
+            year: parts[0],
+            month: parts[1],
+            day: parts[2],
+            hour: 12
+        )) else { return nil }
+        return calendar.component(.weekday, from: date)
+    }
+
+    private func weekdayHeatmapLabel(for weekday: Int) -> String? {
+        switch weekday {
+        case 1: return "Sun"
+        case 2: return "Mon"
+        case 3: return "Tue"
+        case 4: return "Wed"
+        case 5: return "Thu"
+        case 6: return "Fri"
+        case 7: return "Sat"
+        default: return nil
+        }
     }
 
     private func localBrowseTradeFilter() -> ((Trade) -> Bool)? {
@@ -413,21 +468,16 @@ final class TradeHistoryViewModel {
 
     private func matchesLocalBrowseTrade(_ trade: Trade) -> Bool {
         if let weekday = localWeekday {
-            let value = Calendar.current.component(.weekday, from: trade.entryAt)
-            if value != weekday { return false }
+            if Self.dashboardFuturesWeekday(for: trade) != weekday { return false }
         }
         if let hour = localHour {
-            let value = Calendar.current.component(.hour, from: trade.entryAt)
+            let eastern = TradingReportPeriods.eastern
+            let value = eastern.component(.hour, from: trade.entryAt)
             if value != hour { return false }
         }
         if let session = localSessionLabel {
             let label = trade.sessionLabel ?? ""
             if !label.localizedCaseInsensitiveContains(session) { return false }
-        }
-        if let range = localHoldRange {
-            guard let exit = trade.exitAt else { return false }
-            let seconds = exit.timeIntervalSince(trade.entryAt)
-            if !range.contains(seconds) { return false }
         }
         return true
     }
@@ -435,21 +485,16 @@ final class TradeHistoryViewModel {
     private func matchesLocalBrowseConstraints(_ item: TradeOwnerJournalSummary) -> Bool {
         let trade = TradeSummaryMapper.listMatchTrade(from: item)
         if let weekday = localWeekday {
-            let value = Calendar.current.component(.weekday, from: trade.entryAt)
-            if value != weekday { return false }
+            if Self.dashboardFuturesWeekday(for: trade) != weekday { return false }
         }
         if let hour = localHour {
-            let value = Calendar.current.component(.hour, from: trade.entryAt)
+            let eastern = TradingReportPeriods.eastern
+            let value = eastern.component(.hour, from: trade.entryAt)
             if value != hour { return false }
         }
         if let session = localSessionLabel {
             let label = trade.sessionLabel ?? ""
             if !label.localizedCaseInsensitiveContains(session) { return false }
-        }
-        if let range = localHoldRange {
-            guard let exit = trade.exitAt else { return false }
-            let seconds = exit.timeIntervalSince(trade.entryAt)
-            if !range.contains(seconds) { return false }
         }
         return true
     }

@@ -4,6 +4,12 @@ import { loadConversationMessages } from "@/lib/server/ai/aiConversationService"
 import type { AiMessageAttachment } from "@/lib/server/ai/aiConversationTypes"
 import { signedUrlsForAttachments } from "@/lib/server/ai/aiAttachmentStorage"
 import { publicImageUrlFromStoragePath } from "@/lib/server/ai/aiOpenAiTurn"
+import { extractPortfolioScopeFromConversation } from "@/lib/server/ai/tradingIntelligence/resolveScope"
+import {
+  enrichPortfolioScopeLabels,
+  isDateOnlyScopeLabel,
+} from "@/lib/server/ai/aiPortfolioScopeLabels"
+import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
 
 export const runtime = "nodejs"
 
@@ -24,7 +30,7 @@ export async function GET(
 
   const { data: conv } = await supabaseServiceRole
     .from("ai_coach_conversations")
-    .select("id, kind, trade_id, title, scope")
+    .select("id, kind, trade_id, title, scope, scope_label")
     .eq("id", conversationId)
     .eq("user_id", user.id)
     .maybeSingle()
@@ -70,13 +76,17 @@ export async function GET(
           url,
         }
       })
+      const assistantContent =
+        m.role === "assistant"
+          ? (normalizeAICoachProseResponse(m.content) ?? m.content)
+          : m.content
       return {
         id: m.id,
         role: m.role,
         content:
           m.role === "user" && m.displayContent
             ? m.displayContent
-            : m.content,
+            : assistantContent,
         promptKey: m.promptKey,
         attachments,
         createdAt: m.createdAt,
@@ -93,9 +103,28 @@ export async function GET(
       ? scope.factsSnapshot
       : null
 
+  let portfolioScope = extractPortfolioScopeFromConversation(conv.scope)
+  if (
+    portfolioScope &&
+    (portfolioScope.scopeLocked ||
+      isDateOnlyScopeLabel(portfolioScope.scopeLabel) ||
+      !portfolioScope.scopeLabel?.trim())
+  ) {
+    portfolioScope = await enrichPortfolioScopeLabels(
+      supabaseServiceRole,
+      user.id,
+      portfolioScope
+    )
+  }
+
   return NextResponse.json({
     conversation: {
-      ...conv,
+      id: conv.id,
+      kind: conv.kind,
+      trade_id: conv.trade_id,
+      title: conv.title,
+      scope_label: conv.scope_label,
+      scope: portfolioScope,
       factsSnapshot,
     },
     messages: mappedMessages,

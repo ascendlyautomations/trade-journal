@@ -89,6 +89,9 @@ export type PsychologyReportTrade = {
   id: string
   entryAtMs: number
   entry_time: string
+  exit_time?: string | null
+  trade_date?: string | null
+  date?: string | null
   created_at?: string | null
   pnl: number | null
   rr: number | null

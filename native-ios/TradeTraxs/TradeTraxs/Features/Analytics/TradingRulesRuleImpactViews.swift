@@ -42,8 +42,6 @@ struct TradingRulesRuleImpactHighlightStrip: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(colors.primaryText)
                 }
-                Text("Correlation only, not proof that following or violating caused the outcome. Requires 5+ priced trades per side.")
-                    .experienceStyle(.caption2, color: colors.tertiaryText)
                 ForEach(highlights) { item in
                     Button {
                         onOpenRule?(item.ruleID)
