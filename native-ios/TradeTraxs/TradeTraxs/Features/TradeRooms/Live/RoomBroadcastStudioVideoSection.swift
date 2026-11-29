@@ -77,7 +77,12 @@ struct RoomBroadcastStudioVideoSection: View {
                 ? "tradeRooms.broadcast.video.compact"
                 : "tradeRooms.broadcast.video.expanded"
         )
-        .onAppear { coordinator.adoptProgramVideoSurface(.inlineExpanded) }
+        .onAppear {
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("studioVideo.onAppear", roomID: nil)
+            #endif
+            coordinator.adoptProgramVideoSurface(.inlineExpanded)
+        }
     }
 }
 

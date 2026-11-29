@@ -41,6 +41,13 @@ struct PsychologyCoachConversationsListView: View {
             AICoachConversationListToolbar(
                 isSelectMode: $viewModel.isConversationSelectMode,
                 totalCount: viewModel.sortedPsychologyConversations.count,
+                showsNewConversation: true,
+                onNewConversation: {
+                    dismiss()
+                    DispatchQueue.main.async {
+                        viewModel.showsNewConversationSheet = true
+                    }
+                },
                 onSelectAll: {
                     viewModel.selectAllListedConversations(viewModel.sortedPsychologyConversations)
                 },

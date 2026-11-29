@@ -733,6 +733,26 @@ final class NavigationCoordinator {
         return true
     }
 
+    /// Replaces the top Home coach screen without popping (avoids revealing another coach under the stack).
+    @discardableResult
+    func replaceTopHomeCoach(with route: HomeRoute) -> Bool {
+        guard Self.isCoachHomeRoute(route) else { return false }
+        guard let last = store.paths.home.last, Self.isCoachHomeRoute(last) else { return false }
+        guard last != route else { return true }
+        store.paths.home[store.paths.home.count - 1] = route
+        ProductAnalyticsScreenTracking.trackHome(route)
+        return true
+    }
+
+    private static func isCoachHomeRoute(_ route: HomeRoute) -> Bool {
+        switch route {
+        case .psychologyCoach, .generalTradeCoach, .individualTradeAICoach, .tradeAIHub:
+            return true
+        default:
+            return false
+        }
+    }
+
     @discardableResult
     private func replaceTopFeedRoom(with roomID: RoomID) -> Bool {
         guard case .room(let current) = store.paths.feed.last else { return false }

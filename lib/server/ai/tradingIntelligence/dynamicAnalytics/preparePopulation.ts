@@ -221,10 +221,10 @@ export function prepareAnalyticsPopulation(
 
     const plannedRr =
       raw.rr != null && Number.isFinite(Number(raw.rr)) ? Number(raw.rr) : null
-    const realizedRr =
+    const realizedRr: number | null =
       raw.realized_rr != null && Number.isFinite(Number(raw.realized_rr))
         ? Number(raw.realized_rr)
-        : item.trade.realizedRr
+        : (item.trade.realizedRr ?? null)
 
     const tags = parseConfluenceTags(raw.top_confluences)
     const checkIn = item.dailyCheckIn

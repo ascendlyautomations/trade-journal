@@ -3,7 +3,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class PsychologyCoachViewModel {
-    enum Phase: Equatable {
+    nonisolated enum Phase: Equatable {
         case idle
         case loading
         case ready
@@ -266,8 +266,8 @@ final class PsychologyCoachViewModel {
     }
 
     func prepareForNewConversationSheet() {
-        resetToFreshConversation()
         newConversationTitle = ""
+        errorMessage = nil
     }
 
     func createConversation() async {
@@ -287,6 +287,10 @@ final class PsychologyCoachViewModel {
                     facts: facts
                 )
             )
+            guard created.kind == "psychology" else {
+                errorMessage = "Could not start a psychology conversation. Try again."
+                return
+            }
             conversationSelectionGeneration &+= 1
             PsychologyCoachSessionStore.shared.clearReopenConversation()
             conversationID = created.conversationID
@@ -780,6 +784,9 @@ final class PsychologyCoachViewModel {
                         facts: facts
                     )
                 )
+                guard created.kind == "psychology" else {
+                    throw AppError.unknown(message: "Could not start a psychology conversation.")
+                }
                 guard turnGeneration == conversationSelectionGeneration else {
                     #if DEBUG
                     PsychologyCoachTrace.sendStale(

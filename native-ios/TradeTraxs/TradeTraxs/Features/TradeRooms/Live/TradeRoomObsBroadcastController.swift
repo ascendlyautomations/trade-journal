@@ -710,6 +710,14 @@ final class TradeRoomObsBroadcastController {
         if publicDiscoverableLive || vis == "public" {
             showsObsConnectedPrompt = false
             broadcastSessionId = sessionId
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log(
+                "phase.livePublic.begin",
+                roomID: roomID,
+                detail: "session=\(sessionId)"
+            )
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("phase.livePublic.beforePreviewTeardown", roomID: roomID)
+            #endif
             phase = .livePublic
             rtmpURL = nil
             streamKey = nil
@@ -719,6 +727,10 @@ final class TradeRoomObsBroadcastController {
             syncObsHostBarSession()
             await broadcastCoordinator.disconnectObsHostPreview()
             await broadcastCoordinator.refreshStatus(roomID: roomID)
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("phase.livePublic.afterStatusRefresh", roomID: roomID)
+            #endif
+            RoomBroadcastCoordinator.shared.scheduleObsProgramVideoRecoveryIfNeeded()
             return
         }
 

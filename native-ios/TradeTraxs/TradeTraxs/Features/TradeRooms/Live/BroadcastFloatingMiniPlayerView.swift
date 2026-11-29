@@ -32,6 +32,27 @@ struct BroadcastFloatingMiniPlayerOverlay: View {
         .animation(.snappy(duration: 0.32), value: coordinator.miniPlayerCorner)
         .animation(.snappy(duration: 0.24), value: coordinator.showsFloatingMiniPlayer)
         .onAppear { tabBarMetrics.refresh() }
+        .overlay(alignment: .topLeading) {
+            obsProgramVideoRecoveryAttachment
+        }
+    }
+
+    @ViewBuilder
+    private var obsProgramVideoRecoveryAttachment: some View {
+        if coordinator.isObsProgramVideoRecoveryRendererActive,
+           let track = coordinator.videoTrackForObsProgramVideoRecovery
+        {
+            LiveKitBroadcastVideoView(
+                track: track,
+                trackRevision: coordinator.programVideoTrackRevision,
+                onFirstFrame: { coordinator.markProgramVideoFrameRendered() }
+            )
+            .id("obs-recovery-global-\(coordinator.programVideoRendererIdentity)")
+            .frame(width: 2, height: 2)
+            .opacity(0.01)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder

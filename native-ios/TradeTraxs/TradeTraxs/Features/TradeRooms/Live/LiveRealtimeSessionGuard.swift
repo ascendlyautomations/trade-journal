@@ -99,7 +99,7 @@ enum LiveRealtimeSessionGuard {
         let reopen = isReopeningSameSession(intent)
         let reason: String = {
             if reopen { return "reopenSameSession" }
-            guard let active else { return "noActiveOccupancy" }
+            if active == nil { return "noActiveOccupancy" }
             if conflict { return "occupancyConflict" }
             return "sameSessionKindAndRoom"
         }()

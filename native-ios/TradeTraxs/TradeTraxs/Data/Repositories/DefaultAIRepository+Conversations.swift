@@ -166,7 +166,11 @@ extension DefaultAIRepository {
             throw AppError.unknown(message: "Could not start this conversation.")
         }
         #if DEBUG
-        PsychologyCoachTrace.conversationCreateCompleted(conversationIdSuffix: String(id.suffix(8)))
+        let resolvedKind = decoded.kind ?? "psychology"
+        PsychologyCoachTrace.conversationCreateCompleted(
+            conversationIdSuffix: String(id.suffix(8)),
+            kind: resolvedKind
+        )
         #endif
         return TradeAICreateConversationResponse(
             conversationID: AIConversationID(id),

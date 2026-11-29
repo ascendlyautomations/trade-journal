@@ -20,17 +20,32 @@ enum FeedbackState: Equatable, Sendable {
     }
 }
 
-enum BannerTone: Sendable {
+enum BannerTone: Sendable, Equatable {
     case info
     case success
     case warning
     case error
     case offline
 
+    nonisolated static func == (lhs: BannerTone, rhs: BannerTone) -> Bool {
+        switch (lhs, rhs) {
+        case (.info, .info),
+             (.success, .success),
+             (.warning, .warning),
+             (.error, .error),
+             (.offline, .offline):
+            return true
+        default:
+            return false
+        }
+    }
+
+    @MainActor
     var color: Color {
         color(in: ExperienceColor.palette)
     }
 
+    @MainActor
     func color(in palette: SemanticColorPalette) -> Color {
         switch self {
         case .info: return palette.info

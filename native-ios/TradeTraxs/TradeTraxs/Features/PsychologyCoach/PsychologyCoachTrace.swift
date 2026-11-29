@@ -52,8 +52,8 @@ nonisolated enum PsychologyCoachTrace {
         log("conversation.create.response status=\(status) bytes=\(byteCount)")
     }
 
-    static func conversationCreateCompleted(conversationIdSuffix: String) {
-        log("conversation.create.completed idSuffix=\(conversationIdSuffix)")
+    static func conversationCreateCompleted(conversationIdSuffix: String, kind: String) {
+        log("conversation.create.completed idSuffix=\(conversationIdSuffix) kind=\(kind)")
     }
 
     static func sendStale(turnGeneration: UInt64, currentGeneration: UInt64) {
@@ -124,7 +124,7 @@ nonisolated enum PsychologyCoachTrace {
     static func payloadEncoded(bodyBytes: Int, succeeded: Bool) {}
     static func conversationCreateStarted(titleLength: Int, factsHashSuffix: String) {}
     static func conversationCreateResponse(status: Int, byteCount: Int) {}
-    static func conversationCreateCompleted(conversationIdSuffix: String) {}
+    static func conversationCreateCompleted(conversationIdSuffix: String, kind: String) {}
     static func sendStale(turnGeneration: UInt64, currentGeneration: UInt64) {}
     static func bootstrapSkipped(reason: String) {}
     static func bootstrapPhase(_ phase: String) {}

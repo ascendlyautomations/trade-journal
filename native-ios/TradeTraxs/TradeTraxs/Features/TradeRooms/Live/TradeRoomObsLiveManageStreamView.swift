@@ -1,3 +1,4 @@
+import LiveKit
 import SwiftUI
 
 /// OBS live host UI, viewer-style video + tabbed chat / members / hands.
@@ -135,16 +136,29 @@ struct TradeRoomObsLiveManageStreamView: View {
             syncProgramVideoSurfaceForLayout(cornerVideo: usesCornerVideo, fullscreen: full)
         }
         .onAppear {
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("liveManage.onAppear.beforePresentViewer", roomID: roomID)
+            #endif
             if broadcastCoordinator.isWatching, broadcastCoordinator.viewerPresentation == .off {
+                #if DEBUG
+                TradeRoomObsPlayerDiagnostics.log("liveManage.presentViewer", roomID: roomID)
+                #endif
                 broadcastCoordinator.presentViewer()
             }
             syncProgramVideoSurfaceForLayout(cornerVideo: usesCornerVideo, fullscreen: isFullscreen)
+            broadcastCoordinator.scheduleObsProgramVideoRecoveryIfNeeded()
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("liveManage.onAppear.after", roomID: roomID)
+            #endif
         }
         .overlay {
             if let notice = broadcastCoordinator.speakInviteNotice {
                 BroadcastSpeakInviteOverlay(notice: notice, coordinator: broadcastCoordinator)
                     .zIndex(100_000)
             }
+        }
+        .overlay(alignment: .topLeading) {
+            obsProgramVideoRecoveryAttachment
         }
         .task(id: broadcastCoordinator.chatMessages.compactMap { $0.tradeID?.rawValue }.sorted().joined(separator: ",")) {
             await broadcastCoordinator.hydrateBroadcastChatTradesIfNeeded()
@@ -269,6 +283,25 @@ struct TradeRoomObsLiveManageStreamView: View {
             .frame(width: 1, height: 1)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    /// Non-interactive mini-path attach while recovery simulates minimize→expand (manage sheet suppresses floating mini).
+    @ViewBuilder
+    private var obsProgramVideoRecoveryAttachment: some View {
+        if broadcastCoordinator.isObsProgramVideoRecoveryRendererActive,
+           let track = broadcastCoordinator.videoTrackForObsProgramVideoRecovery
+        {
+            LiveKitBroadcastVideoView(
+                track: track,
+                trackRevision: broadcastCoordinator.programVideoTrackRevision,
+                onFirstFrame: { broadcastCoordinator.markProgramVideoFrameRendered() }
+            )
+            .id("obs-recovery-\(broadcastCoordinator.programVideoRendererIdentity)")
+            .frame(width: 2, height: 2)
+            .opacity(0.01)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private func syncProgramVideoSurfaceForLayout(cornerVideo: Bool, fullscreen: Bool) {

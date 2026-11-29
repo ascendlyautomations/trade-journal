@@ -35,6 +35,8 @@ struct SemanticColorPalette: Sendable {
     let fillPrimary: Color
     let fillSecondary: Color
     let fillTertiary: Color
+    /// Incoming DM / Trade Room bubble fill (light ≈ ``fillPrimary``, dark ≈ ``fillSecondary``).
+    let incomingMessageBubble: Color
 
     // Feedback
     let success: Color
@@ -81,6 +83,7 @@ struct SemanticColorPalette: Sendable {
         fillPrimary: .experience(lightHex: 0xE8EEF4, darkHex: 0x243140),
         fillSecondary: .experience(lightHex: 0xF0F3F7, darkHex: 0x1C2733),
         fillTertiary: .experience(lightHex: 0xF7F9FB, darkHex: 0x18222C),
+        incomingMessageBubble: .experience(lightHex: 0xE8EEF4, darkHex: 0x1C2733),
 
         success: .experience(lightHex: 0x1F8A4C, darkHex: 0x3DDB84),
         warning: .experience(lightHex: 0xC47B00, darkHex: 0xFFC14D),
@@ -127,12 +130,6 @@ extension SemanticColorPalette {
     var disabled: Color { textQuaternary }
     var focus: Color { accent }
 
-    /// Incoming DM / Trade Room bubble fill.
-    /// Light: `fillPrimary`. Dark: `fillSecondary` (same blue-gray family as voice/story incoming bubbles).
-    var incomingMessageBubble: Color {
-        Color.experience(lightHex: 0xE8EEF4, darkHex: 0x1C2733)
-    }
-
     // MARK: - TradeTraxs promotion aliases (all themes map to semantic fields)
 
     /// App canvas, maps to ``backgroundPrimary``.
@@ -156,7 +153,7 @@ extension SemanticColorPalette {
 
 /// Static facade, resolves through the active Theme Engine palette.
 /// Prefer `@Environment(\.themeColors)` inside Views for live updates.
-enum ExperienceColor {
+nonisolated enum ExperienceColor {
     static var palette: SemanticColorPalette { ThemePaletteAnchor.current }
 
     static var accent: Color { palette.accent }

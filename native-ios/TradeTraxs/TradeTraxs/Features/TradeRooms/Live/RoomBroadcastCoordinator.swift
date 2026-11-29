@@ -149,6 +149,12 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     private(set) var programVideoSurface: BroadcastProgramVideoSurface = .inlineExpanded
     private(set) var programVideoSurfaceEpoch: UInt = 0
     private var programVideoRenderedSurfaceEpoch: UInt?
+    #if DEBUG
+    /// DEBUG-only snapshot for ``TradeRoomObsPlayerDiagnostics``.
+    var debugProgramVideoRenderedSurfaceEpoch: UInt? {
+        programVideoRenderedSurfaceEpoch
+    }
+    #endif
     /// Used to distinguish startup prep from mid-stream video loss (screen share cancel / track drop).
     private var programVideoWasDisplayedBefore = false
     private(set) var localViewerCount = 0
@@ -209,6 +215,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     var showsFloatingMiniPlayer: Bool {
+        if isObsProgramVideoRecoveryCycleActive { return false }
         guard viewerPresentation == .mini, !isObsManageStreamPresented else { return false }
         if isObsHostLivePublicWatch {
             return obsHostBarSession != nil
@@ -270,12 +277,25 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func markProgramVideoFrameRendered() {
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.log(
+            "renderer.firstFrame",
+            roomID: watchSession?.roomID,
+            detail: "surface=\(programVideoSurface) epoch=\(programVideoSurfaceEpoch)"
+        )
+        #endif
         guard videoTrack != nil else { return }
         guard programVideoSurface != .cornerDismissedHold else { return }
         guard programVideoRenderedSurfaceEpoch != programVideoSurfaceEpoch else { return }
         programVideoRenderedSurfaceEpoch = programVideoSurfaceEpoch
         programVideoHasRenderedFrame = true
         programVideoWasDisplayedBefore = true
+        cancelObsProgramVideoRecovery()
+        TradeRoomObsPlayerDiagnostics.logRecovery(
+            "recovery.cancelled",
+            roomID: watchSession?.roomID ?? obsHostBarSession?.roomID,
+            detail: "reason=firstFrame"
+        )
     }
 
     func adoptProgramVideoSurface(_ surface: BroadcastProgramVideoSurface) {
@@ -351,6 +371,9 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
             roomID: roomID,
             detail: "manageStream=open"
         )
+        if broadcastSourceIsObs, isWatching {
+            scheduleObsProgramVideoRecoveryIfNeeded()
+        }
     }
 
     func presentObsManageStreamFromBar() {
@@ -382,6 +405,13 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
             }
         }
         isObsManageStreamPresented = presented
+        if !presented {
+            if !isWatching, viewerPresentation == .off {
+                cancelObsProgramVideoRecovery()
+            } else if broadcastSourceIsObs {
+                scheduleObsProgramVideoRecoveryIfNeeded()
+            }
+        }
     }
 
     var broadcastStatusLabel: String {
@@ -430,7 +460,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     private var broadcasterIdentity: String?
     /// OBS program feed (LiveKit Ingress), distinct from host UUID.
     private var programPublisherIdentity: String?
-    private var broadcastSourceIsObs = false
+    var broadcastSourceIsObs = false
     private var preferredVideoSource = "screen"
     private var playbackSessionHandle: SessionRequirementHandle?
     /// Separate from viewer ``playbackSessionHandle``, OBS host preview uses playback-only audio.
@@ -445,6 +475,29 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     private var streamConnectionLostPopupPresentedSessionId: String?
     private var selectedProgramVideoPublicationSid: String?
     private var broadcastLiveActivityEpoch: UInt64 = 0
+    var obsProgramVideoRecoveryTask: Task<Void, Never>?
+    var obsProgramVideoRecoveryGeneration: UInt = 0
+    /// Hidden mini-path renderer beat while manage stream stays presented (see ``TradeRoomObsProgramVideoRecovery``).
+    private(set) var isObsProgramVideoRecoveryRendererActive = false
+    /// Holds floating mini chrome hidden during internal minimize→expand recovery.
+    private(set) var isObsProgramVideoRecoveryCycleActive = false
+
+    func resetProgramVideoRenderStateForRecovery() {
+        programVideoHasRenderedFrame = false
+        programVideoRenderedSurfaceEpoch = nil
+    }
+
+    func setObsProgramVideoRecoveryRendererActive(_ active: Bool) {
+        isObsProgramVideoRecoveryRendererActive = active
+    }
+
+    func setObsProgramVideoRecoveryCycleActive(_ active: Bool) {
+        isObsProgramVideoRecoveryCycleActive = active
+    }
+
+    func bumpProgramVideoTrackRevision() {
+        programVideoTrackRevision &+= 1
+    }
     private var lastInteractiveSnapshotFingerprint: String?
     let chatProfileCache = BroadcastChatProfileCache()
     private var tradesRepository: (any TradeRepository)?
@@ -462,6 +515,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func closeViewerSessionAccessDenied() {
+        cancelObsProgramVideoRecovery()
         viewerSessionAccessDenied = nil
         viewerPresentation = .off
     }
@@ -853,6 +907,14 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func disconnectObsHostPreview() async {
+        #if DEBUG
+        let roomID = TradeRoomObsBroadcastController.shared.hostContextRoomID
+        TradeRoomObsPlayerDiagnostics.log(
+            "preview.disconnect.begin",
+            roomID: roomID,
+            detail: "hadPreviewTrack=\(obsHostPreviewVideoTrack != nil) previewConn=\(obsHostPreviewConnectionState)"
+        )
+        #endif
         obsHostPreviewConnectTask?.cancel()
         obsHostPreviewConnectTask = nil
         obsHostPreviewConnectSessionId = nil
@@ -873,6 +935,12 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
         obsHostPreviewRoom = nil
         obsHostPreviewDelegateBag = nil
         obsHostPreviewConnectionState = .disconnected
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.logPresentationSnapshot(
+            "preview.disconnect.end",
+            roomID: TradeRoomObsBroadcastController.shared.hostContextRoomID
+        )
+        #endif
     }
 
     fileprivate func applyObsHostPreviewConnectionState(_ state: ConnectionState) {
@@ -909,12 +977,19 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
             prevPubSid=\(selectedProgramVideoPublicationSid ?? "nil")
             """
         )
+        TradeRoomObsPlayerDiagnostics.logPresentationSnapshot(
+            "programVideo.apply",
+            roomID: watchSession?.roomID ?? TradeRoomObsBroadcastController.shared.hostContextRoomID
+        )
         #endif
         selectedProgramVideoPublicationSid = nextPubSid
         videoTrack = track
         programVideoHasRenderedFrame = false
         programVideoRenderedSurfaceEpoch = nil
         programVideoTrackRevision &+= 1
+        if broadcastSourceIsObs, isWatching, track != nil {
+            scheduleObsProgramVideoRecoveryIfNeeded()
+        }
     }
 
     private func resetProgramVideoDisplayState() {
@@ -1147,16 +1222,33 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func watch(roomID: RoomID, roomTitle: String) async {
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.log("watch.begin", roomID: roomID)
+        TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("watch.entry", roomID: roomID)
+        #endif
         let switchGate = LiveRealtimeSessionSwitchGate.shared
-        guard let client, !isBusy, !switchGate.isSwitching, !switchGate.showsPrompt else { return }
+        guard let client, !isBusy, !switchGate.isSwitching, !switchGate.showsPrompt else {
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log(
+                "watch.skipped",
+                roomID: roomID,
+                detail: "client=\(client != nil) busy=\(isBusy) switching=\(switchGate.isSwitching) prompt=\(switchGate.showsPrompt)"
+            )
+            #endif
+            return
+        }
         streamRemovalNotice = nil
         viewerSessionAccessDenied = nil
         if isWatching, watchSession?.roomID == roomID, connectionState == .connected {
             syncBroadcastLiveActivity()
+            scheduleObsProgramVideoRecoveryIfNeeded()
             return
         }
 
         guard await switchGate.awaitProceed(for: .streamViewer(roomID: roomID)) else {
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log("watch.gateDenied", roomID: roomID)
+            #endif
             return
         }
 
@@ -1193,6 +1285,15 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
             isBroadcastHandRaised = false
             raisedHandIdentities = []
             syncBroadcastLiveActivity()
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log(
+                "watch.connected",
+                roomID: roomID,
+                detail: "obs=\(broadcastSourceIsObs) programId=\(programPublisherIdentity ?? "nil")"
+            )
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("watch.connected", roomID: roomID)
+            #endif
+            scheduleObsProgramVideoRecoveryIfNeeded()
         } catch {
             if Self.isViewerRemovedFromSessionError(error) {
                 let sessionId = polledStatus.broadcastSessionId ?? currentSessionId ?? ""
@@ -1223,23 +1324,59 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func presentViewer() {
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.log(
+            "presentation.expanded",
+            roomID: watchSession?.roomID,
+            detail: "from=\(viewerPresentation)"
+        )
+        #endif
         viewerPresentation = .expanded
         adoptProgramVideoSurface(.inlineExpanded)
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("presentation.expanded", roomID: watchSession?.roomID)
+        #endif
+        if broadcastSourceIsObs {
+            scheduleObsProgramVideoRecoveryIfNeeded()
+        }
     }
 
     /// Opens host manage UI when the host is live; otherwise expands the viewer sheet.
     func presentExpandedLivestreamChrome() {
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.log(
+            "presentation.expandFromChrome",
+            roomID: watchSession?.roomID ?? obsHostBarSession?.roomID,
+            detail: "obsLivePublicWatch=\(isObsHostLivePublicWatch) pres=\(viewerPresentation)"
+        )
+        #endif
         if isObsHostLivePublicWatch {
             presentObsManageStreamFromBar()
             viewerPresentation = .expanded
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot(
+                "presentation.expandFromChrome.obsHost",
+                roomID: watchSession?.roomID ?? obsHostBarSession?.roomID
+            )
+            #endif
         } else {
             presentViewer()
         }
     }
 
     func minimizeViewer() {
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.log(
+            "presentation.mini",
+            roomID: watchSession?.roomID,
+            detail: "from=\(viewerPresentation)"
+        )
+        #endif
         viewerPresentation = .mini
         adoptProgramVideoSurface(.floatingMini)
+        #if DEBUG
+        TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("presentation.mini", roomID: watchSession?.roomID)
+        #endif
     }
 
     /// Dismiss OBS manage without tearing down the host preview / viewer watch session.
@@ -1251,6 +1388,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func leaveWatch() async {
+        cancelObsProgramVideoRecovery()
         isEndingWatchVoluntarily = true
         defer { isEndingWatchVoluntarily = false }
         viewerPresentation = .off
@@ -2254,6 +2392,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
         guard isWatching else { return }
         guard let sessionId = currentSessionId else { return }
 
+        cancelObsProgramVideoRecovery()
         streamFullscreenDismissSignal &+= 1
         viewerPresentation = .off
 
@@ -2343,6 +2482,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     private func teardown(preserveViewerPresentation: Bool = false) async {
+        cancelObsProgramVideoRecovery()
         let endingEpoch = broadcastLiveActivityEpoch
         TradeTraxsLiveBroadcastLiveActivityManager.shared.end(sessionEpoch: endingEpoch)
         videoTrack = nil

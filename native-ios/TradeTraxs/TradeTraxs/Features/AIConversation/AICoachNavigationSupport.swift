@@ -1,8 +1,11 @@
 import Foundation
 
 enum AICoachNavigationSupport {
-    /// Pops the current Home stack frame, then opens another coach (avoids duplicate AI screens).
+    /// Swaps the top Home coach route in place when possible; otherwise pop then push.
     static func switchCoach(to route: HomeRoute, navigationCoordinator: NavigationCoordinator) {
+        if navigationCoordinator.replaceTopHomeCoach(with: route) {
+            return
+        }
         navigationCoordinator.pop()
         navigationCoordinator.pushHome(route)
     }

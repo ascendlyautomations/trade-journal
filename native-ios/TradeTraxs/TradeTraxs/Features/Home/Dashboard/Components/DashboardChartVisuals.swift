@@ -305,18 +305,11 @@ struct DashboardSessionBarsView: View {
 
 // MARK: - Bar column inspect (Hold Time parity)
 
-private enum DashboardBarColumnInteraction {
-    static let quickTapMaxDistance: CGFloat = 14
-    static let quickTapMaxDuration: TimeInterval = 0.32
-
+enum DashboardBarColumnInteraction {
     static func columnIndex(at x: CGFloat, count: Int, width: CGFloat) -> Int {
         guard count > 0, width > 0 else { return 0 }
         let slotWidth = width / CGFloat(count)
         return min(max(Int((x / slotWidth).rounded(.down)), 0), count - 1)
-    }
-
-    static func isVerticalScrollDominant(_ translation: CGSize) -> Bool {
-        abs(translation.height) > max(12, abs(translation.width) * 1.15)
     }
 }
 
@@ -422,8 +415,7 @@ struct DashboardWeekdayHeatmapView: View {
 
     @Environment(\.themeColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
-    @GestureState private var inspectLocationX: CGFloat?
-    @State private var gestureBeganAt: Date?
+    @State private var inspectLocationX: CGFloat?
 
     private let plotHeight: CGFloat = 62
 
@@ -459,14 +451,13 @@ struct DashboardWeekdayHeatmapView: View {
                     weekdayColumnPlot
                 }
             }
-            .accessibilityHint("Quick tap opens trades. Press and drag horizontally to inspect each day.")
+            .accessibilityHint("Quick tap opens trades. Press and hold, then drag horizontally to inspect each day.")
         }
     }
 
     private var weekdayColumnPlot: some View {
         GeometryReader { geo in
             let slotWidth = geo.size.width / CGFloat(max(points.count, 1))
-            let bounds = CGRect(origin: .zero, size: geo.size)
             let highlightIndex = inspectIndex(plotWidth: geo.size.width)
 
             ZStack(alignment: .bottom) {
@@ -516,9 +507,16 @@ struct DashboardWeekdayHeatmapView: View {
                         )
                     }
                 }
+
+                DashboardBarColumnPlotGestureHost(
+                    columnCount: points.count,
+                    inspectLocationX: $inspectLocationX,
+                    onQuickTap: { index in
+                        guard let onSelect, points.indices.contains(index) else { return }
+                        onSelect(points[index].label)
+                    }
+                )
             }
-            .contentShape(Rectangle())
-            .gesture(weekdayInspectGesture(plotBounds: bounds, plotWidth: geo.size.width))
         }
         .frame(height: plotHeight)
     }
@@ -532,44 +530,6 @@ struct DashboardWeekdayHeatmapView: View {
             )
         }
         return nil
-    }
-
-    private func weekdayInspectGesture(plotBounds: CGRect, plotWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($inspectLocationX) { value, state, _ in
-                guard plotBounds.contains(value.location) else {
-                    state = nil
-                    return
-                }
-                if DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) {
-                    state = nil
-                    return
-                }
-                state = value.location.x
-            }
-            .onChanged { _ in
-                if gestureBeganAt == nil {
-                    gestureBeganAt = Date()
-                }
-            }
-            .onEnded { value in
-                defer { gestureBeganAt = nil }
-                guard plotBounds.contains(value.startLocation) else { return }
-                guard !DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) else { return }
-                let distance = hypot(value.translation.width, value.translation.height)
-                let duration = Date().timeIntervalSince(gestureBeganAt ?? Date())
-                let isQuickTap = distance < DashboardBarColumnInteraction.quickTapMaxDistance
-                    && duration < DashboardBarColumnInteraction.quickTapMaxDuration
-                guard isQuickTap, let onSelect else { return }
-                let index = DashboardBarColumnInteraction.columnIndex(
-                    at: value.startLocation.x,
-                    count: points.count,
-                    width: plotWidth
-                )
-                guard points.indices.contains(index) else { return }
-                ExperienceHaptics.play(.selection)
-                onSelect(points[index].label)
-            }
     }
 
     @ViewBuilder
@@ -621,8 +581,7 @@ struct DashboardHourTimelineView: View {
     @Environment(\.themeColors) private var colors
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState private var inspectLocationX: CGFloat?
-    @State private var gestureBeganAt: Date?
+    @State private var inspectLocationX: CGFloat?
 
     private let plotHeight: CGFloat = 88
 
@@ -662,13 +621,12 @@ struct DashboardHourTimelineView: View {
             axisLabels
         }
         }
-        .accessibilityHint("Quick tap opens trades. Press and drag horizontally to inspect each hour.")
+        .accessibilityHint("Quick tap opens trades. Press and hold, then drag horizontally to inspect each hour.")
     }
 
     private var hourColumnPlot: some View {
         GeometryReader { geo in
             let slotWidth = geo.size.width / CGFloat(max(points.count, 1))
-            let bounds = CGRect(origin: .zero, size: geo.size)
             let highlightIndex = inspectIndex(plotWidth: geo.size.width)
 
             ZStack(alignment: .bottom) {
@@ -693,9 +651,16 @@ struct DashboardHourTimelineView: View {
                         )
                     }
                 }
+
+                DashboardBarColumnPlotGestureHost(
+                    columnCount: points.count,
+                    inspectLocationX: $inspectLocationX,
+                    onQuickTap: { index in
+                        guard let onSelect, points.indices.contains(index) else { return }
+                        onSelect(points[index].label)
+                    }
+                )
             }
-            .contentShape(Rectangle())
-            .gesture(hourInspectGesture(plotBounds: bounds, plotWidth: geo.size.width))
         }
         .frame(height: plotHeight)
     }
@@ -709,44 +674,6 @@ struct DashboardHourTimelineView: View {
             )
         }
         return nil
-    }
-
-    private func hourInspectGesture(plotBounds: CGRect, plotWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($inspectLocationX) { value, state, _ in
-                guard plotBounds.contains(value.location) else {
-                    state = nil
-                    return
-                }
-                if DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) {
-                    state = nil
-                    return
-                }
-                state = value.location.x
-            }
-            .onChanged { _ in
-                if gestureBeganAt == nil {
-                    gestureBeganAt = Date()
-                }
-            }
-            .onEnded { value in
-                defer { gestureBeganAt = nil }
-                guard plotBounds.contains(value.startLocation) else { return }
-                guard !DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) else { return }
-                let distance = hypot(value.translation.width, value.translation.height)
-                let duration = Date().timeIntervalSince(gestureBeganAt ?? Date())
-                let isQuickTap = distance < DashboardBarColumnInteraction.quickTapMaxDistance
-                    && duration < DashboardBarColumnInteraction.quickTapMaxDuration
-                guard isQuickTap, let onSelect else { return }
-                let index = DashboardBarColumnInteraction.columnIndex(
-                    at: value.startLocation.x,
-                    count: points.count,
-                    width: plotWidth
-                )
-                guard points.indices.contains(index) else { return }
-                ExperienceHaptics.play(.selection)
-                onSelect(points[index].label)
-            }
     }
 
     private var headerSummary: some View {
@@ -1057,8 +984,7 @@ private struct HoldHistogramManualChart<Tooltip: View>: View {
     let colors: SemanticColorPalette
     /// Persistent bucket index for accessibility adjustment only, not set by touch drag.
     @Binding var selectedIndex: Int?
-    @GestureState private var inspectLocationX: CGFloat?
-    @State private var gestureBeganAt: Date?
+    @State private var inspectLocationX: CGFloat?
     var onSelectBucket: ((String) -> Void)?
     let tradeBarFill: (HoldHistogramChartPoint) -> Color
     @ViewBuilder let tooltip: (DashboardHistogramBucket) -> Tooltip
@@ -1187,7 +1113,6 @@ private struct HoldHistogramManualChart<Tooltip: View>: View {
         GeometryReader { geo in
             let slotWidth = geo.size.width / CGFloat(max(chartPoints.count, 1))
             let dualBarWidth = max(5, slotWidth * 0.24)
-            let plotBounds = CGRect(origin: .zero, size: geo.size)
             let highlightIndex = highlightedIndex(plotWidth: geo.size.width)
 
             ZStack(alignment: .bottomLeading) {
@@ -1229,44 +1154,19 @@ private struct HoldHistogramManualChart<Tooltip: View>: View {
                         slotWidth: slotWidth
                     )
                 }
-            }
-            .contentShape(Rectangle())
-            .gesture(holdInspectGesture(plotBounds: plotBounds, plotWidth: geo.size.width))
-        }
-    }
 
-    private func holdInspectGesture(plotBounds: CGRect, plotWidth: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($inspectLocationX) { value, state, _ in
-                guard plotBounds.contains(value.location) else {
-                    state = nil
-                    return
-                }
-                if DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) {
-                    state = nil
-                    return
-                }
-                state = value.location.x
+                DashboardBarColumnPlotGestureHost(
+                    columnCount: chartPoints.count,
+                    inspectLocationX: $inspectLocationX,
+                    onQuickTap: { index in
+                        guard let onSelectBucket,
+                              buckets.indices.contains(index),
+                              buckets[index].count > 0 else { return }
+                        onSelectBucket(buckets[index].label)
+                    }
+                )
             }
-            .onChanged { _ in
-                if gestureBeganAt == nil {
-                    gestureBeganAt = Date()
-                }
-            }
-            .onEnded { value in
-                defer { gestureBeganAt = nil }
-                guard plotBounds.contains(value.startLocation) else { return }
-                guard !DashboardBarColumnInteraction.isVerticalScrollDominant(value.translation) else { return }
-                let distance = hypot(value.translation.width, value.translation.height)
-                let duration = Date().timeIntervalSince(gestureBeganAt ?? Date())
-                let isQuickTap = distance < DashboardBarColumnInteraction.quickTapMaxDistance
-                    && duration < DashboardBarColumnInteraction.quickTapMaxDuration
-                guard isQuickTap, let onSelectBucket else { return }
-                let index = bucketIndex(at: value.startLocation.x, plotWidth: plotWidth)
-                guard buckets.indices.contains(index), buckets[index].count > 0 else { return }
-                ExperienceHaptics.play(.selection)
-                onSelectBucket(buckets[index].label)
-            }
+        }
     }
 
     @ViewBuilder
@@ -1550,7 +1450,7 @@ struct DashboardHoldHistogramView: View {
             tradeBarFill: tradeBarFill(for:),
             tooltip: holdTooltip(for:)
         )
-        .accessibilityHint("Quick tap opens trades. Press and drag horizontally to inspect each hold-time range.")
+        .accessibilityHint("Quick tap opens trades. Press and hold, then drag horizontally to inspect each hold-time range.")
         .accessibilityAdjustableAction { direction in
             guard !buckets.isEmpty else { return }
             let current = selectedIndex ?? 0

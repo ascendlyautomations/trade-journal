@@ -47,7 +47,26 @@ struct TradeRoomObsBroadcastManagementSheet: View {
         /// Host program surface: viewer token for the owner's public OBS broadcast (see ``LiveRealtimeSessionConflictPolicy``).
         .task(id: liveHostWatchTaskID) {
             guard controller.phase == .livePublic else { return }
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log("hostWatch.task.begin", roomID: roomID)
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("hostWatch.task.beforeWatch", roomID: roomID)
+            #endif
             await broadcastCoordinator.watch(roomID: roomID, roomTitle: roomTitle)
+            broadcastCoordinator.scheduleObsProgramVideoRecoveryIfNeeded()
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log("hostWatch.task.end", roomID: roomID)
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("hostWatch.task.afterWatch", roomID: roomID)
+            #endif
+        }
+        .onChange(of: controller.phase) { _, phase in
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log(
+                "manageSheet.phase",
+                roomID: roomID,
+                detail: "phase=\(phase) liveLayout=\(showsLiveManageLayout)"
+            )
+            TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("manageSheet.phaseChange", roomID: roomID)
+            #endif
         }
         .task(id: broadcastCoordinator.chatMessages.map(\.id)) {
             let ids = broadcastCoordinator.chatMessages.map(\.userId)

@@ -206,6 +206,10 @@ nonisolated enum PublicTradeSocialInlineMetrics {
             self.title = title
             self.sideTone = sideTone
         }
+
+        nonisolated static func == (lhs: Segment, rhs: Segment) -> Bool {
+            lhs.title == rhs.title && lhs.sideTone == rhs.sideTone
+        }
     }
 
     static func segments(for summary: TradeSummary) -> [Segment] {
@@ -243,6 +247,7 @@ nonisolated enum PublicTradeSocialInlineMetrics {
         return TradeDisplay.quantityBadgeText(quantity)
     }
 
+    @MainActor
     static func compositeText(segments: [Segment], colors: SemanticColorPalette) -> Text? {
         var built: Text?
         func dot() -> Text {

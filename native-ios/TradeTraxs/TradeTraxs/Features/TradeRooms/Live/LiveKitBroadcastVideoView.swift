@@ -43,6 +43,12 @@ struct LiveKitBroadcastVideoView: UIViewRepresentable {
 
         func applyTrack() {
             guard let hostView else { return }
+            #if DEBUG
+            TradeRoomObsPlayerDiagnostics.log(
+                "renderer.inline.apply",
+                detail: "track=\(track?.sid?.stringValue ?? "nil") rev=\(trackRevision) bounds=\(hostView.bounds.size)"
+            )
+            #endif
             attachment.apply(incomingTrack: track, revision: trackRevision, to: hostView.videoView)
         }
 
