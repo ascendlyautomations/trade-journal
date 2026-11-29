@@ -83,7 +83,7 @@ struct ProfileInsightsView: View {
     @ViewBuilder
     private func loadedBody(_ bootstrap: ProfileInsightsBootstrapV1) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: ExperienceSpacing.lg) {
+            VStack(alignment: .leading, spacing: ExperienceSpacing.md) {
                 Picker("Range", selection: $periodPickerSelection) {
                     ForEach(ProfileInsightsPeriodOption.allCases) { option in
                         Text(option.label).tag(option)
@@ -104,30 +104,7 @@ struct ProfileInsightsView: View {
 
                 metricGrid(bootstrap)
 
-                if let points = bootstrap.data.series.follower_net_per_day?.map(chartPoint) {
-                    AdminUsageLineChartSection(
-                        title: "Net follower growth",
-                        subtitle: "Follows minus unfollows per day after follower event tracking started.",
-                        points: points
-                    )
-                    .padding(.horizontal, ExperienceSpacing.md)
-                }
-                if let points = bootstrap.data.series.new_followers_per_day?.map(chartPoint) {
-                    AdminUsageLineChartSection(
-                        title: "New followers",
-                        subtitle: "Follow events per day.",
-                        points: points
-                    )
-                    .padding(.horizontal, ExperienceSpacing.md)
-                }
-                if let points = bootstrap.data.series.unfollows_per_day?.map(chartPoint) {
-                    AdminUsageLineChartSection(
-                        title: "Unfollows",
-                        subtitle: "Unfollow events per day.",
-                        points: points
-                    )
-                    .padding(.horizontal, ExperienceSpacing.md)
-                }
+                insightsCharts(bootstrap)
 
                 kindBreakdown(bootstrap.data.content_views_by_kind ?? [:])
 
@@ -346,6 +323,52 @@ struct ProfileInsightsView: View {
         case "story": return "Stories"
         default: return raw.capitalized
         }
+    }
+
+    private func insightsCharts(_ bootstrap: ProfileInsightsBootstrapV1) -> some View {
+        VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
+            if let points = bootstrap.data.series.profile_views_per_day?.map(chartPoint) {
+                ProfileInsightsLineChartSection(
+                    title: "Profile visits",
+                    subtitle: "How often traders opened your profile.",
+                    points: points,
+                    palette: .profileVisits
+                )
+            }
+            if let points = bootstrap.data.series.content_views_per_day?.map(chartPoint) {
+                ProfileInsightsLineChartSection(
+                    title: "Content views",
+                    subtitle: "Views on your trades, posts, reels, and stories — the base for engagement rate.",
+                    points: points,
+                    palette: .contentViews
+                )
+            }
+            if let points = bootstrap.data.series.follower_net_per_day?.map(chartPoint) {
+                ProfileInsightsLineChartSection(
+                    title: "Net follower growth",
+                    subtitle: "Follows minus unfollows per day after follower event tracking started.",
+                    points: points,
+                    palette: .netFollowers
+                )
+            }
+            if let points = bootstrap.data.series.new_followers_per_day?.map(chartPoint) {
+                ProfileInsightsBarChartSection(
+                    title: "New followers",
+                    subtitle: "Follow events per day.",
+                    points: points,
+                    tone: .followersGain
+                )
+            }
+            if let points = bootstrap.data.series.unfollows_per_day?.map(chartPoint) {
+                ProfileInsightsBarChartSection(
+                    title: "Unfollows",
+                    subtitle: "Unfollow events per day.",
+                    points: points,
+                    tone: .followersLoss
+                )
+            }
+        }
+        .padding(.horizontal, ExperienceSpacing.md)
     }
 
     private func chartPoint(_ row: ProfileInsightsBootstrapV1.DayCount) -> AdminUsageDailyCount {

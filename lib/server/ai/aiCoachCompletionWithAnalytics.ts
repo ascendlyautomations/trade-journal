@@ -146,12 +146,16 @@ export async function runCoachCompletionWithAnalytics(input: {
   let rawPrompt = 0
   let rawCompletion = 0
 
+  /** gpt-6-luna rejects function tools on chat/completions unless reasoning is disabled. */
+  const reasoningForTools = { reasoning_effort: "none" as const }
+
   const runToolsRound = async () => {
     const response = await openai.chat.completions.create({
       model,
       messages,
       tools: [COACH_COMPUTE_TRADING_ANALYTICS_TOOL],
       tool_choice: "auto",
+      ...reasoningForTools,
     })
     rawPrompt += response.usage?.prompt_tokens ?? 0
     rawCompletion += response.usage?.completion_tokens ?? 0
@@ -163,6 +167,7 @@ export async function runCoachCompletionWithAnalytics(input: {
       model,
       messages,
       tool_choice: "none",
+      ...reasoningForTools,
     })
     const billablePrompt = response.usage?.prompt_tokens ?? 0
     const billableCompletion = response.usage?.completion_tokens ?? 0

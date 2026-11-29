@@ -36,6 +36,54 @@ describe("feed rotating rank migrations", () => {
     assert.match(sql, /batch_too_large/)
   })
 
+  it("repeat-exposure migration extends score and patches v2 pool", () => {
+    const sql = readFileSync(
+      join(
+        root,
+        "supabase/migrations/20261129130000_feed_rotating_rank_repeat_exposure.sql"
+      ),
+      "utf8"
+    )
+    assert.match(sql, /p_impression_count/)
+    assert.match(sql, /feed_rotating_rank_repeat_exposure_v3/)
+    assert.match(sql, /feed_rank_impression_snapshots/)
+    assert.match(sql, /_v2_feed_rank_impression_count/)
+    assert.match(sql, /_v2_feed_purge_rank_impression_snapshots/)
+    assert.match(sql, /rank_impression_snapshot_viewer_mismatch/)
+    assert.match(
+      sql,
+      /revoke insert, update, delete on table public\.feed_rank_impression_snapshots from authenticated/
+    )
+    assert.match(
+      sql,
+      /revoke insert, update, delete on table public\.feed_rank_impression_snapshots from anon/
+    )
+    assert.match(
+      sql,
+      /grant execute on function public\._v2_feed_rank_impression_count\([\s\S]*\) to anon/
+    )
+    assert.match(sql, /_patch_v2_feed_rank_repeat_exposure/)
+    assert.doesNotMatch(sql, /create or replace function public\._v2_feed_impression_count_at_rank/)
+    assert.doesNotMatch(sql, /recency_scale|p_impression_count integer default/)
+    assert.doesNotMatch(sql, /create or replace function public\.rpc_v1_feed_bootstrap/i)
+  })
+
+  it("v2 bootstrap volatility fix is PostgREST-only (no ranking body change)", () => {
+    const sql = readFileSync(
+      join(
+        root,
+        "supabase/migrations/20261129140000_feed_v2_bootstrap_volatile_for_snapshots.sql"
+      ),
+      "utf8"
+    )
+    assert.match(sql, /alter function public\.rpc_v2_feed_bootstrap/)
+    assert.match(sql, /\)\s*volatile/i)
+    assert.match(sql, /notify pgrst, 'reload schema'/)
+    assert.match(sql, /feed_rotating_rank_repeat_exposure_v3/)
+    assert.doesNotMatch(sql, /create or replace function public\._v2_feed_score/)
+    assert.doesNotMatch(sql, /repeat_penalty/)
+  })
+
   it("hardening migration purges orphans and rebuilds v2", () => {
     const sql = readFileSync(
       join(

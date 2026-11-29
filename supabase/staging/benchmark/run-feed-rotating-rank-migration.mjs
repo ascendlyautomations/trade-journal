@@ -175,6 +175,8 @@ async function main() {
       "supabase/migrations/20261126001500_feed_content_impressions.sql",
       "supabase/migrations/20261126003000_rpc_v2_feed_bootstrap.sql",
       "supabase/migrations/20261126010000_feed_rotating_rank_v2_hardening.sql",
+      "supabase/migrations/20261129130000_feed_rotating_rank_repeat_exposure.sql",
+      "supabase/migrations/20261129140000_feed_v2_bootstrap_volatile_for_snapshots.sql",
     ]
 
     for (let round = 1; round <= 2; round++) {
@@ -194,7 +196,150 @@ async function main() {
     if (v2.rows[0].n !== 1) {
       throw new Error(`expected exactly one v2 invoker 7-arg, got ${v2.rows[0].n}`)
     }
-    console.log("\nPASS: v2 exists (7 args, invoker), migrations idempotent x2")
+
+    const v2def = await client.query(`
+      select pg_get_functiondef(p.oid) as d from pg_proc p
+      join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname='rpc_v2_feed_bootstrap' and p.pronargs=7 and not p.prosecdef
+      limit 1
+    `)
+  const v2Body = v2def.rows[0]?.d ?? ""
+    if (!v2Body.includes("p.impression_count")) {
+      throw new Error("v2 bootstrap missing impression_count in scored CTE")
+    }
+    if (!v2Body.includes("_v2_feed_rank_impression_count")) {
+      throw new Error("v2 bootstrap missing rank impression snapshot call")
+    }
+
+    const v2volatile = await client.query(`
+      select p.provolatile as v from pg_proc p
+      join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname='rpc_v2_feed_bootstrap' and p.pronargs=7 and not p.prosecdef
+      limit 1
+    `)
+    if (v2volatile.rows[0]?.v !== "v") {
+      throw new Error(
+        `rpc_v2_feed_bootstrap must be VOLATILE for snapshot INSERTs (got ${v2volatile.rows[0]?.v})`
+      )
+    }
+    if (
+      !v2Body.includes("feed_rotating_rank_repeat_exposure_v3") &&
+      !v2Body.includes("_v2_feed_rank_impression_count")
+    ) {
+      throw new Error("v2 bootstrap missing repeat-exposure patch")
+    }
+
+    const scoreProbe = await client.query(`
+      select
+        public._v2_feed_score('post', gen_random_uuid(), now() - interval '8 hours',
+          now() - interval '1 microsecond', now(), 'sess', 37) as sticky,
+        public._v2_feed_score('post', gen_random_uuid(), now() - interval '10 hours',
+          now() - interval '1 microsecond', now(), 'sess', 6) as runner_up_prod_gap,
+        public._v2_feed_score('post', gen_random_uuid(), now() - interval '48 hours',
+          null, now(), 'sess', null) as unseen
+    `)
+    const ageSticky = -72 * Math.log(16.2982 / 24)
+    const ageRunner = ageSticky + 2 / 3600 // recency gap ≈2h component via 2h older created_at
+    const prodProbe = await client.query(`
+      with p as (
+        select
+          (-72 * ln(16.2982 / 24.0)) as age_sticky_h,
+          public._v2_feed_score(
+            'post', 'b78e413f-04c8-495d-be63-6ff7416c954a'::uuid,
+            now() - (( -72 * ln(16.2982 / 24.0) ) || ' hours')::interval,
+            now() - interval '1 microsecond', now(), 'prod-probe', 37
+          ) as sticky,
+          public._v2_feed_score(
+            'post', '00000000-0000-4000-8000-000000000002'::uuid,
+            now() - ( ( -72 * ln(16.2982 / 24.0) + 2 ) || ' hours')::interval,
+            now() - interval '1 microsecond', now(), 'prod-probe', 6
+          ) as runner
+      )
+      select * from p
+    `)
+    const { sticky, runner } = prodProbe.rows[0]
+    if (!(Number(runner) > Number(sticky))) {
+      throw new Error(
+        `production-shaped ordering failed: runner=${runner} sticky=${sticky}`
+      )
+    }
+    const { runner_up_prod_gap: runner_up, unseen } = scoreProbe.rows[0]
+    if (!(Number(unseen) > Number(runner_up))) {
+      throw new Error(`unseen boost failed: unseen=${unseen} runner_up=${runner_up}`)
+    }
+    console.log("\nScore probe (sticky / runner_up / unseen):", {
+      sticky: Number(sticky),
+      runner_up: Number(runner_up),
+      unseen: Number(unseen),
+    })
+
+    const scoreArity = await client.query(`
+      select count(*)::int as n from pg_proc p
+      join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname='_v2_feed_score'
+    `)
+    if (scoreArity.rows[0].n < 2) {
+      throw new Error(`expected _v2_feed_score 6+7 arg overloads, got ${scoreArity.rows[0].n}`)
+    }
+
+    const viewer = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    const kind = "post"
+    const content = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    const frozen = "2026-11-29T07:55:15.589Z"
+    const seed = "snap-concurrency-test"
+
+    await client.query("begin")
+    await client.query(`select set_config('request.jwt.claim.sub', $1, true)`, [viewer])
+    await client.query(`insert into auth.users (id) values ($1::uuid) on conflict do nothing`, [viewer])
+    await client.query(`
+      insert into public.feed_content_impressions (
+        viewer_id, content_kind, content_id, first_impressed_at, last_impressed_at, impression_count
+      )
+      values ($1::uuid, $2, $3::uuid, $4::timestamptz, $4::timestamptz, 6)
+      on conflict (viewer_id, content_kind, content_id) do update
+        set impression_count = 6
+    `, [viewer, kind, content, frozen])
+
+    const first = await client.query(
+      `select public._v2_feed_rank_impression_count($1::uuid, $2, $3::timestamptz, $4, $5::uuid, 6) as n`,
+      [viewer, seed, frozen, kind, content]
+    )
+    const second = await client.query(
+      `select public._v2_feed_rank_impression_count($1::uuid, $2, $3::timestamptz, $4, $5::uuid, 99) as n`,
+      [viewer, seed, frozen, kind, content]
+    )
+    if (Number(first.rows[0].n) !== 6 || Number(second.rows[0].n) !== 6) {
+      throw new Error(
+        `pagination replay unstable: first=${first.rows[0].n} second=${second.rows[0].n}`
+      )
+    }
+
+    const snapCount = await client.query(`
+      select count(*)::int as n from public.feed_rank_impression_snapshots
+      where viewer_id = $1::uuid and session_seed = $2 and rank_frozen_at = $3::timestamptz
+        and content_kind = $4 and content_id = $5::uuid
+    `, [viewer, seed, frozen, kind, content])
+    if (snapCount.rows[0].n !== 1) {
+      throw new Error(`expected 1 snapshot row, got ${snapCount.rows[0].n}`)
+    }
+
+    const stableVolatile = await client.query(`
+      select public._v2_feed_score(
+        'post', $1::uuid, timezone('utc', now()) - interval '1 day',
+        timezone('utc', now()) - interval '1 second', timezone('utc', now()),
+        $2, public._v2_feed_rank_impression_count(
+          $3::uuid, $2, timezone('utc', now()),
+          'post', $1::uuid, 3
+        )
+      ) as score
+    `, [content, seed + "-stable", viewer])
+    await client.query("rollback")
+
+    if (stableVolatile.rows[0].score == null) {
+      throw new Error("stable score path with snapshot write failed")
+    }
+
+    console.log("\nPASS: v2 patched, snapshot replay stable, volatile writes in stable RPC ok")
   } finally {
     await client.end()
     await db.stop()

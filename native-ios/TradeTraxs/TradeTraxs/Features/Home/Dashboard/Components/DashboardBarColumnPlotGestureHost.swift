@@ -71,7 +71,7 @@ struct DashboardBarColumnPlotGestureHost: UIViewRepresentable {
         }
 
         private func resolveScrollPanRecognizer() {
-            guard scrollPan == nil, let view = hostView else { return }
+            guard scrollPan == nil, hostView != nil else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, let view = self.hostView else { return }
                 self.scrollPan = Self.findScrollViewPan(from: view)
