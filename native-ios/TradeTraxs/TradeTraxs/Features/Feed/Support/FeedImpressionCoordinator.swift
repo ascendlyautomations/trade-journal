@@ -19,7 +19,17 @@ final class FeedImpressionCoordinator {
     private let maxBatch = 50
     private let debounceNanoseconds: UInt64 = 4_000_000_000
 
+    private struct RecordImpressionsResponse: Decodable {
+        var recorded: Int?
+        var accepted: Int?
+    }
+
     private init() {}
+
+    /// DEBUG: pending impressions not yet uploaded for this viewer.
+    func debugPendingImpressionCount(viewerID: String) -> Int {
+        pendingByViewer[viewerID]?.count ?? 0
+    }
 
     func configure(rpc: (any RPCClient)?, viewerID: ProfileID?) {
         self.rpc = rpc
@@ -97,14 +107,14 @@ final class FeedImpressionCoordinator {
 
     private func awaitInFlightFlush(viewerID: String) async {
         if let inFlight = inFlightFlushByViewer[viewerID] {
-            await inFlight.value
+            _ = await inFlight.value
         }
     }
 
     private func drainPending(viewerID: String, rpc: any RPCClient) async {
         while pendingByViewer[viewerID]?.isEmpty == false {
             if let inFlight = inFlightFlushByViewer[viewerID] {
-                await inFlight.value
+                _ = await inFlight.value
                 continue
             }
             let task = Task { @MainActor () -> Bool in
@@ -149,11 +159,19 @@ final class FeedImpressionCoordinator {
             }
 
             do {
-                _ = try await rpc.call(
+                let responseData = try await rpc.call(
                     functionName: BackendV2Versioning.RPCName.feedRecordImpressions.rawValue,
                     jsonBody: body
                 )
                 pendingByViewer[viewerID] = pending
+                if let ack = try? JSONDecoder().decode(RecordImpressionsResponse.self, from: responseData) {
+                    FeedRotatingRankProbe.impressionRpcAck(
+                        viewerID: viewerID,
+                        recorded: ack.recorded ?? 0,
+                        accepted: ack.accepted ?? batch.count,
+                        batchSize: batch.count
+                    )
+                }
                 FeedRotatingRankProbe.impressionUploaded(count: batch.count, viewerID: viewerID)
             } catch {
                 pending.formUnion(batchSet)

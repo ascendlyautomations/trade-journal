@@ -209,6 +209,8 @@ struct AICoachConversationInboxListContent: View {
     let onRequestDelete: (AIConversationID) -> Void
 
     @Environment(\.themeColors) private var colors
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.aiCoachConversationListPresentation) private var listPresentation
 
     var body: some View {
         ForEach(items) { item in
@@ -224,7 +226,13 @@ struct AICoachConversationInboxListContent: View {
                 onToggleSelect: { toggle(item.id) },
                 onOpen: { onOpen(item.id) }
             )
-            .listRowBackground(AICoachConversationListChrome.rowBackground(colors))
+            .listRowBackground(
+                AICoachConversationListChrome.rowBackground(
+                    colors,
+                    colorScheme: colorScheme,
+                    presentation: listPresentation
+                )
+            )
             .listRowSeparatorTint(colors.separator)
             .swipeActions(edge: .trailing, allowsFullSwipe: !isSelectMode) {
                 Button(role: .destructive) {
@@ -318,6 +326,8 @@ struct AICoachIndividualTradeInboxListContent: View {
     let onEnterSelectMode: (AIConversationID) -> Void
 
     @Environment(\.themeColors) private var colors
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.aiCoachConversationListPresentation) private var listPresentation
 
     var body: some View {
         ForEach(items) { item in
@@ -355,7 +365,13 @@ struct AICoachIndividualTradeInboxListContent: View {
                 }
                 .buttonStyle(.experiencePlain)
             }
-            .listRowBackground(AICoachConversationListChrome.rowBackground(colors))
+            .listRowBackground(
+                AICoachConversationListChrome.rowBackground(
+                    colors,
+                    colorScheme: colorScheme,
+                    presentation: listPresentation
+                )
+            )
             .listRowSeparatorTint(colors.separator)
             .contextMenu {
                 Button {

@@ -4,14 +4,52 @@ const TOPICS: Array<{
   id: ContextModuleId
   patterns: RegExp
 }> = [
-  { id: "psychology_comparisons", patterns: /psychology|mindset|emotion|stress|sleep|check-?in|mood|focus|energy/i },
-  { id: "matched_days", patterns: /winning day|losing day|green day|red day|profitable day|unprofitable day|daily p/i },
-  { id: "cross_dimensional", patterns: /differ|correlat|versus|vs\.?|between|compare|pattern/i },
-  { id: "trading_rules", patterns: /rule|compliance|adherence|violation|cap|loss limit/i },
-  { id: "streaks_discipline", patterns: /revenge|streak|after loss|tilt|discipline|follow.*plan|plan adherence/i },
-  { id: "performance_breakdowns", patterns: /friday|monday|weekday|session|ticker|symbol|strategy|confluence|instrument|nq|es\b/i },
-  { id: "peer_trades", patterns: /similar|same setup|peer|like this trade|mistake/i },
-  { id: "sample_rows", patterns: /show trades|which trades|examples?/i },
+  {
+    id: "dashboard_analytics",
+    patterns:
+      /\b(setups?|strateg(y|ies)|symbols?|tickers?|instruments?|sessions?|weekdays?|weekends?|fridays?|mondays?|hours?|timing|time of day|hold(?:ing)?(?:\s+time| duration)|duration|long(?:\s+vs|\/)?\s*short|direction|profitable|profitability|losing|winners?|losers?|confluences?|tags?)\b/i,
+  },
+  {
+    id: "psychology_comparisons",
+    patterns:
+      /psychology|mindset|emotion|stress|sleep|check-?in|mood|focus|energy|conviction|execution rating|plan adherence/i,
+  },
+  {
+    id: "matched_days",
+    patterns:
+      /winning day|losing day|green day|red day|profitable day|unprofitable day|daily p/i,
+  },
+  {
+    id: "cross_dimensional",
+    patterns: /differ|correlat|versus|vs\.?|between|compare|pattern/i,
+  },
+  {
+    id: "trading_rules",
+    patterns: /rule|compliance|adherence|violation|cap|loss limit|preferences?/i,
+  },
+  {
+    id: "streaks_discipline",
+    patterns:
+      /revenge|streak|after loss|tilt|discipline|follow.*plan|plan adherence/i,
+  },
+  {
+    id: "performance_breakdowns",
+    patterns:
+      /friday|monday|weekday|session|ticker|symbol|strategy|confluence|instrument|nq|es\b|setup/i,
+  },
+  {
+    id: "peer_trades",
+    patterns: /similar|same setup|peer|like this trade|mistake/i,
+  },
+  {
+    id: "sample_rows",
+    patterns: /show trades|which trades|examples?|list trades|specific trades/i,
+  },
+  {
+    id: "trade_notes",
+    patterns:
+      /\b(notes?|journal|wrote|written|observ|reasoning|pattern|theme|revenge|fomo|discipline|what did i (write|say)|public description|lessons?)\b/i,
+  },
 ]
 
 export function selectContextModules(input: {
@@ -28,8 +66,11 @@ export function selectContextModules(input: {
   }
 
   if (
-    /how can i improve|everything you know|holistic|overall/i.test(blob)
+    /how can i improve|everything you know|holistic|overall|full breakdown|analyze my/i.test(
+      blob
+    )
   ) {
+    active.add("dashboard_analytics")
     active.add("performance_breakdowns")
     active.add("psychology_comparisons")
     active.add("cross_dimensional")
@@ -41,17 +82,22 @@ export function selectContextModules(input: {
     active.add("psychology_comparisons")
     active.add("cross_dimensional")
     active.add("matched_days")
+    active.add("dashboard_analytics")
   }
 
   if (input.coach === "portfolio") {
-    if (active.size <= 2) {
+    active.add("dashboard_analytics")
+    active.add("trading_rules")
+    active.add("cross_dimensional")
+    active.add("psychology_comparisons")
+    if (active.size <= 3) {
       active.add("performance_breakdowns")
-      active.add("cross_dimensional")
     }
   }
 
   if (input.coach === "trade") {
     active.add("peer_trades")
+    active.add("dashboard_analytics")
     if (/psychology|sleep|execution|conviction|plan/i.test(blob)) {
       active.add("cross_dimensional")
       active.add("psychology_comparisons")

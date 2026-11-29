@@ -40,7 +40,7 @@ describe("Web reads the shared entitlement snapshot", () => {
       traxProActive: true,
       source: "apple",
       plan: "pro",
-      appleProductId: "com.tradetraxs.traxspro.monthly",
+      appleProductId: "com.tradetraxs.pro.monthly.v2",
       appleSubscriptionStatus: "active",
     })
     const parsed = parseBillingEntitlementResponse(body)

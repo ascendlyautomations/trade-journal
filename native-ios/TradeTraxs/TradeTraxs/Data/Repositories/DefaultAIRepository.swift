@@ -135,6 +135,18 @@ nonisolated struct DefaultAIRepository: AIRepository {
             throw AppError.unknown(message: "Network transport unavailable")
         }
 
+        do {
+            let factsBytes = try PsychologyCoachFactsEncoding.encodedJSONData(request.facts)
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncodeFacts(byteCount: factsBytes.count, succeeded: true)
+            #endif
+        } catch {
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncodeFacts(byteCount: 0, succeeded: false)
+            #endif
+            throw AppError.unknown(message: "Could not prepare coach request.")
+        }
+
         let body = PsychologyCoachBFFBody(
             facts: request.facts,
             portfolioScope: portfolioScopeBFF(from: request.portfolioScope),
@@ -160,7 +172,18 @@ nonisolated struct DefaultAIRepository: AIRepository {
             persistCachedOnly: request.persistCachedOnly,
             cachedReply: request.cachedReply
         )
-        let data = try transport.encodeJSON(body)
+        let data: Data
+        do {
+            data = try transport.encodeJSON(body)
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncoded(bodyBytes: data.count, succeeded: true)
+            #endif
+        } catch {
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncoded(bodyBytes: 0, succeeded: false)
+            #endif
+            throw AppError.unknown(message: "Could not prepare coach request.")
+        }
         #if DEBUG
         PsychologyCoachTrace.requestStarted(
             mode: request.mode.rawValue,
@@ -190,28 +213,10 @@ nonisolated struct DefaultAIRepository: AIRepository {
     }
 
     func analyzeGeneralTrading(_ request: GeneralTradeAIRequest) async throws -> GeneralTradeAIResponse {
-        try await ensureThirdPartyAIConsent()
-        guard let transport = supabase.transport else {
-            throw AppError.unknown(message: "Network transport unavailable")
-        }
-        let body = GeneralTradeCoachBFFBody(
-            question: request.question,
-            messages: request.messages.map { GeneralTradeCoachBFFMessage(role: $0.role, content: $0.content) }
+        _ = request
+        throw AppError.unknown(
+            message: "General Trade AI uses portfolio conversations with a locked scope. Use analyzePortfolioTurn instead."
         )
-        let data = try transport.encodeJSON(body)
-        let response = try await transport.send(
-            host: .bff,
-            path: "/api/general-trade-coach",
-            method: .post,
-            body: data,
-            requiresAuthentication: true
-        )
-        let decoded = try? JSONDecoder().decode(GeneralTradeCoachBFFResponse.self, from: response.data)
-        let reply = decoded?.reply?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard response.statusCode == 200, let reply, !reply.isEmpty else {
-            throw AppError.unknown(message: decoded?.error ?? "Trade AI is unavailable.")
-        }
-        return GeneralTradeAIResponse(reply: AIGeneratedTextNormalizer.normalizeCoachReply(reply))
     }
 
     func extractScreenshotTrades(_ request: ScreenshotAIExtractRequest) async throws -> ScreenshotAIExtractResponse {

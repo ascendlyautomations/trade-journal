@@ -288,7 +288,7 @@ final class TradeDetailViewModel {
     func openLinkedClip(_ reelID: ReelID) {
         ExperienceHaptics.play(.selection)
         guard let reel = cache.reel(id: reelID) else { return }
-        cache.seed(reel)
+        cache.applyReelTradeLink(reel: reel, tradeID: tradeID)
         navigationCoordinator.pushReelDetail(reel.id)
     }
 

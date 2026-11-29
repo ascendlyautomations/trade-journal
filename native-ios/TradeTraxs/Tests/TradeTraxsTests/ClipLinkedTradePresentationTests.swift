@@ -11,12 +11,12 @@ final class ClipLinkedTradePresentationTests: XCTestCase {
 
         let fields = ClipLinkedTradePresentation.fields(for: trade)
 
-        XCTAssertEqual(fields.realizedRrText, "RR -0.3")
-        XCTAssertEqual(fields.pointsLabel, "Pts -5")
+        XCTAssertTrue(fields.inlineMetricTitles.contains("RR -0.3"))
+        XCTAssertTrue(fields.inlineMetricTitles.contains("Pts -5"))
         XCTAssertTrue(fields.dateAndExecutionLine.contains("·"))
     }
 
-    func testRealizedRrDashWhenUnavailable() {
+    func testOmitsUnavailableInlineMetricsWithoutTargetingRrFallback() {
         var trade = ProfileTradeFixtures.samples(owner: ProfileID("clip.linked"))[0]
         trade.riskReward = 2.5
         trade.realizedRr = nil
@@ -24,7 +24,8 @@ final class ClipLinkedTradePresentationTests: XCTestCase {
 
         let fields = ClipLinkedTradePresentation.fields(for: trade)
 
-        XCTAssertEqual(fields.realizedRrText, "–")
-        XCTAssertEqual(fields.pointsLabel, "Pts –")
+        XCTAssertFalse(fields.inlineMetricTitles.contains(where: { $0.hasPrefix("RR ") }))
+        XCTAssertFalse(fields.inlineMetricTitles.contains(where: { $0.hasPrefix("Pts ") }))
+        XCTAssertEqual(fields.inlineMetricTitles.first, TradeDisplay.sideTitle(trade.side))
     }
 }

@@ -194,6 +194,75 @@ struct PublicTradeMetaChipRow: View {
     }
 }
 
+// MARK: - Social inline trade metrics (feed trade card + clip linked trade)
+
+/// Dot-separated trade metrics: Direction · RR · Pts · Qty · Duration (omits unavailable values).
+nonisolated enum PublicTradeSocialInlineMetrics {
+    struct Segment: Sendable, Equatable {
+        let title: String
+        let sideTone: BannerTone?
+
+        init(_ title: String, sideTone: BannerTone? = nil) {
+            self.title = title
+            self.sideTone = sideTone
+        }
+    }
+
+    static func segments(for summary: TradeSummary) -> [Segment] {
+        segments(for: TradeSummaryMapper.previewTrade(from: summary))
+    }
+
+    static func segments(for trade: Trade) -> [Segment] {
+        var segments: [Segment] = []
+        let sideTone: BannerTone = trade.side == .long ? .success : .error
+        segments.append(Segment(TradeDisplay.sideTitle(trade.side), sideTone: sideTone))
+
+        if let rr = optionalRealizedRrLabel(for: trade) {
+            segments.append(Segment(rr))
+        }
+        if let points = TradeDisplay.pointsText(trade.points) {
+            segments.append(Segment("Pts \(points)"))
+        }
+        if let quantity = optionalQuantityBadgeText(trade.quantity) {
+            segments.append(Segment(quantity))
+        }
+        if let duration = TradeDisplay.cardDurationText(for: trade) {
+            segments.append(Segment(duration))
+        }
+        return segments
+    }
+
+    static func optionalRealizedRrLabel(for trade: Trade) -> String? {
+        guard let value = TradePointsAndRealizedRr.resolveRealizedRr(trade: trade) else { return nil }
+        return "RR \(NumberDisplay.decimal(value, minimumFractionDigits: 1, maximumFractionDigits: 1))"
+    }
+
+    static func optionalQuantityBadgeText(_ quantity: Decimal) -> String? {
+        let contracts = TradeDisplay.contractsText(for: quantity)
+        guard contracts != "–" else { return nil }
+        return TradeDisplay.quantityBadgeText(quantity)
+    }
+
+    static func compositeText(segments: [Segment], colors: SemanticColorPalette) -> Text? {
+        var built: Text?
+        func dot() -> Text {
+            Text(" · ").foregroundColor(colors.tertiaryText)
+        }
+        func appendSegment(_ segment: Segment) {
+            if built != nil { built = built! + dot() }
+            let color: Color = {
+                if let tone = segment.sideTone { return tone.color(in: colors) }
+                return colors.secondaryText
+            }()
+            built = (built ?? Text("")) + Text(segment.title).foregroundColor(color)
+        }
+        for segment in segments {
+            appendSegment(segment)
+        }
+        return built
+    }
+}
+
 /// Feed trade rows — dot-separated metadata (`Long · RR 1.2 · Pts +3 · …`).
 struct PublicTradeFeedMetaInlineRow: View {
     let summary: TradeSummary
@@ -214,54 +283,14 @@ struct PublicTradeFeedMetaInlineRow: View {
     }
 
     private var compositeLine: Text? {
-        var built: Text?
-        func dot() -> Text {
-            Text(" · ").foregroundColor(colors.tertiaryText)
+        var segments = PublicTradeSocialInlineMetrics.segments(for: summary)
+        if !showsRiskReward {
+            segments.removeAll { $0.title.hasPrefix("RR ") }
         }
-        func appendSegment(_ title: String, color: Color) {
-            if built != nil { built = built! + dot() }
-            built = (built ?? Text("")) + Text(title).foregroundColor(color)
+        if !showsQuantity {
+            segments.removeAll { $0.title.hasPrefix("Qty ") }
         }
-
-        let sideTone: BannerTone = summary.side == .long ? .success : .error
-        appendSegment(
-            TradeDisplay.sideTitle(summary.side),
-            color: sideTone.color(in: colors)
-        )
-
-        if showsRiskReward, let rr = feedRealizedRrLabel(for: summary) {
-            appendSegment(rr, color: colors.secondaryText)
-        }
-        if let points = TradeDisplay.pointsText(summary.points) {
-            appendSegment("Pts \(points)", color: colors.secondaryText)
-        }
-        if showsQuantity {
-            appendSegment(
-                TradeDisplay.quantityBadgeText(summary.quantity),
-                color: colors.secondaryText
-            )
-        }
-        if let duration = TradeDisplay.cardDurationText(for: summary) {
-            appendSegment(duration, color: colors.secondaryText)
-        }
-
-        return built
-    }
-
-    /// Feed inline row — realized R only (no targeted `riskReward` fallback).
-    private func feedRealizedRrLabel(for summary: TradeSummary) -> String? {
-        let trade = TradeSummaryMapper.previewTrade(from: summary)
-        if let stored = trade.realizedRr, TradePointsAndRealizedRr.isPlausibleRealizedRr(stored) {
-            return feedRrFormatting(stored)
-        }
-        if let computed = TradePointsAndRealizedRr.computeRealizedRrFromPricesAndPlan(trade: trade) {
-            return feedRrFormatting(computed)
-        }
-        return nil
-    }
-
-    private func feedRrFormatting(_ value: Decimal) -> String {
-        "RR \(NumberDisplay.decimal(value, minimumFractionDigits: 1, maximumFractionDigits: 1))"
+        return PublicTradeSocialInlineMetrics.compositeText(segments: segments, colors: colors)
     }
 }
 

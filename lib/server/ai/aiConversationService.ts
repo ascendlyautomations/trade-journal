@@ -636,3 +636,39 @@ export async function logAiUsage(
     total_tokens: input.totalTokens ?? null,
   })
 }
+
+/** Persists billable coach tokens; logs internal OpenAI usage separately (no extra DB columns). */
+export async function logAiUsageWithCoachTelemetry(
+  db: Db,
+  input: {
+    userId: string
+    conversationId?: string | null
+    route: string
+    model?: string | null
+    promptTokens?: number | null
+    completionTokens?: number | null
+    totalTokens?: number | null
+    rawPromptTokens?: number | null
+    rawCompletionTokens?: number | null
+    rawTotalTokens?: number | null
+    toolCallsUsed?: number
+  }
+): Promise<void> {
+  const rawTotal = input.rawTotalTokens ?? null
+  const billableTotal = input.totalTokens ?? null
+  if (
+    rawTotal != null &&
+    billableTotal != null &&
+    rawTotal > billableTotal
+  ) {
+    console.info("[ai_usage] coach_telemetry", {
+      route: input.route,
+      userId: input.userId,
+      conversationId: input.conversationId ?? null,
+      billableTotal,
+      rawTotal,
+      toolCallsUsed: input.toolCallsUsed ?? 0,
+    })
+  }
+  await logAiUsage(db, input)
+}

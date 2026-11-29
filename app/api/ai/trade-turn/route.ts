@@ -12,11 +12,12 @@ import {
   TRADE_AI_TURN_SYSTEM_PROMPT,
   buildTradeTurnUserDirective,
 } from "@/lib/tradeAiCoachPrompt"
-import { runTradeAiCompletion, publicImageUrlFromStoragePath } from "@/lib/server/ai/aiOpenAiTurn"
+import { runCoachCompletionWithAnalytics } from "@/lib/server/ai/aiCoachCompletionWithAnalytics"
+import { publicImageUrlFromStoragePath } from "@/lib/server/ai/aiOpenAiTurn"
 import {
   appendTurnIdempotent,
   loadTradeConversationId,
-  logAiUsage,
+  logAiUsageWithCoachTelemetry,
   openTradeConversation,
 } from "@/lib/server/ai/aiConversationService"
 import type { AiTurnUserMessageInput } from "@/lib/server/ai/aiConversationTypes"
@@ -226,11 +227,12 @@ COMPARISON RULES:
   }
 
   try {
-    const completion = await runTradeAiCompletion({
+    const completion = await runCoachCompletionWithAnalytics({
       systemPrompt: TRADE_AI_TURN_SYSTEM_PROMPT,
       primaryUserPrompt: primaryPrompt,
       primaryImages,
       priorMessages,
+      bundle: context.intelligenceBundle,
     })
 
     const assistantId =
@@ -281,7 +283,7 @@ COMPARISON RULES:
       .eq("id", tradeId)
       .eq("user_id", user.id)
 
-    await logAiUsage(supabaseServiceRole, {
+    await logAiUsageWithCoachTelemetry(supabaseServiceRole, {
       userId: user.id,
       conversationId,
       route: "ai/trade-turn",
@@ -289,6 +291,10 @@ COMPARISON RULES:
       promptTokens: completion.usage.promptTokens,
       completionTokens: completion.usage.completionTokens,
       totalTokens: completion.usage.totalTokens,
+      rawPromptTokens: completion.usage.rawPromptTokens,
+      rawCompletionTokens: completion.usage.rawCompletionTokens,
+      rawTotalTokens: completion.usage.rawTotalTokens,
+      toolCallsUsed: completion.toolCallsUsed,
     })
 
     return NextResponse.json({

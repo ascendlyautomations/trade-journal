@@ -534,6 +534,7 @@ final class GeneralTradeAICoachViewModel {
             attachments: attachments
         )
         messages.append(user)
+        let turnGeneration = conversationSelectionGeneration
         isLoading = true
         defer { isLoading = false }
 
@@ -552,6 +553,7 @@ final class GeneralTradeAICoachViewModel {
                     apiMessages: apiMessages
                 )
             )
+            guard turnGeneration == conversationSelectionGeneration else { return }
             guard turn.analysisSucceeded else {
                 if messages.last?.id == user.id {
                     messages.removeLast()
@@ -590,10 +592,12 @@ final class GeneralTradeAICoachViewModel {
             }
             await refreshConversationList()
         } catch is ThirdPartyAIConsentError {
+            guard turnGeneration == conversationSelectionGeneration else { return }
             if messages.last?.id == user.id {
                 messages.removeLast()
             }
         } catch {
+            guard turnGeneration == conversationSelectionGeneration else { return }
             errorMessage = UserFacingError.message(for: error)
         }
     }

@@ -57,7 +57,9 @@ export function prepareCoachMarkdownForDisplay(text: string): string {
   s = s.replace(/([.!?])\n(\s*[-*] )/g, "$1\n\n$2")
   s = s.replace(/([.!?])\n(\s*\d+\. )/g, "$1\n\n$2")
 
-  s = s.replace(/\.([A-Z])/g, ". $1")
+  s = s.replace(/(?<![\d$])\.([A-Z])/g, ". $1")
+  s = s.replace(/(\d)Trades\b/g, "$1 Trades")
+  s = s.replace(/(\w)(setup|strategy|session)\.([A-Z])/gi, "$1$2. $3")
   s = s.replace(/([a-z]),([A-Za-z])/g, "$1, $2")
   s = s.replace(/([!?])([A-Za-z])/g, "$1 $2")
 

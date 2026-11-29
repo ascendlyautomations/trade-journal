@@ -14,6 +14,7 @@ import {
   formatRulesBlock,
 } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
 import { formatTradingRulesContextBlock } from "@/lib/server/ai/aiTradingRulesContext"
+import type { TradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/types"
 
 const TRADE_SELECT =
   "id,user_id,account_id,ticker,direction,pnl,rr,realized_rr,max_rr_reached,full_tp,early_exit,exit_rr,entry_price,exit_price,entry_time,exit_time,trade_date,date,session,strategy,mode,contracts,dollar_risk,points,notes,public_description,top_confluences,mistake_type,confidence,emotion,followed_plan,psychology_notes,exit_emotion,execution_rating,account_type,trade_mode,duration_seconds,duration_text,image_url,created_at"
@@ -62,6 +63,7 @@ export type AuthoritativeTradeContext = {
   supplementalSections: string
   imagePath: string | null
   accountLabel: string | null
+  intelligenceBundle: TradingIntelligenceBundle
 }
 
 export async function buildAuthoritativeTradeContext(
@@ -213,5 +215,6 @@ export async function buildAuthoritativeTradeContext(
     supplementalSections,
     imagePath: tradeRow.image_url ?? null,
     accountLabel,
+    intelligenceBundle: bundle,
   }
 }

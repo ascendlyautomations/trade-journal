@@ -89,6 +89,91 @@ extension DefaultAIRepository {
             kind: decoded.kind ?? "general_trade"
         )
     }
+
+    func createPsychologyConversation(
+        _ request: PsychologyAICreateConversationRequest
+    ) async throws -> TradeAICreateConversationResponse {
+        try await ensureThirdPartyAIConsent()
+        guard let transport = supabase.transport else {
+            throw AppError.unknown(message: "Network transport unavailable")
+        }
+
+        #if DEBUG
+        PsychologyCoachTrace.conversationCreateStarted(
+            titleLength: request.title.count,
+            factsHashSuffix: String(request.facts.factsHash.suffix(8))
+        )
+        #endif
+
+        let factsProbe: Data
+        do {
+            factsProbe = try PsychologyCoachFactsEncoding.encodedJSONData(request.facts)
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncodeFacts(byteCount: factsProbe.count, succeeded: true)
+            #endif
+        } catch {
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncodeFacts(byteCount: 0, succeeded: false)
+            #endif
+            throw AppError.unknown(message: "Could not prepare psychology analytics for this thread.")
+        }
+
+        let body = CreatePsychologyConversationBFFBody(
+            kind: "psychology",
+            title: request.title,
+            scope: portfolioScopeBFF(from: request.portfolioScope),
+            scopeLabel: request.facts.scope.label,
+            scopeFingerprint: request.facts.scope.fingerprint,
+            factsHash: request.facts.factsHash,
+            factsSnapshot: request.facts
+        )
+
+        let data: Data
+        do {
+            data = try transport.encodeJSON(body)
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncoded(bodyBytes: data.count, succeeded: true)
+            #endif
+        } catch {
+            #if DEBUG
+            PsychologyCoachTrace.payloadEncoded(bodyBytes: 0, succeeded: false)
+            #endif
+            throw AppError.unknown(message: "Could not start this conversation.")
+        }
+
+        let response = try await transport.send(
+            host: .bff,
+            path: "/api/ai/conversations/create",
+            method: .post,
+            body: data,
+            requiresAuthentication: true,
+            acceptsNonSuccessStatusCodes: true
+        )
+        #if DEBUG
+        PsychologyCoachTrace.conversationCreateResponse(
+            status: response.statusCode,
+            byteCount: response.data.count
+        )
+        #endif
+        guard (200 ... 299).contains(response.statusCode) else {
+            throw AppError.unknown(message: "Could not start this conversation.")
+        }
+        let decoded = try JSONDecoder().decode(
+            AICoachCreateConversationBFFResponse.self,
+            from: response.data
+        )
+        guard let id = decoded.conversationId else {
+            throw AppError.unknown(message: "Could not start this conversation.")
+        }
+        #if DEBUG
+        PsychologyCoachTrace.conversationCreateCompleted(conversationIdSuffix: String(id.suffix(8)))
+        #endif
+        return TradeAICreateConversationResponse(
+            conversationID: AIConversationID(id),
+            kind: decoded.kind ?? "psychology"
+        )
+    }
+
     func analyzeTradeTurn(_ request: TradeAITradeTurnRequest) async throws -> TradeAITurnResponse {
         try await ensureThirdPartyAIConsent()
         guard let transport = supabase.transport else {
@@ -493,6 +578,16 @@ private nonisolated struct CreateConversationBFFBody: Encodable, Sendable {
     var kind: String
     var title: String
     var scope: PortfolioScopeBFF
+}
+
+private nonisolated struct CreatePsychologyConversationBFFBody: Encodable, Sendable {
+    var kind: String
+    var title: String
+    var scope: PortfolioScopeBFF
+    var scopeLabel: String
+    var scopeFingerprint: String
+    var factsHash: String
+    var factsSnapshot: PsychologyCoachFacts
 }
 
 private nonisolated struct TradeTurnBFFUserMessage: Encodable, Sendable {

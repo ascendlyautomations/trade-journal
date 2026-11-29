@@ -16,6 +16,8 @@ extension View {
 
 /// Filter strip pinned under the navigation bar (Feed filter bar chrome).
 struct ExperiencePinnedAnalyticsFilterBar<Content: View>: View {
+    private static var verticalPadding: CGFloat { 6 }
+
     @ViewBuilder var content: () -> Content
 
     @Environment(\.themeColors) private var colors
@@ -23,8 +25,8 @@ struct ExperiencePinnedAnalyticsFilterBar<Content: View>: View {
     var body: some View {
         content()
             .padding(.horizontal, ExperienceSpacing.md)
-            .padding(.top, ExperienceSpacing.sm)
-            .padding(.bottom, 6)
+            .padding(.top, Self.verticalPadding)
+            .padding(.bottom, Self.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(colors.primaryBackground)
             .overlay(alignment: .bottom) {

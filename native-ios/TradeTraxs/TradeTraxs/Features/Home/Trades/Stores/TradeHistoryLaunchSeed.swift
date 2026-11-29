@@ -22,11 +22,15 @@ enum TradeHistoryLaunchSeed {
     }
 
     private static var pending: Payload?
+    /// Bumps whenever a dashboard drilldown overwrites the pending handoff.
+    private(set) static var revision: UInt64 = 0
 
     static var hasPending: Bool { pending != nil }
 
     static func set(_ payload: Payload) {
         pending = payload
+        revision &+= 1
+        NotificationCenter.default.post(name: .tradeHistoryLaunchSeedDidSet, object: nil)
     }
 
     static func consume() -> Payload? {
@@ -52,4 +56,8 @@ enum TradeHistoryLaunchSeed {
         default: return nil
         }
     }
+}
+
+extension Notification.Name {
+    static let tradeHistoryLaunchSeedDidSet = Notification.Name("tradeHistoryLaunchSeedDidSet")
 }

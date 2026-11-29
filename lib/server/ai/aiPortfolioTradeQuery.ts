@@ -10,7 +10,7 @@ import {
 type Db = SupabaseClient<Database>
 
 export const PORTFOLIO_TRADE_SELECT =
-  "id,user_id,account_id,source_account_id,copied_account_ids,copy_trading_group_id,ticker,direction,pnl,rr,realized_rr,max_rr_reached,direction,session,strategy,trade_date,date,entry_time,exit_time,created_at,duration_seconds,contracts,dollar_risk,mistake_type,followed_plan,emotion,exit_emotion,confidence,execution_rating,psychology_notes,entry_price,exit_price,top_confluences,mode,account_type,trade_mode,is_public,public_description"
+  "id,user_id,account_id,source_account_id,copied_account_ids,copy_trading_group_id,ticker,direction,pnl,rr,realized_rr,max_rr_reached,full_tp,exit_rr,early_exit,points,market_condition,direction,session,strategy,trade_date,date,entry_time,exit_time,created_at,duration_seconds,contracts,dollar_risk,mistake_type,followed_plan,emotion,exit_emotion,confidence,execution_rating,psychology_notes,notes,entry_price,exit_price,top_confluences,mode,account_type,trade_mode,is_public,public_description"
 
 const PAGE_SIZE = 1000
 

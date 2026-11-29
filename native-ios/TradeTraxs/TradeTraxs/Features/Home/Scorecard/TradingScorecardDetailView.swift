@@ -49,6 +49,18 @@ struct TradingScorecardDetailView: View {
         }
         .background(colors.appBackground)
         .experienceNavigationTitle("Scorecard")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    ExperienceHaptics.play(.selection)
+                    openPsychologyCoach()
+                } label: {
+                    Image(systemName: "brain.head.profile")
+                }
+                .accessibilityLabel("Psychology Coach")
+                .accessibilityIdentifier("scorecard.psychologyCoach")
+            }
+        }
         .onAppear { refreshEntitlementGate() }
         .onReceive(NotificationCenter.default.publisher(for: .billingEntitlementsDidRefresh)) { _ in
             entitlementGateRevision += 1
@@ -191,5 +203,15 @@ struct TradingScorecardDetailView: View {
             demoModeActive: ExploreModeSupport.isActive,
             profileID: profileID
         )
+    }
+
+    private func openPsychologyCoach() {
+        if restrictsPremiumPsychology {
+            ProUpgradeCoordinator.shared.present(reason: .feature(.premiumAnalytics))
+            return
+        }
+        PsychologyCoachSessionStore.shared.clearReopenConversation()
+        PsychologyCoachSessionStore.shared.reconcilePortfolioScopeForCoachEntry()
+        navigationCoordinator.pushHome(.psychologyCoach)
     }
 }

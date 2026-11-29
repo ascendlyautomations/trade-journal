@@ -36,6 +36,30 @@ nonisolated enum PsychologyCoachTrace {
         log("request.failed status=\(status) bytes=\(byteCount) category=\(category)")
     }
 
+    static func payloadEncodeFacts(byteCount: Int, succeeded: Bool) {
+        log("encode.facts bytes=\(byteCount) ok=\(succeeded)")
+    }
+
+    static func payloadEncoded(bodyBytes: Int, succeeded: Bool) {
+        log("encode.body bytes=\(bodyBytes) ok=\(succeeded)")
+    }
+
+    static func conversationCreateStarted(titleLength: Int, factsHashSuffix: String) {
+        log("conversation.create.started titleLen=\(titleLength) factsHashSuffix=\(factsHashSuffix)")
+    }
+
+    static func conversationCreateResponse(status: Int, byteCount: Int) {
+        log("conversation.create.response status=\(status) bytes=\(byteCount)")
+    }
+
+    static func conversationCreateCompleted(conversationIdSuffix: String) {
+        log("conversation.create.completed idSuffix=\(conversationIdSuffix)")
+    }
+
+    static func sendStale(turnGeneration: UInt64, currentGeneration: UInt64) {
+        log("send.stale turnGen=\(turnGeneration) currentGen=\(currentGeneration)")
+    }
+
     static func bootstrapSkipped(reason: String) {
         log("bootstrap.skipped reason=\(reason)")
     }
@@ -96,6 +120,12 @@ nonisolated enum PsychologyCoachTrace {
     static func responseReceived(status: Int, byteCount: Int, contentType: String?) {}
     static func decodeResult(decoded: Bool, category: String, replyLength: Int) {}
     static func requestFailed(status: Int, byteCount: Int, category: String) {}
+    static func payloadEncodeFacts(byteCount: Int, succeeded: Bool) {}
+    static func payloadEncoded(bodyBytes: Int, succeeded: Bool) {}
+    static func conversationCreateStarted(titleLength: Int, factsHashSuffix: String) {}
+    static func conversationCreateResponse(status: Int, byteCount: Int) {}
+    static func conversationCreateCompleted(conversationIdSuffix: String) {}
+    static func sendStale(turnGeneration: UInt64, currentGeneration: UInt64) {}
     static func bootstrapSkipped(reason: String) {}
     static func bootstrapPhase(_ phase: String) {}
     static func bootstrapFailed(category: String) {}

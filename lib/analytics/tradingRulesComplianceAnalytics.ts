@@ -124,6 +124,8 @@ export type TradingRulesComplianceAnalytics = {
   weeklyTrend: ComplianceTrendPoint[]
   monthlyTrend: ComplianceTrendPoint[]
   usesHistoricalRevisions: boolean
+  /** Full evaluated check rows (trade/day/week) — used for coach dynamic analytics. */
+  checks: RuleCheckRecord[]
 }
 
 function minuteInWindow(minute: number, start: number, end: number): boolean {
@@ -706,7 +708,63 @@ export function buildTradingRulesComplianceAnalytics(
     weeklyTrend,
     monthlyTrend,
     usesHistoricalRevisions: (context?.revisions.length ?? 0) > 0,
+    checks,
   }
+}
+
+export type PerTradeRuleComplianceSummary = {
+  evaluatedChecks: number
+  followedChecks: number
+  violatedRuleIds: RuleCheckId[]
+  violatedRuleLabels: string[]
+  complianceLabel: "compliant" | "violation" | "unevaluated"
+  primaryViolatedRule: string | null
+}
+
+/** Rolls up rule engine checks to one row per trade (trade-attributed checks only). */
+export function perTradeRuleComplianceIndex(
+  checks: readonly RuleCheckRecord[]
+): Map<string, PerTradeRuleComplianceSummary> {
+  const byTrade = new Map<
+    string,
+    { followed: number; violated: RuleCheckId[] }
+  >()
+  for (const check of checks) {
+    if (!check.tradeId) continue
+    const bucket = byTrade.get(check.tradeId) ?? {
+      followed: 0,
+      violated: [],
+    }
+    if (check.outcome === "violated") {
+      bucket.violated.push(check.ruleId)
+    } else if (check.outcome === "followed") {
+      bucket.followed += 1
+    }
+    byTrade.set(check.tradeId, bucket)
+  }
+
+  const out = new Map<string, PerTradeRuleComplianceSummary>()
+  for (const [tradeId, bucket] of byTrade) {
+    const evaluated = bucket.followed + bucket.violated.length
+    const complianceLabel: PerTradeRuleComplianceSummary["complianceLabel"] =
+      bucket.violated.length > 0
+        ? "violation"
+        : bucket.followed > 0
+          ? "compliant"
+          : "unevaluated"
+    const violatedRuleLabels = bucket.violated.map((id) => RULE_LABELS[id])
+    const primaryViolatedRule =
+      violatedRuleLabels.length > 0 ? violatedRuleLabels[0] : null
+    out.set(tradeId, {
+      evaluatedChecks: evaluated,
+      followedChecks: bucket.followed,
+      violatedRuleIds: [...bucket.violated],
+      violatedRuleLabels,
+      complianceLabel,
+      primaryViolatedRule,
+    })
+  }
+  return out
 }
 
 export function complianceTradesFromRows(

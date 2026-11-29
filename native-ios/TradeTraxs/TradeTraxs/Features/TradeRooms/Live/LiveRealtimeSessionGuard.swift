@@ -19,10 +19,110 @@ struct LiveRealtimeSessionSwitchPrompt: Equatable, Sendable {
 enum LiveRealtimeSessionGuard {
     static func requiresLeaveConfirmation(for intent: LiveRealtimeSessionIntent) -> Bool {
         if isReopeningSameSession(intent) {
+            #if DEBUG
+            logSessionDecision(intent: intent, active: nil, requiresPrompt: false, reason: "reopenSameSession")
+            #endif
             return false
         }
-        return activeOccupancy() != nil
+        guard let active = activeOccupancy() else {
+            #if DEBUG
+            logSessionDecision(intent: intent, active: nil, requiresPrompt: false, reason: "noActiveOccupancy")
+            #endif
+            return false
+        }
+        let requires = conflictsWithActiveSession(intent: intent, active: active)
+        #if DEBUG
+        logSessionDecision(
+            intent: intent,
+            active: active,
+            requiresPrompt: requires,
+            reason: requires ? "occupancyConflict" : "sameSessionKindAndRoom"
+        )
+        #endif
+        return requires
     }
+
+    private static func conflictsWithActiveSession(
+        intent: LiveRealtimeSessionIntent,
+        active: LiveRealtimeSessionIntent
+    ) -> Bool {
+        switch (intent, active) {
+        case (.voice(let a), .voice(let b)):
+            return a != b
+        case (.streamViewer(let a), .streamViewer(let b)):
+            return a != b
+        case (.streamHost(let a), .streamHost(let b)):
+            return a != b
+        default:
+            return true
+        }
+    }
+
+    #if DEBUG
+    /// Full coordinator snapshot immediately before presenting Leave & Join.
+    static func logPendingSwitchConfirmation(requested intent: LiveRealtimeSessionIntent) {
+        let active = activeOccupancy()
+        let obs = TradeRoomObsBroadcastController.shared
+        let broadcast = RoomBroadcastCoordinator.shared
+        let voice = RoomLiveVoiceCoordinator.shared
+        let conflict = active.map { conflictsWithActiveSession(intent: intent, active: $0) } ?? false
+        let reopen = isReopeningSameSession(intent)
+        let reason: String = {
+            if reopen { return "reopenSameSession" }
+            guard let active else { return "noActiveOccupancy" }
+            if conflict { return "occupancyConflict" }
+            return "sameSessionKindAndRoom"
+        }()
+        print(
+            """
+            [LiveRealtimeSession] presentLeaveConfirmation \
+            requested=\(sessionIntentLabel(intent)) \
+            active=\(active.map(sessionIntentLabel) ?? "none") \
+            conflict=\(conflict) reason=\(reason) \
+            voice={session=\(voice.session.map { sessionIntentLabel(.voice(roomID: $0.roomID)) } ?? "nil") \
+            engaged=\(voice.session.map { voice.isEngagedInVoice(for: $0.roomID) } ?? false) \
+            joining=\(voice.isJoining) leaving=\(voice.isLeaving) \
+            conn=\(voice.connectionState)} \
+            viewer={watching=\(broadcast.isWatching) busy=\(broadcast.isBusy) \
+            conn=\(broadcast.connectionState) \
+            watchRoom=\(broadcast.watchSession?.roomID.rawValue ?? "nil") \
+            miniPlayer=\(broadcast.showsFloatingMiniPlayer)} \
+            obsHost={phase=\(obs.phase) hostCtx=\(obs.hostContextRoomID?.rawValue ?? "nil") \
+            ensuring=\(obs.isEnsuringPrivateObsSession) \
+            establishing=\(obs.hostContextRoomID.map { obs.isEstablishingPrivateObsSession(for: $0) } ?? false) \
+            sessionId=\(obs.broadcastSessionId ?? "nil") \
+            previewConn=\(broadcast.obsHostPreviewConnectionState)} \
+            chrome={obsLivePublicWatch=\(broadcast.isObsHostLivePublicWatch) \
+            manageSheet=\(broadcast.isObsManageStreamPresented)} \
+            reopenSame=\(reopen)
+            """
+        )
+    }
+
+    private static func sessionIntentLabel(_ intent: LiveRealtimeSessionIntent) -> String {
+        switch intent {
+        case .voice(let id): return "voice:\(id.rawValue)"
+        case .streamViewer(let id): return "viewer:\(id.rawValue)"
+        case .streamHost(let id): return "host:\(id.rawValue)"
+        }
+    }
+
+    private static func logSessionDecision(
+        intent: LiveRealtimeSessionIntent,
+        active: LiveRealtimeSessionIntent?,
+        requiresPrompt: Bool,
+        reason: String
+    ) {
+        let intentLabel = sessionIntentLabel(intent)
+        let activeLabel = active.map(sessionIntentLabel) ?? "none"
+        print(
+            """
+            [LiveRealtimeSession] conflictCheck intent=\(intentLabel) \
+            active=\(activeLabel) prompt=\(requiresPrompt) reason=\(reason)
+            """
+        )
+    }
+    #endif
 
     static func promptModel(for intent: LiveRealtimeSessionIntent) -> LiveRealtimeSessionSwitchPrompt {
         let endsBroadcast = currentHostingEndsBroadcastOnLeave()
@@ -50,6 +150,9 @@ enum LiveRealtimeSessionGuard {
         case .streamHost(let roomID):
             let obs = TradeRoomObsBroadcastController.shared
             guard obs.hostContextRoomID == roomID else { return false }
+            if obs.isEstablishingPrivateObsSession(for: roomID) {
+                return true
+            }
             if obs.phase == .preparing || obs.phase == .livePublic {
                 return true
             }
@@ -61,10 +164,7 @@ enum LiveRealtimeSessionGuard {
     static func activeOccupancy() -> LiveRealtimeSessionIntent? {
         let voice = RoomLiveVoiceCoordinator.shared
         if let session = voice.session,
-           voice.showsVoiceChrome
-               || voice.isJoining
-               || voice.isLeaving
-               || voice.connectionState != .disconnected
+           voice.isEngagedInVoice(for: session.roomID) || voice.isJoining || voice.isLeaving
         {
             return .voice(roomID: session.roomID)
         }
@@ -104,12 +204,27 @@ enum LiveRealtimeSessionGuard {
     }
 
     /// Clears any active voice, viewer, or host session before joining another.
-    static func disconnectActiveSessions() async {
+    static func disconnectActiveSessions(resuming intent: LiveRealtimeSessionIntent? = nil) async {
         let obs = TradeRoomObsBroadcastController.shared
         let broadcast = RoomBroadcastCoordinator.shared
         let voice = RoomLiveVoiceCoordinator.shared
 
-        if let roomID = obs.hostContextRoomID {
+        let preserveObsStartup = shouldPreserveObsStartupWhenResuming(intent: intent)
+
+        #if DEBUG
+        if preserveObsStartup {
+            print(
+                """
+                [LiveRealtimeSession] disconnect skipObsTeardown \
+                resuming=\(intent.map(sessionIntentLabel) ?? "nil")
+                """
+            )
+        } else {
+            print("[LiveRealtimeSession] disconnect full teardown")
+        }
+        #endif
+
+        if !preserveObsStartup, let roomID = obs.hostContextRoomID {
             switch obs.phase {
             case .livePublic:
                 await obs.endStream(roomID: roomID)
@@ -130,6 +245,20 @@ enum LiveRealtimeSessionGuard {
             await broadcast.leaveWatch()
         }
 
-        await broadcast.disconnectObsHostPreview()
+        if !preserveObsStartup {
+            await broadcast.disconnectObsHostPreview()
+        }
+
+        #if DEBUG
+        print("[LiveRealtimeSession] disconnect complete")
+        #endif
+    }
+
+    private static func shouldPreserveObsStartupWhenResuming(intent: LiveRealtimeSessionIntent?) -> Bool {
+        guard case .streamHost(let targetRoom)? = intent else { return false }
+        let obs = TradeRoomObsBroadcastController.shared
+        guard obs.hostContextRoomID == targetRoom else { return false }
+        if obs.isEstablishingPrivateObsSession(for: targetRoom) { return true }
+        return obs.phase == .preparing
     }
 }

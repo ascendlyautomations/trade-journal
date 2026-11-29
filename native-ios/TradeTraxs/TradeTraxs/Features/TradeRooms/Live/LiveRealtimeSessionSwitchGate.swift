@@ -8,6 +8,7 @@ final class LiveRealtimeSessionSwitchGate {
 
     private(set) var prompt: LiveRealtimeSessionSwitchPrompt?
     private(set) var isSwitching = false
+    private(set) var pendingIntent: LiveRealtimeSessionIntent?
 
     var showsPrompt: Bool { prompt != nil }
 
@@ -23,6 +24,10 @@ final class LiveRealtimeSessionSwitchGate {
         if showsPrompt || isSwitching {
             return false
         }
+        pendingIntent = intent
+        #if DEBUG
+        LiveRealtimeSessionGuard.logPendingSwitchConfirmation(requested: intent)
+        #endif
         prompt = LiveRealtimeSessionGuard.promptModel(for: intent)
         return await withCheckedContinuation { continuation in
             pendingContinuation = continuation
@@ -31,11 +36,16 @@ final class LiveRealtimeSessionSwitchGate {
 
     func confirmLeaveAndJoin() {
         let continuation = pendingContinuation
+        let intent = pendingIntent
         pendingContinuation = nil
+        pendingIntent = nil
         prompt = nil
+        #if DEBUG
+        print("[LiveRealtimeSession] gate confirmLeaveAndJoin intent=\(intent?.debugLabel ?? "nil")")
+        #endif
         Task { @MainActor in
             isSwitching = true
-            await LiveRealtimeSessionGuard.disconnectActiveSessions()
+            await LiveRealtimeSessionGuard.disconnectActiveSessions(resuming: intent)
             isSwitching = false
             continuation?.resume(returning: true)
         }
@@ -44,7 +54,23 @@ final class LiveRealtimeSessionSwitchGate {
     func cancelPendingSwitch() {
         let continuation = pendingContinuation
         pendingContinuation = nil
+        pendingIntent = nil
         prompt = nil
+        #if DEBUG
+        print("[LiveRealtimeSession] gate cancelPendingSwitch")
+        #endif
         continuation?.resume(returning: false)
     }
 }
+
+#if DEBUG
+extension LiveRealtimeSessionIntent {
+    fileprivate var debugLabel: String {
+        switch self {
+        case .voice(let id): return "voice:\(id.rawValue)"
+        case .streamViewer(let id): return "viewer:\(id.rawValue)"
+        case .streamHost(let id): return "host:\(id.rawValue)"
+        }
+    }
+}
+#endif

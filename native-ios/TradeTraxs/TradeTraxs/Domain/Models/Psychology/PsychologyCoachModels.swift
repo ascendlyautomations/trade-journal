@@ -21,7 +21,7 @@ nonisolated struct PsychologyCoachFacts: Hashable, Sendable {
     var behavioralPatterns: [PsychologyCoachFactInsight]
 }
 
-extension PsychologyCoachFacts: Codable {
+nonisolated extension PsychologyCoachFacts: Codable {
     enum CodingKeys: String, CodingKey {
         case generatedAt
         case factsHash
@@ -42,7 +42,7 @@ extension PsychologyCoachFacts: Codable {
         case behavioralPatterns
     }
 
-    init(from decoder: Decoder) throws {
+    nonisolated init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if let millis = try? container.decode(Double.self, forKey: .generatedAt) {
             generatedAt = Date(timeIntervalSince1970: millis / 1000.0)
@@ -78,7 +78,7 @@ extension PsychologyCoachFacts: Codable {
         behavioralPatterns = try container.decode([PsychologyCoachFactInsight].self, forKey: .behavioralPatterns)
     }
 
-    func encode(to encoder: Encoder) throws {
+    nonisolated func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(generatedAt.timeIntervalSince1970 * 1000.0, forKey: .generatedAt)
         try container.encode(factsHash, forKey: .factsHash)
@@ -251,6 +251,21 @@ nonisolated struct PsychologyCoachAITurnUserMessage: Sendable {
     var displayContent: String
     var createdAt: String?
     var attachments: [TradeAIAttachment]?
+}
+
+nonisolated struct PsychologyAICreateConversationRequest: Sendable {
+    var title: String
+    var portfolioScope: TradeAIPortfolioScope
+    var facts: PsychologyCoachFacts
+}
+
+/// Nonisolated JSON encoding probe for Psychology BFF payloads (facts nested in coach requests).
+nonisolated enum PsychologyCoachFactsEncoding {
+    static func encodedJSONData(_ facts: PsychologyCoachFacts) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(facts)
+    }
 }
 
 nonisolated struct PsychologyCoachAIRequest: Sendable {

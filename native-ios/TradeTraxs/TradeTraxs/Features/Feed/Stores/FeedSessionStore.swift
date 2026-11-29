@@ -66,7 +66,42 @@ final class FeedSessionStore {
         if merged.isEmpty {
             return ([], .none)
         }
+        let ordered = snapshotsByRecency(
+            viewerID: viewerID,
+            scope: scope,
+            merged: merged
+        )
+        if BackendV2FeatureFlags.isEnabled(.feedRotatingRank) {
+            return (ordered, .siblingFilterCache)
+        }
         return (FeedSupport.sortDescending(merged), .siblingFilterCache)
+    }
+
+    /// Preserves bootstrap / rank order from the newest first-page snapshot when hydrating a sibling filter.
+    private func snapshotsByRecency(
+        viewerID: ProfileID,
+        scope: FeedScope,
+        merged: [FeedTimelineEntry]
+    ) -> [FeedTimelineEntry] {
+        let mergedIDs = Set(merged.map(\.id))
+        var orderIndex: [String: Int] = [:]
+        var next = 0
+        let snapshots = firstPageSnapshots(viewerID: viewerID, scope: scope)
+            .sorted { $0.loadedAt > $1.loadedAt }
+        for snapshot in snapshots {
+            for entry in snapshot.entries {
+                let id = entry.id
+                guard mergedIDs.contains(id), orderIndex[id] == nil else { continue }
+                orderIndex[id] = next
+                next += 1
+            }
+        }
+        return merged.sorted {
+            let l = orderIndex[$0.id] ?? Int.max
+            let r = orderIndex[$1.id] ?? Int.max
+            if l != r { return l < r }
+            return $0.createdAt > $1.createdAt
+        }
     }
 
     func save(_ snapshot: Snapshot) {

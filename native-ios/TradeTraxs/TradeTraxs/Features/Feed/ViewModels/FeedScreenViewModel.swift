@@ -652,6 +652,25 @@ final class FeedScreenViewModel {
         state.lastUpdated = Date()
     }
 
+    private func shouldBeginFreshRankSession(
+        trigger: FeedLoadTrigger,
+        resetting: Bool,
+        resolvedCursor: String?,
+        forceNetwork: Bool,
+        guestPublicFeed: Bool
+    ) -> Bool {
+        guard !guestPublicFeed, resetting, resolvedCursor == nil, forceNetwork else { return false }
+        switch trigger {
+        case .pullRefresh, .scopeChanged, .contentFilterChanged, .followingChanged:
+            return true
+        case .initial:
+            return true
+        case .reconnectRepair, .pagination, .realtime, .navigationReturn,
+             .contentMutation, .journalMutation, .sessionChanged:
+            return false
+        }
+    }
+
     private func buildRankSessionArguments(
         viewerID: ProfileID,
         scope: FeedScope,
@@ -676,7 +695,7 @@ final class FeedScreenViewModel {
         let arguments = FeedRankSessionArguments(
             sessionSeed: session.sessionID,
             rankFrozenAtISO: ISO8601.string(from: session.rankFrozenAt),
-            scanCursor: session.scanCursor
+            scanCursor: forceNewSession ? nil : session.scanCursor
         )
         if cursor == nil {
             FeedRotatingRankProbe.rankBootstrapScheduled(
@@ -684,7 +703,9 @@ final class FeedScreenViewModel {
                 filter: filter.rpcValue,
                 sessionID: session.sessionID,
                 rankFrozenAt: arguments.rankFrozenAtISO,
-                cursor: cursor
+                rankCursor: cursor,
+                scanCursor: arguments.scanCursor,
+                forceNew: forceNewSession
             )
         }
         return arguments
@@ -1139,7 +1160,24 @@ final class FeedScreenViewModel {
                     state.viewerID = viewerID
                     FeedImpressionCoordinator.shared.configure(rpc: rpc, viewerID: viewerID)
                 }
-                let forceNewRankSession = trigger == .pullRefresh && resolvedCursor == nil
+                let forceNewRankSession = shouldBeginFreshRankSession(
+                    trigger: trigger,
+                    resetting: resetting,
+                    resolvedCursor: resolvedCursor,
+                    forceNetwork: forceNetwork,
+                    guestPublicFeed: guestPublicFeed
+                )
+                if forceNewRankSession {
+                    await flushPendingFeedImpressions()
+                    FeedRotatingRankProbe.impressionFlushCompletedBeforeRank(
+                        viewerID: viewerID.rawValue,
+                        scope: resolvedScope.rawValue,
+                        filter: resolvedFilter.rpcValue,
+                        forceNew: true,
+                        remainingPending: FeedImpressionCoordinator.shared
+                            .debugPendingImpressionCount(viewerID: viewerID.rawValue)
+                    )
+                }
                 if hadCachedFirstRender && !forceNetwork && resolvedCursor == nil {
                     #if DEBUG
                     FeedLoadTrace.log(
@@ -1215,6 +1253,18 @@ final class FeedScreenViewModel {
                     let rotatingRankOrdered = BackendV2FeatureFlags.isEnabled(.feedRotatingRank)
                         && !loaded.rotatingRankFallback
                         && !guestPublicFeed
+                    if resolvedCursor == nil, rotatingRankOrdered {
+                        FeedRotatingRankProbe.rankBootstrapCompleted(
+                            scope: resolvedScope.rawValue,
+                            filter: resolvedFilter.rpcValue,
+                            sessionID: FeedRotatingSessionStore.session(
+                                viewerID: viewerID,
+                                scope: resolvedScope,
+                                filter: resolvedFilter
+                            )?.sessionID,
+                            itemCount: filteredEntries.count
+                        )
+                    }
                     let useReconcileMerge = resetting
                         && resolvedCursor == nil
                         && forceNetwork

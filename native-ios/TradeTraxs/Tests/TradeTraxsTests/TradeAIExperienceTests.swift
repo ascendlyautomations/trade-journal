@@ -585,6 +585,15 @@ private final class MockAIRepository: AIRepository, @unchecked Sendable {
         )
     }
 
+    func createPsychologyConversation(
+        _ request: PsychologyAICreateConversationRequest
+    ) async throws -> TradeAICreateConversationResponse {
+        TradeAICreateConversationResponse(
+            conversationID: AIConversationID(UUID().uuidString),
+            kind: "psychology"
+        )
+    }
+
     func loadConversationMessages(conversationID: AIConversationID) async throws -> (TradeAIConversationMeta, [TradeAIMessage]) {
         (TradeAIConversationMeta(portfolioScope: nil, id: conversationID, kind: "trade", tradeID: nil, title: nil, psychologyFactsSnapshot: nil), history)
     }

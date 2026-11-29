@@ -11,8 +11,12 @@ struct FeedImpressionTrackingModifier: ViewModifier {
     let contentKind: String
     let contentID: String
     let surface: String
+    /// Trade cards are often taller than the viewport; qualify with ≥50% visible or ≥240pt in view.
+    var tallCardQualification: Bool = false
     @State private var visibleFraction: CGFloat = 0
+    @State private var visibleHeightInWindow: CGFloat = 0
     @State private var dwellTask: Task<Void, Never>?
+    @State private var lastLoggedQualifiesForDwell: Bool?
 
     func body(content: Content) -> some View {
         content
@@ -47,11 +51,36 @@ struct FeedImpressionTrackingModifier: ViewModifier {
         guard frame.height > 1 else { return }
         let ratio = intersection.height / frame.height
         visibleFraction = ratio
-        if ratio >= 0.5 {
+        visibleHeightInWindow = max(0, intersection.height)
+        let qualifies = qualifiesForDwell(visibleFraction: ratio, visibleHeight: visibleHeightInWindow)
+        if tallCardQualification, lastLoggedQualifiesForDwell != qualifies {
+            lastLoggedQualifiesForDwell = qualifies
+            FeedRotatingRankProbe.tradeImpressionVisibility(
+                contentKind: contentKind,
+                postID: contentID,
+                visibleHeightPt: Double(visibleHeightInWindow),
+                visibleFraction: Double(visibleFraction),
+                qualifiesForDwell: qualifies
+            )
+        }
+        if qualifies {
             guard dwellTask == nil else { return }
             dwellTask = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
-                guard !Task.isCancelled, visibleFraction >= 0.5 else { return }
+                guard !Task.isCancelled,
+                      qualifiesForDwell(
+                          visibleFraction: visibleFraction,
+                          visibleHeight: visibleHeightInWindow
+                      )
+                else { return }
+                if tallCardQualification {
+                    FeedRotatingRankProbe.tradeImpressionDwellQualified(
+                        contentKind: contentKind,
+                        postID: contentID,
+                        visibleHeightPt: Double(visibleHeightInWindow),
+                        visibleFraction: Double(visibleFraction)
+                    )
+                }
                 FeedImpressionCoordinator.shared.trackVisibleContent(
                     kind: contentKind,
                     contentID: contentID,
@@ -63,19 +92,27 @@ struct FeedImpressionTrackingModifier: ViewModifier {
             dwellTask = nil
         }
     }
+
+    private func qualifiesForDwell(visibleFraction: CGFloat, visibleHeight: CGFloat) -> Bool {
+        if visibleFraction >= 0.5 { return true }
+        guard tallCardQualification else { return false }
+        return visibleHeight >= 240
+    }
 }
 
 extension View {
     func feedImpressionTracked(
         contentKind: String,
         contentID: String,
-        surface: String = "feed"
+        surface: String = "feed",
+        tallCardQualification: Bool = false
     ) -> some View {
         modifier(
             FeedImpressionTrackingModifier(
                 contentKind: contentKind,
                 contentID: contentID,
-                surface: surface
+                surface: surface,
+                tallCardQualification: tallCardQualification
             )
         )
     }

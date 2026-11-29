@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
 import { buildTradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
+import type { TradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/types"
 import { composeCoachContext } from "@/lib/server/ai/tradingIntelligence/composeCoachContext"
 import { PORTFOLIO_TRADE_SELECT } from "@/lib/server/ai/aiPortfolioTradeQuery"
 
@@ -13,6 +14,7 @@ export type PortfolioContextResult = {
   tradesCsvBlock: string
   limitations: string[]
   scopedTradeCount: number
+  intelligenceBundle: TradingIntelligenceBundle
 }
 
 export async function buildPortfolioAnalysisContext(
@@ -41,6 +43,7 @@ export async function buildPortfolioAnalysisContext(
     tradesCsvBlock,
     limitations: composed.limitations,
     scopedTradeCount: bundle.performance.tradeCount,
+    intelligenceBundle: bundle,
   }
 }
 

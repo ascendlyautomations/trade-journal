@@ -21,6 +21,7 @@ import {
 } from "@/lib/server/ai/aiTradingRulesContext"
 import { resolveDashboardTradeDate } from "@/lib/dashboardTradeDate"
 import { buildCrossDimensionalAnalyticsText } from "@/lib/server/ai/tradingIntelligence/crossDimensionalAnalytics"
+import { buildDashboardCoachAnalytics } from "@/lib/dashboardCoachAnalytics"
 import type {
   IntelligenceCoverage,
   PerformanceBaseline,
@@ -237,6 +238,10 @@ export async function buildTradingIntelligenceBundle(
     limitations
   )
 
+  const dashboardAnalytics = buildDashboardCoachAnalytics(
+    rawTrades as import("@/lib/dashboardCoachAnalytics").CoachTradeRow[]
+  )
+
   return {
     scope,
     resolved,
@@ -248,6 +253,7 @@ export async function buildTradingIntelligenceBundle(
     performance,
     coverage,
     crossDimensionalText,
+    dashboardAnalytics,
     anchorTradeId: options?.anchorTradeId ?? null,
   }
 }
@@ -269,7 +275,7 @@ export function buildSampleTradeRows(
 ): string {
   const cap = options.cap ?? 40
   const header =
-    "id,date,ticker,direction,pnl,confidence,execution_rating,followed_plan,mistake_type,emotion,session,strategy"
+    "id,date,ticker,direction,pnl,confidence,execution_rating,followed_plan,mistake_type,emotion,session,strategy,top_confluences,psychology_notes,public_description"
   const wantIds = new Set(options.tradeIds ?? [])
   const wantTickers = new Set((options.tickers ?? []).map((t) => t.toUpperCase()))
 
@@ -307,6 +313,8 @@ export function buildSampleTradeRows(
       t.emotion,
       t.session,
       t.strategy,
+      t.top_confluences,
+      t.psychology_notes,
     ]
       .map(csvEscape)
       .join(",")

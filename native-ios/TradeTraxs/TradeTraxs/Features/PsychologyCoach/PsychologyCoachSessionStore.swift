@@ -59,6 +59,29 @@ final class PsychologyCoachSessionStore {
         portfolioScope = scope
     }
 
+    /// Scorecard / switcher entry when facts exist but analytics scope was not published.
+    func reconcilePortfolioScopeForCoachEntry() {
+        guard facts != nil, portfolioScope == nil else { return }
+        var scope = TradeAIPortfolioScope(
+            preset: "all_time",
+            accountIds: nil,
+            startDate: nil,
+            endDate: nil,
+            accountMode: nil,
+            showPublicOnly: nil,
+            dedupeCopyMetrics: nil,
+            scopeLabel: facts?.scope.label,
+            scopeDetailLabel: nil,
+            scopeDescription: nil,
+            accountFilterKey: nil,
+            scopeLocked: false,
+            resolvedStartDate: nil,
+            resolvedEndDate: nil
+        )
+        scope.scopeLocked = false
+        portfolioScope = scope
+    }
+
     func invalidate() {
         facts = nil
         portfolioScope = nil

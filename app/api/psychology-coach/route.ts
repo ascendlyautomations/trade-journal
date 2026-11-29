@@ -6,7 +6,7 @@ import {
   splitPsychologyCoachOpenAiTurn,
   type PsychologyCoachFactsPayload,
 } from "@/lib/psychologyCoachPrompt"
-import { runTradeAiCompletion } from "@/lib/server/ai/aiOpenAiTurn"
+import { runCoachCompletionWithAnalytics } from "@/lib/server/ai/aiCoachCompletionWithAnalytics"
 import { openAiErrorMetaForLog } from "@/lib/server/openAiRouteSupport"
 import {
   consumeDurableUserRateLimit,
@@ -21,7 +21,7 @@ import {
   countConversationMessages,
   createPsychologyConversation,
   lockPsychologyConversationPortfolioScope,
-  logAiUsage,
+  logAiUsageWithCoachTelemetry,
 } from "@/lib/server/ai/aiConversationService"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
 import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
@@ -33,6 +33,7 @@ import {
   warmAuthoritativeTradeContextCache,
 } from "@/lib/server/ai/aiCoachAttachmentResolver"
 import { buildTradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/buildTradingIntelligenceBundle"
+import type { TradingIntelligenceBundle } from "@/lib/server/ai/tradingIntelligence/types"
 import { composeCoachContext } from "@/lib/server/ai/tradingIntelligence/composeCoachContext"
 import {
   asPortfolioScope,
@@ -40,6 +41,9 @@ import {
 } from "@/lib/server/ai/tradingIntelligence/resolveScope"
 import { extractPriorUserTextFromWireMessages } from "@/lib/server/ai/tradingIntelligence/extractPriorUserText"
 import { enrichPortfolioScopeLabels } from "@/lib/server/ai/aiPortfolioScopeLabels"
+import { resolvePsychologyCoachPortfolioScope } from "@/lib/server/ai/psychologyCoachPortfolioScope"
+import { scopeFactsAlignmentLimitation } from "@/lib/server/ai/validateCoachScopeAlignment"
+import { psychologyPrefsToPortfolioScope } from "@/lib/psychology/psychologyPrefsToPortfolioScope"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -126,8 +130,37 @@ export async function POST(req: Request) {
     const hasPriorTurns =
       persistedMessageCount > 0 || clientPriorTurns > 0
 
-    let portfolioScope: AiPortfolioScope | null =
-      bodyPortfolioScope ?? conversationPortfolioScope
+    const copyGroupAccountIds = Array.isArray(body?.copyGroupAccountIds)
+      ? (body.copyGroupAccountIds as string[]).filter(Boolean)
+      : null
+    const copyTradingAllAccountIds = Array.isArray(body?.copyTradingAllAccountIds)
+      ? (body.copyTradingAllAccountIds as string[]).filter(Boolean)
+      : null
+
+    let portfolioScope: AiPortfolioScope | null = await resolvePsychologyCoachPortfolioScope(
+      supabaseServiceRole,
+      user.id,
+      {
+        explicitScope: bodyPortfolioScope,
+        conversationScope: conversationPortfolioScope,
+        clientFacts,
+        scopePrefs: body?.psychologyScopePrefs ?? body?.scopePrefs,
+        copyGroupAccountIds,
+        copyTradingAllAccountIds,
+      }
+    )
+
+    if (!portfolioScope && body?.psychologyScopePrefs) {
+      const mapped = psychologyPrefsToPortfolioScope(
+        body.psychologyScopePrefs as import("@/lib/psychology/psychologyAnalyticsScopePrefs").PsychologyAnalyticsScopePrefs,
+        {
+          scopeLabel: clientFacts?.scope?.label,
+          copyGroupAccountIds: copyGroupAccountIds ?? undefined,
+          copyTradingAllAccountIds: copyTradingAllAccountIds ?? undefined,
+        }
+      )
+      portfolioScope = mapped
+    }
 
     if (conversationPortfolioScope?.scopeLocked || hasPriorTurns) {
       if (!conversationPortfolioScope) {
@@ -153,16 +186,21 @@ export async function POST(req: Request) {
       )
     }
 
-    if (!portfolioScope && !clientFacts) {
+    if (!portfolioScope) {
       return NextResponse.json(
-        { error: "Missing psychology facts or portfolio scope" },
-        { status: 400 }
+        {
+          error:
+            "Portfolio scope could not be resolved. Reopen Psychology Coach from analytics with your dashboard filters, or send portfolioScope explicitly.",
+          code: "scope_unresolved",
+        },
+        { status: 409 }
       )
     }
 
     let facts: PsychologyCoachFactsPayload | undefined = clientFacts
     let serverIntelligenceAppendix = ""
     let usedClientFactsForCheckIns = false
+    let intelligenceBundle: TradingIntelligenceBundle | null = null
     const analyticsSource: "server" | "client_snapshot" = portfolioScope
       ? "server"
       : "client_snapshot"
@@ -174,6 +212,7 @@ export async function POST(req: Request) {
         portfolioScope,
         { scopeFingerprint: convRow?.scope_fingerprint ?? undefined }
       )
+      intelligenceBundle = bundle
       facts = bundle.coachFacts as unknown as PsychologyCoachFactsPayload
       const checkInLoadFailed = bundle.coverage.limitations.some((line) =>
         line.includes("Daily check-ins could not be loaded")
@@ -195,37 +234,27 @@ export async function POST(req: Request) {
           ? body.userMessage.displayContent
           : undefined
       )
+      const scopeAlignment = scopeFactsAlignmentLimitation(bundle, clientFacts)
       const composed = composeCoachContext({
         bundle,
         coach: "psychology",
         userQuestion: String(userQuestion),
         priorUserText,
       })
+      const composedLimitations = [...composed.limitations]
+      if (scopeAlignment) composedLimitations.push(scopeAlignment)
       serverIntelligenceAppendix = [
         usedClientFactsForCheckIns
           ? "CHECK-IN SOURCE: Client facts snapshot (server check-in query failed). Server trade analytics below still govern scoped trade counts."
           : "NUMBERS AUTHORITY: Server-built analytics and SERVER TRADING INTELLIGENCE below override any conflicting figures in the client facts payload.",
         composed.authorityBlock,
         composed.sampleRowBlock,
-        composed.limitations.length
-          ? `LIMITATIONS:\n${composed.limitations.map((l) => `- ${l}`).join("\n")}`
+        composedLimitations.length
+          ? `LIMITATIONS:\n${composedLimitations.map((l) => `- ${l}`).join("\n")}`
           : "",
       ]
         .filter(Boolean)
         .join("\n\n")
-    } else if (!facts) {
-      return NextResponse.json(
-        {
-          error:
-            "No server scope metadata for this conversation. Reopen Psychology Coach from analytics with a locked scope.",
-        },
-        { status: 409 }
-      )
-    } else {
-      serverIntelligenceAppendix = [
-        "ANALYTICS SOURCE: client snapshot (server portfolio scope missing).",
-        "Do not assume this snapshot matches the current dashboard filter.",
-      ].join("\n")
     }
 
     const hasThreadMessages = messages.some(
@@ -400,11 +429,12 @@ Compare or contrast attached trades only when the user asks. Do not change portf
       priorTurns: priorMessages.length,
     })
 
-    const completion = await runTradeAiCompletion({
+    const completion = await runCoachCompletionWithAnalytics({
       systemPrompt: turn.systemPrompt,
       primaryUserPrompt,
       primaryImages,
       priorMessages,
+      bundle: intelligenceBundle,
     })
 
     const reply = completion.reply
@@ -414,7 +444,7 @@ Compare or contrast attached trades only when the user asks. Do not change portf
 
     tracePhase = "log_usage"
     try {
-      await logAiUsage(supabaseServiceRole, {
+      await logAiUsageWithCoachTelemetry(supabaseServiceRole, {
         userId: user.id,
         conversationId: conversationId || null,
         route: "psychology-coach",
@@ -422,6 +452,10 @@ Compare or contrast attached trades only when the user asks. Do not change portf
         promptTokens: completion.usage.promptTokens,
         completionTokens: completion.usage.completionTokens,
         totalTokens: completion.usage.totalTokens,
+        rawPromptTokens: completion.usage.rawPromptTokens,
+        rawCompletionTokens: completion.usage.rawCompletionTokens,
+        rawTotalTokens: completion.usage.rawTotalTokens,
+        toolCallsUsed: completion.toolCallsUsed,
       })
     } catch (usageError) {
       console.warn("[PsychologyCoachTrace] usage.log_failed", {

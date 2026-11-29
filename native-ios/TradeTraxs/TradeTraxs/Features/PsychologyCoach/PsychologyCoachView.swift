@@ -21,6 +21,9 @@ final class PsychologyCoachViewModel {
     private(set) var bootstrapGeneration = 0
     private(set) var isLoadingHistory = false
     private(set) var isConversationScopeHydrating = false
+    private(set) var isSendingTurn = false
+    private(set) var isCreatingConversation = false
+    private(set) var errorMessage: String?
 
     var draft = ""
     var pendingAttachmentData: Data?
@@ -62,6 +65,7 @@ final class PsychologyCoachViewModel {
     private var profileID: ProfileID?
     private var bootstrapInFlight = false
     private var conversationSelectionGeneration: UInt64 = 0
+    private(set) var pendingRetrySendText: String?
     private var conversationScopeCache: [AIConversationID: TradeAIPortfolioScope] = [:]
     private var accounts: [TradingAccount] = []
 
@@ -165,15 +169,10 @@ final class PsychologyCoachViewModel {
         facts.deterministicCoach.overview
     }
 
-    var isLoading: Bool {
-        if case .loading = phase, !messages.isEmpty { return true }
-        return false
-    }
+    var isLoading: Bool { isSendingTurn }
 
     var showsConversationStarters: Bool {
-        guard messages.isEmpty, !isLoadingHistory, !isLoading else { return false }
-        if case .failed = phase { return false }
-        return true
+        messages.isEmpty && !isLoadingHistory && !isSendingTurn && !isCreatingConversation
     }
 
     var sortedPsychologyConversations: [TradeAIConversationInboxItem] {
@@ -267,31 +266,70 @@ final class PsychologyCoachViewModel {
     }
 
     func prepareForNewConversationSheet() {
-        startNewConversation(draftTitle: nil)
-    }
-
-    func createConversationWithTitle() {
-        let title = newConversationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
-        startNewConversation(draftTitle: title)
-        showsNewConversationSheet = false
+        resetToFreshConversation()
         newConversationTitle = ""
     }
 
-    func startNewConversation(draftTitle: String? = nil) {
+    func createConversation() async {
+        let title = newConversationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        if !isScopeLocked {
+            syncPortfolioScopeFromController()
+        }
+        isCreatingConversation = true
+        errorMessage = nil
+        defer { isCreatingConversation = false }
+        do {
+            let created = try await ai.createPsychologyConversation(
+                PsychologyAICreateConversationRequest(
+                    title: title,
+                    portfolioScope: portfolioScope,
+                    facts: facts
+                )
+            )
+            conversationSelectionGeneration &+= 1
+            PsychologyCoachSessionStore.shared.clearReopenConversation()
+            conversationID = created.conversationID
+            conversationTitle = title
+            messages = []
+            pendingPersistTurn = nil
+            persistErrorMessage = nil
+            pendingRetrySendText = nil
+            PsychologyCoachSessionStore.shared.noteActiveConversation(id: created.conversationID)
+            portfolioScope.scopeLocked = false
+            lockedScopeDetailLabel = nil
+            pendingAttachedTrades = []
+            pendingAttachmentData = nil
+            draft = ""
+            showsNewConversationSheet = false
+            newConversationTitle = ""
+            PsychologyCoachSessionStore.shared.applyPortfolioScope(portfolioScope)
+            phase = .ready
+            await refreshConversationList()
+        } catch is ThirdPartyAIConsentError {
+            errorMessage = nil
+        } catch {
+            errorMessage = UserFacingError.message(for: error)
+        }
+    }
+
+    func resetToFreshConversation() {
         conversationSelectionGeneration &+= 1
         PsychologyCoachSessionStore.shared.clearReopenConversation()
         conversationID = nil
-        conversationTitle = draftTitle ?? "Psychology Coach"
+        conversationTitle = "Psychology Coach"
         messages = []
         pendingPersistTurn = nil
         persistErrorMessage = nil
+        errorMessage = nil
+        pendingRetrySendText = nil
         PsychologyCoachSessionStore.shared.noteActiveConversation(id: nil)
         pendingAttachedTrades = []
         pendingAttachmentData = nil
         draft = ""
         isConversationScopeHydrating = false
         portfolioScope.scopeLocked = false
+        lockedScopeDetailLabel = nil
         if var scope = PsychologyCoachSessionStore.shared.portfolioScope {
             scope.scopeLocked = false
             portfolioScope = scope
@@ -305,6 +343,13 @@ final class PsychologyCoachViewModel {
             )
         }
         phase = .ready
+    }
+
+    func startNewConversation(draftTitle: String? = nil) {
+        resetToFreshConversation()
+        if let draftTitle {
+            conversationTitle = draftTitle
+        }
     }
 
     func requestDeleteConversation(_ id: AIConversationID) {
@@ -530,6 +575,7 @@ final class PsychologyCoachViewModel {
                 staleSelection: false
             )
             #endif
+            errorMessage = nil
             phase = .ready
         } catch {
             guard generation == conversationSelectionGeneration else { return }
@@ -541,7 +587,8 @@ final class PsychologyCoachViewModel {
                 errorType: String(describing: type(of: error))
             )
             #endif
-            phase = .failed(Self.userFacingCoachError(error))
+            errorMessage = Self.userFacingCoachError(error)
+            phase = .ready
         }
     }
 
@@ -643,7 +690,20 @@ final class PsychologyCoachViewModel {
         await sendMessage(question)
     }
 
-    private func sendMessage(_ rawText: String) async {
+    func retryLastFailedSend() async {
+        guard let text = pendingRetrySendText else { return }
+        errorMessage = nil
+        if messages.last?.role == .user, messages.last?.content == text {
+            await sendMessage(text, resendExistingUser: messages.last)
+        } else {
+            await sendMessage(text)
+        }
+    }
+
+    private func sendMessage(
+        _ rawText: String,
+        resendExistingUser existingUser: TradeAIMessage? = nil
+    ) async {
         let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -655,45 +715,86 @@ final class PsychologyCoachViewModel {
             return
         }
 
-        var attachments: [TradeAIAttachment] = []
-        for staged in pendingAttachedTrades {
-            attachments.append(.attachedTrade(staged.id))
-            attachedTradesByID[staged.id] = staged
-        }
-        pendingAttachedTrades = []
-        if let imageData = pendingAttachmentData {
-            pendingAttachmentData = nil
-            do {
-                let uploaded = try await ai.uploadAICoachAttachment(
-                    TradeAIUploadAttachmentRequest(
-                        imageData: imageData,
-                        mimeType: pendingAttachmentMime,
-                        conversationID: conversationID
-                    )
-                )
-                attachments.append(uploaded)
-            } catch {
-                phase = .failed("We couldn't upload that image. Try again.")
-                return
-            }
-        }
-
-        let user = TradeAIMessage(
-            role: .user,
-            content: trimmed,
-            promptKey: "custom",
-            attachments: attachments
-        )
-        messages.append(user)
-        phase = .loading
+        let turnGeneration = conversationSelectionGeneration
+        errorMessage = nil
         persistErrorMessage = nil
         pendingPersistTurn = nil
+        pendingRetrySendText = nil
+
+        var attachments: [TradeAIAttachment] = []
+        if existingUser == nil {
+            for staged in pendingAttachedTrades {
+                attachments.append(.attachedTrade(staged.id))
+                attachedTradesByID[staged.id] = staged
+            }
+            pendingAttachedTrades = []
+            if let imageData = pendingAttachmentData {
+                pendingAttachmentData = nil
+                do {
+                    let uploaded = try await ai.uploadAICoachAttachment(
+                        TradeAIUploadAttachmentRequest(
+                            imageData: imageData,
+                            mimeType: pendingAttachmentMime,
+                            conversationID: conversationID
+                        )
+                    )
+                    attachments.append(uploaded)
+                } catch {
+                    errorMessage = "We couldn't upload that image. Try again."
+                    pendingRetrySendText = trimmed
+                    return
+                }
+            }
+        } else if let existingUser {
+            attachments = existingUser.attachments
+        }
+
+        let user: TradeAIMessage
+        if let existingUser {
+            user = existingUser
+        } else {
+            user = TradeAIMessage(
+                role: .user,
+                content: trimmed,
+                promptKey: "custom",
+                attachments: attachments
+            )
+            messages.append(user)
+        }
+
+        isSendingTurn = true
+        defer { isSendingTurn = false }
 
         if !isScopeLocked {
             syncPortfolioScopeFromController()
         }
 
         do {
+            if conversationID == nil {
+                let title = conversationTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                let resolvedTitle = title.isEmpty ? "Psychology Coach" : title
+                let created = try await ai.createPsychologyConversation(
+                    PsychologyAICreateConversationRequest(
+                        title: resolvedTitle,
+                        portfolioScope: portfolioScope,
+                        facts: facts
+                    )
+                )
+                guard turnGeneration == conversationSelectionGeneration else {
+                    #if DEBUG
+                    PsychologyCoachTrace.sendStale(
+                        turnGeneration: turnGeneration,
+                        currentGeneration: conversationSelectionGeneration
+                    )
+                    #endif
+                    return
+                }
+                conversationID = created.conversationID
+                conversationTitle = resolvedTitle
+                PsychologyCoachSessionStore.shared.noteActiveConversation(id: created.conversationID)
+                await refreshConversationList()
+            }
+
             let apiMessages: [PsychologyCoachAIMessage] = messages.map {
                 PsychologyCoachAIMessage(
                     role: $0.role.rawValue,
@@ -708,7 +809,7 @@ final class PsychologyCoachViewModel {
                     messages: apiMessages,
                     mode: .followUp,
                     conversationID: conversationID,
-                    createConversation: conversationID == nil,
+                    createConversation: false,
                     assistantMessageID: UUID().uuidString,
                     userMessage: PsychologyCoachAITurnUserMessage(
                         id: user.id,
@@ -718,13 +819,27 @@ final class PsychologyCoachViewModel {
                     )
                 )
             )
-            if let id = response.conversationID {
+            guard turnGeneration == conversationSelectionGeneration else {
+                #if DEBUG
+                PsychologyCoachTrace.sendStale(
+                    turnGeneration: turnGeneration,
+                    currentGeneration: conversationSelectionGeneration
+                )
+                #endif
+                return
+            }
+            if let id = response.conversationID, conversationID == nil {
                 conversationID = id
-                portfolioScope.scopeLocked = true
-                conversationScopeCache[id] = portfolioScope
-                refreshLockedScopePresentation(fallbackScopeLabel: portfolioScope.scopeLabel)
                 PsychologyCoachSessionStore.shared.noteActiveConversation(id: id)
-                await refreshConversationList()
+            }
+            let isFirstSuccessfulTurn = !messages.contains { $0.role == .assistant }
+            if isFirstSuccessfulTurn, conversationID != nil {
+                portfolioScope.scopeLocked = true
+                if let conversationID {
+                    conversationScopeCache[conversationID] = portfolioScope
+                }
+                refreshLockedScopePresentation(fallbackScopeLabel: portfolioScope.scopeLabel)
+                PsychologyCoachSessionStore.shared.applyPortfolioScope(portfolioScope)
             }
             let assistant = TradeAIMessage(
                 id: response.assistantMessageID ?? UUID().uuidString,
@@ -736,11 +851,12 @@ final class PsychologyCoachViewModel {
             if response.shouldPersist {
                 pendingPersistTurn = nil
                 persistErrorMessage = nil
+                await refreshConversationList()
             } else if let persistError = response.persistError, !persistError.isEmpty {
                 pendingPersistTurn = (user, assistant)
                 persistErrorMessage =
                     "Your reply is on screen, but saving to your account failed. Tap Retry Save."
-            } else if response.conversationID == nil {
+            } else if response.conversationID == nil, conversationID == nil {
                 pendingPersistTurn = (user, assistant)
                 persistErrorMessage =
                     "Your reply is on screen, but saving to your account failed. Tap Retry Save."
@@ -749,14 +865,19 @@ final class PsychologyCoachViewModel {
                 explanation: response.reply,
                 factsHash: facts.factsHash
             )
+            pendingRetrySendText = nil
             phase = .ready
         } catch is ThirdPartyAIConsentError {
-            if messages.last?.id == user.id {
+            guard turnGeneration == conversationSelectionGeneration else { return }
+            if messages.last?.id == user.id, existingUser == nil {
                 messages.removeLast()
             }
             phase = .ready
         } catch {
-            phase = .failed(UserFacingError.message(for: error))
+            guard turnGeneration == conversationSelectionGeneration else { return }
+            pendingRetrySendText = trimmed
+            errorMessage = Self.userFacingCoachError(error)
+            phase = .ready
         }
     }
 }
@@ -877,9 +998,10 @@ struct PsychologyCoachView: View {
                 scopeDescription: "Start a new psychology thread. Scope locks after your first message.",
                 title: $viewModel.newConversationTitle,
                 isCreateDisabled: viewModel.newConversationTitle
-                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    || viewModel.isCreatingConversation,
                 onCancel: { viewModel.showsNewConversationSheet = false },
-                onCreate: { viewModel.createConversationWithTitle() }
+                onCreate: { Task { await viewModel.createConversation() } }
             )
             .onAppear { viewModel.prepareForNewConversationSheet() }
         }

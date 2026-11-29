@@ -252,6 +252,16 @@ struct DemoAIRepository: AIRepository {
         )
     }
 
+    func createPsychologyConversation(
+        _ request: PsychologyAICreateConversationRequest
+    ) async throws -> TradeAICreateConversationResponse {
+        _ = request
+        return TradeAICreateConversationResponse(
+            conversationID: AIConversationID(UUID().uuidString),
+            kind: "psychology"
+        )
+    }
+
     func loadConversationMessages(conversationID: AIConversationID) async throws -> (TradeAIConversationMeta, [TradeAIMessage]) {
         _ = conversationID
         return (TradeAIConversationMeta(portfolioScope: nil, scopeLabel: nil, id: conversationID, kind: "trade", tradeID: nil, title: nil, psychologyFactsSnapshot: nil), [])

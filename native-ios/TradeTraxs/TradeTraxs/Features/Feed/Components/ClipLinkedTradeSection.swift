@@ -135,30 +135,16 @@ struct ClipLinkedTradeSection: View {
 
     @ViewBuilder
     private var detailSideAndRealizedRrRow: some View {
-        if let line = detailSideAndRealizedRrText {
+        if let line = PublicTradeSocialInlineMetrics.compositeText(
+            segments: PublicTradeSocialInlineMetrics.segments(for: trade),
+            colors: colors
+        ) {
             line
                 .font(ExperienceTypography.caption)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    private var detailSideAndRealizedRrText: Text? {
-        var built: Text?
-        func dot() -> Text {
-            Text(" · ").foregroundColor(colors.tertiaryText)
-        }
-        func appendSegment(_ title: String, color: Color) {
-            if built != nil { built = built! + dot() }
-            built = (built ?? Text("")) + Text(title).foregroundColor(color)
-        }
-
-        let sideTone: BannerTone = trade.side == .long ? .success : .error
-        appendSegment(fields.sideTitle, color: sideTone.color(in: colors))
-        appendSegment(fields.realizedRrText, color: colors.secondaryText)
-
-        return built
     }
 
     // MARK: - Clips overlay
@@ -205,18 +191,30 @@ struct ClipLinkedTradeSection: View {
     }
 
     private var overlayRrAndPointsRow: some View {
-        (
-            Text(fields.realizedRrText)
-            + Text(" · ")
-                .foregroundStyle(.white.opacity(0.55))
-            + Text(fields.pointsLabel)
-        )
+        Group {
+            if let metrics = overlayInlineMetricsText {
+                metrics
+            }
+        }
         .font(.caption2.weight(.semibold))
         .foregroundStyle(.white.opacity(0.92))
         .monospacedDigit()
-        .lineLimit(1)
+        .lineLimit(2)
         .minimumScaleFactor(0.85)
         .shadow(color: overlayShadowColor, radius: 2, y: 1)
+    }
+
+    private var overlayInlineMetricsText: Text? {
+        let segments = PublicTradeSocialInlineMetrics.segments(for: trade)
+        guard !segments.isEmpty else { return nil }
+        var built: Text?
+        for (index, segment) in segments.enumerated() {
+            if index > 0 {
+                built = (built ?? Text("")) + Text(" · ").foregroundStyle(.white.opacity(0.55))
+            }
+            built = (built ?? Text("")) + Text(segment.title)
+        }
+        return built
     }
 
     private var pnlMetricColor: Color {

@@ -3,12 +3,13 @@
 import Link from "next/link"
 import PsychologyCoachChat from "@/app/components/psychology/PsychologyCoachChat"
 import PsychologyProGate from "@/app/components/psychology/PsychologyProGate"
-import { usePsychologySessionHydration } from "@/lib/psychology/usePsychologySessionHydration"
+import { usePsychologyAnalyticsScopeHydration } from "@/lib/psychology/usePsychologyAnalyticsScopeHydration"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 
 function PsychologyCoachPageContent() {
   useScrollPageTopOnMount()
-  const { ready, loadError, facts } = usePsychologySessionHydration()
+  const { ready, loadError, facts, prefs, copyGroups } =
+    usePsychologyAnalyticsScopeHydration()
 
   if (!ready) {
     return <p className="text-sm text-gray-400">Loading psychology coach…</p>
@@ -42,7 +43,9 @@ function PsychologyCoachPageContent() {
     )
   }
 
-  return <PsychologyCoachChat facts={facts} />
+  return (
+    <PsychologyCoachChat facts={facts} scopePrefs={prefs} copyGroups={copyGroups} />
+  )
 }
 
 export default function PsychologyCoachPage() {

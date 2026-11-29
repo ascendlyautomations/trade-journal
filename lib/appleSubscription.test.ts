@@ -2,10 +2,13 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { Environment, VerificationStatus } from "@apple/app-store-server-library"
 import {
+  TRAXPRO_APPLE_V2_PRODUCT_IDS,
   getTraxProAppleProductIdSet,
   isKnownTraxProAppleProductId,
   resolveTraxProBillingIntervalFromAppleProductId,
 } from "./traxProProductIds.ts"
+
+const V2_MONTHLY = TRAXPRO_APPLE_V2_PRODUCT_IDS.monthly
 import {
   appleVerificationEnvironments,
   buildAppleSyncRequestDiagnostics,
@@ -87,7 +90,7 @@ describe("Apple transaction verification targeting", () => {
     const payload = Buffer.from(
       JSON.stringify({
         environment: "Sandbox",
-        productId: "com.tradetraxs.traxspro.monthly",
+        productId: V2_MONTHLY,
         bundleId: "com.tradetraxs.TradeTraxs",
         transactionId: "2000000123456789",
       })
@@ -97,7 +100,7 @@ describe("Apple transaction verification targeting", () => {
     )
     assert.deepEqual(claims, {
       environment: "Sandbox",
-      productId: "com.tradetraxs.traxspro.monthly",
+      productId: V2_MONTHLY,
       bundleId: "com.tradetraxs.TradeTraxs",
       transactionId: "2000000123456789",
     })
@@ -151,7 +154,7 @@ describe("verifyAppleSignedTransactionInfo", () => {
       const payload = Buffer.from(
         JSON.stringify({
           environment: "Sandbox",
-          productId: "com.tradetraxs.traxspro.monthly",
+          productId: V2_MONTHLY,
           bundleId: "com.tradetraxs.TradeTraxs",
           transactionId: "1",
           originalTransactionId: "1",
@@ -192,7 +195,7 @@ describe("verifyAppleSignedTransactionInfo", () => {
       const payload = Buffer.from(
         JSON.stringify({
           environment: "Xcode",
-          productId: "com.tradetraxs.traxspro.monthly",
+          productId: V2_MONTHLY,
           bundleId: "com.tradetraxs.TradeTraxs",
           transactionId: "local-1",
         })
@@ -221,33 +224,31 @@ describe("verifyAppleSignedTransactionInfo", () => {
 })
 
 describe("TraxPro product IDs", () => {
-  it("matches expected production identifiers", () => {
+  it("matches approved App Store Connect v2 identifiers", () => {
     const ids = getTraxProAppleProductIdSet()
     assert.deepEqual([...ids].sort(), [
-      "com.tradetraxs.traxpro.sixmonth",
-      "com.tradetraxs.traxpro.yearly",
-      "com.tradetraxs.traxspro.monthly",
-    ])
+      TRAXPRO_APPLE_V2_PRODUCT_IDS.monthly,
+      TRAXPRO_APPLE_V2_PRODUCT_IDS.sixMonth,
+      TRAXPRO_APPLE_V2_PRODUCT_IDS.yearly,
+    ].sort())
+    assert.equal(isKnownTraxProAppleProductId(V2_MONTHLY), true)
     assert.equal(
-      isKnownTraxProAppleProductId("com.tradetraxs.traxspro.monthly"),
-      true
-    )
-    assert.equal(
-      resolveTraxProBillingIntervalFromAppleProductId(
-        "com.tradetraxs.traxspro.monthly"
-      ),
+      resolveTraxProBillingIntervalFromAppleProductId(V2_MONTHLY),
       "monthly"
     )
     assert.equal(
-      isKnownTraxProAppleProductId("com.tradetraxs.traxpro.monthly"),
-      true
+      resolveTraxProBillingIntervalFromAppleProductId(
+        TRAXPRO_APPLE_V2_PRODUCT_IDS.sixMonth
+      ),
+      "six_month"
     )
     assert.equal(
       resolveTraxProBillingIntervalFromAppleProductId(
-        "com.tradetraxs.traxpro.monthly"
+        TRAXPRO_APPLE_V2_PRODUCT_IDS.yearly
       ),
-      "monthly"
+      "yearly"
     )
+    assert.equal(isKnownTraxProAppleProductId("com.tradetraxs.traxpro.monthly"), false)
   })
 })
 
@@ -256,7 +257,7 @@ describe("Apple sync diagnostics", () => {
     const payload = Buffer.from(
       JSON.stringify({
         environment: "Xcode",
-        productId: "com.tradetraxs.traxspro.monthly",
+        productId: V2_MONTHLY,
         bundleId: "com.tradetraxs.TradeTraxs",
       })
     ).toString("base64url")

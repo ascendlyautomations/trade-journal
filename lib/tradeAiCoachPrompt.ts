@@ -1,5 +1,6 @@
 import { AI_COACH_MARKDOWN_FORMATTING } from "@/lib/aiCoachMarkdownFormatting"
 import { AI_COACH_NUMERIC_DISPLAY_RULES } from "@/lib/aiCoachNumericFormatting"
+import { COACH_ANALYTICS_TOOLS_PROMPT } from "@/lib/server/ai/tradingIntelligence/dynamicAnalytics/coachAnalyticsTool"
 
 /**
  * Individual Trade AI turn prompts — used by `/api/ai/trade-turn` only.
@@ -40,6 +41,8 @@ Coaching style:
 - Writing style: do not use em dashes (—). Use commas instead.
 
 ${AI_COACH_NUMERIC_DISPLAY_RULES}
+
+${COACH_ANALYTICS_TOOLS_PROMPT}
 
 Output:
 - Follow the RESPONSE FORMAT section in the latest user message exactly.

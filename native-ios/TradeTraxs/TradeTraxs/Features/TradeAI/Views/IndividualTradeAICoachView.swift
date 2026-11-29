@@ -68,14 +68,6 @@ struct IndividualTradeAICoachView: View {
             } else {
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: ExperienceSpacing.xxs) {
-                        if !viewModel.sortedTradeConversations.isEmpty {
-                            Button("Select") {
-                                ExperienceHaptics.play(.selection)
-                                viewModel.isConversationSelectMode = true
-                            }
-                            .foregroundStyle(colors.accent)
-                        }
-
                         Button {
                             ExperienceHaptics.play(.selection)
                             Task { await presentTradeSelect() }

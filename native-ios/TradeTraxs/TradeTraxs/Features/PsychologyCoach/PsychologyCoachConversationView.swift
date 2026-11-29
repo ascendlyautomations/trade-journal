@@ -57,6 +57,22 @@ struct PsychologyCoachConversationView: View {
                 scrollPosition = viewModel.messages.last?.id
             }
 
+            if let error = viewModel.errorMessage {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(error)
+                        .experienceStyle(.caption, color: colors.error)
+                    Spacer()
+                    if viewModel.pendingRetrySendText != nil {
+                        Button("Try again") {
+                            Task { await viewModel.retryLastFailedSend() }
+                        }
+                        .font(.system(.caption, design: .default).weight(.semibold))
+                        .foregroundStyle(colors.accent)
+                    }
+                }
+                .padding(.horizontal, ExperienceSpacing.md)
+            }
+
             if viewModel.isLoading {
                 AICoachTypingIndicator()
             }

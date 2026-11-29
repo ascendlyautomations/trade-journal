@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ExploreLiveTraderCard: View {
     /// Outer card height used by the Explore horizontal rail (includes padding).
-    static let railHeight: CGFloat = 212
+    static let railHeight: CGFloat = 188
     private static let cardWidth: CGFloat = 168
     private static let watchButtonVerticalPadding: CGFloat = 6
     private static let watchButtonBlockHeight: CGFloat = 34
@@ -42,13 +42,11 @@ struct ExploreLiveTraderCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
+        VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
             profileHeaderBlock
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .layoutPriority(0)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             watchButton
-                .layoutPriority(2)
         }
         .padding(ExperienceSpacing.sm)
         .frame(width: Self.cardWidth, height: Self.railHeight, alignment: .topLeading)

@@ -2,27 +2,29 @@ import { NextResponse } from "next/server"
 import { getRouteUserAuth, supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
 import { openAiApiKey } from "@/lib/server/openAiRouteSupport"
 import {
-  GENERAL_TRADE_COACH_SYSTEM_PROMPT,
-  buildGeneralTradeCoachPrompt,
+  PORTFOLIO_TURN_SYSTEM_PROMPT,
+  buildPortfolioTurnPrimaryPrompt,
 } from "@/lib/generalTradeCoachPrompt"
-import { buildAnalyzeTradeHistoryContext } from "@/lib/analyzeTradePrompt"
 import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
 import {
   consumeDurableUserRateLimit,
   rateLimitExceededResponse,
 } from "@/lib/server/durableUserRateLimit"
 import { requireAIFeatureEntitlement } from "@/lib/server/requireAIFeatureEntitlement"
-import {
-  createOpenAiChatCompletion,
-  mapOpenAiErrorToHttp,
-  trimConversationMessages,
-} from "@/lib/server/openAiChatCompletion"
+import { analyzeTradeFailureFromError } from "@/lib/server/openAiRouteSupport"
 import { buildPortfolioAnalysisContext } from "@/lib/server/ai/aiPortfolioContextBuilder"
+import { runCoachCompletionWithAnalytics } from "@/lib/server/ai/aiCoachCompletionWithAnalytics"
+import { logAiUsageWithCoachTelemetry } from "@/lib/server/ai/aiConversationService"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
+import { asPortfolioScope } from "@/lib/server/ai/tradingIntelligence/resolveScope"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
 
+/**
+ * Legacy path — kept for older clients. Requires explicit portfolio scope (no broad fallbacks).
+ * Prefer `/api/ai/portfolio-turn` for persisted conversations.
+ */
 export async function POST(req: Request) {
   const { user } = await getRouteUserAuth(req)
   if (!user) {
@@ -52,71 +54,79 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing question" }, { status: 400 })
     }
 
-    const scope = body?.scope as AiPortfolioScope | undefined
-    let historyText = "No logged trades yet."
-    if (scope?.preset) {
-      const portfolio = await buildPortfolioAnalysisContext(
-        supabaseServiceRole,
-        user.id,
-        scope
+    const scope = asPortfolioScope(body?.scope ?? body?.portfolioScope)
+    if (!scope?.preset) {
+      return NextResponse.json(
+        {
+          error:
+            "Portfolio scope is required (preset, accountIds, dates). Use General Trade AI conversation or send a locked scope.",
+          code: "scope_required",
+        },
+        { status: 400 }
       )
-      historyText = `${portfolio.statisticsBlock}\n\nTRADE ROWS (CSV, bounded):\n${portfolio.tradesCsvBlock}`
-      if (portfolio.limitations.length) {
-        historyText += `\n\nLIMITATIONS:\n${portfolio.limitations.map((l) => `- ${l}`).join("\n")}`
-      }
-    } else {
-      const { data: historyRows } = await supabaseServiceRole
-        .from("trades")
-        .select(
-          "id, ticker, pnl, rr, direction, session, strategy, created_at, duration_seconds, duration_text, entry_time, exit_time"
-        )
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(120)
-
-      const rows = historyRows ?? []
-      const anchorId = rows.length > 0 ? String(rows[0].id ?? "") : ""
-      const historyContext = anchorId
-        ? buildAnalyzeTradeHistoryContext(rows, anchorId)
-        : null
-      historyText = historyContext?.summaryText ?? historyText
     }
 
-    const prior = trimConversationMessages(
-      messages.filter(
-        (m: { role?: string; content?: string }) =>
-          m &&
-          (m.role === "user" || m.role === "assistant") &&
-          typeof m.content === "string"
-      )
+    const portfolio = await buildPortfolioAnalysisContext(
+      supabaseServiceRole,
+      user.id,
+      scope as AiPortfolioScope,
+      { userQuestion: question }
     )
 
-    const prompt = buildGeneralTradeCoachPrompt(historyText, question, prior)
-    const openAiMessages = [
-      { role: "system" as const, content: GENERAL_TRADE_COACH_SYSTEM_PROMPT },
-      { role: "user" as const, content: prompt },
-      ...prior.map((m: { role: string; content: string }) => ({
+    const prior = messages.filter(
+      (m: { role?: string; content?: string }) =>
+        m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string"
+    )
+
+    const primaryPrompt = buildPortfolioTurnPrimaryPrompt({
+      scopeLabel: portfolio.scopeLabel,
+      statisticsBlock: portfolio.statisticsBlock,
+      tradesCsvBlock: portfolio.tradesCsvBlock,
+      limitations: portfolio.limitations,
+      userQuestion: question,
+      hasPriorTurns: prior.length > 0,
+    })
+
+    const completion = await runCoachCompletionWithAnalytics({
+      systemPrompt: PORTFOLIO_TURN_SYSTEM_PROMPT,
+      primaryUserPrompt: primaryPrompt,
+      priorMessages: prior.map((m: { role: string; content: string }) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
       })),
-    ]
-
-    const completion = await createOpenAiChatCompletion({
-      messages: openAiMessages,
-      route: "general-trade-coach",
-      userId: user.id,
-      maxCompletionTokens: 900,
+      bundle: portfolio.intelligenceBundle,
     })
 
-    const reply =
-      normalizeAICoachProseResponse(completion.content) ?? completion.content.trim()
+    const reply = normalizeAICoachProseResponse(completion.reply) ?? completion.reply
     if (!reply) {
       return NextResponse.json({ error: "No response generated" }, { status: 500 })
     }
 
-    return NextResponse.json({ reply, usage: completion.usage ?? null })
+    await logAiUsageWithCoachTelemetry(supabaseServiceRole, {
+      userId: user.id,
+      route: "general-trade-coach",
+      model: completion.usage.model,
+      promptTokens: completion.usage.promptTokens,
+      completionTokens: completion.usage.completionTokens,
+      totalTokens: completion.usage.totalTokens,
+      rawPromptTokens: completion.usage.rawPromptTokens,
+      rawCompletionTokens: completion.usage.rawCompletionTokens,
+      rawTotalTokens: completion.usage.rawTotalTokens,
+      toolCallsUsed: completion.toolCallsUsed,
+    })
+
+    return NextResponse.json({
+      reply,
+      usage: completion.usage,
+      toolCallsUsed: completion.toolCallsUsed,
+    })
   } catch (error) {
-    const mapped = mapOpenAiErrorToHttp(error)
-    return NextResponse.json(mapped.body, { status: mapped.status })
+    const failure = analyzeTradeFailureFromError(error)
+    return NextResponse.json(
+      { error: failure.error, reply: failure.reply, code: failure.code },
+      { status: failure.status }
+    )
   }
 }

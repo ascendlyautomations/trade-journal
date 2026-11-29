@@ -14,8 +14,14 @@ import type {
 } from "@/lib/server/ai/tradingIntelligence/types"
 import { knownPnl } from "@/lib/analytics/knownPnl"
 import { resolvedScopeLabelForAI } from "@/lib/server/ai/aiPortfolioScopeLabels"
+import { formatDashboardCoachAnalyticsForPrompt } from "@/lib/dashboardCoachAnalytics"
+import { formatScopedEquityPerformanceForCoach } from "@/lib/server/ai/tradingIntelligence/equityContext"
+import {
+  formatRelevantTradeNotes,
+  shouldIncludeTradeNotesModule,
+} from "@/lib/server/ai/tradingIntelligence/tradeNoteRetrieval"
 
-function formatBaseline(bundle: TradingIntelligenceBundle): string {
+function formatBaseline(bundle: TradingIntelligenceBundle, includeEquity: boolean): string {
   const p = bundle.performance
   const r = bundle.resolved
   const scopeNarrative = resolvedScopeLabelForAI(bundle.scope)
@@ -38,6 +44,9 @@ function formatBaseline(bundle: TradingIntelligenceBundle): string {
     `Max drawdown: $${p.maxDrawdown.toFixed(2)}`,
     p.avgRr != null ? `Average RR: ${p.avgRr.toFixed(2)}` : "Average RR: n/a",
     `Psychology baseline: win rate ${bundle.coachFacts.baseline.winRate != null ? (bundle.coachFacts.baseline.winRate * 100).toFixed(1) + "%" : "n/a"}, expectancy ${bundle.coachFacts.baseline.expectancy?.toFixed(2) ?? "n/a"}`,
+    includeEquity
+      ? formatScopedEquityPerformanceForCoach(bundle.rawTrades)
+      : "",
   ]
     .filter(Boolean)
     .join("\n")
@@ -144,11 +153,39 @@ export function composeCoachContext(input: {
     coach: input.coach,
   })
 
+  const questionBlob = `${input.priorUserText ?? ""}\n${input.userQuestion}`
+  const includeEquity =
+    /equity|drawdown|curve|cumulative|balance over time/i.test(questionBlob) ||
+    input.coach === "portfolio"
+
+  if (
+    shouldIncludeTradeNotesModule(input.userQuestion, input.priorUserText ?? "")
+  ) {
+    modules.add("trade_notes")
+  }
+
   const parts: string[] = []
   const limitations = [...input.bundle.coverage.limitations]
 
-  if (modules.has("baseline")) parts.push(formatBaseline(input.bundle))
+  if (modules.has("baseline")) {
+    parts.push(formatBaseline(input.bundle, includeEquity))
+  }
   if (modules.has("coverage")) parts.push(formatCoverage(input.bundle))
+
+  if (modules.has("dashboard_analytics")) {
+    limitations.push(
+      "DASHBOARD ANALYTICS sections list full-scope strategy, symbol, session, and setup performance. Do not claim missing breakdowns when those tables are present."
+    )
+    parts.push(
+      formatDashboardCoachAnalyticsForPrompt(input.bundle.dashboardAnalytics, {
+        detail: input.coach === "portfolio" ? "full" : "standard",
+        includeHours:
+          /hour|time of day|timing|when do i trade/i.test(
+            `${input.priorUserText ?? ""}\n${input.userQuestion}`
+          ) || input.coach === "portfolio",
+      })
+    )
+  }
 
   if (modules.has("performance_breakdowns")) {
     parts.push(performanceBreakdowns(input.bundle))
@@ -186,6 +223,18 @@ export function composeCoachContext(input: {
       input.anchorTradeId ?? input.bundle.anchorTradeId
     )
     if (peer) parts.push(peer)
+  }
+
+  if (modules.has("trade_notes")) {
+    parts.push(
+      formatRelevantTradeNotes(input.bundle, {
+        userQuestion: input.userQuestion,
+        priorUserText: input.priorUserText,
+        anchorTradeId:
+          input.anchorTradeId ?? input.bundle.anchorTradeId ?? null,
+        limit: 14,
+      })
+    )
   }
 
   let sampleRowBlock = ""

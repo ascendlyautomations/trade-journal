@@ -425,6 +425,16 @@ enum FeedBootstrapLoader {
 
         #if DEBUG
         FeedProgressiveRenderProbe.recordRowsPublished(count: entries.count)
+        if usedRotatingRank, cursor == nil {
+            let tradeIDSet = Set(applied.items.filter { $0.kind == .trade }.map(\.id))
+            let rankedTradePostIDs = feedItemOrder.filter { tradeIDSet.contains($0) }
+            FeedRotatingRankProbe.rankBootstrapTradePostOrder(
+                scope: scope.rawValue,
+                filter: contentFilter.rpcValue,
+                sessionID: rankSession?.sessionSeed,
+                postIDs: rankedTradePostIDs
+            )
+        }
         #endif
 
         let builtIDs = Set(entries.map(\.id))

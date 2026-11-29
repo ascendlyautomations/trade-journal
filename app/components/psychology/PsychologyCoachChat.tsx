@@ -5,6 +5,10 @@ import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
 import { buildPsychologyCoachDeterministicSummary } from "@/lib/psychology/reports/coach"
 import { normalizeAICoachProseResponse } from "@/lib/normalizeAIGeneratedText"
+import { prepareCoachMarkdownForDisplay } from "@/lib/normalizeCoachMarkdownProse"
+import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
+import type { PsychologyAnalyticsScopePrefs } from "@/lib/psychology/psychologyAnalyticsScopePrefs"
+import { buildPsychologyCoachRequestScope } from "@/lib/psychology/buildPsychologyCoachRequestScope"
 
 const PSYCHOLOGY_COACH_INTRO_TITLE = "Let's improve your trading psychology."
 const PSYCHOLOGY_COACH_INTRO_BODY =
@@ -23,6 +27,8 @@ type CoachMessage = { role: "user" | "assistant"; content: string; id?: string }
 
 type PsychologyCoachChatProps = {
   facts: PsychologyCoachFacts
+  scopePrefs: PsychologyAnalyticsScopePrefs
+  copyGroups?: readonly CopyTradingGroup[]
   initialConversationId?: string | null
   initialMessages?: CoachMessage[]
   initialFactsSnapshot?: PsychologyCoachFacts | null
@@ -38,6 +44,8 @@ type CoachApiResponse = {
 
 export default function PsychologyCoachChat({
   facts: initialFacts,
+  scopePrefs,
+  copyGroups = [],
   initialConversationId = null,
   initialMessages = [],
   initialFactsSnapshot = null,
@@ -65,11 +73,25 @@ export default function PsychologyCoachChat({
       setPhase("loading")
       try {
         const headers = await supabaseBearerHeaders()
+        const requestScope = buildPsychologyCoachRequestScope({
+          prefs: scopePrefs,
+          scopeLabel: facts.scope.label,
+          copyGroups,
+        })
+        if (!requestScope.portfolioScope) {
+          throw new Error(
+            "Portfolio scope could not be resolved. Update Psychology analytics filters."
+          )
+        }
         const res = await fetch("/api/psychology-coach", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...headers },
           body: JSON.stringify({
             facts,
+            portfolioScope: requestScope.portfolioScope,
+            psychologyScopePrefs: requestScope.psychologyScopePrefs,
+            copyGroupAccountIds: requestScope.copyGroupAccountIds,
+            copyTradingAllAccountIds: requestScope.copyTradingAllAccountIds,
             mode: "followUp",
             messages: thread,
             conversationId: conversationId ?? undefined,
@@ -95,7 +117,7 @@ export default function PsychologyCoachChat({
         return null
       }
     },
-    [conversationId, facts]
+    [conversationId, facts, scopePrefs, copyGroups]
   )
 
   function startNewConversation() {
@@ -249,7 +271,8 @@ function UserBubble({ text }: { text: string }) {
 }
 
 function MarkdownLite({ text }: { text: string }) {
-  const lines = text.split("\n")
+  const prepared = prepareCoachMarkdownForDisplay(text)
+  const lines = prepared.split("\n")
   return (
     <div className="space-y-2">
       {lines.map((line, i) => {

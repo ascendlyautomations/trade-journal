@@ -22,6 +22,14 @@ describe("prepareCoachMarkdownForDisplay", () => {
     assert.equal(prepareCoachMarkdownForDisplay("Good effect.One more"), "Good effect. One more")
   })
 
+  it("fixes glued setup.The without touching decimals", () => {
+    assert.equal(
+      prepareCoachMarkdownForDisplay("Your setup.The next trade"),
+      "Your setup. The next trade"
+    )
+    assert.equal(prepareCoachMarkdownForDisplay("Win rate 62.5%"), "Win rate 62.5%")
+  })
+
   it("inserts blank line before heading", () => {
     const input = "First paragraph.\n## Next"
     assert.equal(prepareCoachMarkdownForDisplay(input), "First paragraph.\n\n## Next")

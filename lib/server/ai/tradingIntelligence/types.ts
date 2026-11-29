@@ -5,6 +5,7 @@ import type { PsychologyAnalyticsReport } from "@/lib/psychology/reports/types"
 import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
 import type { ResolvedPortfolioScope } from "@/lib/server/ai/aiPortfolioScopeResolve"
 import type { DashboardPortfolioTradeRow } from "@/lib/server/ai/dashboardPortfolioTradeFilters"
+import type { DashboardCoachAnalytics } from "@/lib/dashboardCoachAnalytics"
 
 export type TradingIntelligenceScope = AiPortfolioScope & {
   /** Individual Trade AI: only include trades at or before this entry timestamp. */
@@ -47,6 +48,7 @@ export type TradingIntelligenceBundle = {
   performance: PerformanceBaseline
   coverage: IntelligenceCoverage
   crossDimensionalText: string
+  dashboardAnalytics: DashboardCoachAnalytics
   anchorTradeId?: string | null
 }
 
@@ -61,6 +63,8 @@ export type ContextModuleId =
   | "streaks_discipline"
   | "peer_trades"
   | "sample_rows"
+  | "dashboard_analytics"
+  | "trade_notes"
 
 export type ComposedCoachContext = {
   authorityBlock: string

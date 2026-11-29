@@ -18,7 +18,7 @@ function tx(
   return {
     originalTransactionId: "otid-1",
     transactionId: "100",
-    productId: "com.tradetraxs.traxspro.monthly",
+    productId: "com.tradetraxs.pro.monthly.v2",
     environment: "Sandbox",
     expiresAt: future,
     revokedAt: null,

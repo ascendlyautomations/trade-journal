@@ -6,14 +6,14 @@ nonisolated enum ClipLinkedTradePresentation {
         let ticker: String
         let sideTitle: String
         let pnlText: String
-        let realizedRrText: String
-        let pointsLabel: String
         let tradeDate: String
         let executionTimeRange: String
         let dateAndExecutionLine: String
         let accountCaption: String?
         /// Eval / Funded / badge — feed-style account type for clip detail headline (not provider name).
         let accountTypeLabel: String?
+        /// Same segments as feed trade cards (`PublicTradeSocialInlineMetrics`).
+        let inlineMetricTitles: [String]
     }
 
     static func fields(for trade: Trade) -> Fields {
@@ -22,12 +22,11 @@ nonisolated enum ClipLinkedTradePresentation {
             entryAt: trade.entryAt,
             exitAt: trade.exitAt
         )
+        let inlineSegments = PublicTradeSocialInlineMetrics.segments(for: trade)
         return Fields(
             ticker: TradeDisplay.tickerText(trade.symbol),
             sideTitle: TradeDisplay.sideTitle(trade.side),
             pnlText: TradeDisplay.pnlText(trade.realizedPnL),
-            realizedRrText: TradeDisplay.displayedRealizedRrText(for: trade),
-            pointsLabel: TradeDisplay.displayedPointsLabel(for: trade),
             tradeDate: tradeDate,
             executionTimeRange: executionTimeRange,
             dateAndExecutionLine: "\(tradeDate) · \(executionTimeRange)",
@@ -38,7 +37,8 @@ nonisolated enum ClipLinkedTradePresentation {
                     accountMode: trade.accountMode,
                     publicAccountBadge: trade.publicAccountBadge
                 ),
-            accountTypeLabel: accountTypeLabel(for: trade)
+            accountTypeLabel: accountTypeLabel(for: trade),
+            inlineMetricTitles: inlineSegments.map(\.title)
         )
     }
 
@@ -47,12 +47,10 @@ nonisolated enum ClipLinkedTradePresentation {
         var parts = [
             "Linked trade",
             fields.pnlText,
-            fields.sideTitle,
             fields.ticker,
-            fields.realizedRrText,
-            fields.pointsLabel,
             fields.dateAndExecutionLine,
         ]
+        parts.append(contentsOf: fields.inlineMetricTitles)
         if let account = fields.accountTypeLabel ?? fields.accountCaption {
             parts.append(account)
         }

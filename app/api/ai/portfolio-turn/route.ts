@@ -7,13 +7,13 @@ import {
 import { requireAIFeatureEntitlement } from "@/lib/server/requireAIFeatureEntitlement"
 import { analyzeTradeFailureFromError } from "@/lib/server/openAiRouteSupport"
 import { buildPortfolioAnalysisContext } from "@/lib/server/ai/aiPortfolioContextBuilder"
-import { runTradeAiCompletion } from "@/lib/server/ai/aiOpenAiTurn"
+import { runCoachCompletionWithAnalytics } from "@/lib/server/ai/aiCoachCompletionWithAnalytics"
 import {
   appendTurnIdempotent,
   countConversationMessages,
   createPortfolioConversation,
   lockPortfolioConversationScope,
-  logAiUsage,
+  logAiUsageWithCoachTelemetry,
 } from "@/lib/server/ai/aiConversationService"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
 import { parseAttachments } from "@/lib/server/ai/aiMessageAttachments"
@@ -218,11 +218,12 @@ export async function POST(req: Request) {
   )
 
   try {
-    const completion = await runTradeAiCompletion({
+    const completion = await runCoachCompletionWithAnalytics({
       systemPrompt: PORTFOLIO_TURN_SYSTEM_PROMPT,
       primaryUserPrompt: primaryPrompt,
       primaryImages,
       priorMessages,
+      bundle: portfolio.intelligenceBundle,
     })
 
     const assistantId = body.assistantMessageId?.trim() || crypto.randomUUID()
@@ -258,7 +259,7 @@ export async function POST(req: Request) {
       )
     }
 
-    await logAiUsage(supabaseServiceRole, {
+    await logAiUsageWithCoachTelemetry(supabaseServiceRole, {
       userId: user.id,
       conversationId,
       route: "ai/portfolio-turn",
@@ -266,6 +267,10 @@ export async function POST(req: Request) {
       promptTokens: completion.usage.promptTokens,
       completionTokens: completion.usage.completionTokens,
       totalTokens: completion.usage.totalTokens,
+      rawPromptTokens: completion.usage.rawPromptTokens,
+      rawCompletionTokens: completion.usage.rawCompletionTokens,
+      rawTotalTokens: completion.usage.rawTotalTokens,
+      toolCallsUsed: completion.toolCallsUsed,
     })
 
     return NextResponse.json({

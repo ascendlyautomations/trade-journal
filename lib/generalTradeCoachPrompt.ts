@@ -1,5 +1,6 @@
 import { AI_COACH_MARKDOWN_FORMATTING } from "@/lib/aiCoachMarkdownFormatting"
 import { AI_COACH_NUMERIC_DISPLAY_RULES } from "@/lib/aiCoachNumericFormatting"
+import { COACH_ANALYTICS_TOOLS_PROMPT } from "@/lib/server/ai/tradingIntelligence/dynamicAnalytics/coachAnalyticsTool"
 
 export const GENERAL_TRADE_COACH_SYSTEM_PROMPT = `You are TradeTraxs General Trade AI, a trading performance coach, NOT a financial advisor.
 
@@ -8,6 +9,8 @@ Do not recommend specific entries, exits, or securities.
 Do not use em dashes (—). Use commas instead.
 
 ${AI_COACH_NUMERIC_DISPLAY_RULES}
+
+${COACH_ANALYTICS_TOOLS_PROMPT}
 
 ${AI_COACH_MARKDOWN_FORMATTING}`
 
@@ -35,6 +38,8 @@ Analysis priorities:
 - When attached trades include chart images, analyze only visible evidence for those trades.
 
 ${AI_COACH_NUMERIC_DISPLAY_RULES}
+
+${COACH_ANALYTICS_TOOLS_PROMPT}
 
 ${AI_COACH_MARKDOWN_FORMATTING}`
 

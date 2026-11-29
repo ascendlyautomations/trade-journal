@@ -16,7 +16,7 @@ export const AI_COACH_MARKDOWN_LAYOUT = `MARKDOWN LAYOUT (clients render Markdow
 - Put a blank line between every paragraph (two newline characters between blocks).
 - Put a blank line before each ## heading.
 - Headings must be \`## Title\` on their own line — never glue a heading to the next word or sentence (not \`## SummaryFor…\`, not \`SummaryFor this week\` on one line).
-- Use complete sentences with correct punctuation and spacing after . ! ? before the next sentence (not \`effect.One\`).
+- Use complete sentences with correct punctuation. Always include a single space after . ! ? before the next word (write \`setup. The\`, never \`setup.The\` or \`results.Trades\`).
 - Use short ## headings when the reply is longer; skip headings for brief answers.
 - Use "-" bullets or numbered lists when presenting multiple findings; **bold** important statistics and conclusions without over-highlighting.
 - No giant walls of text — break into paragraphs and lists instead.`

@@ -54,11 +54,17 @@ export function useFeedImpressionTracker(options: Options) {
       const existing = observersRef.current.get(key)
       if (existing) existing.disconnect()
 
+      const tallTradeCard =
+        item.feedKind === "trade"
       const observer = new IntersectionObserver(
         (entries) => {
           const entry = entries[0]
           if (!entry) return
-          const visible = entry.isIntersecting && entry.intersectionRatio >= 0.5
+          const minVisiblePx = tallTradeCard ? 240 : 0
+          const visible =
+            entry.isIntersecting &&
+            (entry.intersectionRatio >= 0.5 ||
+              entry.intersectionRect.height >= minVisiblePx)
           if (!visible || !activeRef.current) {
             const t = timersRef.current.get(key)
             if (t) clearTimeout(t)

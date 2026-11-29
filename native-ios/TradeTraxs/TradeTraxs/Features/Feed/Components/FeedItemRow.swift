@@ -87,7 +87,11 @@ struct FeedItemRow: View {
         }
         .feedImpressionTracked(
             contentKind: impressionKind(for: entry),
-            contentID: entry.id
+            contentID: entry.id,
+            tallCardQualification: {
+                if case .trade = entry { return true }
+                return false
+            }()
         )
         .contextMenu {
             Button {

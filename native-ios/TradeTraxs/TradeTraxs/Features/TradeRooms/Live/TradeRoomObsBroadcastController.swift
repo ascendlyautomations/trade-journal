@@ -165,6 +165,14 @@ final class TradeRoomObsBroadcastController {
         )
     }
 
+    func isEstablishingPrivateObsSession(for roomID: RoomID) -> Bool {
+        hostContextRoomID == roomID
+            && (isEnsuringPrivateObsSession
+                || (ensurePrivateObsSessionRoomID == roomID
+                    && ensurePrivateObsSessionTask != nil
+                    && ensurePrivateObsSessionTask?.isCancelled == false))
+    }
+
     func noteHostContext(roomID: RoomID, roomTitle: String?) {
         hostContextRoomID = roomID
         if let roomTitle, !roomTitle.isEmpty {
@@ -269,13 +277,37 @@ final class TradeRoomObsBroadcastController {
     /// Waits for in-flight ensure started by ``startPrivateObsSessionEnsureIfNeeded`` (safe across sheet transitions).
     func ensurePrivateObsSession(roomID: RoomID) async {
         if LiveRealtimeSessionSwitchGate.shared.isSwitching || LiveRealtimeSessionSwitchGate.shared.showsPrompt {
+            #if DEBUG
+            TradeRoomObsBroadcastDiagnostics.log(
+                "ensure.blocked.switchGate",
+                roomID: roomID,
+                detail: "switching=\(LiveRealtimeSessionSwitchGate.shared.isSwitching)"
+            )
+            #endif
             return
         }
+        #if DEBUG
+        TradeRoomObsBroadcastDiagnostics.log("ensure.gate.await", roomID: roomID)
+        #endif
         guard await LiveRealtimeSessionSwitchGate.shared.awaitProceed(for: .streamHost(roomID: roomID)) else {
+            #if DEBUG
+            TradeRoomObsBroadcastDiagnostics.log("ensure.gate.denied", roomID: roomID)
+            #endif
             return
         }
+        #if DEBUG
+        TradeRoomObsBroadcastDiagnostics.log("ensure.gate.proceed", roomID: roomID)
+        #endif
         startPrivateObsSessionEnsureIfNeeded(roomID: roomID)
         await ensurePrivateObsSessionTask?.value
+        #if DEBUG
+        TradeRoomObsBroadcastDiagnostics.log(
+            "ensure.task.complete",
+            roomID: roomID,
+            sessionId: broadcastSessionId,
+            detail: "phase=\(phase)"
+        )
+        #endif
     }
 
     /// User-initiated retry after a failed or idle setup state.

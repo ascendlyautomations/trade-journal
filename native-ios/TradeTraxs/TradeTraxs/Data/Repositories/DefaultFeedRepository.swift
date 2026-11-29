@@ -14,8 +14,9 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
     private static let reelRowSelect =
         "id,user_id,caption,video_url,thumbnail_url,duration_seconds,visibility,trade_id,kind,created_at,updated_at"
 
+    /// Mirrors web `REEL_TRADE_JOIN_SELECT` plus fields needed for feed/clip linked-trade metric parity.
     private static let reelTradeJoinSelect =
-        "id,public_description,is_public,ticker,direction,pnl,rr,points,contracts,entry_time,exit_time,realized_rr"
+        "id,public_description,is_public,ticker,direction,pnl,rr,points,contracts,entry_time,exit_time,entry_price,exit_price,realized_rr,duration_seconds,duration_text,account_type,mode,trade_mode"
 
     /// Feed trade cards, profiles + compact trade embed so list hydrate needs no per-row trade SELECT.
     private static let tradeFeedSelect =
@@ -1648,7 +1649,14 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
         var contracts: FlexibleNumber?
         var entry_time: String?
         var exit_time: String?
+        var entry_price: FlexibleNumber?
+        var exit_price: FlexibleNumber?
         var realized_rr: FlexibleNumber?
+        var duration_seconds: FlexibleNumber?
+        var duration_text: String?
+        var account_type: String?
+        var mode: String?
+        var trade_mode: String?
     }
 
     /// Decodes either a single embedded trade object or an array.
@@ -1740,7 +1748,14 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
         dto.contracts = join.contracts
         dto.entry_time = join.entry_time
         dto.exit_time = join.exit_time
+        dto.entry_price = join.entry_price
+        dto.exit_price = join.exit_price
         dto.realized_rr = join.realized_rr
+        dto.duration_seconds = join.duration_seconds
+        dto.duration_text = join.duration_text
+        dto.account_type = join.account_type
+        dto.mode = join.mode
+        dto.trade_mode = join.trade_mode
         dto.is_public = join.is_public ?? true
         dto.created_at = row.created_at
         return try? TradeMapper.mapToDomain(dto)
@@ -1769,7 +1784,14 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
             var contracts: FlexibleNumber?
             var entry_time: String?
             var exit_time: String?
+            var entry_price: FlexibleNumber?
+            var exit_price: FlexibleNumber?
             var realized_rr: FlexibleNumber?
+            var duration_seconds: FlexibleNumber?
+            var duration_text: String?
+            var account_type: String?
+            var mode: String?
+            var trade_mode: String?
         }
 
         // PostgREST `in` filter, same as web hydrate.
@@ -1798,7 +1820,14 @@ nonisolated struct DefaultFeedRepository: FeedRepository {
                     contracts: row.contracts,
                     entry_time: row.entry_time,
                     exit_time: row.exit_time,
-                    realized_rr: row.realized_rr
+                    entry_price: row.entry_price,
+                    exit_price: row.exit_price,
+                    realized_rr: row.realized_rr,
+                    duration_seconds: row.duration_seconds,
+                    duration_text: row.duration_text,
+                    account_type: row.account_type,
+                    mode: row.mode,
+                    trade_mode: row.trade_mode
                 )
             )
         })

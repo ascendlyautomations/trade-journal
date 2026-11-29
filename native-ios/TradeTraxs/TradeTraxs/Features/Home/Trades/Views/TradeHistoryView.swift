@@ -134,6 +134,9 @@ struct TradeHistoryView: View {
         .task {
             viewModel.loadIfNeeded()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .tradeHistoryLaunchSeedDidSet)) { _ in
+            viewModel.handleLaunchSeedFromNavigation()
+        }
         .onChange(of: viewModel.phase, initial: true) { _, phase in
             let store = FirstTradeDetailCoachmarkStore.shared
             guard store.backtestCoachmarkActive else { return }

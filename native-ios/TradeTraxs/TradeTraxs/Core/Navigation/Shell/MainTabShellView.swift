@@ -2004,7 +2004,10 @@ private struct PsychologyCoachHomeRouteView: View {
                 )
             }
         }
-        .onAppear { presentUpgradeGateIfNeeded() }
+        .onAppear {
+            PsychologyCoachSessionStore.shared.reconcilePortfolioScopeForCoachEntry()
+            presentUpgradeGateIfNeeded()
+        }
         .onChange(of: restrictsPremiumPsychologyAndAI) { _, restricted in
             if restricted {
                 presentUpgradeGateIfNeeded()

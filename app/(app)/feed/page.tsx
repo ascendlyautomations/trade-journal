@@ -1399,7 +1399,7 @@ function FeedPageContent() {
               rankSession = {
                 sessionSeed: session.sessionId,
                 rankFrozenAt: session.rankFrozenAt,
-                scanCursor: session.scanCursor,
+                scanCursor: forceRefresh ? null : session.scanCursor,
               }
               if (
                 process.env.NODE_ENV === "development" &&
@@ -1410,7 +1410,8 @@ function FeedPageContent() {
                   contentType,
                   sessionId: session.sessionId,
                   rankFrozenAt: session.rankFrozenAt,
-                  forceRefresh,
+                  scanCursor: rankSession.scanCursor,
+                  forceNew: forceRefresh,
                 })
               }
             }
@@ -1482,6 +1483,19 @@ function FeedPageContent() {
           }
 
           const list = feedBootstrapToFeedItems(bootstrap, userId)
+          if (
+            process.env.NODE_ENV === "development" &&
+            currentPage === 0 &&
+            rotatingEnabled &&
+            !result.rotatingRankFallback
+          ) {
+            console.debug("[FeedRotating] rank.bootstrapDone", {
+              scope: mode,
+              contentType,
+              sessionId: rankSession?.sessionSeed ?? null,
+              items: list.length,
+            })
+          }
           if (rotatingEnabled && !result.rotatingRankFallback) {
             const next = bootstrap.data.next_cursor
             if (next && isFeedRankCursor(next)) {
@@ -1923,14 +1937,17 @@ function FeedPageContent() {
     if (!user?.id || !feedDefaultModeReady) return
 
     const feedInitKey = `${user.id}:${mode}:${contentType}`
+    const scopeOrFilterChanged =
+      feedInitKeyRef.current != null && feedInitKeyRef.current !== feedInitKey
     if (feedInitKeyRef.current === feedInitKey && hasLoadedFeedRef.current) {
       return
     }
 
     const cached = readFeedSession(feedInitKey)
-    if (cached?.hasLoaded) {
+    if (cached?.hasLoaded && !scopeOrFilterChanged) {
       bumpFeedRequestGeneration()
       restoreFeedSession(feedInitKey, cached)
+      feedInitKeyRef.current = feedInitKey
       return
     }
 
@@ -1938,7 +1955,7 @@ function FeedPageContent() {
     feedInitKeyRef.current = feedInitKey
     resetFeedState()
     setLoading(true)
-    void loadPosts(0)
+    void loadPosts(0, { forceRefresh: scopeOrFilterChanged })
   }, [
     user?.id,
     mode,
@@ -3345,8 +3362,17 @@ function FeedPageContent() {
       const viewerId = userIdRef.current
       if (viewerId) patchSessionFollowingIds(viewerId, next)
       patchExploreSession({ followingIds: next })
+      if (mode === "following" && hasLoadedFeedRef.current) {
+        bumpFeedRequestGeneration()
+        pageRef.current = 0
+        feedV2CursorRef.current = null
+        setPage(0)
+        setHasMore(true)
+        hasMoreRef.current = true
+        void loadPosts(0, { forceRefresh: true })
+      }
     },
-    [setFollowingIds]
+    [setFollowingIds, mode, bumpFeedRequestGeneration, loadPosts]
   )
 
   const [clipFollowBusyUserId, setClipFollowBusyUserId] = useState<string | null>(null)
@@ -3519,7 +3545,7 @@ function FeedPageContent() {
                     resetFeedState()
                     setFeedLoadError(null)
                     setLoading(true)
-                    void loadPosts(0)
+                    void loadPosts(0, { forceRefresh: true })
                   }}
                   retrying={loading}
                 />
@@ -3537,7 +3563,7 @@ function FeedPageContent() {
                         resetFeedState()
                         setFeedLoadError(null)
                         setLoading(true)
-                        void loadPosts(0)
+                        void loadPosts(0, { forceRefresh: true })
                       }}
                       className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
                     >

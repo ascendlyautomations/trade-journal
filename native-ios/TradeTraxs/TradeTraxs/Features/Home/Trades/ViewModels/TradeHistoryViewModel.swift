@@ -39,7 +39,8 @@ final class TradeHistoryViewModel {
     private var localWeekday: Int?
     private var localHour: Int?
     private var localSessionLabel: String?
-
+    /// Dashboard chart drilldown — same authoritative path as weekday/hour/session browse.
+    private var launchSeedRequiresAuthoritativeLoad = false
 
     private var profileID: ProfileID?
     private var loadTask: Task<Void, Never>?
@@ -258,15 +259,7 @@ final class TradeHistoryViewModel {
 
     func loadIfNeeded() {
         if TradeHistoryLaunchSeed.hasPending {
-            hasLoaded = false
-            coldLoadFinished = false
-            lastQueryKey = nil
-            loadTask?.cancel()
-            loadGeneration &+= 1
-            let generation = loadGeneration
-            loadTask = Task {
-                await performLoad(reason: "open", preserveScroll: false, generation: generation)
-            }
+            reloadForPendingLaunchSeed()
             return
         }
         if hasLoaded, loadTask == nil {
@@ -285,6 +278,24 @@ final class TradeHistoryViewModel {
         loadGeneration &+= 1
         let generation = loadGeneration
         loadTask = Task { await performLoad(reason: "open", preserveScroll: false, generation: generation) }
+    }
+
+    /// Dashboard opened another chart drilldown while Trade History is still mounted.
+    func handleLaunchSeedFromNavigation() {
+        guard TradeHistoryLaunchSeed.hasPending else { return }
+        reloadForPendingLaunchSeed()
+    }
+
+    private func reloadForPendingLaunchSeed() {
+        hasLoaded = false
+        coldLoadFinished = false
+        lastQueryKey = nil
+        loadTask?.cancel()
+        loadGeneration &+= 1
+        let generation = loadGeneration
+        loadTask = Task {
+            await performLoad(reason: "open", preserveScroll: false, generation: generation)
+        }
     }
 
     func refresh() async {
@@ -411,6 +422,7 @@ final class TradeHistoryViewModel {
 
     private func applyLaunchSeedIfNeeded() {
         guard let seed = TradeHistoryLaunchSeed.consume() else { return }
+        launchSeedRequiresAuthoritativeLoad = true
         filters = seed.filters
         if filters.holdDurationBucket == nil, let range = seed.holdSecondsRange {
             filters.holdDurationBucket = TradeHistoryHoldDurationBuckets.dashboardLabels.first { label in
@@ -781,6 +793,7 @@ final class TradeHistoryViewModel {
             loadTask = nil
             if reason == "open" {
                 coldLoadFinished = true
+                launchSeedRequiresAuthoritativeLoad = false
             }
             #if DEBUG
             if let stageCorrelation {
@@ -808,16 +821,17 @@ final class TradeHistoryViewModel {
 
         // Session store survives ViewModel recreation on push/pop (profile-scoped key).
         // Snapshot only holds trades/filters, accounts live in SessionAccountsStore (Dashboard).
-        // Skip restore when local browse constraints are active (seeded from charts).
-        let hasLocalBrowse = hasLocalBrowseConstraints
+        // Skip restore when chart browse is active (dashboard drilldown seeds).
+        let browseAuthoritative = hasLocalBrowseConstraints || launchSeedRequiresAuthoritativeLoad
         if reason == "open",
-           !hasLocalBrowse,
+           !browseAuthoritative,
            let snap = TradeHistorySessionStore.shared.restore(
                profileID: profileID,
                filters: filters,
                searchText: searchText
            )
         {
+            guard generation == loadGeneration else { return }
             #if DEBUG
             DataLoadStageProbe.trace(correlation: stageCorrelation!, stage: "cache.hit", detail: "sessionStore")
             #endif
@@ -840,7 +854,7 @@ final class TradeHistoryViewModel {
         if Self.canUseOwnerTradeSeed(reason: reason),
            TradeHistoryOwnerSeed.canSeed(
                query: query,
-               hasLocalBrowseConstraints: hasLocalBrowse
+               hasLocalBrowseConstraints: browseAuthoritative
            ),
            let ownerTrades = SessionOwnerTradesStore.shared.cached(for: profileID)
         {
@@ -856,8 +870,8 @@ final class TradeHistoryViewModel {
             let canSeedFirstPage = OwnerTradeCacheCompleteness.canSeedTradeHistoryFirstPage(
                 metadata: metadata,
                 seededItemCount: seeded.items.count
-            ) || (hasLocalBrowse && complete)
-            if (!usesJournalSummaryV2 || hasLocalBrowse || query.filters.pictureOnly),
+            ) || (browseAuthoritative && complete)
+            if (!usesJournalSummaryV2 || browseAuthoritative || query.filters.pictureOnly),
                canSeedFirstPage
             {
                 #if DEBUG
@@ -875,6 +889,7 @@ final class TradeHistoryViewModel {
                     firstRenderMs: probeMs
                 )
                 #endif
+                guard generation == loadGeneration else { return }
                 async let accountsTask = hydrateAccountsFromSession(for: profileID)
                 items = journalSummariesMatchingQuery(
                     seeded.items.map(TradeSummaryMapper.ownerJournal(fromListTrade:)),
@@ -911,7 +926,13 @@ final class TradeHistoryViewModel {
             #endif
         }
 
-        if !preserveScroll, queryKey == lastQueryKey, hasLoaded, !items.isEmpty, reason == "open" {
+        if !preserveScroll,
+           !browseAuthoritative,
+           queryKey == lastQueryKey,
+           hasLoaded,
+           !items.isEmpty,
+           reason == "open"
+        {
             #if DEBUG
             TradeHistoryLoadProbe.markCacheHit()
             TradeHistoryLoadProbe.markFirstUsefulRender()
@@ -969,6 +990,7 @@ final class TradeHistoryViewModel {
                    cursor: nil
                )
             {
+                guard generation == loadGeneration, !Task.isCancelled else { return }
                 applyAccountList(applied.accounts)
                 items = journalSummariesMatchingQuery(applied.summaries, query: query)
                 nextCursor = applied.nextCursor

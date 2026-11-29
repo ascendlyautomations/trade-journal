@@ -22,6 +22,11 @@ nonisolated protocol AIRepository: Sendable {
         _ request: TradeAICreateConversationRequest
     ) async throws -> TradeAICreateConversationResponse
 
+    /// Create a Psychology Coach thread with facts snapshot (`/api/ai/conversations/create`).
+    func createPsychologyConversation(
+        _ request: PsychologyAICreateConversationRequest
+    ) async throws -> TradeAICreateConversationResponse
+
     /// Loads persisted conversation turns for a trade (legacy `trade_ai_messages` or `ai_messages`).
     func loadConversation(tradeID: TradeID) async throws -> [TradeAIMessage]
 
@@ -43,7 +48,7 @@ nonisolated protocol AIRepository: Sendable {
     /// Posts structured psychology facts to `/api/psychology-coach`, AI explains, never calculates stats.
     func explainPsychologyCoach(_ request: PsychologyCoachAIRequest) async throws -> PsychologyCoachAIResponse
 
-    /// Account-wide trade coaching, `/api/general-trade-coach`.
+    /// Deprecated — use `analyzePortfolioTurn` (`/api/ai/portfolio-turn`) with locked scope.
     func analyzeGeneralTrading(_ request: GeneralTradeAIRequest) async throws -> GeneralTradeAIResponse
 
     /// Phase 3, multimodal screenshot extraction via authenticated BFF fallback.

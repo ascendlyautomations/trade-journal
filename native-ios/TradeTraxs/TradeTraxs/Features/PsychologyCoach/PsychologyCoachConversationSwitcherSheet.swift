@@ -5,6 +5,7 @@ struct PsychologyCoachConversationSwitcherSheet: View {
     let onSeeMore: () -> Void
 
     @Environment(\.themeColors) private var colors
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -39,7 +40,13 @@ struct PsychologyCoachConversationSwitcherSheet: View {
                                 .experienceStyle(.body, color: colors.accent)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .listRowBackground(AICoachConversationListChrome.rowBackground(colors))
+                        .listRowBackground(
+                            AICoachConversationListChrome.rowBackground(
+                                colors,
+                                colorScheme: colorScheme,
+                                presentation: .sheet
+                            )
+                        )
                     }
                 }
             }

@@ -6,6 +6,7 @@ import {
   openAiErrorMetaForLog,
   openAiRetryDelayMs,
 } from "@/lib/server/openAiRouteSupport"
+import { CoachAnalyticsSynthesisError } from "@/lib/server/ai/coachAnalyticsReply"
 
 export type OpenAiChatMessage = {
   role: "system" | "user" | "assistant"
@@ -154,6 +155,15 @@ export function mapOpenAiErrorToHttp(error: unknown): {
   status: number
   body: { error: string; reply?: string; code?: string }
 } {
+  if (error instanceof CoachAnalyticsSynthesisError) {
+    return {
+      status: 503,
+      body: {
+        error: error.message,
+        code: error.code,
+      },
+    }
+  }
   const failure = analyzeTradeFailureFromError(error)
   console.error("[openai-chat] failure", { openAi: openAiErrorMetaForLog(error) })
   return {
