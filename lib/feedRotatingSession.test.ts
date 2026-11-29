@@ -23,6 +23,15 @@ describe("feedRotatingSession", () => {
     )
   })
 
+  it("starts a new session when forceNew is set", () => {
+    const first = beginFeedRotatingSession("u1", "following", "all")
+    const second = beginFeedRotatingSession("u1", "following", "all", {
+      forceNew: true,
+    })
+    assert.notEqual(first.sessionId, second.sessionId)
+    assert.notEqual(first.rankFrozenAt, second.rankFrozenAt)
+  })
+
   it("stores scan cursor on the frozen session", () => {
     beginFeedRotatingSession("u1", "following", "all")
     setFeedScanCursor(

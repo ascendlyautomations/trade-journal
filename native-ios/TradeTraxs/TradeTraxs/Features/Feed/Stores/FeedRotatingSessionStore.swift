@@ -3,6 +3,9 @@ import Foundation
 /// Frozen rank session for `rpc_v2_feed_bootstrap` pagination (rank + chrono scan cursors).
 @MainActor
 enum FeedRotatingSessionStore {
+    /// Client clock can trail Postgres `now()`; bump frozen-at after impression flush so
+    /// `_v2_feed_effective_impressed_at` sees freshly written rows.
+    static let rankFrozenSkewAfterImpressionFlush: TimeInterval = 3
     struct Session: Sendable {
         var sessionID: String
         var rankFrozenAt: Date
@@ -34,9 +37,12 @@ enum FeedRotatingSessionStore {
         if !forceNew, let existing = sessions[key], existing.usesV2 {
             return existing
         }
+        let frozenAt = forceNew
+            ? Date().addingTimeInterval(rankFrozenSkewAfterImpressionFlush)
+            : Date()
         let session = Session(
             sessionID: UUID().uuidString,
-            rankFrozenAt: Date(),
+            rankFrozenAt: frozenAt,
             scanCursor: nil,
             usesV2: true
         )
@@ -44,7 +50,9 @@ enum FeedRotatingSessionStore {
         FeedRotatingRankProbe.rankSessionBegan(
             scope: scope.rawValue,
             filter: filter.rpcValue,
-            sessionID: session.sessionID
+            sessionID: session.sessionID,
+            forceNew: forceNew,
+            rankFrozenAt: ISO8601.string(from: frozenAt)
         )
         return session
     }

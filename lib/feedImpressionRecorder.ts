@@ -42,25 +42,45 @@ function scheduleFlush(): void {
 export async function flushFeedImpressionQueue(
   client?: SupabaseClient
 ): Promise<void> {
-  if (!client || pending.size === 0) return
+  if (!client) return
+  if (flushTimer) {
+    clearTimeout(flushTimer)
+    flushTimer = null
+  }
   if (flushInFlight) {
     await flushInFlight
-    return
   }
+  if (pending.size === 0) return
+
   flushInFlight = (async () => {
     while (pending.size > 0) {
       const batch = [...pending.values()].slice(0, MAX_BATCH)
-      for (const row of batch) pending.delete(queueKey(row))
+      const batchKeys = batch.map(queueKey)
+      for (const key of batchKeys) pending.delete(key)
       try {
         const { error } = await client.rpc("rpc_v1_feed_record_impressions", {
           p_items: batch,
         })
         if (error) {
+          for (const row of batch) pending.set(queueKey(row), row)
           console.warn("[feed.impressions] flush failed", error.message)
+          break
+        }
+        if (process.env.NODE_ENV === "development") {
+          console.debug("[FeedRotating] impression.uploaded", {
+            count: batch.length,
+          })
         }
       } catch (err) {
+        for (const row of batch) pending.set(queueKey(row), row)
         console.warn("[feed.impressions] flush failed", err)
+        break
       }
+    }
+    if (process.env.NODE_ENV === "development") {
+      console.debug("[FeedRotating] impression.flushDrained", {
+        remaining: pending.size,
+      })
     }
   })().finally(() => {
     flushInFlight = null

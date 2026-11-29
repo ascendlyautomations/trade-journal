@@ -1,7 +1,7 @@
 import Foundation
 
 /// Server and client agree: scope is fixed once a conversation has successful turns or `scopeLocked` is set.
-enum AICoachConversationScopeLock {
+nonisolated enum AICoachConversationScopeLock {
     nonisolated static func isEffectivelyLocked(
         scope: TradeAIPortfolioScope?,
         hasPersistedTurns: Bool

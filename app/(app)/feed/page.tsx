@@ -205,6 +205,7 @@ import {
   resetFeedRotatingSessionForUser,
 } from "@/lib/feedRotatingSession"
 import { useFeedImpressionTracker } from "@/lib/feedImpressionTracker"
+import { flushFeedImpressionQueue } from "@/lib/feedImpressionRecorder"
 
 const FeedPostOverlays = dynamic(
   () => import("../../components/feed/FeedPostOverlays")
@@ -1310,8 +1311,13 @@ function FeedPageContent() {
     [persistFeedSnapshot]
   )
 
+  type LoadPostsOptions = {
+    /** Pull-to-refresh / explicit reload: flush impressions, new rank session, bypass bootstrap cache. */
+    forceRefresh?: boolean
+  }
+
   const loadPosts = useCallback(
-    async (pageOverride?: number) => {
+    async (pageOverride?: number, options?: LoadPostsOptions) => {
       const userId = userIdRef.current
       if (!userId || loadingRef.current || !hasMoreRef.current) return
 
@@ -1369,6 +1375,14 @@ function FeedPageContent() {
             currentPage === 0 ? null : feedV2CursorRef.current
 
           const rotatingEnabled = isBackendV2Enabled("feedRotatingRank")
+          const forceRefresh = options?.forceRefresh === true
+          if (forceRefresh && currentPage === 0) {
+            await flushFeedImpressionQueue(supabase)
+            if (!isActive()) return
+            if (process.env.NODE_ENV === "development") {
+              console.debug("[FeedRotating] impression.flushDrained before bootstrap")
+            }
+          }
           let rankSession: {
             sessionSeed: string
             rankFrozenAt: string
@@ -1376,7 +1390,9 @@ function FeedPageContent() {
           } | null = null
           if (rotatingEnabled) {
             if (currentPage === 0) {
-              beginFeedRotatingSession(userId, mode, contentType)
+              beginFeedRotatingSession(userId, mode, contentType, {
+                forceNew: forceRefresh,
+              })
             }
             const session = getFeedRotatingSession(userId, mode, contentType)
             if (session?.usingV2) {
@@ -1384,6 +1400,18 @@ function FeedPageContent() {
                 sessionSeed: session.sessionId,
                 rankFrozenAt: session.rankFrozenAt,
                 scanCursor: session.scanCursor,
+              }
+              if (
+                process.env.NODE_ENV === "development" &&
+                currentPage === 0
+              ) {
+                console.debug("[FeedRotating] rank.bootstrap", {
+                  scope: mode,
+                  contentType,
+                  sessionId: session.sessionId,
+                  rankFrozenAt: session.rankFrozenAt,
+                  forceRefresh,
+                })
               }
             }
           }
@@ -1393,8 +1421,9 @@ function FeedPageContent() {
             contentFilter: webContentToFilter(contentType),
             cursor,
             limit: FEED_PAGE_SIZE,
-            caller: "feed.loadPosts",
+            caller: forceRefresh ? "feed.loadPosts.forceRefresh" : "feed.loadPosts",
             rankSession,
+            force: forceRefresh && currentPage === 0,
           })
           if (!isActive()) return
 
@@ -3283,7 +3312,7 @@ function FeedPageContent() {
     setPage(0)
     setHasMore(true)
     setFeedLoadError(null)
-    await loadPosts(0)
+    await loadPosts(0, { forceRefresh: true })
   }, [bumpFeedRequestGeneration, loadPosts])
 
   const followingIdsForUi = useMemo(() => {

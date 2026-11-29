@@ -14,8 +14,8 @@ final class FeedImpressionCoordinator {
     private var rpc: (any RPCClient)?
     private var boundViewerID: String?
     private var pendingByViewer: [String: Set<Item>] = [:]
-    private var flushTask: Task<Void, Never>?
-    private var isFlushing = false
+    private var debounceFlushTask: Task<Void, Never>?
+    private var inFlightFlushByViewer: [String: Task<Bool, Never>] = [:]
     private let maxBatch = 50
     private let debounceNanoseconds: UInt64 = 4_000_000_000
 
@@ -40,11 +40,11 @@ final class FeedImpressionCoordinator {
     }
 
     func resetForSessionBoundary() {
-        flushTask?.cancel()
-        flushTask = nil
+        debounceFlushTask?.cancel()
+        debounceFlushTask = nil
+        inFlightFlushByViewer.removeAll()
         pendingByViewer.removeAll(keepingCapacity: false)
         boundViewerID = nil
-        isFlushing = false
     }
 
     func trackVisibleContent(kind: String, contentID: String, surface: String = "feed") {
@@ -57,36 +57,71 @@ final class FeedImpressionCoordinator {
         bucket.insert(item)
         pendingByViewer[viewerID] = bucket
         FeedRotatingRankProbe.impressionQualified(kind: kind, contentID: trimmedID)
-        scheduleFlush(for: viewerID)
+        scheduleDebouncedFlush(for: viewerID)
     }
 
     func flushIfNeeded(rpc: (any RPCClient)?, viewerID: ProfileID?) async {
         let client = rpc ?? self.rpc
         guard let viewerID, let client else { return }
-        await flush(viewerID: viewerID.rawValue, rpc: client)
+        await flushAllPending(rpc: client, viewerID: viewerID)
     }
 
+    /// Awaits in-flight uploads, cancels debounce, and drains qualified pending impressions.
     func flushAllPending(rpc: (any RPCClient)?, viewerID: ProfileID?) async {
-        await flushIfNeeded(rpc: rpc, viewerID: viewerID)
+        let client = rpc ?? self.rpc
+        guard let viewerID, let client else { return }
+        debounceFlushTask?.cancel()
+        debounceFlushTask = nil
+        let raw = viewerID.rawValue
+        await awaitInFlightFlush(viewerID: raw)
+        await drainPending(viewerID: raw, rpc: client)
+        let remaining = pendingByViewer[raw]?.count ?? 0
+        FeedRotatingRankProbe.impressionFlushDrained(viewerID: raw, remaining: remaining)
     }
 
-    private func scheduleFlush(for viewerID: String) {
-        guard flushTask == nil else { return }
-        flushTask = Task { @MainActor in
+    private func scheduleDebouncedFlush(for viewerID: String) {
+        guard debounceFlushTask == nil else { return }
+        debounceFlushTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: debounceNanoseconds)
+            guard !Task.isCancelled else {
+                self.debounceFlushTask = nil
+                return
+            }
             let client = self.rpc
             if let client {
-                await self.flush(viewerID: viewerID, rpc: client)
+                await self.flushAllPending(rpc: client, viewerID: ProfileID(viewerID))
             }
-            self.flushTask = nil
+            self.debounceFlushTask = nil
         }
     }
 
-    private func flush(viewerID: String, rpc: any RPCClient) async {
-        guard !isFlushing else { return }
-        guard var pending = pendingByViewer[viewerID], !pending.isEmpty else { return }
-        isFlushing = true
-        defer { isFlushing = false }
+    private func awaitInFlightFlush(viewerID: String) async {
+        if let inFlight = inFlightFlushByViewer[viewerID] {
+            await inFlight.value
+        }
+    }
+
+    private func drainPending(viewerID: String, rpc: any RPCClient) async {
+        while pendingByViewer[viewerID]?.isEmpty == false {
+            if let inFlight = inFlightFlushByViewer[viewerID] {
+                await inFlight.value
+                continue
+            }
+            let task = Task { @MainActor () -> Bool in
+                await self.uploadPendingBatches(viewerID: viewerID, rpc: rpc)
+            }
+            inFlightFlushByViewer[viewerID] = task
+            let succeeded = await task.value
+            inFlightFlushByViewer.removeValue(forKey: viewerID)
+            if !succeeded {
+                break
+            }
+        }
+    }
+
+  @discardableResult
+    private func uploadPendingBatches(viewerID: String, rpc: any RPCClient) async -> Bool {
+        guard var pending = pendingByViewer[viewerID], !pending.isEmpty else { return true }
 
         while !pending.isEmpty {
             let batch = Array(pending.prefix(maxBatch))
@@ -110,7 +145,7 @@ final class FeedImpressionCoordinator {
             guard let body = try? JSONEncoder().encode(Args(p_items: items)) else {
                 pending.formUnion(batchSet)
                 pendingByViewer[viewerID] = pending
-                return
+                return false
             }
 
             do {
@@ -124,7 +159,7 @@ final class FeedImpressionCoordinator {
                 pending.formUnion(batchSet)
                 pendingByViewer[viewerID] = pending
                 FeedRotatingRankProbe.impressionUploadFailed(count: batch.count, error: error)
-                return
+                return false
             }
         }
         if pending.isEmpty {
@@ -132,5 +167,6 @@ final class FeedImpressionCoordinator {
         } else {
             pendingByViewer[viewerID] = pending
         }
+        return true
     }
 }

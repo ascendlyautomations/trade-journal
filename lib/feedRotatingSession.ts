@@ -12,6 +12,9 @@ export type FeedRotatingSession = {
 
 const sessions = new Map<string, FeedRotatingSession>()
 
+/** Client clock can trail Postgres `now()`; applied on forceNew after impression flush. */
+export const RANK_FROZEN_SKEW_AFTER_IMPRESSION_FLUSH_MS = 3_000
+
 function randomId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID()
@@ -51,23 +54,45 @@ export function isFeedRankCursor(cursor: string): boolean {
   return /^-?\d+(\.\d+)?$/.test(parts[0]?.trim() ?? "")
 }
 
+export type BeginFeedRotatingSessionOptions = {
+  /** Pull-to-refresh: new seed + frozen impression snapshot (after flush). */
+  forceNew?: boolean
+}
+
 export function beginFeedRotatingSession(
   userId: string,
   scope: string,
-  contentFilter: string
+  contentFilter: string,
+  options?: BeginFeedRotatingSessionOptions
 ): FeedRotatingSession {
   const key = feedRotatingSessionKey(userId, scope, contentFilter)
-  const existing = sessions.get(key)
-  if (existing?.usingV2) {
-    return existing
+  const forceNew = options?.forceNew ?? false
+  if (!forceNew) {
+    const existing = sessions.get(key)
+    if (existing?.usingV2) {
+      return existing
+    }
   }
+  const skewMs = forceNew ? RANK_FROZEN_SKEW_AFTER_IMPRESSION_FLUSH_MS : 0
   const session: FeedRotatingSession = {
     sessionId: randomId(),
-    rankFrozenAt: new Date().toISOString(),
+    rankFrozenAt: new Date(Date.now() + skewMs).toISOString(),
     scanCursor: null,
     usingV2: true,
   }
   sessions.set(key, session)
+  if (process.env.NODE_ENV === "development") {
+    console.debug(
+      "[FeedRotating] rank.session",
+      {
+        scope,
+        contentFilter,
+        sessionId: session.sessionId,
+        forceNew,
+        rankFrozenAt: session.rankFrozenAt,
+      }
+    )
+  }
   return session
 }
 

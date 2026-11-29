@@ -15,8 +15,36 @@ nonisolated enum FeedRotatingRankProbe {
         print("[FeedRotating] impression.uploadFailed count=\(count) error=\(error)")
     }
 
-    static func rankSessionBegan(scope: String, filter: String, sessionID: String) {
-        print("[FeedRotating] rank.session scope=\(scope) filter=\(filter) session=\(sessionID)")
+    static func impressionFlushDrained(viewerID: String, remaining: Int) {
+        print("[FeedRotating] impression.flushDrained viewer=\(viewerID) remaining=\(remaining)")
+    }
+
+    static func rankSessionBegan(
+        scope: String,
+        filter: String,
+        sessionID: String,
+        forceNew: Bool = false,
+        rankFrozenAt: String? = nil
+    ) {
+        let frozen = rankFrozenAt.map { " frozenAt=\($0)" } ?? ""
+        print(
+            "[FeedRotating] rank.session scope=\(scope) filter=\(filter) " +
+                "session=\(sessionID) forceNew=\(forceNew)\(frozen)"
+        )
+    }
+
+    static func rankBootstrapScheduled(
+        scope: String,
+        filter: String,
+        sessionID: String,
+        rankFrozenAt: String,
+        cursor: String?
+    ) {
+        let cursorLabel = cursor ?? "nil"
+        print(
+            "[FeedRotating] rank.bootstrap scope=\(scope) filter=\(filter) " +
+                "session=\(sessionID) frozenAt=\(rankFrozenAt) cursor=\(cursorLabel)"
+        )
     }
 
     static func v2Fallback(reason: String) {
@@ -30,7 +58,21 @@ nonisolated enum FeedRotatingRankProbe {
     static func impressionQualified(kind: String, contentID: String) {}
     static func impressionUploaded(count: Int, viewerID: String) {}
     static func impressionUploadFailed(count: Int, error: Error) {}
-    static func rankSessionBegan(scope: String, filter: String, sessionID: String) {}
+    static func impressionFlushDrained(viewerID: String, remaining: Int) {}
+    static func rankSessionBegan(
+        scope: String,
+        filter: String,
+        sessionID: String,
+        forceNew: Bool,
+        rankFrozenAt: String?
+    ) {}
+    static func rankBootstrapScheduled(
+        scope: String,
+        filter: String,
+        sessionID: String,
+        rankFrozenAt: String,
+        cursor: String?
+    ) {}
     static func v2Fallback(reason: String) {}
 }
 #endif

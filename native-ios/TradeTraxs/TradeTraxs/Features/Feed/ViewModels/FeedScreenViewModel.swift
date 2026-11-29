@@ -673,11 +673,21 @@ final class FeedScreenViewModel {
             scope: scope,
             filter: filter
         ), session.usesV2 else { return nil }
-        return FeedRankSessionArguments(
+        let arguments = FeedRankSessionArguments(
             sessionSeed: session.sessionID,
             rankFrozenAtISO: ISO8601.string(from: session.rankFrozenAt),
             scanCursor: session.scanCursor
         )
+        if cursor == nil {
+            FeedRotatingRankProbe.rankBootstrapScheduled(
+                scope: scope.rawValue,
+                filter: filter.rpcValue,
+                sessionID: session.sessionID,
+                rankFrozenAt: arguments.rankFrozenAtISO,
+                cursor: cursor
+            )
+        }
+        return arguments
     }
 
     private func persistFeedFirstPage() {

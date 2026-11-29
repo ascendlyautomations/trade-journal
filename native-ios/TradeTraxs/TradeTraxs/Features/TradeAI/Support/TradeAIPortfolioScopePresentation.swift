@@ -1,7 +1,7 @@
 import Foundation
 
 /// Locked-scope labels for General / Psychology Trade AI (account · type · time; detail on second line).
-enum TradeAIPortfolioScopePresentation {
+nonisolated enum TradeAIPortfolioScopePresentation {
     struct Labels: Equatable, Sendable {
         var primary: String
         var detail: String?
@@ -57,7 +57,7 @@ enum TradeAIPortfolioScopePresentation {
         accounts: [TradingAccount],
         fallbackScopeLabel: String?
     ) -> Labels? {
-        if var scope {
+        if let scope {
             let primaryStored = scope.scopeLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let detailStored = scope.scopeDetailLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 

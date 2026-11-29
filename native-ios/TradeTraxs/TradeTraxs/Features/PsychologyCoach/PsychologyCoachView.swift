@@ -476,8 +476,10 @@ final class PsychologyCoachViewModel {
             if let snapshot = loaded.0.psychologyFactsSnapshot {
                 facts = snapshot
             }
-            if let title = loaded.0.title?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty {
-                conversationTitle = title
+            if let raw = loaded.0.title?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !raw.isEmpty
+            {
+                conversationTitle = raw
             }
             let hasTurns = !loaded.1.isEmpty
             if var scope = loaded.0.portfolioScope {
