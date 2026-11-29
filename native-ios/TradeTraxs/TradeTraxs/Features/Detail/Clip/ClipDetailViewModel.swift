@@ -28,6 +28,7 @@ final class ClipDetailViewModel {
     let reelID: ReelID
 
     private let feed: any FeedRepository
+    private let trades: any TradeRepository
     private let profiles: any ProfileRepository
     private let session: any SessionProviding
     private let storage: any ObjectStorageProviding
@@ -35,6 +36,7 @@ final class ClipDetailViewModel {
     private let cache: DetailPresentationCache
     private let navigationCoordinator: NavigationCoordinator
     private var loadTask: Task<Void, Never>?
+    private var loadGeneration: UInt64 = 0
     private var endObserver: NSObjectProtocol?
     private var consumptionTimeObserverToken: (player: AVPlayer, token: Any)?
     private var playerConfigurationGeneration: UInt64 = 0
@@ -42,6 +44,7 @@ final class ClipDetailViewModel {
     init(
         reelID: ReelID,
         feed: any FeedRepository,
+        trades: any TradeRepository,
         profiles: any ProfileRepository,
         session: any SessionProviding,
         storage: any ObjectStorageProviding,
@@ -51,6 +54,7 @@ final class ClipDetailViewModel {
     ) {
         self.reelID = reelID
         self.feed = feed
+        self.trades = trades
         self.profiles = profiles
         self.session = session
         self.storage = storage
@@ -64,6 +68,9 @@ final class ClipDetailViewModel {
     var authorInitials: String { DetailAuthorPresentation.initials(for: author) }
 
     func tearDown() {
+        loadGeneration &+= 1
+        loadTask?.cancel()
+        loadTask = nil
         playerConfigurationGeneration &+= 1
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
@@ -170,11 +177,20 @@ final class ClipDetailViewModel {
         }
     }
 
-    private func performLoad(forceNetwork: Bool = false) async {
+    private func performLoad(forceNetwork: Bool = false, bumpGeneration: Bool = true) async {
+        if bumpGeneration {
+            loadGeneration &+= 1
+        }
+        let generation = loadGeneration
+
         if !forceNetwork, let seed = cache.reel(id: reelID) {
-            await apply(seed, embeddedTrade: nil)
+            await apply(seed, embeddedTrade: nil, generation: generation)
+            guard generation == loadGeneration, !Task.isCancelled else {
+                loadTask = nil
+                return
+            }
             if seed.linkedTradeID != nil, resolvedLinkedTrade == nil {
-                await performLoad(forceNetwork: true)
+                await performLoad(forceNetwork: true, bumpGeneration: false)
                 return
             }
             loadTask = nil
@@ -187,14 +203,14 @@ final class ClipDetailViewModel {
 
         do {
             let result = try await feed.reel(id: reelID)
-            guard !Task.isCancelled else { return }
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             cache.seed(result.reel)
             if let embeddedTrade = result.embeddedTrade {
                 cache.seed(embeddedTrade)
             }
-            await apply(result.reel, embeddedTrade: result.embeddedTrade)
+            await apply(result.reel, embeddedTrade: result.embeddedTrade, generation: generation)
         } catch {
-            guard !Task.isCancelled else { return }
+            guard generation == loadGeneration, !Task.isCancelled else { return }
             if reel == nil {
                 phase = .failed(
                     DetailLoadFailureSupport.presentation(for: error, content: .clip)
@@ -204,16 +220,9 @@ final class ClipDetailViewModel {
         loadTask = nil
     }
 
-    private func apply(_ loaded: Reel, embeddedTrade: Trade?) async {
+    private func apply(_ loaded: Reel, embeddedTrade: Trade?, generation: UInt64) async {
         let userID = await session.currentUserID
         let viewerProfile = userID.map { ProfileID($0.rawValue) }
-        let resolved = LinkedReelTradeVisibility.resolvedTrade(
-            reel: loaded,
-            embeddedTrade: embeddedTrade,
-            cache: cache,
-            viewerID: viewerProfile
-        )
-        resolvedLinkedTrade = resolved
         let reconciled = LinkedReelTradeVisibility.reconcileOrphanedReelLink(
             reel: loaded,
             cache: cache,
@@ -222,6 +231,16 @@ final class ClipDetailViewModel {
         if reconciled.id == loaded.id {
             cache.seed(reconciled)
         }
+
+        guard generation == loadGeneration, !Task.isCancelled else { return }
+
+        resolvedLinkedTrade = await LinkedClipTradeHydration.resolveLinkedTradeForClipDetail(
+            reel: reconciled,
+            embeddedTrade: embeddedTrade,
+            cache: cache,
+            repository: trades,
+            viewerID: viewerProfile
+        )
         reel = reconciled
         phase = .loaded
         isOwner = userID?.rawValue == loaded.authorProfileID.rawValue
@@ -234,11 +253,13 @@ final class ClipDetailViewModel {
                 repository: profiles
             ).first
         }
+        guard generation == loadGeneration, !Task.isCancelled else { return }
         authorAvatar = await DetailAuthorPresentation.loadAvatar(
             for: author,
             imagePipeline: imagePipeline
         )
-        configurePlayer(for: loaded)
+        guard generation == loadGeneration, !Task.isCancelled else { return }
+        configurePlayer(for: reconciled)
     }
 
     private func configurePlayer(for reel: Reel) {

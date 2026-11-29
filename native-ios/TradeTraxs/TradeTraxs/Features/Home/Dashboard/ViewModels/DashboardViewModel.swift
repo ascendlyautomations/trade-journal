@@ -113,6 +113,8 @@ final class DashboardViewModel {
     private var scopeFilterTradesHydrateTask: Task<Void, Never>?
     /// Bumped on scope-filter edits, stale owner-trade hydrates must not commit.
     private var scopeMetricsSelectionToken: UInt64 = 0
+    var appliedScopeFiltersRevision: UInt64 { scopeMetricsSelectionToken }
+    private var scopeFilterDraftBaselineWhenPresented: DashboardScopeFilterDraft?
     /// True while scoped KPIs need owner trades that are not in memory yet (avoid painting $0).
     private(set) var isScopeFilteredMetricsLoading = false
     private var ownerTradesWireNetworkRefreshAttempted = false
@@ -1613,11 +1615,31 @@ final class DashboardViewModel {
     func openScopeFilters() {
         ExperienceHaptics.play(.selection)
         draftScopeFilters = makeScopeFilterDraft()
+        scopeFilterDraftBaselineWhenPresented = draftScopeFilters
         showsScopeFilterSheet = true
     }
 
     func resetDraftScopeFilters() {
         draftScopeFilters = .defaults
+    }
+
+    func noteScopeFilterSheetDismissed() {
+        scopeFilterDraftBaselineWhenPresented = nil
+    }
+
+    /// Refresh the open filter sheet when applied scope changed, unless the user edited the draft.
+    func syncScopeFilterDraftWithAppliedScopeIfUnedited() {
+        guard showsScopeFilterSheet else { return }
+        let applied = makeScopeFilterDraft()
+        guard let baseline = scopeFilterDraftBaselineWhenPresented else {
+            draftScopeFilters = applied
+            scopeFilterDraftBaselineWhenPresented = applied
+            return
+        }
+        guard draftScopeFilters == baseline else { return }
+        guard draftScopeFilters != applied else { return }
+        draftScopeFilters = applied
+        scopeFilterDraftBaselineWhenPresented = applied
     }
 
     func applyDraftScopeFilters() {
@@ -1692,7 +1714,7 @@ final class DashboardViewModel {
         )
     }
 
-    /// Apply scope edits from Trading Rules Analytics, persists and recomputes dashboard state.
+    /// Legacy entry point for analytics pages that pushed scope into Home (no production callers).
     func applyClientScopeFromAnalytics(_ scope: DashboardClientScopeFilter) {
         guard let profileID else { return }
         scopeMetricsSelectionToken &+= 1
@@ -1707,6 +1729,7 @@ final class DashboardViewModel {
         hasUserSelectedDateRangeForCurrentFilter = true
         pendingAutomaticDateRangeResolution = false
         persistScopeFilters(profileID: profileID)
+        syncScopeFilterDraftWithAppliedScopeIfUnedited()
         recompute()
     }
 

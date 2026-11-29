@@ -18,6 +18,7 @@ final class AchievementDetailViewModel {
     private(set) var isOwner = false
     private(set) var isDeleting = false
     private(set) var deleteErrorMessage: String?
+    private(set) var hydratedPostPublishedAt: Date?
 
     let achievementID: AchievementID
 
@@ -50,6 +51,19 @@ final class AchievementDetailViewModel {
     var authorDisplayName: String { DetailAuthorPresentation.displayName(for: author) }
     var authorUsername: String { DetailAuthorPresentation.username(for: author) }
     var authorInitials: String { DetailAuthorPresentation.initials(for: author) }
+
+    /// Feed-parity author subline (`@username · 1d`), `achievement_posts.created_at` only.
+    var feedPostPublishedAt: Date? {
+        if let achievement {
+            if let date = cache.feedPostPublishedAt(forAchievement: achievement.id) {
+                return date
+            }
+        }
+        if let date = cache.feedPostPublishedAt(forAchievement: achievementID) {
+            return date
+        }
+        return hydratedPostPublishedAt
+    }
 
     func loadIfNeeded() {
         guard loadTask == nil, phase != .loaded || achievement == nil else { return }
@@ -101,6 +115,7 @@ final class AchievementDetailViewModel {
             achievement = seed
             phase = .loaded
             await loadAuthor(for: seed.ownerProfileID)
+            await hydrateFeedPostPublishedAt(for: seed)
             loadTask = nil
             return
         }
@@ -139,6 +154,7 @@ final class AchievementDetailViewModel {
                     achievement = fixture
                     phase = .loaded
                     await loadAuthor(for: fixture.ownerProfileID)
+                    await hydrateFeedPostPublishedAt(for: fixture)
                     loadTask = nil
                     return
                 }
@@ -166,6 +182,7 @@ final class AchievementDetailViewModel {
             achievement = loaded
             phase = .loaded
             await loadAuthor(for: loaded.ownerProfileID)
+            await hydrateFeedPostPublishedAt(for: loaded)
         } catch {
             guard !Task.isCancelled else { return }
             if achievement == nil {
@@ -193,5 +210,32 @@ final class AchievementDetailViewModel {
             for: author,
             imagePipeline: imagePipeline
         )
+    }
+
+    private func hydrateFeedPostPublishedAt(for achievement: Achievement) async {
+        if cache.feedPostPublishedAt(forAchievement: achievement.id) != nil
+            || cache.feedPostPublishedAt(forAchievement: achievementID) != nil
+        {
+            hydratedPostPublishedAt = feedPostPublishedAt
+            return
+        }
+
+        var resolved: Date?
+        if let created = try? await achievements.achievementFeedPostCreatedAt(
+            for: achievement.id
+        ) {
+            resolved = created
+        }
+        if resolved == nil, achievementID != achievement.id {
+            resolved = try? await achievements.achievementFeedPostCreatedAt(for: achievementID)
+        }
+
+        guard let resolved else { return }
+
+        cache.seedFeedPostPublishedAt(resolved, forAchievement: achievement.id)
+        if achievementID != achievement.id {
+            cache.seedFeedPostPublishedAt(resolved, forAchievement: achievementID)
+        }
+        hydratedPostPublishedAt = resolved
     }
 }

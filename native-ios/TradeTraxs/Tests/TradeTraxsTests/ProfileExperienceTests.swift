@@ -597,7 +597,7 @@ final class ProfileExperienceTests: XCTestCase {
         )
         XCTAssertEqual(
             ProfileDisplay.metadataLine(for: full, now: now),
-            "ICT · Futures · NQ · 3y 5m"
+            "Futures · ICT · NQ · 3y 5m"
         )
 
         let partial = Profile(

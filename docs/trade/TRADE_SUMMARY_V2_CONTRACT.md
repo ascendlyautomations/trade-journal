@@ -31,7 +31,7 @@ Each summary object includes `summary_schema: "trade_summary_v1"` (stable name f
 - Import / broker metadata
 - `account_id`, `account_name`, `account_size`
 - Entry/exit **prices** (not shown on ProfileTradeCard)
-- `session` (ProfileTradeCard uses `showsSession: false`)
+- `session` — stored `trades.session` when set (additive wire field for analytics hydration; ProfileTradeCard still uses `showsSession: false`)
 
 ## Owner vs public/follower privacy
 

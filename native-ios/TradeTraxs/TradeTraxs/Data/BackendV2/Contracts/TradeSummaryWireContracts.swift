@@ -36,6 +36,8 @@ nonisolated struct TradeSummaryWireV1: Codable, Sendable, Equatable {
     var trade_mode: String?
     var duration_seconds: PostgresFlexibleDouble?
     var duration_text: String?
+    /// Stored `trades.session` when present (Profile stats hydration; optional on list wire).
+    var session: String? = nil
 
     func validateSchema() throws {
         guard summary_schema == Self.schema else {

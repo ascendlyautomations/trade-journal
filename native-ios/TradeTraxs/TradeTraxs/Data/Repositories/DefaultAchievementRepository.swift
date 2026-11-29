@@ -74,6 +74,46 @@ nonisolated struct DefaultAchievementRepository: AchievementRepository {
         }
     }
 
+    func achievementFeedPostCreatedAt(for achievementID: AchievementID) async throws -> Date? {
+        struct Row: Codable, Sendable {
+            var created_at: String?
+        }
+
+        let key = achievementID.rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return nil }
+
+        if let row: Row = try? await supabase.database.selectOne(
+            Row.self,
+            from: "achievement_posts",
+            query: [
+                SupabaseQuery.select("created_at"),
+                SupabaseQuery.eq("id", key),
+            ]
+        ),
+            let date = ISO8601.date(from: row.created_at ?? "")
+        {
+            return date
+        }
+
+        let rows: [Row] = (try? await supabase.database.select(
+            Row.self,
+            from: "achievement_posts",
+            query: [
+                SupabaseQuery.select("created_at"),
+                SupabaseQuery.eq("achievement_id", key),
+                URLQueryItem(name: "order", value: "created_at.desc"),
+                URLQueryItem(name: "limit", value: "1"),
+            ]
+        )) ?? []
+
+        guard let raw = rows.first?.created_at,
+              let date = ISO8601.date(from: raw)
+        else {
+            return nil
+        }
+        return date
+    }
+
     private func fetchAchievementRow(id: AchievementID) async throws -> Achievement {
         let dto: AchievementDTO.Achievement = try await supabase.database.selectOne(
             AchievementDTO.Achievement.self,

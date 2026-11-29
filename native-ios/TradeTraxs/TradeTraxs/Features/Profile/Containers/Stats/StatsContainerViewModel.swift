@@ -538,17 +538,26 @@ final class StatsContainerViewModel {
             scheduleTradeInputsLoadIfNeeded()
         }
 
-        // Client pipeline when we have paginated public trades (timeframes + mode parity with Dashboard).
-        // Server `modeResults` are all-time only; never replace them with an empty client recompute.
-        let canUseClientPipeline = hasLoadedTradeInputs && !tradeInputs.isEmpty
-        if canUseClientPipeline {
+        // Client pipeline for filtered timeframes only (server `modeResults` are authoritative All Time).
+        let canUseClientPipeline =
+            hasLoadedTradeInputs && !tradeInputs.isEmpty && !selectedTimeframe.isAllTime
+        if selectedTimeframe.isAllTime, let server = modeResults[selectedMode] {
+            metrics = server
+        } else if canUseClientPipeline {
             metrics = ProfileStatisticsMetrics.compute(
                 from: tradeInputs,
                 selectedMode: selectedMode,
                 selectedTimeframe: selectedTimeframe
             )
-        } else if selectedTimeframe.isAllTime, let server = modeResults[selectedMode] {
-            metrics = server
+        } else if selectedTimeframe.isAllTime,
+                  hasLoadedTradeInputs,
+                  !tradeInputs.isEmpty
+        {
+            metrics = ProfileStatisticsMetrics.compute(
+                from: tradeInputs,
+                selectedMode: selectedMode,
+                selectedTimeframe: selectedTimeframe
+            )
         } else if canViewContent, !hasLoadedTradeInputs {
             scheduleTradeInputsLoadIfNeeded()
             if metrics == nil {
@@ -587,11 +596,14 @@ final class StatsContainerViewModel {
 #endif
 
         let allCount: Int = {
+            if selectedTimeframe.isAllTime, let all = modeResults[.all] {
+                return all.filteredTradeCount
+            }
             if canUseClientPipeline {
                 return ProfileStatisticsMetrics.compute(
                     from: tradeInputs,
                     selectedMode: .all,
-                    selectedTimeframe: .allTime
+                    selectedTimeframe: selectedTimeframe
                 ).filteredTradeCount
             }
             if let all = modeResults[.all] { return all.filteredTradeCount }

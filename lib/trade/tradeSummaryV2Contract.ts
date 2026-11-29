@@ -28,6 +28,8 @@ export type TradeSummaryWireV1 = {
   trade_mode?: string | null
   duration_seconds?: number | string | null
   duration_text?: string | null
+  /** Stored `trades.session` when set (optional; stats hydration — Profile cards still hide session). */
+  session?: string | null
 }
 
 export type ProfileTabBootstrapMetaV2 = {

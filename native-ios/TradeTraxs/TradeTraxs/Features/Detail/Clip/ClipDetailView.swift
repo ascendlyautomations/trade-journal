@@ -22,6 +22,7 @@ struct ClipDetailView: View {
             initialValue: ClipDetailViewModel(
                 reelID: reelID,
                 feed: data.feed,
+                trades: data.trades,
                 profiles: data.profiles,
                 session: data.session,
                 storage: data.objectStorage,

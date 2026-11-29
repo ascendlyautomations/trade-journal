@@ -9,6 +9,8 @@ nonisolated protocol AchievementRepository: Sendable {
         publicOnly: Bool
     ) async throws -> CursorPage<Achievement>
     func achievement(id: AchievementID) async throws -> Achievement
+    /// `achievement_posts.created_at` for the given achievement or post id (publication instant).
+    func achievementFeedPostCreatedAt(for achievementID: AchievementID) async throws -> Date?
     func save(_ achievement: Achievement, metadata: JSONValue?) async throws -> Achievement
     /// Deletes by canonical ``achievements.id`` (not ``achievement_posts.id``).
     func delete(id: AchievementID) async throws
@@ -18,4 +20,7 @@ nonisolated protocol AchievementRepository: Sendable {
 
 extension AchievementRepository {
     func delete(id: AchievementID) async throws {}
+    func achievementFeedPostCreatedAt(for achievementID: AchievementID) async throws -> Date? {
+        nil
+    }
 }

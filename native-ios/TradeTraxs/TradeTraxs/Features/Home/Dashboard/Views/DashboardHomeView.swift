@@ -128,6 +128,10 @@ struct DashboardHomeView: View {
         .sheet(isPresented: $viewModel.showsScopeFilterSheet) {
             DashboardScopeFilterSheet(viewModel: viewModel)
                 .experienceSheetChrome()
+                .onDisappear { viewModel.noteScopeFilterSheetDismissed() }
+        }
+        .onChange(of: viewModel.appliedScopeFiltersRevision) { _, _ in
+            viewModel.syncScopeFilterDraftWithAppliedScopeIfUnedited()
         }
         .sheet(isPresented: $viewModel.showsEquityDrawdownSettings) {
             DashboardEquityDrawdownSettingsSheet(

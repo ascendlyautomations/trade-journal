@@ -69,7 +69,7 @@ final class PsychologyCoachViewModel {
     private var conversationScopeCache: [AIConversationID: TradeAIPortfolioScope] = [:]
     private var accounts: [TradingAccount] = []
 
-    var scopeController = TradingRulesAnalyticsScopeController()
+    var scopeController = AICoachScopeController(kind: .psychology)
 
     init(
         facts: PsychologyCoachFacts,
@@ -347,8 +347,8 @@ final class PsychologyCoachViewModel {
             scope.scopeLocked = false
             portfolioScope = scope
         }
-        if let profileID {
-            scopeController.hydrate(profileID: profileID, accounts: accounts)
+        if profileID != nil {
+            scopeController.seedScopeFromDashboard()
             applyConversationScope(
                 portfolioScope,
                 hasPersistedTurns: false,
@@ -502,6 +502,7 @@ final class PsychologyCoachViewModel {
     func selectConversation(_ id: AIConversationID) async {
         conversationSelectionGeneration &+= 1
         let generation = conversationSelectionGeneration
+        let scopeEpochAtSelect = scopeController.scopeUserEditGeneration
         if let profileID {
             OwnerAccountFilterMenuSupport.requestCopyGroupsLoad(profileID: profileID)
         }
@@ -534,6 +535,14 @@ final class PsychologyCoachViewModel {
         do {
             let loaded = try await ai.loadConversationMessages(conversationID: id)
             guard generation == conversationSelectionGeneration else { return }
+            let hasTurns = !loaded.1.isEmpty
+            let metaScope = loaded.0.portfolioScope
+            let lockedFromServer = AICoachConversationScopeLock.isEffectivelyLocked(
+                scope: metaScope,
+                hasPersistedTurns: hasTurns
+            )
+            let shouldApplyRestoredScope =
+                scopeEpochAtSelect == scopeController.scopeUserEditGeneration || lockedFromServer
             if let snapshot = loaded.0.psychologyFactsSnapshot {
                 facts = snapshot
             }
@@ -542,8 +551,34 @@ final class PsychologyCoachViewModel {
             {
                 conversationTitle = raw
             }
-            let hasTurns = !loaded.1.isEmpty
-            if var scope = loaded.0.portfolioScope {
+            if shouldApplyRestoredScope {
+                if var scope = loaded.0.portfolioScope {
+                    if AICoachConversationScopeLock.isEffectivelyLocked(
+                        scope: scope,
+                        hasPersistedTurns: hasTurns
+                    ) {
+                        scope.scopeLocked = true
+                    }
+                    conversationScopeCache[id] = scope
+                    applyConversationScope(
+                        scope,
+                        hasPersistedTurns: hasTurns,
+                        fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                    )
+                } else if hasTurns {
+                    applyConversationScope(
+                        nil,
+                        hasPersistedTurns: true,
+                        fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                    )
+                } else {
+                    applyConversationScope(
+                        nil,
+                        hasPersistedTurns: false,
+                        fallbackScopeLabel: nil
+                    )
+                }
+            } else if var scope = loaded.0.portfolioScope {
                 if AICoachConversationScopeLock.isEffectivelyLocked(
                     scope: scope,
                     hasPersistedTurns: hasTurns
@@ -551,25 +586,11 @@ final class PsychologyCoachViewModel {
                     scope.scopeLocked = true
                 }
                 conversationScopeCache[id] = scope
-                applyConversationScope(
-                    scope,
-                    hasPersistedTurns: hasTurns,
-                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
-                )
-            } else if hasTurns {
-                applyConversationScope(
-                    nil,
-                    hasPersistedTurns: true,
-                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
-                )
-            } else {
-                applyConversationScope(
-                    nil,
-                    hasPersistedTurns: false,
-                    fallbackScopeLabel: nil
-                )
             }
             isConversationScopeHydrating = false
+            if portfolioScope.scopeLocked == true {
+                PsychologyCoachSessionStore.shared.applyPortfolioScope(portfolioScope)
+            }
             messages = loaded.1
             await hydrateAttachedTradesFromMessages()
             guard generation == conversationSelectionGeneration else {
@@ -614,11 +635,6 @@ final class PsychologyCoachViewModel {
         if let profileID {
             accounts = detailCache.accounts(for: profileID) ?? []
             scopeController.hydrate(profileID: profileID, accounts: accounts)
-            applyConversationScope(
-                portfolioScope,
-                hasPersistedTurns: !messages.isEmpty,
-                fallbackScopeLabel: nil
-            )
         }
         if bootstrapInFlight {
             PsychologyCoachTrace.bootstrapSkipped(reason: "in_flight")
@@ -640,7 +656,9 @@ final class PsychologyCoachViewModel {
         if let reopen = PsychologyCoachSessionStore.shared.pendingReopenConversationID {
             PsychologyCoachTrace.bootstrapPhase("reopen_selectConversation")
             await selectConversation(reopen)
-            PsychologyCoachSessionStore.shared.applyPortfolioScope(portfolioScope)
+            if portfolioScope.scopeLocked == true {
+                PsychologyCoachSessionStore.shared.applyPortfolioScope(portfolioScope)
+            }
             return
         }
 

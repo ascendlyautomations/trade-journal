@@ -327,7 +327,6 @@ struct TradingRulesComplianceHomeRouteView: View {
         guard generation == loadGeneration else { return }
         loadOutcome = .ready
         presentationRevision = rulesPresentationStore.contentRevision
-        scopeController.syncFromDashboardIfAvailable()
         RulesPreviewDebugLog.log(
             "HomeRouteView refreshTraxsProPreview done \(RulesPreviewDebugLog.describe(session: rulesPresentationStore))"
         )
@@ -336,12 +335,6 @@ struct TradingRulesComplianceHomeRouteView: View {
     private func republishPreviewRulesForCurrentScope() {
         guard let profileID = activeProfileID else { return }
         guard usesTraxsProPreviewDataPlane else { return }
-        if let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
-           dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
-        {
-            dashboard.applyClientScopeFromAnalytics(scopeController.clientScopeFilter())
-            return
-        }
         let accounts = TradingRulesAnalyticsPreviewSupport.previewAccounts(
             profileID: profileID,
             dependencies: loadDependencies

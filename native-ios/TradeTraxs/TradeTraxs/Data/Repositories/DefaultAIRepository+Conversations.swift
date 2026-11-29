@@ -579,6 +579,85 @@ nonisolated struct PortfolioScopeBFF: Codable, Sendable {
     var scopeLocked: Bool?
     var resolvedStartDate: String?
     var resolvedEndDate: String?
+
+    init(
+        preset: String,
+        accountIds: [String]?,
+        startDate: String?,
+        endDate: String?,
+        accountMode: String?,
+        showPublicOnly: Bool?,
+        dedupeCopyMetrics: Bool?,
+        scopeLabel: String?,
+        scopeDetailLabel: String?,
+        scopeDescription: String?,
+        accountFilterKey: String?,
+        accountFilterDisplayName: String?,
+        scopeLocked: Bool?,
+        resolvedStartDate: String?,
+        resolvedEndDate: String?
+    ) {
+        self.preset = preset
+        self.accountIds = accountIds
+        self.startDate = startDate
+        self.endDate = endDate
+        self.accountMode = accountMode
+        self.showPublicOnly = showPublicOnly
+        self.dedupeCopyMetrics = dedupeCopyMetrics
+        self.scopeLabel = scopeLabel
+        self.scopeDetailLabel = scopeDetailLabel
+        self.scopeDescription = scopeDescription
+        self.accountFilterKey = accountFilterKey
+        self.accountFilterDisplayName = accountFilterDisplayName
+        self.scopeLocked = scopeLocked
+        self.resolvedStartDate = resolvedStartDate
+        self.resolvedEndDate = resolvedEndDate
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case preset
+        case accountIds
+        case startDate
+        case endDate
+        case accountMode
+        case showPublicOnly
+        case dedupeCopyMetrics
+        case scopeLabel
+        case scopeDetailLabel
+        case scopeDescription
+        case accountFilterKey
+        case accountFilterDisplayName
+        case scopeLocked
+        case resolvedStartDate
+        case resolvedEndDate
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        preset = try container.decode(String.self, forKey: .preset)
+        if let ids = try? container.decodeIfPresent([String].self, forKey: .accountIds) {
+            accountIds = ids
+        } else if let token = try? container.decodeIfPresent(String.self, forKey: .accountIds),
+                  token.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "all"
+        {
+            accountIds = nil
+        } else {
+            accountIds = nil
+        }
+        startDate = try container.decodeIfPresent(String.self, forKey: .startDate)
+        endDate = try container.decodeIfPresent(String.self, forKey: .endDate)
+        accountMode = try container.decodeIfPresent(String.self, forKey: .accountMode)
+        showPublicOnly = try container.decodeIfPresent(Bool.self, forKey: .showPublicOnly)
+        dedupeCopyMetrics = try container.decodeIfPresent(Bool.self, forKey: .dedupeCopyMetrics)
+        scopeLabel = try container.decodeIfPresent(String.self, forKey: .scopeLabel)
+        scopeDetailLabel = try container.decodeIfPresent(String.self, forKey: .scopeDetailLabel)
+        scopeDescription = try container.decodeIfPresent(String.self, forKey: .scopeDescription)
+        accountFilterKey = try container.decodeIfPresent(String.self, forKey: .accountFilterKey)
+        accountFilterDisplayName = try container.decodeIfPresent(String.self, forKey: .accountFilterDisplayName)
+        scopeLocked = try container.decodeIfPresent(Bool.self, forKey: .scopeLocked)
+        resolvedStartDate = try container.decodeIfPresent(String.self, forKey: .resolvedStartDate)
+        resolvedEndDate = try container.decodeIfPresent(String.self, forKey: .resolvedEndDate)
+    }
 }
 
 private nonisolated struct CreateConversationBFFBody: Encodable, Sendable {

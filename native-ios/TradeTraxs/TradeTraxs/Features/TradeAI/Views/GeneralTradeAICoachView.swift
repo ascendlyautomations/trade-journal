@@ -39,7 +39,7 @@ final class GeneralTradeAICoachViewModel {
     var pendingAttachedTrades: [Trade] = []
     private(set) var tradePickerStore: AICoachTradePickerStore?
 
-    var scopeController = TradingRulesAnalyticsScopeController()
+    var scopeController = AICoachScopeController(kind: .generalTrade)
     private(set) var isScopeFilterLocked = false
     private(set) var lockedScopeLabel: String?
     private(set) var lockedScopeDetailLabel: String?
@@ -273,8 +273,8 @@ final class GeneralTradeAICoachViewModel {
         lockedScopeLabel = nil
         lockedScopeDetailLabel = nil
         isConversationScopeHydrating = false
-        if let profileID {
-            scopeController.hydrate(profileID: profileID, accounts: accounts)
+        if profileID != nil {
+            scopeController.seedScopeFromDashboard()
         }
     }
 
@@ -392,6 +392,7 @@ final class GeneralTradeAICoachViewModel {
     func selectConversation(_ id: AIConversationID) async {
         conversationSelectionGeneration &+= 1
         let generation = conversationSelectionGeneration
+        let scopeEpochAtSelect = scopeController.scopeUserEditGeneration
         if let profileID {
             OwnerAccountFilterMenuSupport.requestCopyGroupsLoad(profileID: profileID)
         }
@@ -424,7 +425,41 @@ final class GeneralTradeAICoachViewModel {
             guard generation == conversationSelectionGeneration else { return }
             let messageCount = loaded.1.count
             let hasTurns = messageCount > 0
-            if var scope = loaded.0.portfolioScope {
+            let metaScope = loaded.0.portfolioScope
+            let lockedFromServer = AICoachConversationScopeLock.isEffectivelyLocked(
+                scope: metaScope,
+                hasPersistedTurns: hasTurns
+            )
+            let shouldApplyRestoredScope =
+                scopeEpochAtSelect == scopeController.scopeUserEditGeneration || lockedFromServer
+            if shouldApplyRestoredScope {
+                if var scope = loaded.0.portfolioScope {
+                    if AICoachConversationScopeLock.isEffectivelyLocked(
+                        scope: scope,
+                        hasPersistedTurns: hasTurns
+                    ) {
+                        scope.scopeLocked = true
+                    }
+                    conversationScopeCache[id] = scope
+                    applyConversationScope(
+                        scope,
+                        hasPersistedTurns: hasTurns,
+                        fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                    )
+                } else if hasTurns {
+                    applyConversationScope(
+                        nil,
+                        hasPersistedTurns: true,
+                        fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
+                    )
+                } else {
+                    applyConversationScope(
+                        nil,
+                        hasPersistedTurns: false,
+                        fallbackScopeLabel: nil
+                    )
+                }
+            } else if var scope = loaded.0.portfolioScope {
                 if AICoachConversationScopeLock.isEffectivelyLocked(
                     scope: scope,
                     hasPersistedTurns: hasTurns
@@ -432,26 +467,6 @@ final class GeneralTradeAICoachViewModel {
                     scope.scopeLocked = true
                 }
                 conversationScopeCache[id] = scope
-                applyConversationScope(
-                    scope,
-                    hasPersistedTurns: hasTurns,
-                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
-                )
-            } else if hasTurns {
-                applyConversationScope(
-                    nil,
-                    hasPersistedTurns: true,
-                    fallbackScopeLabel: loaded.0.scopeLabel ?? inboxScopeLabel
-                )
-            } else {
-                applyConversationScope(
-                    nil,
-                    hasPersistedTurns: false,
-                    fallbackScopeLabel: nil
-                )
-                if let profileID {
-                    scopeController.hydrate(profileID: profileID, accounts: accounts)
-                }
             }
             isConversationScopeHydrating = false
             messages = loaded.1.sorted { $0.createdAt < $1.createdAt }

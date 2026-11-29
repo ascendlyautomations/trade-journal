@@ -111,17 +111,17 @@ struct TradeHistoryFilterSheet: View {
             .scrollDismissesKeyboard(.interactively)
             .experienceNavigationTitle("Filters")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("trades.filters.cancel")
-                }
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset") {
-                        viewModel.resetDraftFilters()
+                    HStack(spacing: ExperienceSpacing.md) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("trades.filters.cancel")
+                        Button("Reset") {
+                            viewModel.resetDraftFilters()
+                        }
+                        .accessibilityIdentifier("trades.filters.reset")
                     }
-                    .accessibilityIdentifier("trades.filters.reset")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Apply") {

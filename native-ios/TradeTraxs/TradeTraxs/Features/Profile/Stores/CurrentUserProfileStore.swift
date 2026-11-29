@@ -483,19 +483,19 @@ nonisolated enum ProfileDisplay {
         "\(compactCount(followers)) Followers • \(compactCount(following)) Following"
     }
 
-    /// Web `formatProfileMetadataLine`, style · trader type · market · experience.
+    /// Web `formatProfileMetadataLine`, trader type · style · market · experience.
     /// Empty fields are omitted (no `–` / `N/A` placeholders).
     static func metadataLine(for profile: Profile, now: Date = Date()) -> String? {
         var parts: [String] = []
 
+        if let traderType = profile.traderType {
+            parts.append(traderType.rawValue)
+        }
         if let style = profile.tradingStyle?
             .trimmingCharacters(in: .whitespacesAndNewlines),
            !style.isEmpty
         {
             parts.append(style)
-        }
-        if let traderType = profile.traderType {
-            parts.append(traderType.rawValue)
         }
         if let market = profile.primaryMarket?
             .trimmingCharacters(in: .whitespacesAndNewlines),

@@ -1,5 +1,32 @@
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
 
+const COPY_TRADING_ALL_KEY = "copy-trading-all"
+
+/** Canonical scope shape before lock/persist (iOS decodes accountIds as string[] only). */
+export function normalizePortfolioScopeForPersistence(
+  scope: AiPortfolioScope
+): AiPortfolioScope {
+  const next: AiPortfolioScope = { ...scope }
+  const raw = next.accountIds
+  if (raw === "all" || (Array.isArray(raw) && raw.length === 0)) {
+    next.accountIds = undefined
+  }
+  const key = next.accountFilterKey?.trim()
+  if (!key) {
+    if (Array.isArray(next.accountIds) && next.accountIds.length === 1) {
+      next.accountFilterKey = next.accountIds[0]!.trim()
+    } else if (
+      Array.isArray(next.accountIds) &&
+      next.accountIds.length > 1
+    ) {
+      next.accountFilterKey = COPY_TRADING_ALL_KEY
+    } else if (!next.accountIds?.length) {
+      next.accountFilterKey = "all"
+    }
+  }
+  return next
+}
+
 export type ResolvedPortfolioScopeDates = {
   scopeLabel: string
   resolvedStartDate: string | null
@@ -113,9 +140,10 @@ export function lockPortfolioScope(
   scope: AiPortfolioScope,
   now: Date = new Date()
 ): AiPortfolioScope {
-  const resolved = resolvePortfolioScopeDates(scope, now)
+  const normalized = normalizePortfolioScopeForPersistence(scope)
+  const resolved = resolvePortfolioScopeDates(normalized, now)
   const locked: AiPortfolioScope = {
-    ...scope,
+    ...normalized,
     preset: scope.preset === "all_time" ? "all_time" : "custom",
     startDate: resolved.resolvedStartDate,
     endDate: resolved.resolvedEndDate,

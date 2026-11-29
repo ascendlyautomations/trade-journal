@@ -501,6 +501,7 @@ final class FeedScreenViewModel {
         case .achievement(_, let achievement):
             detailCache.seed(achievement)
             detailCache.seedFeedEngagementTarget(entry.interactionTarget, forAchievement: achievement.id)
+            detailCache.seedFeedPostPublishedAt(entry.createdAt, forAchievement: achievement.id)
             navigationCoordinator.pushFeed(.achievement(achievement.id))
         }
     }

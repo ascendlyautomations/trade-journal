@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
-import { mergeResolvedScope, resolvePortfolioScopeDates } from "@/lib/server/ai/aiPortfolioScopeResolve"
+import {
+  mergeResolvedScope,
+  normalizePortfolioScopeForPersistence,
+  resolvePortfolioScopeDates,
+} from "@/lib/server/ai/aiPortfolioScopeResolve"
 
 type Db = SupabaseClient<Database>
 
@@ -160,6 +164,7 @@ export async function enrichPortfolioScopeLabels(
   userId: string,
   scope: AiPortfolioScope
 ): Promise<AiPortfolioScope> {
+  scope = normalizePortfolioScopeForPersistence(scope)
   const needsPrimary =
     !scope.scopeLabel?.trim() || isDateOnlyScopeLabel(scope.scopeLabel)
   const needsDetail =
@@ -197,7 +202,7 @@ export async function enrichPortfolioScopeLabels(
     })
   }
   next.scopeDescription = buildPortfolioScopeNarrative(next)
-  return next
+  return normalizePortfolioScopeForPersistence(next)
 }
 
 export function resolvedScopeLabelForAI(scope: AiPortfolioScope): string {

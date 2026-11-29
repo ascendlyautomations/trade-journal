@@ -1,11 +1,12 @@
 import Foundation
 import Observation
 
-/// Client scope for Trading Rules Analytics, persisted and synced with Home when the dashboard is bound.
+/// Client scope for Trading Rules Analytics — independent from dashboard filters after first seed.
 @MainActor
 @Observable
 final class TradingRulesAnalyticsScopeController {
     private var traxsProPreviewInitialScopeApplied = false
+    private var scopeFiltersLoadedForProfile: ProfileID?
     private(set) var profileID: ProfileID?
     private(set) var accounts: [TradingAccount] = []
 
@@ -44,8 +45,10 @@ final class TradingRulesAnalyticsScopeController {
     }
 
     func hydrate(profileID: ProfileID, accounts: [TradingAccount]) {
-        self.profileID = profileID
         self.accounts = accounts
+        let needsInitialLoad = self.profileID != profileID || scopeFiltersLoadedForProfile != profileID
+        self.profileID = profileID
+
         if TraxsProPreviewSession.shared.isAnyPreviewActive {
             if !traxsProPreviewInitialScopeApplied {
                 applyTraxsProPreviewScopeDefaults()
@@ -53,12 +56,12 @@ final class TradingRulesAnalyticsScopeController {
             }
             return
         }
-        if let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
-           dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
-        {
-            importScope(from: dashboard.clientScopeFilter())
+
+        if needsInitialLoad {
+            loadScopeFiltersIfNeeded(profileID: profileID, accounts: accounts)
+            scopeFiltersLoadedForProfile = profileID
         } else {
-            loadPersistedScope(profileID: profileID, accounts: accounts)
+            accountFilter = DashboardAccountScopePolicy.sanitizedFilter(accountFilter, accounts: accounts)
         }
     }
 
@@ -81,14 +84,6 @@ final class TradingRulesAnalyticsScopeController {
 
     func resetTraxsProPreviewScopeState() {
         traxsProPreviewInitialScopeApplied = false
-    }
-
-    func syncFromDashboardIfAvailable() {
-        guard let profileID,
-              let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
-              dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
-        else { return }
-        importScope(from: dashboard.clientScopeFilter())
     }
 
     func applyDashboardScopeFilter(_ filter: DashboardClientScopeFilter) {
@@ -260,12 +255,6 @@ final class TradingRulesAnalyticsScopeController {
     }
 
     func scheduleRecompute(dependencies: TradingRulesComplianceLoadDependencies) {
-        if let profileID,
-           let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
-           dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
-        {
-            return
-        }
         recomputeTask?.cancel()
         recomputeGeneration &+= 1
         let generation = recomputeGeneration
@@ -333,11 +322,6 @@ final class TradingRulesAnalyticsScopeController {
         if !TraxsProPreviewSession.shared.isAnyPreviewActive {
             persistScope(profileID: profileID)
         }
-        if let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
-           dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
-        {
-            dashboard.applyClientScopeFromAnalytics(clientScopeFilter())
-        }
     }
 
     private func importScope(from filter: DashboardClientScopeFilter) {
@@ -348,12 +332,46 @@ final class TradingRulesAnalyticsScopeController {
         showPublicOnly = filter.showPublicOnly
     }
 
-    private func loadPersistedScope(profileID: ProfileID, accounts: [TradingAccount]) {
+    private func loadScopeFiltersIfNeeded(profileID: ProfileID, accounts: [TradingAccount]) {
+        if let stored = TradingRulesAnalyticsScopePersistence.load(profileID: profileID) {
+            loadPersistedScope(profileID: profileID, accounts: accounts, stored: stored)
+            return
+        }
+
+        if let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
+           dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
+        {
+            importScope(from: dashboard.clientScopeFilter())
+            if let dashStored = DashboardScopeFilterPersistence.load(profileID: profileID) {
+                hasUserSelectedDateRange = dashStored.hasUserSelectedDateRange == true
+            }
+            accountFilter = DashboardAccountScopePolicy.sanitizedFilter(accountFilter, accounts: accounts)
+            persistScope(profileID: profileID)
+            return
+        }
+
+        loadPersistedScope(
+            profileID: profileID,
+            accounts: accounts,
+            stored: DashboardScopeFilterPersistence.load(profileID: profileID)
+        )
+        persistScope(profileID: profileID)
+    }
+
+    private func loadPersistedScope(
+        profileID: ProfileID,
+        accounts: [TradingAccount],
+        stored: DashboardScopeFilterPersistence.Stored?
+    ) {
         let resolved = PsychologyAnalyticsScopeResolver.resolve(
             profileID: profileID,
+            stored: stored,
             linkedAccountModes: Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.mode) })
         )
         importScope(from: resolved.filter)
+        if stored?.hasUserSelectedDateRange == true {
+            hasUserSelectedDateRange = true
+        }
         accountFilter = DashboardAccountScopePolicy.sanitizedFilter(
             resolved.filter.accountFilter,
             accounts: accounts
@@ -361,7 +379,7 @@ final class TradingRulesAnalyticsScopeController {
     }
 
     private func persistScope(profileID: ProfileID) {
-        DashboardScopeFilterPersistence.save(
+        TradingRulesAnalyticsScopePersistence.save(
             profileID: profileID,
             stored: DashboardScopeFilterPersistence.Stored(
                 dateRangeRaw: dateRange.rawValue,

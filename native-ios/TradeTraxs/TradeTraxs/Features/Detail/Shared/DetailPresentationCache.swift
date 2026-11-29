@@ -566,6 +566,7 @@ final class DetailPresentationCache {
     private var feedEngagementTargetByTradeID: [TradeID: InteractionTarget] = [:]
     /// Feed row `created_at` (publication), not trade `entry_time` / `created_at`.
     private var feedPostPublishedAtByTradeID: [TradeID: Date] = [:]
+    private var feedPostPublishedAtByAchievementID: [AchievementID: Date] = [:]
     private var pendingDetailCommentsScrollIntentKeys: Set<String> = []
     private var feedEngagementTargetByAchievementID: [AchievementID: InteractionTarget] = [:]
 
@@ -601,6 +602,15 @@ final class DetailPresentationCache {
 
     func feedEngagementTarget(forAchievement achievementID: AchievementID) -> InteractionTarget? {
         feedEngagementTargetByAchievementID[achievementID]
+    }
+
+    func seedFeedPostPublishedAt(_ publishedAt: Date, forAchievement achievementID: AchievementID) {
+        feedPostPublishedAtByAchievementID[achievementID] = publishedAt
+    }
+
+    /// Feed row `created_at` for achievement detail headers (publication, not `achieved_at`).
+    func feedPostPublishedAt(forAchievement achievementID: AchievementID) -> Date? {
+        feedPostPublishedAtByAchievementID[achievementID]
     }
 
     func requestScrollToComments(_ intent: DetailCommentsScrollIntent) {
@@ -719,6 +729,7 @@ final class DetailPresentationCache {
         viewerFollowRequestByProfile = [:]
         feedEngagementTargetByTradeID = [:]
         feedPostPublishedAtByTradeID = [:]
+        feedPostPublishedAtByAchievementID = [:]
         feedEngagementTargetByAchievementID = [:]
         pendingDetailCommentsScrollIntentKeys = []
     }

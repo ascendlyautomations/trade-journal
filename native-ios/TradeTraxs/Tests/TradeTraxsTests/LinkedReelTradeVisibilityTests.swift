@@ -102,6 +102,39 @@ final class LinkedReelTradeVisibilityTests: XCTestCase {
         )
     }
 
+    func testResolvedTradeAcceptsSummaryWithoutExitOrOptionalMetrics() {
+        let owner = ProfileID("owner-summary")
+        var trade = ProfileTradeFixtures.samples(owner: owner)[0]
+        trade.visibility = .public
+        trade.exitAt = nil
+        trade.realizedRr = nil
+        trade.points = nil
+        let summary = TradeSummaryMapper.summary(fromPartialListTrade: trade)
+        let cache = DetailPresentationCache()
+        cache.seed(publicTradeSummaries: [summary], for: owner)
+
+        let reel = Reel(
+            id: ReelID("reel-summary-only"),
+            authorProfileID: owner,
+            video: MediaReference(id: "v.mp4", kind: .video, altText: nil),
+            thumbnail: nil,
+            caption: "Clip",
+            visibility: .public,
+            linkedTradeID: trade.id,
+            durationSeconds: 8,
+            createdAt: .now
+        )
+
+        XCTAssertNotNil(
+            LinkedReelTradeVisibility.resolvedTrade(
+                reel: reel,
+                embeddedTrade: nil,
+                cache: cache,
+                viewerID: ProfileID("visitor")
+            )
+        )
+    }
+
     func testPrivateTradeDoesNotClearReelLinkLocally() {
         let owner = ProfileID("owner-keep-link")
         let tradeID = TradeID("trade-private")

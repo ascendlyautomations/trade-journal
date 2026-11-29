@@ -4,7 +4,7 @@ import Foundation
 nonisolated enum AchievementDetailPresentation {
     typealias MetadataRow = (label: String, value: String)
 
-    /// Legacy row builder, date omitted (identity header shows achieved date).
+    /// Legacy row builder, date omitted (identity header shows publication date; profile cards show achieved date).
     static func metadataRows(for achievement: Achievement) -> [MetadataRow] {
         var rows: [MetadataRow] = []
         rows.append(("Type", achievementKindDisplayName(achievement.kind)))

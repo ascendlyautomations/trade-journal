@@ -15,13 +15,11 @@ enum LinkedReelTradeVisibility {
         if let embedded = embeddedTrade, embedded.id == tradeID {
             resolved = embedded
         } else if let cached = cache.trade(id: tradeID),
-                  TradeDetailCompleteness.isAuthoritative(
-                      cache.tradeAuthority(for: tradeID) ?? .listSeed
-                  )
+                  LinkedClipTradeHydration.tradeUsableForClipCard(cached)
         {
             resolved = cached
         } else if let summary = cache.tradeSummary(id: tradeID),
-                  tradeSummarySufficientForClipOverlay(summary)
+                  LinkedClipTradeHydration.summaryUsableForClipCard(summary)
         {
             resolved = TradeSummaryMapper.previewTrade(from: summary)
         } else {
@@ -32,12 +30,6 @@ enum LinkedReelTradeVisibility {
             return nil
         }
         return resolved
-    }
-
-    /// Matches feed clip overlay hydration (`FeedBootstrap` linked-trade completeness).
-    private static func tradeSummarySufficientForClipOverlay(_ summary: TradeSummary) -> Bool {
-        guard summary.exitAt != nil else { return false }
-        return summary.realizedRr != nil || summary.points != nil
     }
 
     /// Clip author always sees the linked journal row; everyone else requires a public trade.

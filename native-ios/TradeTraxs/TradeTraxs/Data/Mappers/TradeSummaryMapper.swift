@@ -122,7 +122,8 @@ nonisolated enum TradeSummaryMapper {
             account_type: wire.account_type,
             trade_mode: wire.trade_mode,
             duration_seconds: wire.duration_seconds,
-            duration_text: wire.duration_text
+            duration_text: wire.duration_text,
+            session: wire.session
         )
         var summary = try map(from: coreWire)
         let accountID = wire.account_id.flatMap { raw -> TradingAccountID? in

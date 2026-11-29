@@ -102,9 +102,6 @@ struct TradingRulesComplianceDetailView: View {
                 "TradingRulesComplianceDetailView contentRevision branch=\(branch) \(RulesPreviewDebugLog.describe(session: session))"
             )
         }
-        .sheet(isPresented: $scopeController.showsTimePeriodSheet) {
-            TradingRulesAnalyticsTimePeriodSheet(scope: scopeController)
-        }
         .sheet(isPresented: $scopeController.showsFiltersSheet) {
             TradingRulesAnalyticsFiltersSheet(scope: scopeController)
                 .onAppear { scopeController.prepareDraftScopeFilters() }

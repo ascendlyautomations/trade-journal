@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Account + combined filters bar for General Trade AI and Psychology Coach.
 struct AICoachScopeFilterBar: View {
-    @Bindable var scope: TradingRulesAnalyticsScopeController
+    @Bindable var scope: AICoachScopeController
     var onManageAccounts: () -> Void
     var onFiltersTap: () -> Void
     var interactionDisabled = false

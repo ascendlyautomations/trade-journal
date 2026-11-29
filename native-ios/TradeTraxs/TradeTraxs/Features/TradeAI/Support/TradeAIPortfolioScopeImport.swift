@@ -1,11 +1,11 @@
 import Foundation
 
-/// Applies a locked General Trade AI scope payload onto ``TradingRulesAnalyticsScopeController``.
+/// Applies a locked conversation scope payload onto ``AICoachScopeController``.
 @MainActor
 enum TradeAIPortfolioScopeImport {
     static func apply(
         _ scope: TradeAIPortfolioScope,
-        to controller: TradingRulesAnalyticsScopeController,
+        to controller: AICoachScopeController,
         accounts: [TradingAccount],
         profileID: ProfileID,
         preserveUnresolvedCopyScope: Bool = false
@@ -16,12 +16,16 @@ enum TradeAIPortfolioScopeImport {
         if let key = scope.accountFilterKey?.trimmingCharacters(in: .whitespacesAndNewlines),
            !key.isEmpty
         {
-            controller.accountFilter = DashboardAccountFilterCopyTradingSupport.restoredFilter(
-                fromPersistenceKey: key,
-                accounts: accounts,
-                copyGroups: copyGroups,
-                preserveUnresolvedCopyScope: preserveUnresolvedCopyScope
-            )
+            if key == "all" {
+                controller.accountFilter = .all
+            } else {
+                controller.accountFilter = DashboardAccountFilterCopyTradingSupport.restoredFilter(
+                    fromPersistenceKey: key,
+                    accounts: accounts,
+                    copyGroups: copyGroups,
+                    preserveUnresolvedCopyScope: preserveUnresolvedCopyScope
+                )
+            }
         } else if let ids = scope.accountIds, ids.count == 1, let match = ids.first {
             controller.accountFilter = preserveUnresolvedCopyScope
                 ? .account(TradingAccountID(match))
@@ -65,7 +69,7 @@ enum TradeAIPortfolioScopeImport {
 
     private static func applyDateRange(
         from scope: TradeAIPortfolioScope,
-        to controller: TradingRulesAnalyticsScopeController
+        to controller: AICoachScopeController
     ) {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
