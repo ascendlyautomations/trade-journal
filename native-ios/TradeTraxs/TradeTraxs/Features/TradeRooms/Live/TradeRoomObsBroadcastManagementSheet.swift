@@ -44,6 +44,7 @@ struct TradeRoomObsBroadcastManagementSheet: View {
             await controller.ensurePrivateObsSession(roomID: roomID)
             controller.ensureObsEncoderPolling(roomID: roomID)
         }
+        /// Host program surface: viewer token for the owner's public OBS broadcast (see ``LiveRealtimeSessionConflictPolicy``).
         .task(id: liveHostWatchTaskID) {
             guard controller.phase == .livePublic else { return }
             await broadcastCoordinator.watch(roomID: roomID, roomTitle: roomTitle)

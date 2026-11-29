@@ -20,7 +20,15 @@ enum LiveRealtimeSessionGuard {
     static func requiresLeaveConfirmation(for intent: LiveRealtimeSessionIntent) -> Bool {
         if isReopeningSameSession(intent) {
             #if DEBUG
-            logSessionDecision(intent: intent, active: nil, requiresPrompt: false, reason: "reopenSameSession")
+            let reason: String = {
+                if case .streamViewer = intent,
+                   verifiedObsOwnerPublicWatchContinuation(for: intent)
+                {
+                    return "obsOwnerPublicWatchContinuation"
+                }
+                return "reopenSameSession"
+            }()
+            logSessionDecision(intent: intent, active: activeOccupancy(), requiresPrompt: false, reason: reason)
             #endif
             return false
         }
@@ -46,16 +54,38 @@ enum LiveRealtimeSessionGuard {
         intent: LiveRealtimeSessionIntent,
         active: LiveRealtimeSessionIntent
     ) -> Bool {
-        switch (intent, active) {
-        case (.voice(let a), .voice(let b)):
-            return a != b
-        case (.streamViewer(let a), .streamViewer(let b)):
-            return a != b
-        case (.streamHost(let a), .streamHost(let b)):
-            return a != b
-        default:
-            return true
-        }
+        let obsContinuation = verifiedObsOwnerPublicWatchContinuation(for: intent)
+        return LiveRealtimeSessionConflictPolicy.conflictsWithActiveSession(
+            intent: intent,
+            active: active,
+            obsOwnerPublicWatchContinuation: obsContinuation
+        )
+    }
+
+    /// Host attach live program watch (manage sheet) after OBS `livePublic` — not a competing session.
+    private static func verifiedObsOwnerPublicWatchContinuation(
+        for intent: LiveRealtimeSessionIntent
+    ) -> Bool {
+        guard case .streamViewer(let viewerRoomID) = intent else { return false }
+        let obs = TradeRoomObsBroadcastController.shared
+        let broadcast = RoomBroadcastCoordinator.shared
+        let phase: LiveRealtimeSessionConflictPolicy.ObsHostPhase = {
+            switch obs.phase {
+            case .idle: return .idle
+            case .preparing: return .preparing
+            case .livePublic: return .livePublic
+            }
+        }()
+        return LiveRealtimeSessionConflictPolicy.isVerifiedObsOwnerPublicWatchContinuation(
+            viewerRoomID: viewerRoomID,
+            obsHostContextRoomID: obs.hostContextRoomID,
+            obsPhase: phase,
+            viewerUserId: obs.viewerUserId,
+            broadcasterUserId: obs.broadcasterUserId,
+            obsHostBarRoomID: broadcast.obsHostBarSession?.roomID,
+            obsManagePresentationRoomID: broadcast.obsManageStreamPresentation?.roomID,
+            isObsHostLivePublicWatch: broadcast.isObsHostLivePublicWatch
+        )
     }
 
     #if DEBUG
@@ -146,7 +176,10 @@ enum LiveRealtimeSessionGuard {
             return RoomLiveVoiceCoordinator.shared.isEngagedInVoice(for: roomID)
                 && RoomLiveVoiceCoordinator.shared.connectionState == .connected
         case .streamViewer(let roomID):
-            return RoomBroadcastCoordinator.shared.isWatchingRoomConnected(roomID)
+            if RoomBroadcastCoordinator.shared.isWatchingRoomConnected(roomID) {
+                return true
+            }
+            return verifiedObsOwnerPublicWatchContinuation(for: intent)
         case .streamHost(let roomID):
             let obs = TradeRoomObsBroadcastController.shared
             guard obs.hostContextRoomID == roomID else { return false }
@@ -209,7 +242,9 @@ enum LiveRealtimeSessionGuard {
         let broadcast = RoomBroadcastCoordinator.shared
         let voice = RoomLiveVoiceCoordinator.shared
 
-        let preserveObsStartup = shouldPreserveObsStartupWhenResuming(intent: intent)
+        let preserveObsStartup =
+            shouldPreserveObsStartupWhenResuming(intent: intent)
+            || shouldPreserveObsHostWhenResumingViewerWatch(intent: intent)
 
         #if DEBUG
         if preserveObsStartup {
@@ -260,5 +295,13 @@ enum LiveRealtimeSessionGuard {
         guard obs.hostContextRoomID == targetRoom else { return false }
         if obs.isEstablishingPrivateObsSession(for: targetRoom) { return true }
         return obs.phase == .preparing
+    }
+
+    /// If Leave & Join is mistakenly confirmed, do not end the host's live OBS broadcast when resuming program watch.
+    private static func shouldPreserveObsHostWhenResumingViewerWatch(
+        intent: LiveRealtimeSessionIntent?
+    ) -> Bool {
+        guard let intent else { return false }
+        return verifiedObsOwnerPublicWatchContinuation(for: intent)
     }
 }
