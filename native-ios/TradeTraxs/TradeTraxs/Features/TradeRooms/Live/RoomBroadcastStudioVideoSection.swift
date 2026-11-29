@@ -28,7 +28,10 @@ struct RoomBroadcastStudioVideoSection: View {
             if let placeholder = coordinator.programVideoPlaceholder {
                 BroadcastProgramVideoPlaceholderOverlay(
                     presentation: placeholder,
-                    compact: isCompactForChatComposer
+                    compact: isCompactForChatComposer,
+                    onRetryVideo: placeholder.showsRetryVideo
+                        ? { coordinator.retryProgramVideoDisplay() }
+                        : nil
                 )
             }
 

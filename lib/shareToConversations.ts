@@ -10,6 +10,10 @@ import {
   updateConversationPreview,
 } from "./conversationInboxSync"
 import { fetchHiddenBlockedDmConversationIds } from "./conversationBlocks"
+import {
+  applyPersonalPinFlagsToDmRows,
+  fetchPinnedConversationIds,
+} from "./conversationMemberPreferences"
 
 export type ShareConversationRow = {
   id: string
@@ -150,12 +154,97 @@ export async function fetchUserDmConversations(
     return { rows: [], error: new Error(error.message) }
   }
 
+  let rows = (data || []).map((row) =>
+    normalizeDmConversationRow(row as Record<string, unknown>)
+  )
+  try {
+    const pinnedIds = await fetchPinnedConversationIds(
+      userId,
+      rows.map((row) => row.id),
+      supabase
+    )
+    rows = applyPersonalPinFlagsToDmRows(rows, pinnedIds)
+  } catch {
+    // Column missing or transient failure — keep legacy row flags.
+  }
   return {
-    rows: (data || []).map((row) =>
-      normalizeDmConversationRow(row as Record<string, unknown>)
-    ),
+    rows,
     error: null,
   }
+}
+
+const dmConversationSelect = `
+      id,
+      is_group,
+      is_pinned,
+      name,
+      avatar_url,
+      last_message,
+      last_message_at,
+      participants:conversation_participants(
+        user_id,
+        profiles (
+          id,
+          username,
+          avatar_url,
+          name
+        )
+      )
+    `
+
+/** Participant + hidden-block gated conversation rows by id (pin hydration). */
+export async function fetchHydratedDmConversationsByIds(
+  client: SupabaseClient,
+  userId: string,
+  conversationIds: string[]
+): Promise<DmConversationRow[]> {
+  if (!userId || conversationIds.length === 0) return []
+
+  const hiddenBlockedConversationIds =
+    await fetchHiddenBlockedDmConversationIds(client)
+  const allowedIds = conversationIds.filter(
+    (id) => !hiddenBlockedConversationIds.has(id)
+  )
+  if (allowedIds.length === 0) return []
+
+  const { data: membershipRows, error: membershipError } = await client
+    .from("conversation_participants")
+    .select("conversation_id")
+    .eq("user_id", userId)
+    .in("conversation_id", allowedIds)
+
+  if (membershipError) {
+    console.error("fetchHydratedDmConversationsByIds participants:", membershipError)
+    return []
+  }
+
+  const memberIds = (membershipRows || [])
+    .map((row: { conversation_id: string }) => row.conversation_id)
+    .filter((id) => !hiddenBlockedConversationIds.has(id))
+
+  if (memberIds.length === 0) return []
+
+  let pinnedIds: Set<string>
+  try {
+    pinnedIds = await fetchPinnedConversationIds(userId, memberIds, client)
+  } catch {
+    pinnedIds = new Set()
+  }
+
+  const { data, error } = await client
+    .from("conversations")
+    .select(dmConversationSelect)
+    .in("id", memberIds)
+
+  if (error) {
+    console.error("fetchHydratedDmConversationsByIds conversations:", error)
+    return []
+  }
+
+  const rows = (data || []).map((row) =>
+    normalizeDmConversationRow(row as Record<string, unknown>)
+  )
+  return applyPersonalPinFlagsToDmRows(rows, pinnedIds)
 }
 
 /** Same query flow as the messages inbox — share modal display mapping only. */

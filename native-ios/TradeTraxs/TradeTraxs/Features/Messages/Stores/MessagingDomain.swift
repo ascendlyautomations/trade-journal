@@ -429,6 +429,8 @@ final class MessagingDomain {
                         intent: forceNetwork ? .softRevalidate : .coldBootstrap
                     )
                     guard generation == loadGeneration else { return }
+                    await refreshPersonalInboxPins()
+                    guard generation == loadGeneration else { return }
                     async let roomsTask = SessionMemberRoomsStore.shared.memberRooms(
                         for: viewer,
                         repository: rooms!,
@@ -459,6 +461,7 @@ final class MessagingDomain {
             let result = try await MessagingBootstrap.loadHome(context)
             guard generation == loadGeneration else { return }
             apply(result)
+            await refreshPersonalInboxPins()
             markLoaded(generation: generation)
         } catch {
             _ = await applyBenignOrCachedFailure(error, generation: generation)
@@ -530,6 +533,8 @@ final class MessagingDomain {
                 )
             }
             guard generation == loadGeneration else { return }
+            await refreshPersonalInboxPins()
+            guard generation == loadGeneration else { return }
             let (memberRooms, roomUnread, roomActivityAt) = try await SessionMemberRoomsStore.shared.memberRooms(
                 for: viewerID,
                 repository: rooms,
@@ -543,6 +548,11 @@ final class MessagingDomain {
                 await markLoadedFromCache(generation: generation)
             }
         }
+    }
+
+    private func refreshPersonalInboxPins() async {
+        guard let messages else { return }
+        await ConversationPinInboxSync.refresh(messages: messages, inboxStore: inboxStore)
     }
 
     private func scheduleSoftRevalidationIfNeeded() {

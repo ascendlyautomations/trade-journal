@@ -324,6 +324,45 @@ final class MessagesExperienceTests: XCTestCase {
         XCTAssertTrue(MessagesInboxStore.shared.rooms.isEmpty)
     }
 
+    func testApplyConversationPinBumpsActivityAndSortsAboveUnpinned() {
+        let store = MessagesInboxStore.shared
+        store.resetForTesting()
+        let a = Conversation(
+            id: ConversationID("pin-a"),
+            participantProfileIDs: [],
+            title: "A",
+            peerUsername: "a",
+            avatar: nil,
+            isGroup: false,
+            isPinned: false,
+            lastMessagePreview: "new",
+            lastMessageAt: Date(timeIntervalSince1970: 300),
+            unreadCount: 0,
+            isMuted: false,
+            updatedAt: .now
+        )
+        let b = Conversation(
+            id: ConversationID("pin-b"),
+            participantProfileIDs: [],
+            title: "B",
+            peerUsername: "b",
+            avatar: nil,
+            isGroup: false,
+            isPinned: false,
+            lastMessagePreview: "old",
+            lastMessageAt: Date(timeIntervalSince1970: 100),
+            unreadCount: 0,
+            isMuted: false,
+            updatedAt: .now
+        )
+        store.replaceConversations([a, b])
+        let revisionBefore = store.activityRevision
+        store.applyConversationPin(conversationID: b.id, isPinned: true)
+        XCTAssertGreaterThan(store.activityRevision, revisionBefore)
+        XCTAssertTrue(store.isPinned(b.id))
+        XCTAssertEqual(store.visibleConversations.first?.id, b.id)
+    }
+
     func testConversationSortPinnedThenLastMessageAt() {
         let older = Conversation(
             id: ConversationID("a"),
@@ -527,6 +566,28 @@ private struct MessagesStubMessageRepository: MessageRepository {
         conversationID: ConversationID,
         enabled: Bool
     ) async throws {}
+
+    func setConversationPinned(conversationID: ConversationID, pinned: Bool) async throws {}
+
+    func fetchPinnedConversationIDs(conversationIDs: [ConversationID]?) async throws -> Set<ConversationID> {
+        await MainActor.run {
+            MessagesInboxStore.shared.conversations
+                .filter(\.isPinned)
+                .map(\.id)
+                .filter { id in
+                    guard let conversationIDs else { return true }
+                    return conversationIDs.contains(id)
+                }
+                .reduce(into: Set<ConversationID>()) { $0.insert($1) }
+        }
+    }
+
+    func fetchInboxConversations(ids: [ConversationID]) async throws -> [Conversation] {
+        await MainActor.run {
+            let wanted = Set(ids)
+            return MessagesInboxStore.shared.conversations.filter { wanted.contains($0.id) }
+        }
+    }
 }
 
 private struct MessagesStubRoomRepository: RoomRepository {

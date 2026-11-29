@@ -8,6 +8,7 @@ struct ExploreHomeView: View {
     @Bindable private var followCoordinator = FollowMutationCoordinator.shared
     @Bindable private var joinCoordinator = TradeRoomJoinActionCoordinator.shared
     @Bindable private var membershipStore = TradeRoomMembershipStore.shared
+    @Bindable private var broadcastCoordinator = RoomBroadcastCoordinator.shared
 
     @Environment(\.themeColors) private var colors
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -213,6 +214,7 @@ struct ExploreHomeView: View {
                             ExploreLiveTraderCard(
                                 item: trader,
                                 imagePipeline: imagePipeline,
+                                isWatchDisabled: broadcastCoordinator.isPendingWatchJoinAny,
                                 onOpenProfile: { viewModel.openLiveTraderProfile(trader) },
                                 onWatch: { viewModel.watchLiveTrader(trader) }
                             )

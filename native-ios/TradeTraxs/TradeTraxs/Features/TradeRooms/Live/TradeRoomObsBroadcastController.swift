@@ -274,30 +274,14 @@ final class TradeRoomObsBroadcastController {
         ensurePrivateObsSessionTask = task
     }
 
+    /// Shows the manage sheet spinner before async setup (see ``markImmediateObsPreparePresentation()``).
+    func markImmediateObsPreparePresentation() {
+        guard phase == .idle, !foreignHostPreparing else { return }
+        isEnsuringPrivateObsSession = true
+    }
+
     /// Waits for in-flight ensure started by ``startPrivateObsSessionEnsureIfNeeded`` (safe across sheet transitions).
     func ensurePrivateObsSession(roomID: RoomID) async {
-        if LiveRealtimeSessionSwitchGate.shared.isSwitching || LiveRealtimeSessionSwitchGate.shared.showsPrompt {
-            #if DEBUG
-            TradeRoomObsBroadcastDiagnostics.log(
-                "ensure.blocked.switchGate",
-                roomID: roomID,
-                detail: "switching=\(LiveRealtimeSessionSwitchGate.shared.isSwitching)"
-            )
-            #endif
-            return
-        }
-        #if DEBUG
-        TradeRoomObsBroadcastDiagnostics.log("ensure.gate.await", roomID: roomID)
-        #endif
-        guard await LiveRealtimeSessionSwitchGate.shared.awaitProceed(for: .streamHost(roomID: roomID)) else {
-            #if DEBUG
-            TradeRoomObsBroadcastDiagnostics.log("ensure.gate.denied", roomID: roomID)
-            #endif
-            return
-        }
-        #if DEBUG
-        TradeRoomObsBroadcastDiagnostics.log("ensure.gate.proceed", roomID: roomID)
-        #endif
         startPrivateObsSessionEnsureIfNeeded(roomID: roomID)
         await ensurePrivateObsSessionTask?.value
         #if DEBUG
@@ -321,6 +305,11 @@ final class TradeRoomObsBroadcastController {
         }
         cancelInFlightPrivateObsSessionEnsure()
         errorMessage = nil
+        markImmediateObsPreparePresentation()
+        broadcastCoordinator.beginPendingObsHostStart(
+            roomID: roomID,
+            roomTitle: hostContextRoomTitle ?? "Trade Room"
+        )
         startPrivateObsSessionEnsureIfNeeded(roomID: roomID)
         TradeRoomObsBroadcastDiagnostics.log("ensure.retry", roomID: roomID)
     }
@@ -354,6 +343,7 @@ final class TradeRoomObsBroadcastController {
         ensurePrivateObsSessionGeneration &+= 1
         isBusy = false
         isEnsuringPrivateObsSession = false
+        broadcastCoordinator.invalidateObsHostStartOperation()
     }
 
     private func shouldPreserveObsHostPreviewDuringStatusReconcile(roomID: RoomID) -> Bool {
@@ -370,6 +360,14 @@ final class TradeRoomObsBroadcastController {
     private func disconnectObsHostPreviewUnlessPreserving(roomID: RoomID) async {
         guard !shouldPreserveObsHostPreviewDuringStatusReconcile(roomID: roomID) else { return }
         await broadcastCoordinator.disconnectObsHostPreview()
+    }
+
+    private func clearObsHostStartPendingAfterPrep() {
+        guard let pending = broadcastCoordinator.pendingObsHostStart,
+              let hostContextRoomID,
+              pending.roomID == hostContextRoomID
+        else { return }
+        broadcastCoordinator.endPendingObsHostStart(generation: pending.generation)
     }
 
     private func cachedStartResponse(for sessionId: String) -> LiveKitBroadcastStartResponse? {
@@ -411,18 +409,43 @@ final class TradeRoomObsBroadcastController {
             if generation == ensurePrivateObsSessionGeneration {
                 ensurePrivateObsSessionTask = nil
                 isBusy = false
-                isEnsuringPrivateObsSession = false
+                if phase == .idle, !foreignHostPreparing {
+                    isEnsuringPrivateObsSession = false
+                }
             }
         }
 
         guard !Task.isCancelled, generation == ensurePrivateObsSessionGeneration else { return }
 
+        if phase == .idle, !foreignHostPreparing {
+            isEnsuringPrivateObsSession = true
+        }
+
+        #if DEBUG
+        TradeRoomObsBroadcastDiagnostics.log("ensure.gate.await", roomID: roomID)
+        #endif
+        guard await LiveRealtimeSessionSwitchGate.shared.awaitProceed(for: .streamHost(roomID: roomID)) else {
+            #if DEBUG
+            TradeRoomObsBroadcastDiagnostics.log("ensure.gate.denied", roomID: roomID)
+            #endif
+            isEnsuringPrivateObsSession = false
+            broadcastCoordinator.invalidateObsHostStartOperation()
+            return
+        }
+        #if DEBUG
+        TradeRoomObsBroadcastDiagnostics.log("ensure.gate.proceed", roomID: roomID)
+        #endif
+
         guard let client else {
             errorMessage = "Sign in to manage streams."
+            isEnsuringPrivateObsSession = false
+            broadcastCoordinator.invalidateObsHostStartOperation()
             return
         }
         guard let viewerUserId, !viewerUserId.isEmpty else {
             errorMessage = "Sign in to manage streams."
+            isEnsuringPrivateObsSession = false
+            broadcastCoordinator.invalidateObsHostStartOperation()
             return
         }
 
@@ -447,6 +470,7 @@ final class TradeRoomObsBroadcastController {
             }
 
             if foreignHostPreparing {
+                broadcastCoordinator.invalidateObsHostStartOperation()
                 return
             }
 
@@ -454,6 +478,7 @@ final class TradeRoomObsBroadcastController {
                let sid = broadcastSessionId,
                broadcasterUserId == viewerUserId
             {
+                clearObsHostStartPendingAfterPrep()
                 if rtmpURL == nil || streamKey == nil {
                     await loadCredentialsIfNeeded(
                         roomID: roomID,
@@ -516,6 +541,7 @@ final class TradeRoomObsBroadcastController {
             visibility = start.visibility ?? "preparing"
             publicDiscoverableLive = start.publicLive ?? false
             phase = .preparing
+            clearObsHostStartPendingAfterPrep()
             rememberObsHostStartResponse(start, sessionId: sessionId)
 
             let programId = start.primaryMediaPublisherIdentity?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -558,9 +584,13 @@ final class TradeRoomObsBroadcastController {
                     detail: String(describing: error)
                 )
                 #endif
+                broadcastCoordinator.invalidateObsHostStartOperation()
                 return
             }
             errorMessage = obsUserFacingError(error)
+            if phase == .idle {
+                broadcastCoordinator.invalidateObsHostStartOperation()
+            }
             await broadcastCoordinator.disconnectObsHostPreview()
         }
     }
@@ -730,7 +760,7 @@ final class TradeRoomObsBroadcastController {
             #if DEBUG
             TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("phase.livePublic.afterStatusRefresh", roomID: roomID)
             #endif
-            RoomBroadcastCoordinator.shared.scheduleObsProgramVideoRecoveryIfNeeded()
+            RoomBroadcastCoordinator.shared.scheduleProgramVideoRecoveryIfNeeded()
             return
         }
 

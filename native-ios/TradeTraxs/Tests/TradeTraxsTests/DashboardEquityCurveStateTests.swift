@@ -46,6 +46,26 @@ final class DashboardEquityCurveStateTests: XCTestCase {
         )
     }
 
+    func testAuthoritativeUnderTwoTradesShowsEmptyWhileChartHydrating() {
+        XCTAssertEqual(
+            DashboardEquityCurvePresentation.resolve(
+                tradeCount: 1,
+                isChartLoading: true,
+                chartPointCount: 0,
+                scopeMetricsAuthoritative: true
+            ),
+            .compactEmpty
+        )
+        let authoritativeHeight = fittedHeight(
+            tradeCount: 1,
+            pointCount: 0,
+            isChartLoading: true,
+            scopeMetricsAuthoritative: true
+        )
+        let loadingHeight = fittedHeight(tradeCount: 1, pointCount: 0, isChartLoading: true)
+        XCTAssertLessThan(authoritativeHeight, loadingHeight - 200)
+    }
+
     func testHoldHistogramRendersVisibleBarPixelsOnLoad() {
         let root = holdHistogram
             .frame(width: 390)
@@ -275,13 +295,27 @@ final class DashboardEquityCurveStateTests: XCTestCase {
             DashboardEquityCurvePresentation.resolve(tradeCount: 0, isChartLoading: true, chartPointCount: 0),
             .loading
         )
+        XCTAssertEqual(
+            DashboardEquityCurvePresentation.resolve(
+                tradeCount: 0,
+                isChartLoading: true,
+                chartPointCount: 0,
+                scopeMetricsAuthoritative: false
+            ),
+            .loading
+        )
     }
 
     private func chartHeight() -> CGFloat {
         fittedHeight(tradeCount: 2, pointCount: 2, isChartLoading: false)
     }
 
-    private func fittedHeight(tradeCount: Int, pointCount: Int, isChartLoading: Bool) -> CGFloat {
+    private func fittedHeight(
+        tradeCount: Int,
+        pointCount: Int,
+        isChartLoading: Bool,
+        scopeMetricsAuthoritative: Bool = false
+    ) -> CGFloat {
         let points = (0..<pointCount).map { index in
             ProfileStatisticsMetrics.EquityPoint(index: index, equity: Decimal(index + 1) * 100)
         }
@@ -289,7 +323,8 @@ final class DashboardEquityCurveStateTests: XCTestCase {
             summary: equitySummary(tradeCount: tradeCount, points: points),
             periodTitle: "All",
             chartPoints: points,
-            isChartLoading: isChartLoading
+            isChartLoading: isChartLoading,
+            scopeMetricsAuthoritative: scopeMetricsAuthoritative
         )
         let host = UIHostingController(rootView: root)
         host.view.bounds = CGRect(x: 0, y: 0, width: 390, height: 1)

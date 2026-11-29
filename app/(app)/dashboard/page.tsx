@@ -106,7 +106,8 @@ import {
 } from "@/lib/onboardingChecklistAudit"
 import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 import { useUserProfile } from "@/lib/UserProfileProvider"
-import { payoutHistorySummary } from "@/lib/payoutHistory"
+import { dashboardPayoutTotalFromHistory } from "@/lib/dashboardPayoutScope"
+import { accountRowVisibleInAnalyticsFilters } from "@/lib/tradeAccountVisibility"
 import { useWithdrawalsHistory } from "@/lib/useWithdrawalsHistory"
 import { shouldShowProForLifeCard } from "@/lib/earlyAccess"
 import { usePrefetchSecondaryRoutesWhenReady } from "@/lib/usePrefetchSecondaryRoutesWhenReady"
@@ -267,10 +268,6 @@ export default function Dashboard() {
     items: withdrawalHistoryItems,
     loading: withdrawalHistoryLoading,
   } = useWithdrawalsHistory(user?.id)
-  const totalWithdrawalsAmount = useMemo(() => {
-    if (withdrawalHistoryLoading) return null
-    return payoutHistorySummary(withdrawalHistoryItems).total
-  }, [withdrawalHistoryItems, withdrawalHistoryLoading])
   const [deferredSectionsReady, setDeferredSectionsReady] = useState(false)
   const [dashboardPayoutsTotal, setDashboardPayoutsTotal] = useState<
     number | null | undefined
@@ -381,6 +378,75 @@ export default function Dashboard() {
     () => resolveCopyGroupAccountIdsForFilter(accountFilter, copyGroups),
     [accountFilter, copyGroups]
   )
+
+  const dashboardPayoutScope = useMemo(
+    () => ({
+      accountFilter,
+      accountTypeFilter,
+      timeFilter,
+      selectedDate,
+      customRangeStart,
+      customRangeEnd,
+      accountById,
+      copyGroupAccountIds,
+    }),
+    [
+      accountFilter,
+      accountTypeFilter,
+      timeFilter,
+      selectedDate,
+      customRangeStart,
+      customRangeEnd,
+      accountById,
+      copyGroupAccountIds,
+    ]
+  )
+
+  const scopedDashboardPayoutTotal = useMemo(() => {
+    if (withdrawalHistoryLoading) return null
+    return dashboardPayoutTotalFromHistory(
+      withdrawalHistoryItems,
+      dashboardPayoutScope
+    )
+  }, [withdrawalHistoryItems, withdrawalHistoryLoading, dashboardPayoutScope])
+
+  const dashboardHomePayoutScope =
+    accountFilter === "all" &&
+    timeFilter === "all" &&
+    !selectedDate.trim() &&
+    !customRangeStart.trim() &&
+    !customRangeEnd.trim() &&
+    accountTypeFilter === "all" &&
+    !showPublicOnly
+
+  const totalWithdrawalsAmount = scopedDashboardPayoutTotal
+
+  const visibleAccountForPayoutHydration = useMemo(
+    () =>
+      (accountRows ?? []).some((row) =>
+        accountRowVisibleInAnalyticsFilters(row)
+      ),
+    [accountRows]
+  )
+
+  const dashboardPayoutsDisplayTotal = useMemo((): number | null => {
+    if (scopedDashboardPayoutTotal != null) return scopedDashboardPayoutTotal
+    if (
+      dashboardHomePayoutScope &&
+      visibleAccountForPayoutHydration &&
+      withdrawalHistoryLoading &&
+      dashboardPayoutsTotal !== undefined
+    ) {
+      return dashboardPayoutsTotal ?? null
+    }
+    return scopedDashboardPayoutTotal
+  }, [
+    scopedDashboardPayoutTotal,
+    dashboardHomePayoutScope,
+    visibleAccountForPayoutHydration,
+    withdrawalHistoryLoading,
+    dashboardPayoutsTotal,
+  ])
 
   const showPropFirmLink = useMemo(
     () =>
@@ -1703,9 +1769,7 @@ export default function Dashboard() {
     winCount={winCount}
     lossCount={lossCount}
     rrTargetAnalysis={rrTargetAnalysis}
-    payoutsTotal={
-      dashboardPayoutsTotal === undefined ? null : dashboardPayoutsTotal
-    }
+    payoutsTotal={dashboardPayoutsDisplayTotal}
     mobileProTabs={{
       symbolPerformanceRows,
       hasAnyTrades: tradesExcludingBacktest.length > 0,
@@ -1843,9 +1907,7 @@ export default function Dashboard() {
             liveAccountValue={dashboardRiskMetricSlots.liveAccountValue}
             drawdownLimitLineY={drawdownLimitLineY}
             showPersonalDrawdownFloor={showPersonalDrawdownFloor}
-            payoutsTotal={
-              dashboardPayoutsTotal === undefined ? null : dashboardPayoutsTotal
-            }
+            payoutsTotal={dashboardPayoutsDisplayTotal}
             showEquityDrawdownSettings={canConfigureEquityDrawdownSettings}
             onOpenEquityDrawdownSettings={openEquityDrawdownSettings}
           />

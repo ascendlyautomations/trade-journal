@@ -200,6 +200,12 @@ final class AddTradeExperienceTests: XCTestCase {
         )
     }
 
+    func testAccountPickerSentinelTagsAreNotAccountIds() {
+        XCTAssertNotEqual(AddTradeViewModel.addAccountPickerTag, "")
+        XCTAssertNotEqual(AddTradeViewModel.manageAccountPickerTag, "")
+        XCTAssertNotEqual(AddTradeViewModel.addAccountPickerTag, AddTradeViewModel.manageAccountPickerTag)
+    }
+
     func testAccountPickerTagMatchesVisibleRows() async {
         let cache = DetailPresentationCache()
         let viewModel = AddTradeViewModel(

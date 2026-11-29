@@ -78,7 +78,7 @@ nonisolated struct DefaultMessageRepository: MessageRepository {
         let mutedIDs = await mutedTask
 
         var embedded: [ProfileID: Profile] = [:]
-        let mapped = rows.compactMap { dto -> Conversation? in
+        var mapped = rows.compactMap { dto -> Conversation? in
             guard let id = dto.id else { return nil }
             let muted = mutedIDs.contains(id)
             let unread = muted ? 0 : (unreadByID[id] ?? 0)
@@ -86,6 +86,14 @@ nonisolated struct DefaultMessageRepository: MessageRepository {
                 embedded[profile.id] = profile
             }
             return mapConversation(dto, viewerID: viewer, unreadCount: unread, isMuted: muted)
+        }
+
+        if let pinnedIDs = try? await fetchPinnedConversationIDs(conversationIDs: mapped.map(\.id)) {
+            mapped = mapped.map { conv in
+                var copy = conv
+                copy.isPinned = pinnedIDs.contains(conv.id)
+                return copy
+            }
         }
 
         let sorted = sortConversations(mapped)
@@ -117,13 +125,16 @@ nonisolated struct DefaultMessageRepository: MessageRepository {
             userID: userID.rawValue,
             conversationIDs: [id.rawValue]
         ).contains(id.rawValue)
-        guard let mapped = mapConversation(
+        guard var mapped = mapConversation(
             dto,
             viewerID: userID.rawValue,
             unreadCount: muted ? 0 : unread,
             isMuted: muted
         ) else {
             throw AppError.domain(.notFound(entity: "conversation", id: id.rawValue))
+        }
+        if let pinnedIDs = try? await fetchPinnedConversationIDs(conversationIDs: [id]) {
+            mapped.isPinned = pinnedIDs.contains(id)
         }
         return mapped
     }
@@ -677,18 +688,121 @@ nonisolated struct DefaultMessageRepository: MessageRepository {
         guard let userID = await session.currentUserID else {
             throw AppError.domain(.permission(.notAuthenticated))
         }
-        let payload = ConversationMemberPreferencesUpsertBody(
-            user_id: userID.rawValue,
-            conversation_id: conversationID.rawValue,
-            notifications_enabled: enabled
+        try await patchMemberPreference(
+            userID: userID.rawValue,
+            conversationID: conversationID.rawValue,
+            body: ConversationMuteUpdateBody(notifications_enabled: enabled),
+            insert: ConversationMemberPreferenceInsertBody(
+                user_id: userID.rawValue,
+                conversation_id: conversationID.rawValue,
+                notifications_enabled: enabled,
+                is_pinned: false
+            )
         )
-        _ = try await supabase.database.upsert(
-            payload,
-            into: "conversation_member_preferences",
-            onConflict: "user_id,conversation_id",
-            returning: MessageDTO.MutedPreferenceRow.self,
-            select: "conversation_id"
+    }
+
+    func setConversationPinned(conversationID: ConversationID, pinned: Bool) async throws {
+        guard let userID = await session.currentUserID else {
+            throw AppError.domain(.permission(.notAuthenticated))
+        }
+        try await patchMemberPreference(
+            userID: userID.rawValue,
+            conversationID: conversationID.rawValue,
+            body: ConversationPinUpdateBody(is_pinned: pinned),
+            insert: ConversationMemberPreferenceInsertBody(
+                user_id: userID.rawValue,
+                conversation_id: conversationID.rawValue,
+                notifications_enabled: true,
+                is_pinned: pinned
+            )
         )
+    }
+
+    func fetchPinnedConversationIDs(conversationIDs: [ConversationID]?) async throws -> Set<ConversationID> {
+        guard let userID = await session.currentUserID else {
+            throw AppError.domain(.permission(.notAuthenticated))
+        }
+        var query: [URLQueryItem] = [
+            SupabaseQuery.select("conversation_id"),
+            SupabaseQuery.eq("user_id", userID.rawValue),
+            SupabaseQuery.eq("is_pinned", "true"),
+        ]
+        if let conversationIDs, !conversationIDs.isEmpty {
+            query.append(SupabaseQuery.isIn("conversation_id", conversationIDs.map(\.rawValue)))
+        }
+        let rows: [MessageDTO.MutedPreferenceRow] = try await supabase.database.select(
+            MessageDTO.MutedPreferenceRow.self,
+            from: "conversation_member_preferences",
+            query: query
+        )
+        return Set(
+            rows.compactMap(\.conversation_id)
+                .filter { !$0.isEmpty }
+                .map { ConversationID($0) }
+        )
+    }
+
+    func fetchInboxConversations(ids: [ConversationID]) async throws -> [Conversation] {
+        guard let userID = await session.currentUserID else {
+            throw AppError.domain(.permission(.notAuthenticated))
+        }
+        let requested = ids.map(\.rawValue).filter { !$0.isEmpty }
+        guard !requested.isEmpty else { return [] }
+
+        let hiddenIDs = await fetchHiddenBlockedConversationIDs()
+        let allowed = requested.filter { !hiddenIDs.contains($0) }
+        guard !allowed.isEmpty else { return [] }
+
+        let membershipRows: [MessageDTO.MembershipRow] = try await supabase.database.select(
+            MessageDTO.MembershipRow.self,
+            from: "conversation_participants",
+            query: [
+                SupabaseQuery.select("conversation_id"),
+                SupabaseQuery.eq("user_id", userID.rawValue),
+                SupabaseQuery.isIn("conversation_id", allowed),
+            ]
+        )
+        let memberIDs = membershipRows
+            .compactMap(\.conversation_id)
+            .filter { !$0.isEmpty && !hiddenIDs.contains($0) }
+        guard !memberIDs.isEmpty else { return [] }
+
+        var rows: [MessageDTO.Conversation] = []
+        for chunk in memberIDs.chunked(into: 80) {
+            let batch: [MessageDTO.Conversation] = try await supabase.database.select(
+                MessageDTO.Conversation.self,
+                from: "conversations",
+                query: [
+                    SupabaseQuery.select(Self.conversationSelect),
+                    SupabaseQuery.isIn("id", chunk),
+                ]
+            )
+            rows.append(contentsOf: batch)
+        }
+
+        let viewer = userID.rawValue
+        async let unreadTask = fetchUnreadCounts(conversationIDs: memberIDs)
+        async let mutedTask = fetchMutedConversationIDs(userID: viewer, conversationIDs: memberIDs)
+        let pinnedIDs = try await fetchPinnedConversationIDs(
+            conversationIDs: memberIDs.map { ConversationID($0) }
+        )
+        let unreadByID = await unreadTask
+        let mutedIDs = await mutedTask
+
+        let mapped = rows.compactMap { dto -> Conversation? in
+            guard let id = dto.id else { return nil }
+            let muted = mutedIDs.contains(id)
+            let unread = muted ? 0 : (unreadByID[id] ?? 0)
+            guard var conv = mapConversation(
+                dto,
+                viewerID: viewer,
+                unreadCount: unread,
+                isMuted: muted
+            ) else { return nil }
+            conv.isPinned = pinnedIDs.contains(conv.id)
+            return conv
+        }
+        return sortConversations(mapped)
     }
 
     func fetchDmBlockStatus(conversationID: ConversationID) async throws -> DmBlockStatus {
@@ -933,6 +1047,31 @@ nonisolated struct DefaultMessageRepository: MessageRepository {
         } catch {
             // Web fail-closed: empty unread map.
             return [:]
+        }
+    }
+
+    private func patchMemberPreference<Body: Encodable>(
+        userID: String,
+        conversationID: String,
+        body: Body,
+        insert: ConversationMemberPreferenceInsertBody
+    ) async throws {
+        let rows = try await supabase.database.updateReturningRows(
+            body,
+            table: "conversation_member_preferences",
+            query: [
+                SupabaseQuery.select("conversation_id"),
+                SupabaseQuery.eq("user_id", userID),
+                SupabaseQuery.eq("conversation_id", conversationID),
+            ],
+            returning: MessageDTO.MutedPreferenceRow.self
+        )
+        if rows.isEmpty {
+            _ = try await supabase.database.insert(
+                insert,
+                into: "conversation_member_preferences",
+                returning: MessageDTO.MutedPreferenceRow.self
+            )
         }
     }
 
@@ -1561,10 +1700,19 @@ private nonisolated struct DMDeleteForEveryoneBody: Encodable, Sendable {
     var deleted_for_everyone: Bool
 }
 
-private nonisolated struct ConversationMemberPreferencesUpsertBody: Encodable, Sendable {
+private nonisolated struct ConversationMemberPreferenceInsertBody: Encodable, Sendable {
     var user_id: String
     var conversation_id: String
     var notifications_enabled: Bool
+    var is_pinned: Bool
+}
+
+private nonisolated struct ConversationMuteUpdateBody: Encodable, Sendable {
+    var notifications_enabled: Bool
+}
+
+private nonisolated struct ConversationPinUpdateBody: Encodable, Sendable {
+    var is_pinned: Bool
 }
 
 private nonisolated struct DMInsertRow: Decodable, Sendable {

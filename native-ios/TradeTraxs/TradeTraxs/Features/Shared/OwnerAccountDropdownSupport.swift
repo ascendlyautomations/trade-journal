@@ -52,10 +52,7 @@ enum OwnerAccountDropdownSupport {
             if kind == .rest {
                 return cached
             }
-            let withInsights = overlayInsightsFromDiskSnapshot(
-                cached,
-                profileID: profileID
-            )
+            let withInsights = overlayAuthoritativeInsights(cached, profileID: profileID)
             return mergePreferringOwnerFields(primary: withInsights, secondary: fallback)
         }
         if let disk = SessionDiskCache.loadAccounts(for: profileID),
@@ -218,10 +215,60 @@ enum OwnerAccountDropdownSupport {
         if merged.size == nil { merged.size = other.size }
         if merged.propFirmRules == nil { merged.propFirmRules = other.propFirmRules }
         if merged.customPublicStatus == nil { merged.customPublicStatus = other.customPublicStatus }
-        if merged.showInAccountDropdowns != other.showInAccountDropdowns {
-            merged.showInAccountDropdowns = other.showInAccountDropdowns
-        }
         return merged
+    }
+
+    /// Full owner account list for copy-group eligibility (not limited to dropdown-visible rows).
+    static func ownedAccountsForCopyTradingEligibility(
+        profileID: ProfileID?,
+        menuVisibleFallback: [TradingAccount],
+        detailCache: DetailPresentationCache? = nil
+    ) -> [TradingAccount] {
+        guard let profileID else { return menuVisibleFallback }
+        if let session = SessionAccountsStore.shared.cached(for: profileID),
+           !session.isEmpty,
+           SessionAccountsStore.shared.snapshotKind(for: profileID) == .rest
+        {
+            return session
+        }
+        if let latest = AccountMutationStore.shared.latestOwnerAccounts(for: profileID), !latest.isEmpty {
+            return latest
+        }
+        return resolvedAccounts(
+            profileID: profileID,
+            fallback: menuVisibleFallback,
+            detailCache: detailCache
+        )
+    }
+
+    /// Insights from disk REST cache, then in-session mutation snapshot when present (wins over bootstrap defaults).
+    private static func overlayAuthoritativeInsights(
+        _ accounts: [TradingAccount],
+        profileID: ProfileID
+    ) -> [TradingAccount] {
+        let fromDisk = overlayInsightsFromDiskSnapshot(accounts, profileID: profileID)
+        return overlayInsightsFromMutationSnapshot(fromDisk, profileID: profileID)
+    }
+
+    private static func overlayInsightsFromMutationSnapshot(
+        _ accounts: [TradingAccount],
+        profileID: ProfileID
+    ) -> [TradingAccount] {
+        guard let latest = AccountMutationStore.shared.latestOwnerAccounts(for: profileID) else {
+            return accounts
+        }
+        let insightsByID = Dictionary(
+            uniqueKeysWithValues: latest.map { account in
+                (account.id, (account.showInAccountDropdowns, account.customPublicStatus))
+            }
+        )
+        return accounts.map { account in
+            guard let insight = insightsByID[account.id] else { return account }
+            var merged = account
+            merged.showInAccountDropdowns = insight.0
+            if let status = insight.1 { merged.customPublicStatus = status }
+            return merged
+        }
     }
 
     /// Session disk cache is written from REST owner selects and carries authoritative insights toggles.

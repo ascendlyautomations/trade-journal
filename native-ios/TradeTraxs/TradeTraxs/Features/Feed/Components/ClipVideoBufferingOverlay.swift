@@ -6,13 +6,18 @@ struct ClipVideoBufferingOverlay: View {
     let player: AVPlayer?
     var suppressWhenUserPaused: Bool = false
     var suppressWhenReachedEnd: Bool = false
+    /// Immersive Clips pager only, story-style depth on white spinner.
+    var appliesStoryContrastShadow: Bool = false
 
     @State private var model = ClipVideoBufferingModel()
 
     var body: some View {
         Group {
             if model.showsSpinner {
-                ExperienceIndeterminateProgress(controlSize: .regular, tint: .white)
+                Group {
+                    ExperienceIndeterminateProgress(controlSize: .regular, tint: .white)
+                }
+                .modifier(OptionalStoryContrastShadow(enabled: appliesStoryContrastShadow))
                     .scaleEffect(24 / 20)
                     .frame(width: 24, height: 24)
             }
@@ -198,6 +203,18 @@ private final class ClipVideoBufferingModel {
             return item.isPlaybackBufferEmpty && !item.isPlaybackLikelyToKeepUp
         @unknown default:
             return false
+        }
+    }
+}
+
+private struct OptionalStoryContrastShadow: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.storyViewerHeaderContrastShadow()
+        } else {
+            content
         }
     }
 }

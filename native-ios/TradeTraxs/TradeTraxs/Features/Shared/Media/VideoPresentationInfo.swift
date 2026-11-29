@@ -60,12 +60,7 @@ struct VideoPresentationInfo: Equatable, Sendable {
         case .feedInline:
             return .resizeAspect
         case .clipsPager:
-            switch orientation {
-            case .portrait:
-                return .resizeAspectFill
-            case .square, .landscape:
-                return .resizeAspect
-            }
+            return .resizeAspect
         case .profileThumbnail:
             return .resizeAspectFill
         }
@@ -76,7 +71,7 @@ struct VideoPresentationInfo: Equatable, Sendable {
         case .feedInline:
             return .fit
         case .clipsPager:
-            return orientation == .portrait ? .fill : .fit
+            return .fit
         case .profileThumbnail:
             return .fill
         }

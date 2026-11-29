@@ -12,6 +12,10 @@ enum DashboardAnalyticsAggregateChartsCoordinator {
         return selectionToken
     }
 
+    static func currentSelectionToken() -> UInt64 {
+        selectionToken
+    }
+
     static func loadIfNeeded(
         selectionToken token: UInt64,
         revision: Int64,

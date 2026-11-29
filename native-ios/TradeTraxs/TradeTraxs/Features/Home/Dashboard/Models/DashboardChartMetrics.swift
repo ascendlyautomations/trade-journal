@@ -93,6 +93,7 @@ nonisolated enum DashboardChartMetrics {
             accountMode: scope.accountMode,
             linkedAccountModes: scope.linkedAccountModes,
             copyTradingGroups: scope.copyTradingGroups,
+            accountShowInDropdowns: scope.accountShowInDropdowns,
             interval: scope.customInterval,
             dateRange: scope.customInterval == nil ? scope.dateRange : nil,
             showPublicOnly: scope.showPublicOnly,
@@ -129,6 +130,7 @@ nonisolated enum DashboardChartMetrics {
         accountMode: ProfileStatisticsMetrics.Mode,
         linkedAccountModes: [TradingAccountID: TradingAccountMode],
         copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:],
         interval: DateInterval?,
         dateRange: DashboardDateRange?,
         showPublicOnly: Bool,
@@ -141,6 +143,7 @@ nonisolated enum DashboardChartMetrics {
             accountMode: accountMode,
             linkedAccountModes: linkedAccountModes,
             copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns,
             interval: interval,
             dateRange: dateRange,
             showPublicOnly: showPublicOnly,
@@ -283,6 +286,7 @@ nonisolated enum DashboardChartMetrics {
             accountMode: scope.accountMode,
             linkedAccountModes: scope.linkedAccountModes,
             copyTradingGroups: scope.copyTradingGroups,
+            accountShowInDropdowns: scope.accountShowInDropdowns,
             interval: scope.customInterval,
             dateRange: scope.customInterval == nil ? scope.dateRange : nil,
             showPublicOnly: scope.showPublicOnly,
@@ -340,6 +344,7 @@ nonisolated enum DashboardChartMetrics {
         accountMode selectedMode: ProfileStatisticsMetrics.Mode,
         linkedAccountModes: [TradingAccountID: TradingAccountMode],
         copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:],
         interval: DateInterval?,
         dateRange: DashboardDateRange?,
         showPublicOnly: Bool,
@@ -351,7 +356,8 @@ nonisolated enum DashboardChartMetrics {
             guard DashboardAccountFilterCopyTradingSupport.matchesTrade(
                 trade,
                 filter: accountFilter,
-                copyGroups: copyTradingGroups
+                copyGroups: copyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             ) else { return false }
 
             guard DashboardScopeFilterSupport.matchesProfileStatisticsAccountModeFilter(

@@ -107,6 +107,10 @@ final class CalendarViewModel {
 
     var ownerAccountsProfileID: ProfileID? { profileID }
 
+    private var accountShowInDropdowns: [TradingAccountID: Bool] {
+        TradingAccountCombinedAllAccountsVisibility.map(from: accounts)
+    }
+
     /// Synchronous warm-path before async load, accounts + owner-trade month seed.
     func primeFromKnownViewer(_ profileID: ProfileID?) {
         guard let profileID else { return }
@@ -160,7 +164,21 @@ final class CalendarViewModel {
         }
     }
 
+    @discardableResult
+    func applyInheritedDashboardAccountFilterIfNeeded() -> Bool {
+        guard let inherited = DashboardDestinationAccountFilterSeed.consume() else { return false }
+        let resolved = DashboardDestinationAccountFilterImport.reconciledFilter(
+            inherited,
+            accounts: accounts,
+            profileID: profileID
+        )
+        guard accountFilter != resolved else { return false }
+        setAccountFilter(resolved)
+        return true
+    }
+
     func loadIfNeeded() {
+        _ = applyInheritedDashboardAccountFilterIfNeeded()
         if phase == .loaded, month != nil {
             SessionNetworkProbe.record(.cacheHit, resource: "calendar.navigationReturn")
             if let profileID {
@@ -272,7 +290,8 @@ final class CalendarViewModel {
                     rows: payload.days,
                     accountFilter: accountFilter,
                     modeFilter: analyticsV2ModeFilter,
-                    copyTradingGroups: menuCopyTradingGroups
+                    copyTradingGroups: menuCopyTradingGroups,
+                    accountShowInDropdowns: accountShowInDropdowns
                 )
             }
         } else {
@@ -394,7 +413,8 @@ final class CalendarViewModel {
                     rows: payload.days,
                     accountFilter: accountFilter,
                     modeFilter: analyticsV2ModeFilter,
-                    copyTradingGroups: menuCopyTradingGroups
+                    copyTradingGroups: menuCopyTradingGroups,
+                    accountShowInDropdowns: accountShowInDropdowns
                 )
             }
         } else {
@@ -434,7 +454,8 @@ final class CalendarViewModel {
             for: dayKey,
             from: allTrades,
             accountFilter: accountFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
     }
 
@@ -442,7 +463,8 @@ final class CalendarViewModel {
         month?.days[dayKey] ?? TradingCalendarAggregator.daySummaries(
             from: allTrades,
             accountFilter: accountFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )[dayKey]
     }
 
@@ -788,7 +810,8 @@ final class CalendarViewModel {
             year: id.year,
             trades: samples,
             accountFilter: accountFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
     }
 
@@ -809,7 +832,8 @@ final class CalendarViewModel {
                 month: visibleMonth.month,
                 trades: scopedTrades,
                 accountFilter: accountFilter,
-                copyTradingGroups: menuCopyTradingGroups
+                copyTradingGroups: menuCopyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             )
         }
     }
@@ -820,7 +844,8 @@ final class CalendarViewModel {
             year: visibleYear,
             trades: trades,
             accountFilter: accountFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
     }
 
@@ -837,7 +862,8 @@ final class CalendarViewModel {
             year: year,
             trades: trades,
             accountFilter: accountFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
     }
 
@@ -988,7 +1014,8 @@ extension CalendarViewModel {
             rows: payload.days,
             accountFilter: accountFilter,
             modeFilter: analyticsV2ModeFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
         month = built
         CalendarAnalyticsSessionStore.shared.publishMonth(
@@ -1121,7 +1148,8 @@ extension CalendarViewModel {
                 rows: payload.days,
                 accountFilter: accountFilter,
                 modeFilter: analyticsV2ModeFilter,
-                copyTradingGroups: menuCopyTradingGroups
+                copyTradingGroups: menuCopyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             )
             return
         }
@@ -1154,7 +1182,8 @@ extension CalendarViewModel {
                 rows: payload.days,
                 accountFilter: accountFilter,
                 modeFilter: analyticsV2ModeFilter,
-                copyTradingGroups: menuCopyTradingGroups
+                copyTradingGroups: menuCopyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             )
             AnalyticsShadowWriter.ingestCalendarDailyRangeIfNeeded(
                 viewerID: profileID,
@@ -1477,7 +1506,8 @@ extension CalendarViewModel {
             rows: payload.days,
             accountFilter: accountFilter,
             modeFilter: analyticsV2ModeFilter,
-            copyTradingGroups: menuCopyTradingGroups
+            copyTradingGroups: menuCopyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
 
         CalendarAnalyticsGRDBProbe.logRender(

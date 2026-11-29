@@ -400,6 +400,7 @@ nonisolated enum TradeHistorySort: String, CaseIterable, Identifiable, Hashable,
 nonisolated struct TradeHistoryMatchContext: Hashable, Sendable {
     var accountTitles: [TradingAccountID: String] = [:]
     var accountModes: [TradingAccountID: TradingAccountMode] = [:]
+    var accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     var copyTradingGroups: [CopyTradingGroup] = []
 
     func accountTitle(for accountID: TradingAccountID?) -> String? {

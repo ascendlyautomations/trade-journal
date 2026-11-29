@@ -128,12 +128,17 @@ nonisolated enum PsychologyAnalyticsScopeResolver {
 
     static func fingerprint(scope: DashboardClientScopeFilter) -> String {
         let custom = scope.customInterval.map { "\($0.start.timeIntervalSince1970)-\($0.end.timeIntervalSince1970)" } ?? ""
+        let visibility = scope.accountShowInDropdowns
+            .sorted { $0.key.rawValue < $1.key.rawValue }
+            .map { "\($0.key.rawValue):\($0.value ? 1 : 0)" }
+            .joined(separator: ",")
         return [
             scope.accountFilter.storageKey,
             scope.dateRange.rawValue,
             custom,
             scope.accountMode.rawValue,
             scope.showPublicOnly ? "public" : "allVis",
+            visibility,
         ].joined(separator: "|")
     }
 

@@ -5,10 +5,12 @@ struct PayoutsScreenView: View {
     @Bindable private var withdrawalsHistory = WithdrawalsHistoryStore.shared
     @Bindable private var withdrawalAchievementLinks = WithdrawalAchievementLinkStore.shared
     @State private var accountsViewModel: ManageAccountsViewModel
+    @State private var scopeController = WithdrawalsScopeController()
     @State private var isRevalidatingCycles = false
 
     @Environment(\.themeColors) private var colors
     @Environment(\.stackNavigation) private var stackNavigation
+    @Environment(\.appEnvironment) private var appEnvironment
 
     private let data: DataEnvironment?
     private let navigationCoordinator: NavigationCoordinator?
@@ -31,8 +33,20 @@ struct PayoutsScreenView: View {
         _accountsViewModel = State(initialValue: viewModel)
     }
 
+    private var usesWithdrawalsAccountScope: Bool { data != nil }
+
     private var historyItems: [PayoutHistoryItem] {
-        PayoutHistorySupport.withdrawalsScreenHistoryItems(
+        if usesWithdrawalsAccountScope {
+            return PayoutHistorySupport.withdrawalsScreenHistoryItems(
+                accounts: accountsViewModel.accounts,
+                entriesByAccount: withdrawalsHistory.ledgerByAccount,
+                cyclesByAccount: withdrawalsHistory.cyclesByAccount,
+                achievementPayouts: withdrawalsHistory.achievementPayouts,
+                accountFilter: scopeController.accountFilter,
+                copyTradingGroups: OwnerAccountFilterMenuSupport.copyGroups(for: scopeController.profileID)
+            )
+        }
+        return PayoutHistorySupport.withdrawalsScreenHistoryItems(
             accounts: accountsViewModel.accounts,
             entriesByAccount: withdrawalsHistory.ledgerByAccount,
             cyclesByAccount: withdrawalsHistory.cyclesByAccount,
@@ -53,12 +67,7 @@ struct PayoutsScreenView: View {
     }
 
     private var totalWithdrawals: Decimal {
-        PayoutHistorySupport.withdrawalsScreenTotal(
-            accounts: accountsViewModel.accounts,
-            entriesByAccount: withdrawalsHistory.ledgerByAccount,
-            cyclesByAccount: withdrawalsHistory.cyclesByAccount,
-            achievementPayouts: withdrawalsHistory.achievementPayouts
-        )
+        PayoutHistorySupport.summary(for: historyItems).total
     }
 
     private var equityCurvePoints: [PayoutEquityCurvePoint] {
@@ -106,6 +115,16 @@ struct PayoutsScreenView: View {
         .onAppear {
             WithdrawalsTrace.log("viewAppeared")
             WithdrawalsTrace.storeIdentity("withdrawalsScreen")
+            syncWithdrawalsScopeFromAccounts()
+            _ = scopeController.applyInheritedDashboardAccountFilterIfNeeded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .dashboardDestinationAccountFilterSeedDidSet)) { _ in
+            guard usesWithdrawalsAccountScope else { return }
+            _ = scopeController.applyInheritedDashboardAccountFilterIfNeeded()
+        }
+        .onChange(of: CopyTradingGroupsMutationStore.shared.revision) { _, _ in
+            guard usesWithdrawalsAccountScope else { return }
+            scopeController.handleCopyTradingGroupsMutation()
         }
         .onDisappear {
             WithdrawalsHydrationPriorityGate.setScreenActive(false)
@@ -125,6 +144,9 @@ struct PayoutsScreenView: View {
             Task { await reloadPayoutAssignmentsForList() }
         }
         .onChange(of: AccountMutationStore.shared.revision) { _, _ in
+            if usesWithdrawalsAccountScope, case .generic = AccountMutationStore.shared.latestKind {
+                scopeController.handleAccountMutation(detailCache: data?.detailCache)
+            }
             guard case .payoutRecorded = AccountMutationStore.shared.latestKind else { return }
             Task { await hydrateWithdrawalsScreen() }
         }
@@ -289,6 +311,9 @@ struct PayoutsScreenView: View {
             return
         }
 
+        syncWithdrawalsScopeFromAccounts()
+        _ = scopeController.applyInheritedDashboardAccountFilterIfNeeded()
+
         if let data, let userID = await data.session.currentUserID {
             let profileID = ProfileID(userID.rawValue)
             let fundedIDs = accountsViewModel.accounts
@@ -306,57 +331,22 @@ struct PayoutsScreenView: View {
 
         logPublishedSummary(phase: "beforeNetwork")
 
-        await accountsViewModel.loadAllPayoutEntries()
-        await revalidateCyclesFromServer()
-        await loadAchievementPayouts()
+        if let data, let userID = await data.session.currentUserID {
+            let profileID = ProfileID(userID.rawValue)
+            isRevalidatingCycles = true
+            defer { isRevalidatingCycles = false }
+            await WithdrawalsOwnerHydration.hydrate(
+                profileID: profileID,
+                accounts: accountsViewModel.accounts,
+                trades: data.trades,
+                achievements: data.achievements,
+                forceNetwork: true,
+                loadAchievementLinks: false,
+                demoModeActive: ExploreModeSupport.isActive
+            )
+        }
 
         logPublishedSummary(phase: "afterNetwork")
-    }
-
-    private func loadAchievementPayouts() async {
-        guard let data, let userID = await data.session.currentUserID else { return }
-        let recorded = PayoutHistorySupport.buildHistory(
-            accounts: accountsViewModel.accounts,
-            entriesByAccount: withdrawalsHistory.ledgerByAccount,
-            cyclesByAccount: withdrawalsHistory.cyclesByAccount
-        )
-        let extras = await PayoutHistorySupport.loadMissingAchievementPayouts(
-            achievements: data.achievements,
-            profileID: ProfileID(userID.rawValue),
-            recorded: recorded
-        )
-        withdrawalsHistory.setAchievementPayouts(extras)
-    }
-
-    private func revalidateCyclesFromServer() async {
-        guard let data else { return }
-        guard let userID = await data.session.currentUserID else { return }
-        let profileID = ProfileID(userID.rawValue)
-        let accountIDs = accountsViewModel.accounts
-            .filter { PropFirmPayoutPolicy.supportsRecordPayout(for: $0) }
-            .map(\.id)
-        guard !accountIDs.isEmpty else { return }
-
-        isRevalidatingCycles = true
-        defer { isRevalidatingCycles = false }
-        WithdrawalsTrace.log("cyclesFetchStarted", detail: "accounts=\(accountIDs.count)")
-        do {
-            let cycles = try await data.trades.payoutCycleHistory(for: accountIDs)
-            var grouped: [TradingAccountID: [AccountPayoutCycle]] = [:]
-            for accountID in accountIDs {
-                grouped[accountID] = []
-            }
-            for cycle in cycles {
-                grouped[cycle.accountID, default: []].append(cycle)
-            }
-            withdrawalsHistory.applyCyclesSnapshot(grouped, profileID: profileID)
-            WithdrawalsTrace.log(
-                "cyclesFetchCompleted",
-                detail: "cycles=\(cycles.count) completed=\(withdrawalsHistory.completedPropCycleCount())"
-            )
-        } catch {
-            WithdrawalsTrace.log("cyclesFetchFailed", detail: error.localizedDescription)
-        }
     }
 
     private func logPublishedSummary(phase: String) {
@@ -379,5 +369,11 @@ struct PayoutsScreenView: View {
         if let names = try? await repository.payoutAssignments(userID: ProfileID(userID.rawValue)) {
             PropFirmPayoutAssignmentStore.shared.replace(names)
         }
+    }
+
+    private func syncWithdrawalsScopeFromAccounts() {
+        guard usesWithdrawalsAccountScope else { return }
+        guard let profileID = scopeController.profileID ?? withdrawalsHistory.profileID else { return }
+        scopeController.hydrate(profileID: profileID, accounts: accountsViewModel.accounts)
     }
 }

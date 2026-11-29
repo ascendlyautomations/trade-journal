@@ -534,6 +534,7 @@ struct DashboardHomeView: View {
                 displayEquity: viewModel.equityHeroDisplayValue,
                 chartPoints: viewModel.equityHeroChartPoints,
                 isChartLoading: viewModel.isEquityChartOverlayLoading,
+                scopeMetricsAuthoritative: viewModel.equityCurveScopeMetricsAuthoritative,
                 withdrawalSummary: accountValueWithdrawalSummary,
                 onWithdrawalSummaryTap: viewModel.openWithdrawalsHistory,
                 showsDrawdownSettings: viewModel.canConfigureEquityDrawdownSettings,

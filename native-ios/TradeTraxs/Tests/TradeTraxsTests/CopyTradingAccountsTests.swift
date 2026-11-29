@@ -47,7 +47,47 @@ final class CopyTradingAccountsTests: XCTestCase {
         XCTAssertTrue(CopyTradingGroupDeletionEffect.unlinksCopyTradingGroupID)
     }
 
-    func testStandaloneMenuAccountsHideCopyLinkedRows() {
+    func testEligibleCopyTradingGroupsRequireTwoOwnedAccounts() {
+        let ownedA = TradingAccountID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+        let ownedB = TradingAccountID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+        let accounts = [
+            account(id: ownedA, name: "A"),
+            account(id: ownedB, name: "B"),
+        ]
+        let valid = CopyTradingGroup(
+            id: "g1",
+            name: "Pair",
+            accountIDs: [ownedA.rawValue, ownedB.rawValue],
+            createdAt: "",
+            updatedAt: ""
+        )
+        let singleMember = CopyTradingGroup(
+            id: "g2",
+            name: "Single",
+            accountIDs: [ownedA.rawValue],
+            createdAt: "",
+            updatedAt: ""
+        )
+        let eligible = DashboardAccountFilterCopyTradingSupport.eligibleCopyTradingGroups(
+            [valid, singleMember],
+            ownedAccounts: accounts
+        )
+        XCTAssertEqual(eligible.map(\.id), ["g1"])
+        XCTAssertTrue(
+            DashboardAccountFilterCopyTradingSupport.shouldShowCopyTradingMenu(
+                groups: [valid],
+                ownedAccounts: accounts
+            )
+        )
+        XCTAssertFalse(
+            DashboardAccountFilterCopyTradingSupport.shouldShowCopyTradingMenu(
+                groups: [],
+                ownedAccounts: accounts
+            )
+        )
+    }
+
+    func testStandaloneMenuAccountsIncludesCopyLinkedRows() {
         let linkedA = TradingAccountID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
         let linkedB = TradingAccountID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
         let solo = TradingAccountID("cccccccc-cccc-cccc-cccc-cccccccccccc")
@@ -70,7 +110,7 @@ final class CopyTradingAccountsTests: XCTestCase {
             copyGroups: groups,
             preservingSelection: nil
         )
-        XCTAssertEqual(menu.map(\.id), [solo])
+        XCTAssertEqual(Set(menu.map(\.id)), Set([linkedA, linkedB, solo]))
     }
 
     func testSanitizedFilterDropsDeletedCopyGroup() {
@@ -83,7 +123,19 @@ final class CopyTradingAccountsTests: XCTestCase {
         XCTAssertEqual(sanitized, .all)
     }
 
-    func testSanitizedFilterMigratesLinkedAccountToCopyScope() {
+    func testStandaloneMenuAccountsRespectsDropdownVisibility() {
+        var hidden = account(id: TradingAccountID("hidden-acct"), name: "Hidden")
+        hidden.showInAccountDropdowns = false
+        let visible = account(id: TradingAccountID("visible-acct"), name: "Visible")
+        let menu = DashboardAccountFilterCopyTradingSupport.standaloneMenuAccounts(
+            from: [hidden, visible],
+            copyGroups: [],
+            preservingSelection: nil
+        )
+        XCTAssertEqual(menu.map(\.id), [visible.id])
+    }
+
+    func testSanitizedFilterKeepsIndividualAccountScopeForCopyLinkedAccount() {
         let linked = TradingAccountID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
         let accounts = [account(id: linked, name: "Linked")]
         let groups = [
@@ -100,7 +152,7 @@ final class CopyTradingAccountsTests: XCTestCase {
             accounts: accounts,
             copyGroups: groups
         )
-        XCTAssertEqual(sanitized, .copyTradingGroup("group-1"))
+        XCTAssertEqual(sanitized, .account(linked))
     }
 
     func testCopyTradingDeepLinkLandsUnderManageAccounts() {
@@ -111,6 +163,47 @@ final class CopyTradingAccountsTests: XCTestCase {
         }
         XCTAssertEqual(routes, [.home, .tradingAccounts, .copyTradingAccounts])
         XCTAssertEqual(SettingsRoute.copyTradingAccounts.title, "Copy Trading Accounts")
+    }
+
+    private func listTrade(
+        accountID: TradingAccountID,
+        owner: ProfileID = ProfileID("11111111-1111-1111-1111-111111111111"),
+        metadata: CopyTradeJournalMetadata? = nil
+    ) -> Trade {
+        let createdAt = ISO8601.date(from: "2026-06-01T12:00:00.000Z")!
+        let row = TradeOwnerJournalSummary(
+            summary: TradeSummary(
+                id: TradeID(UUID().uuidString),
+                ownerProfileID: owner,
+                symbol: Symbol(ticker: "NQ"),
+                side: .long,
+                realizedPnL: Money(amount: 100, currencyCode: "USD"),
+                riskReward: nil,
+                points: nil,
+                quantity: 1,
+                entryAt: createdAt,
+                exitAt: nil,
+                createdAt: createdAt,
+                visibility: .private,
+                publicCaption: nil,
+                notePreview: nil,
+                thumbnail: nil,
+                imageDisplayMode: .fit,
+                mode: metadata == nil ? .funded : .copyTraded,
+                accountMode: .funded,
+                publicAccountBadge: nil,
+                durationSeconds: nil,
+                durationText: nil
+            ),
+            accountID: accountID,
+            accountName: nil,
+            strategy: nil,
+            entryPrice: 100,
+            exitPrice: 110,
+            sessionLabel: nil,
+            copyTrade: metadata
+        )
+        return TradeSummaryMapper.listMatchTrade(from: row)
     }
 
     private func account(id: TradingAccountID, name: String) -> TradingAccount {

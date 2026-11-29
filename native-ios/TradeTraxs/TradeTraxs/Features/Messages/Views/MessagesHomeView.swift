@@ -422,6 +422,15 @@ struct MessagesHomeView: View {
             Label("Delete", systemImage: "trash")
         }
         Button {
+            viewModel.togglePin(conversationID: item.id)
+        } label: {
+            Label(
+                item.isPinned ? "Unpin" : "Pin",
+                systemImage: item.isPinned ? "pin.slash" : "pin"
+            )
+        }
+        .tint(colors.accent)
+        Button {
             viewModel.toggleMute(conversationID: item.id)
         } label: {
             Label(
@@ -430,15 +439,6 @@ struct MessagesHomeView: View {
             )
         }
         .tint(colors.warning)
-        Button {
-            viewModel.togglePin(conversationID: item.id)
-        } label: {
-            Label(
-                item.isPinned ? "Unpin" : "Pin",
-                systemImage: item.isPinned ? "pin.slash.fill" : "pin.fill"
-            )
-        }
-        .tint(colors.accent)
     }
 
     @ViewBuilder
@@ -457,19 +457,19 @@ struct MessagesHomeView: View {
             )
         }
         Button {
-            viewModel.togglePin(conversationID: item.id)
-        } label: {
-            Label(
-                item.isPinned ? "Unpin" : "Pin",
-                systemImage: item.isPinned ? "pin.slash" : "pin"
-            )
-        }
-        Button {
             viewModel.toggleMute(conversationID: item.id)
         } label: {
             Label(
                 item.isMuted ? "Unmute" : "Mute",
                 systemImage: item.isMuted ? "bell" : "bell.slash"
+            )
+        }
+        Button {
+            viewModel.togglePin(conversationID: item.id)
+        } label: {
+            Label(
+                item.isPinned ? "Unpin" : "Pin",
+                systemImage: item.isPinned ? "pin.slash" : "pin"
             )
         }
         Divider()

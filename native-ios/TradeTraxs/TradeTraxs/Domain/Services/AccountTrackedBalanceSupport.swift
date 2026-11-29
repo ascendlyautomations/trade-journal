@@ -145,6 +145,10 @@ nonisolated enum AccountTrackedBalanceSupport {
 
         for account in accounts {
             guard DashboardAccountScopePolicy.includesAccountInDashboard(account) else { continue }
+            guard TradingAccountCombinedAllAccountsVisibility.contributes(
+                tradeAccountID: account.id,
+                visibilityByAccountID: scope.accountShowInDropdowns
+            ) else { continue }
             guard matchesDashboardAccountModeFilter(account: account, scope: scope) else { continue }
             guard let partial = withdrawalSummary(
                 account: account,

@@ -196,6 +196,19 @@ nonisolated enum TradePointsAndRealizedRr {
         return sum / Decimal(count)
     }
 
+    /// When false (CSV / broker import preview), targeted R:R and journal risk fields stay optional; non-empty values must still parse.
+    static func validateOptionalTargetedRrIfPresent(
+        rrText: String,
+        parseRr: (String) -> Decimal?
+    ) -> String? {
+        let trimmed = rrText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        guard positiveTargetedRr(parseRr(rrText)) != nil else {
+            return "Enter a valid Targeted R:R (positive number)."
+        }
+        return nil
+    }
+
     static func validateManualRiskFields(
         pnl: Decimal?,
         pointsText: String,
@@ -207,7 +220,8 @@ nonisolated enum TradePointsAndRealizedRr {
         parsePoints: (String) -> Decimal?,
         parseRr: (String) -> Decimal?,
         canComputeExitRr: Bool,
-        previewDraft: TradeDraft
+        previewDraft: TradeDraft,
+        requireJournalRiskPlan: Bool = true
     ) -> (
         points: String?,
         rr: String?,
@@ -227,6 +241,11 @@ nonisolated enum TradePointsAndRealizedRr {
 
         if fullTakeProfit && earlyExit {
             modeError = "Choose Full TP or Early Exit, not both."
+        }
+
+        if !requireJournalRiskPlan {
+            rrError = validateOptionalTargetedRrIfPresent(rrText: rrText, parseRr: parseRr)
+            return (pointsError, rrError, maxError, exitError, modeError, realizedError)
         }
 
         if positivePointsTarget(parsePoints(pointsText)) == nil {

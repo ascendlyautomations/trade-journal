@@ -6,7 +6,49 @@ import {
   BROADCAST_DISCONNECT_GRACE_MS,
   decideBroadcasterDisconnectCheck,
   isStaleLiveKitBroadcastWebhookEvent,
+  shouldIgnoreHostDisconnectForObsProgramPublisher,
 } from "./tradeRoomBroadcastDisconnectCheck.ts"
+
+describe("tradeRoomBroadcastDisconnectCheck — OBS host app disconnect", () => {
+  it("ignores host left when OBS program publisher is still live", () => {
+    assert.equal(
+      shouldIgnoreHostDisconnectForObsProgramPublisher({
+        videoSource: "obs",
+        broadcastSource: "obs",
+        broadcasterUserId: "host-1",
+        participantIdentity: "host-1",
+        primaryMediaPublisherConnected: true,
+      }),
+      true
+    )
+  })
+
+  it("schedules teardown when host left and OBS program is not publishing", () => {
+    assert.equal(
+      shouldIgnoreHostDisconnectForObsProgramPublisher({
+        videoSource: "obs",
+        broadcastSource: "obs",
+        broadcasterUserId: "host-1",
+        participantIdentity: "host-1",
+        primaryMediaPublisherConnected: false,
+      }),
+      false
+    )
+  })
+
+  it("does not ignore non-host participants", () => {
+    assert.equal(
+      shouldIgnoreHostDisconnectForObsProgramPublisher({
+        videoSource: "screen",
+        broadcastSource: "browser",
+        broadcasterUserId: "host-1",
+        participantIdentity: "viewer-9",
+        primaryMediaPublisherConnected: false,
+      }),
+      false
+    )
+  })
+})
 
 describe("tradeRoomBroadcastDisconnectCheck — stale LiveKit webhooks", () => {
   it("ignores participant_left events that predate the active session", () => {

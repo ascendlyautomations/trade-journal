@@ -15,12 +15,18 @@ final class AccountMutationStore {
     private(set) var revision: Int = 0
     private(set) var latestAccountID: TradingAccountID?
     private(set) var latestKind: MutationKind = .generic
+    private(set) var latestOwnerAccountsByProfile: [ProfileID: [TradingAccount]] = [:]
 
     private init() {}
+
+    func latestOwnerAccounts(for profileID: ProfileID) -> [TradingAccount]? {
+        latestOwnerAccountsByProfile[profileID]
+    }
 
     func noteAccountCreated(_ account: TradingAccount, allAccounts: [TradingAccount]) {
         latestKind = .generic
         latestAccountID = account.id
+        latestOwnerAccountsByProfile[account.ownerProfileID] = allAccounts
         AccountPersistedCacheCoordinator.noteAccountsUpdated(allAccounts, viewerID: account.ownerProfileID)
         revision += 1
     }
@@ -32,6 +38,7 @@ final class AccountMutationStore {
     ) {
         latestKind = .generic
         latestAccountID = account.id
+        latestOwnerAccountsByProfile[account.ownerProfileID] = allAccounts
         AccountPersistedCacheCoordinator.noteAccountPatched(account, viewerID: account.ownerProfileID)
         revision += 1
         if let previous, previous.mode != account.mode {
@@ -50,8 +57,15 @@ final class AccountMutationStore {
 
     func noteAccountsChanged(allAccounts: [TradingAccount], viewerID: ProfileID) {
         latestKind = .generic
+        latestOwnerAccountsByProfile[viewerID] = allAccounts
         AccountPersistedCacheCoordinator.noteAccountsUpdated(allAccounts, viewerID: viewerID)
         revision += 1
+    }
+
+    /// Aligns in-session mutation snapshot with a full REST fetch (pull refresh) without broadcasting.
+    func syncAuthoritativeOwnerAccounts(_ allAccounts: [TradingAccount], viewerID: ProfileID) {
+        latestOwnerAccountsByProfile[viewerID] = allAccounts
+        AccountPersistedCacheCoordinator.noteAccountsUpdated(allAccounts, viewerID: viewerID)
     }
 
     /// Live ledger or funded prop payout recorded, Withdrawals history and Dashboard cycles refresh.
@@ -64,6 +78,7 @@ final class AccountMutationStore {
     func invalidate() {
         latestAccountID = nil
         latestKind = .generic
+        latestOwnerAccountsByProfile = [:]
         revision = 0
     }
 }

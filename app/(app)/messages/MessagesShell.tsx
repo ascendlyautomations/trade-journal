@@ -38,7 +38,11 @@ import {
   dispatchUnreadMessagesRefresh,
 } from "../../../lib/messageUnread"
 import { logSupabaseError } from "@/lib/logSupabaseError"
-import { fetchMutedConversationIds } from "@/lib/conversationMemberPreferences"
+import {
+  fetchMutedConversationIds,
+  setConversationPinned,
+} from "@/lib/conversationMemberPreferences"
+import { syncPersonalInboxPins } from "@/lib/messagingPersonalPins"
 import {
   applyInboxPatchesToConversations,
   CONVERSATION_UPDATED_EVENT,
@@ -196,6 +200,7 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
   const inboxScrollRef = useRef<HTMLDivElement | null>(null)
   const pendingInboxScrollRef = useRef<number | null>(null)
   const inboxRequestGenerationRef = useRef(0)
+  const pendingPinWritesRef = useRef<Map<string, boolean>>(new Map())
 
   useLayoutEffect(() => {
     if (!isNativeIos()) return
@@ -484,8 +489,15 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
           )
         )
 
+        const { rows: pinSynced } = await syncPersonalInboxPins(
+          userId,
+          convoData,
+          supabase,
+          pendingPinWritesRef.current
+        )
+
         const sorted = omitOrphanedDirectConversations(
-          sortConversationsDesc(applyInboxPatchesToConversations(convoData)),
+          sortConversationsDesc(applyInboxPatchesToConversations(pinSynced)),
           userId
         )
         setConversations(sorted)
@@ -558,7 +570,14 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
       mapDmRowToInboxConversation(conv, userId, unreadByConvo[conv.id] ?? 0)
     )
 
-    const firstMapped = convoData[0]
+    const { rows: pinSynced } = await syncPersonalInboxPins(
+      userId,
+      convoData,
+      supabase,
+      pendingPinWritesRef.current
+    )
+
+    const firstMapped = pinSynced[0]
     traceMessagesInbox("step:4-last-message", {
       source,
       conversationId: firstMapped?.id ?? null,
@@ -570,7 +589,7 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
     })
 
     const sorted = omitOrphanedDirectConversations(
-      sortConversationsDesc(applyInboxPatchesToConversations(convoData)),
+      sortConversationsDesc(applyInboxPatchesToConversations(pinSynced)),
       userId
     )
 
@@ -846,15 +865,38 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
         return
       }
 
-      await supabase
-        .from("conversations")
-        .update({ is_pinned: !currentState })
-        .eq("id", conversationId)
-
-      await fetchConversations(user.id)
+      const nextPinned = !currentState
       setOpenConvoMenuId(null)
+      pendingPinWritesRef.current.set(conversationId, nextPinned)
+      setConversations((prev) =>
+        sortConversationsDesc(
+          prev.map((c) =>
+            c.id === conversationId ? { ...c, is_pinned: nextPinned } : c
+          )
+        )
+      )
+
+      try {
+        const result = await setConversationPinned(
+          user.id,
+          conversationId,
+          nextPinned
+        )
+
+        if (!result.ok) {
+          setConversations((prev) =>
+            sortConversationsDesc(
+              prev.map((c) =>
+                c.id === conversationId ? { ...c, is_pinned: currentState } : c
+              )
+            )
+          )
+        }
+      } finally {
+        pendingPinWritesRef.current.delete(conversationId)
+      }
     },
-    [user, fetchConversations]
+    [user]
   )
 
   const handleMarkConversationUnread = useCallback(

@@ -65,12 +65,33 @@ struct TradeDetailTraxProUpsellSection: View {
                 TradeDetailSampleTickerHistoryCard(ticker: trade?.symbol.ticker)
             }
 
-            MonetizationPlanPresentation.TraxsProFeatureGateButtonStack(
-                feature: .aiAnalyst,
-                previewEntryPoint: .featurePreviewCard,
-                previewAccessibilityIdentifier: "detail.trade.traxpro.preview",
-                unlockAccessibilityIdentifier: "detail.trade.traxpro.upgrade"
-            )
+            VStack(spacing: ExperienceSpacing.sm) {
+                Button {
+                    ExperienceHaptics.play(.selection)
+                    AICoachLockedCoordinator.shared.unlockFromLockedGate()
+                } label: {
+                    Text(MonetizationPlanCopy.aiCoachUnlockButtonTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: ExperienceRadius.sm))
+                .controlSize(.regular)
+                .tint(colors.accent)
+                .accessibilityIdentifier("detail.trade.traxpro.upgrade")
+
+                Button {
+                    ExperienceHaptics.play(.selection)
+                    AICoachLockedCoordinator.shared.presentSamplePreview(coach: .individualTrade)
+                } label: {
+                    Text(MonetizationPlanCopy.aiCoachPreviewButtonTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+                .accessibilityIdentifier("detail.trade.traxpro.preview")
+            }
 
             if !canPresentPaywall, IosSubscriptionReleaseConfiguration.entitlementEnforcementEnabled {
                 Text(

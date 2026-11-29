@@ -55,4 +55,20 @@ nonisolated enum TradingAccountOwnerDiagnostics {
         _ = (accounts, source)
         #endif
     }
+
+    static func logStaleFetchDiscarded(
+        profileID: ProfileID,
+        reason: String,
+        generationAtStart: UInt,
+        generationNow: UInt
+    ) {
+        #if DEBUG
+        let logger = Logger(subsystem: AppLog.subsystem, category: "OwnerAccounts")
+        logger.debug(
+            "staleAccountsFetchDiscarded profile=\(profileID.rawValue, privacy: .public) reason=\(reason, privacy: .public) genStart=\(generationAtStart, privacy: .public) genNow=\(generationNow, privacy: .public)"
+        )
+        #else
+        _ = (profileID, reason, generationAtStart, generationNow)
+        #endif
+    }
 }

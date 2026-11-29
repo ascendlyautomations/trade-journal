@@ -206,8 +206,7 @@ struct TradingScorecardDetailView: View {
     }
 
     private func openPsychologyCoach() {
-        if restrictsPremiumPsychology {
-            ProUpgradeCoordinator.shared.present(reason: .feature(.premiumAnalytics))
+        if AICoachAccessGate.presentLockedGateIfNeeded(coach: .psychology) {
             return
         }
         PsychologyCoachSessionStore.shared.clearReopenConversation()

@@ -4,6 +4,7 @@ import LiveKit
 struct BroadcastProgramVideoPlaceholderPresentation: Equatable {
     var title: String
     var showsSpinner: Bool
+    var showsRetryVideo: Bool = false
     var accessibilityLabel: String
 }
 
@@ -38,11 +39,21 @@ enum BroadcastProgramVideoPresentation {
         primaryMediaPublisherConnected: Bool?,
         broadcastSourceIsObs: Bool,
         hasSubscribedProgramVideo: Bool,
-        videoWasDisplayedBefore: Bool
+        videoWasDisplayedBefore: Bool,
+        showsRetryVideo: Bool = false
     ) -> BroadcastProgramVideoPlaceholderPresentation? {
         guard showsProgramVideoSurface else { return nil }
         guard isLive else { return nil }
         guard !hasDisplayableVideo else { return nil }
+
+        if showsRetryVideo, connection == .connected, !isJoining {
+            return BroadcastProgramVideoPlaceholderPresentation(
+                title: "Video didn't load",
+                showsSpinner: false,
+                showsRetryVideo: true,
+                accessibilityLabel: "Video didn't load. Retry video."
+            )
+        }
 
         if connection == .connecting || connection == .reconnecting || isJoining {
             return preparingPresentation

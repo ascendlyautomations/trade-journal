@@ -446,6 +446,9 @@ struct TradeDetailView: View {
 
     private func openTradeAIConversation() {
         guard let tradeAI else { return }
+        if AICoachAccessGate.presentLockedGateIfNeeded(coach: .individualTrade) {
+            return
+        }
         viewModel.openTradeAIConversation(conversationID: tradeAI.conversationID)
     }
 

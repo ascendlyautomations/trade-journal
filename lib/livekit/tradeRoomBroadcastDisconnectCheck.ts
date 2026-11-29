@@ -228,6 +228,27 @@ async function clearDisconnectCheckFields(
     .eq("room_id", roomId)
 }
 
+/**
+ * OBS: the owner app often joins only as a subscribe-only preview (same identity as broadcaster_user_id).
+ * When they force-quit iOS, ignore host `participant_left` while the ingress program publisher still has video.
+ */
+export function shouldIgnoreHostDisconnectForObsProgramPublisher(options: {
+  videoSource: string
+  broadcastSource: string
+  broadcasterUserId: string
+  participantIdentity: string | undefined
+  primaryMediaPublisherConnected: boolean
+}): boolean {
+  const identity = options.participantIdentity?.trim()
+  if (!identity || identity !== options.broadcasterUserId) {
+    return false
+  }
+  const isObs =
+    options.videoSource === "obs" || options.broadcastSource === "obs"
+  if (!isObs) return false
+  return options.primaryMediaPublisherConnected
+}
+
 /** True when a LiveKit webhook event predates the active broadcast session. */
 export function isStaleLiveKitBroadcastWebhookEvent(
   eventCreatedAt: number | bigint | undefined,

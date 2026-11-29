@@ -114,14 +114,6 @@ struct AchievementsContainerView: View {
                     onOpen: { viewModel.openAchievement(achievement) },
                     onShare: { shareTarget = viewModel.shareAchievement(achievement) },
                     isOwner: viewModel.isOwner,
-                    onReport: reportAction(for: achievement),
-                    onDelete: viewModel.isOwner
-                        ? {
-                            guard !viewModel.isDeletingAchievement(achievement.id) else { return }
-                            viewModel.requestDelete(achievement)
-                        }
-                        : nil,
-                    isDeleteInProgress: viewModel.isDeletingAchievement(achievement.id),
                     profilePin: profilePin,
                     isProfilePinned: isProfilePinned(achievement)
                 )
@@ -157,15 +149,4 @@ struct AchievementsContainerView: View {
         }
     }
 
-    private func reportAction(for achievement: Achievement) -> (() -> Void)? {
-        guard !viewModel.isOwner else { return nil }
-        return {
-            ExperienceHaptics.play(.selection)
-            ContentReportSupport.presentAchievement(
-                achievement.id,
-                ownerID: viewModel.profileOwnerID,
-                presenter: appEnvironment.contentReportPresenter
-            )
-        }
-    }
 }

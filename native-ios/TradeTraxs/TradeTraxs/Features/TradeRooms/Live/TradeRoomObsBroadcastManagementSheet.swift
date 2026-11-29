@@ -52,7 +52,7 @@ struct TradeRoomObsBroadcastManagementSheet: View {
             TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("hostWatch.task.beforeWatch", roomID: roomID)
             #endif
             await broadcastCoordinator.watch(roomID: roomID, roomTitle: roomTitle)
-            broadcastCoordinator.scheduleObsProgramVideoRecoveryIfNeeded()
+            broadcastCoordinator.scheduleProgramVideoRecoveryIfNeeded()
             #if DEBUG
             TradeRoomObsPlayerDiagnostics.log("hostWatch.task.end", roomID: roomID)
             TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("hostWatch.task.afterWatch", roomID: roomID)
@@ -222,14 +222,15 @@ struct TradeRoomObsBroadcastManagementSheet: View {
     }
 
     private var showsObsInitializingPlaceholder: Bool {
-        controller.isEnsuringPrivateObsSession
+        if controller.foreignHostPreparing { return false }
+        if broadcastCoordinator.isPendingObsHostStart(for: roomID) { return true }
+        return controller.isEnsuringPrivateObsSession
             && controller.phase == .idle
-            && !controller.foreignHostPreparing
     }
 
     private var obsNavigationTitle: String {
         if controller.phase == .preparing || showsObsInitializingPlaceholder {
-            return "Preparing OBS"
+            return "Preparing OBS Broadcast"
         }
         return roomTitle
     }
@@ -238,14 +239,14 @@ struct TradeRoomObsBroadcastManagementSheet: View {
         VStack(alignment: .leading, spacing: ExperienceSpacing.sm) {
             HStack(spacing: ExperienceSpacing.sm) {
                 ExperienceIndeterminateProgress()
-                Text("Preparing OBS...")
+                Text("Preparing OBS Broadcast...")
                     .font(.system(.subheadline, design: .rounded))
                     .foregroundStyle(colors.textSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Preparing OBS")
+        .accessibilityLabel("Preparing OBS Broadcast")
     }
 
     private var idleSection: some View {

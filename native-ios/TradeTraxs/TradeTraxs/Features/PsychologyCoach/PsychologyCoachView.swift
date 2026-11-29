@@ -741,6 +741,11 @@ final class PsychologyCoachViewModel {
         let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
+        if AICoachAccessGate.isRestricted {
+            AICoachAccessGate.presentLockedGate(coach: .psychology)
+            return
+        }
+
         if TraxsProPreviewSession.shared.activePreviewEnvironment != nil || ExploreModeSupport.isActive {
             let user = TradeAIMessage(role: .user, content: trimmed)
             let assistant = TradeAIMessage(role: .assistant, content: deterministicFallback, promptKey: "preview")

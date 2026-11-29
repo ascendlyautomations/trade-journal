@@ -108,10 +108,12 @@ struct RoomBroadcastWatchView: View {
         }
         .task {
             if !coordinator.isWatchingRoom(roomID) {
+                coordinator.expandProgramVideoAfterWatchConnection = true
                 await coordinator.watch(roomID: roomID, roomTitle: roomTitle)
-            } else {
-                coordinator.presentViewer()
+                coordinator.expandProgramVideoAfterWatchConnection = false
             }
+            coordinator.presentViewer()
+            coordinator.attachExpandedProgramVideoAfterWatchIfNeeded(roomID: roomID)
         }
         .task(id: coordinator.chatMessages.map(\.id)) {
             let ids = coordinator.chatMessages.map(\.userId)
@@ -326,7 +328,12 @@ struct RoomBroadcastWatchView: View {
             .ignoresSafeArea()
 
             if let placeholder = coordinator.programVideoPlaceholder {
-                BroadcastProgramVideoPlaceholderOverlay(presentation: placeholder)
+                BroadcastProgramVideoPlaceholderOverlay(
+                    presentation: placeholder,
+                    onRetryVideo: placeholder.showsRetryVideo
+                        ? { coordinator.retryProgramVideoDisplay() }
+                        : nil
+                )
                     .ignoresSafeArea()
             }
 

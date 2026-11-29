@@ -57,6 +57,10 @@ struct CalendarHomeView: View {
             viewModel.primeFromKnownViewer(currentUserProfile.profile?.id)
             viewModel.loadIfNeeded()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .dashboardDestinationAccountFilterSeedDidSet)) { _ in
+            guard viewModel.applyInheritedDashboardAccountFilterIfNeeded() else { return }
+            viewModel.loadIfNeeded()
+        }
         .onChange(of: TradeJournalMutationStore.shared.revision) { _, _ in
             viewModel.handleJournalMutation()
         }

@@ -37,7 +37,7 @@ nonisolated struct ProfileAccountInsight: Hashable, Codable, Sendable, Identifia
     var payouts: [AccountPayoutEntry]
 }
 
-enum TradingAccountDropdownFilter {
+nonisolated enum TradingAccountDropdownFilter {
     /// Accounts offered in new-trade pickers: active, shown in dropdowns, and trade-entry allowed.
     static func selectableForNewTrades(
         _ accounts: [TradingAccount],
@@ -69,7 +69,7 @@ enum TradingAccountDropdownFilter {
     }
 
     /// Account filter menus, preserves a hidden-but-selected account in the menu.
-    static func menuAccounts(
+    nonisolated static func menuAccounts(
         from accounts: [TradingAccount],
         preservingSelection selectedID: TradingAccountID?
     ) -> [TradingAccount] {

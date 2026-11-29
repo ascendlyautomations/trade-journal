@@ -38,4 +38,39 @@ enum OwnerAccountFilterMenuSupport {
     static func requestCopyGroupsLoad(profileID: ProfileID?) {
         OwnerAccountFilterDropdownCopyTradingBridge.requestLoad(profileID: profileID)
     }
+
+    static func eligibleCopyGroups(
+        for profileID: ProfileID?,
+        accounts: [TradingAccount],
+        detailCache: DetailPresentationCache? = nil
+    ) -> [CopyTradingGroup] {
+        let owned = OwnerAccountDropdownSupport.ownedAccountsForCopyTradingEligibility(
+            profileID: profileID,
+            menuVisibleFallback: accounts,
+            detailCache: detailCache
+        )
+        return DashboardAccountFilterCopyTradingSupport.eligibleCopyTradingGroups(
+            copyGroups(for: profileID),
+            ownedAccounts: owned
+        )
+    }
+
+    /// When `allowsCopyTradingMenu` is false (e.g. Backtest Lab), the entry stays hidden.
+    static func includesCopyTradingMenu(
+        allowsCopyTradingMenu: Bool,
+        profileID: ProfileID?,
+        accounts: [TradingAccount],
+        detailCache: DetailPresentationCache? = nil
+    ) -> Bool {
+        guard allowsCopyTradingMenu else { return false }
+        let owned = OwnerAccountDropdownSupport.ownedAccountsForCopyTradingEligibility(
+            profileID: profileID,
+            menuVisibleFallback: accounts,
+            detailCache: detailCache
+        )
+        return DashboardAccountFilterCopyTradingSupport.shouldShowCopyTradingMenu(
+            groups: copyGroups(for: profileID),
+            ownedAccounts: owned
+        )
+    }
 }

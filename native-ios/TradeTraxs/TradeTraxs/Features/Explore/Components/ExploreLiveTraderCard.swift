@@ -9,6 +9,7 @@ struct ExploreLiveTraderCard: View {
 
     let item: ExploreLiveTraderNow
     let imagePipeline: any ImagePipeline
+    var isWatchDisabled: Bool = false
     let onOpenProfile: () -> Void
     let onWatch: () -> Void
 
@@ -110,7 +111,7 @@ struct ExploreLiveTraderCard: View {
 
     private var watchButton: some View {
         Button(action: onWatch) {
-            Text("Watch")
+            Text(watchButtonTitle)
                 .font(ExperienceTypography.subheadline.weight(.semibold))
                 .foregroundStyle(colors.primaryText)
                 .frame(maxWidth: .infinity)
@@ -121,9 +122,17 @@ struct ExploreLiveTraderCard: View {
                 )
         }
         .buttonStyle(.experiencePlain)
+        .disabled(isWatchDisabled)
         .frame(height: Self.watchButtonBlockHeight)
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var watchButtonTitle: String {
+        if RoomBroadcastCoordinator.shared.isPendingWatchJoin(for: item.roomID) {
+            return "Connecting…"
+        }
+        return "Watch"
     }
 }
 

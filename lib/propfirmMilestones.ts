@@ -118,7 +118,9 @@ export function buildFundedAccountPayloadFromEval(
 ): CreateTradingAccountPayload {
   const firm = inferPropFirmName(account.name)
   const sizeDigits = String(account.account_size ?? "").replace(/\D/g, "")
-  const defaultName = firm ? `${firm} Funded` : "Funded Account"
+  const evalName = String(account.name ?? "").trim()
+  const defaultName =
+    evalName || (firm ? `${firm} Funded` : "Funded Account")
 
   return {
     name: nickname?.trim() || defaultName,

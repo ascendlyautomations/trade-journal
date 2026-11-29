@@ -25,7 +25,7 @@ enum MessagingBootstrapApplier {
         }
 
         let mapped = bootstrap.data.conversations.compactMap {
-            mapConversation($0, viewerID: viewerID, mutedIDs: mutedIDs)
+            mapConversation($0, viewerID: viewerID, mutedIDs: mutedIDs, inboxStore: inboxStore)
         }
         if replaceExisting {
             inboxStore.resetInboxPagination()
@@ -47,7 +47,8 @@ enum MessagingBootstrapApplier {
     private static func mapConversation(
         _ row: MessagingConversationV1,
         viewerID: String,
-        mutedIDs: Set<String>
+        mutedIDs: Set<String>,
+        inboxStore: MessagesInboxStore
     ) -> Conversation? {
         let trimmedID = row.id.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedID.isEmpty else { return nil }
@@ -80,7 +81,8 @@ enum MessagingBootstrapApplier {
                 MediaReference(id: $0, kind: .image, altText: nil)
             },
             isGroup: isGroup,
-            isPinned: row.is_pinned,
+            isPinned: row.is_pinned
+                || inboxStore.isPinned(ConversationID(trimmedID)),
             lastMessagePreview: ConversationInboxActivity.inboxPreview(
                 ConversationInboxActivity.preview(
                     fromStoredContent: row.last_message,

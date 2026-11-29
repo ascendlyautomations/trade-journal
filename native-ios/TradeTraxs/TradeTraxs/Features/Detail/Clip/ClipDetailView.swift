@@ -183,7 +183,8 @@ struct ClipDetailView: View {
                             avatar: viewModel.authorAvatar,
                             displayName: viewModel.authorDisplayName,
                             username: viewModel.authorUsername,
-                            dateText: TradeDisplay.dateText(reel.createdAt),
+                            dateText: "",
+                            relativePostedAt: reel.createdAt,
                             isOwner: viewModel.isOwner,
                             contentLink: .reel(reel.id),
                             ownerProfileID: reel.authorProfileID,
@@ -207,7 +208,7 @@ struct ClipDetailView: View {
                         playerSection
                             .frame(maxWidth: .infinity)
                             .frame(height: min(UIScreen.main.bounds.height * 0.58, 720))
-                            .background(Color.black)
+                            .background(colors.primaryBackground)
                             .clipped()
                             .overlay {
                                 LikeFeedbackOverlay(isVisible: showLikeHeart, reduceMotion: reduceMotion)
@@ -306,7 +307,7 @@ struct ClipDetailView: View {
                 .opacity(isDisplayingVideoFrame ? 0 : 1)
                 .allowsHitTesting(false)
             } else {
-                Color.black
+                colors.primaryBackground
             }
 
             if let player = viewModel.player {

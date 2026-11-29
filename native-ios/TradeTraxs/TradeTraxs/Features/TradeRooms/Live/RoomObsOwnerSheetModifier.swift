@@ -17,8 +17,12 @@ struct RoomObsOwnerSheetModifier: ViewModifier {
             case .methodSelection:
                 TradeRoomStartStreamSheet { streamTitle in
                     controller.setPendingStreamTitle(streamTitle)
+                    broadcastCoordinator.openObsManageStream(
+                        roomID: roomID,
+                        roomTitle: roomTitle,
+                        kickOffObsPrepare: true
+                    )
                     self.step = nil
-                    broadcastCoordinator.openObsManageStream(roomID: roomID, roomTitle: roomTitle)
                 }
             case .manage(let manageRoomID):
                 Color.clear

@@ -1,0 +1,71 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
+import {
+  applyPersonalPinFlagsToDmRows,
+  fetchPinnedConversationIds,
+} from "@/lib/conversationMemberPreferences"
+import {
+  fetchHydratedDmConversationsByIds,
+} from "@/lib/shareToConversations"
+import { supabase } from "@/lib/supabaseClient"
+
+/** In-flight pin toggles win over authoritative server snapshots. */
+export function reconcilePinnedIdsWithPendingWrites(
+  server: Set<string>,
+  pending: ReadonlyMap<string, boolean>
+): Set<string> {
+  if (pending.size === 0) return server
+  const next = new Set(server)
+  pending.forEach((pinned, id) => {
+    if (pinned) next.add(id)
+    else next.delete(id)
+  })
+  return next
+}
+
+/**
+ * Authoritative personal pins, row reconciliation, and pinned-thread hydration.
+ * Failed pin fetch preserves incoming row flags (cached / legacy).
+ */
+export async function syncPersonalInboxPins<T extends { id: string; is_pinned: boolean }>(
+  userId: string,
+  rows: T[],
+  client: SupabaseClient = supabase,
+  pendingPinWrites?: ReadonlyMap<string, boolean>
+): Promise<{
+  rows: T[]
+  pinnedIds: Set<string>
+}> {
+  let pinnedIds: Set<string>
+  try {
+    pinnedIds = await fetchPinnedConversationIds(userId, undefined, client)
+    if (pendingPinWrites?.size) {
+      pinnedIds = reconcilePinnedIdsWithPendingWrites(pinnedIds, pendingPinWrites)
+    }
+  } catch {
+    const cached = new Set(
+      rows.filter((row) => row.is_pinned === true).map((row) => row.id)
+    )
+    if (pendingPinWrites?.size) {
+      const reconciled = reconcilePinnedIdsWithPendingWrites(cached, pendingPinWrites)
+      return {
+        rows: applyPersonalPinFlagsToDmRows(rows, reconciled),
+        pinnedIds: reconciled,
+      }
+    }
+    return { rows, pinnedIds: cached }
+  }
+
+  let merged = applyPersonalPinFlagsToDmRows(rows, pinnedIds)
+  const present = new Set(merged.map((row) => row.id))
+  const missing = [...pinnedIds].filter((id) => !present.has(id))
+  if (missing.length === 0) {
+    return { rows: merged, pinnedIds }
+  }
+
+  const hydrated = await fetchHydratedDmConversationsByIds(client, userId, missing)
+  merged = applyPersonalPinFlagsToDmRows(
+    [...merged, ...(hydrated as T[])],
+    pinnedIds
+  )
+  return { rows: merged, pinnedIds }
+}

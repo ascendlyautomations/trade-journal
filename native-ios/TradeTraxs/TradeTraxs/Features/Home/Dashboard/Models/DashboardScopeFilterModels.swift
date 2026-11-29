@@ -11,6 +11,8 @@ nonisolated struct DashboardClientScopeFilter: Equatable, Sendable {
     var linkedAccountModes: [TradingAccountID: TradingAccountMode] = [:]
     /// Loaded copy-trading groups for account filter matching (empty when not yet fetched).
     var copyTradingGroups: [CopyTradingGroup] = []
+    /// Combined All Accounts visibility (`showInAccountDropdowns`); empty until accounts load.
+    var accountShowInDropdowns: [TradingAccountID: Bool] = [:]
 
     static let defaultAccountMode: ProfileStatisticsMetrics.Mode = .all
 

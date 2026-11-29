@@ -51,7 +51,7 @@ struct AddTradePsychologySheet: View {
                 )
             }
             .listSectionSpacing(TradePsychologyFormComponents.sectionSpacing)
-            .scrollDismissesKeyboard(.interactively)
+            .addTradeFormScrollBehavior()
             .experienceTradeTraxsFormStyle(pageBackground: true)
             .experienceNavigationTitle("Trade Psychology")
             .toolbar {

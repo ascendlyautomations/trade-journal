@@ -94,7 +94,7 @@ nonisolated enum ConversationThreadBootstrapApplier {
                 MediaReference(id: $0, kind: .image, altText: nil)
             },
             isGroup: isGroup,
-            isPinned: convoWire.is_pinned.value ?? false,
+            isPinned: MessagesInboxStore.shared.isPinned(conversationID),
             lastMessagePreview: deletedPeer
                 ? nil
                 : latestMessage.map { ConversationInboxActivity.preview(for: $0) },

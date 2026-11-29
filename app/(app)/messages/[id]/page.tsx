@@ -176,8 +176,10 @@ import { mapProjectedRows } from "@/lib/supabaseProjectedQuery"
 import ConversationSettingsModal from "@/app/components/messages/ConversationSettingsModal"
 import SharedMediaModal from "@/app/components/messages/SharedMediaModal"
 import {
+  fetchConversationIsPinned,
   fetchConversationNotificationsEnabled,
   setConversationNotificationsEnabled,
+  setConversationPinned,
 } from "@/lib/conversationMemberPreferences"
 import { ConfirmModal } from "@/app/components/ui"
 import {
@@ -2708,16 +2710,19 @@ export default function DMPage() {
 
     const { data: convo } = await supabase
       .from("conversations")
-      .select("id, is_group, name, avatar_url, is_pinned")
+      .select("id, is_group, name, avatar_url")
       .eq("id", conversationId)
       .maybeSingle()
 
-    setConversation(convo || null)
+    const [notifEnabled, isPinned] = await Promise.all([
+      fetchConversationNotificationsEnabled(currentUserId, conversationId),
+      fetchConversationIsPinned(currentUserId, conversationId),
+    ])
 
-    const notifEnabled = await fetchConversationNotificationsEnabled(
-      currentUserId,
-      conversationId
-    )
+    const conversationRow = convo
+      ? { ...convo, is_pinned: isPinned }
+      : null
+    setConversation(conversationRow)
     setNotificationsEnabled(notifEnabled)
 
     const { data } = await supabase
@@ -2737,7 +2742,7 @@ export default function DMPage() {
     setOtherUser(otherProfile || null)
 
     conversationMetaRef.current = {
-      conversation: convo || null,
+      conversation: conversationRow,
       participants: data || [],
       otherUser: otherProfile || null,
     }
@@ -3484,21 +3489,25 @@ export default function DMPage() {
   async function handlePinToggle(pinned: boolean) {
     if (!user?.id || !conversation?.id || pageAccess !== "allowed") return
     setPinSaving(true)
-    const { error } = await supabase
-      .from("conversations")
-      .update({ is_pinned: pinned })
-      .eq("id", conversation.id)
-    setPinSaving(false)
-    if (error) {
-      showPopup({
-        type: "error",
-        message: "Could not update pin. Try again.",
-      })
-      return
-    }
+    const previous = conversation?.is_pinned === true
     setConversation((prev: any) =>
       prev ? { ...prev, is_pinned: pinned } : prev
     )
+    const result = await setConversationPinned(
+      user.id,
+      conversation.id,
+      pinned
+    )
+    setPinSaving(false)
+    if (!result.ok) {
+      setConversation((prev: any) =>
+        prev ? { ...prev, is_pinned: previous } : prev
+      )
+      showPopup({
+        type: "error",
+        message: result.message,
+      })
+    }
   }
 
   async function handleBlockConfirmation() {

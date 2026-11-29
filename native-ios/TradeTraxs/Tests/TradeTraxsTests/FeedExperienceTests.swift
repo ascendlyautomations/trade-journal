@@ -337,6 +337,7 @@ final class FeedExperienceTests: XCTestCase {
         )
         await ownViewer.loadIfNeeded()
         XCTAssertTrue(ownViewer.isOwner)
+        XCTAssertFalse(ownViewer.playback.autoAdvanceEnabled)
 
         let otherViewer = FeedStoryViewerViewModel(
             storyID: otherStory.id,
@@ -349,6 +350,11 @@ final class FeedExperienceTests: XCTestCase {
         )
         await otherViewer.loadIfNeeded()
         XCTAssertFalse(otherViewer.isOwner)
+        XCTAssertTrue(otherViewer.playback.autoAdvanceEnabled)
+    }
+
+    func testStoryPhotoDisplayDurationIsFifteenSeconds() {
+        XCTAssertEqual(StoryPlaybackController.imageDuration, 15)
     }
 
     func testStoryFixturesIncludeUnreadRingState() {

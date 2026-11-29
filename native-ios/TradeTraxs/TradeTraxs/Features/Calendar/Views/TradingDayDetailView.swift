@@ -429,11 +429,13 @@ final class CalendarDayDetailLoader {
     private func apply(_ trades: [Trade], source: String) {
         let filter = CalendarAnalyticsSessionStore.shared.accountFilter
         let copyGroups = OwnerAccountFilterMenuSupport.copyGroups(for: viewerProfileID)
+        let visibility = TradingAccountCombinedAllAccountsVisibility.map(from: accounts)
         let filtered = TradingCalendarAggregator.trades(
             for: dayKey,
             from: trades,
             accountFilter: filter,
-            copyTradingGroups: copyGroups
+            copyTradingGroups: copyGroups,
+            accountShowInDropdowns: visibility
         )
         dayTrades = filtered.map(TradeSummaryMapper.summary(fromPartialListTrade:))
         for summary in dayTrades {
@@ -445,7 +447,8 @@ final class CalendarDayDetailLoader {
         summary = TradingCalendarAggregator.daySummaries(
             from: trades,
             accountFilter: filter,
-            copyTradingGroups: copyGroups
+            copyTradingGroups: copyGroups,
+            accountShowInDropdowns: visibility
         )[dayKey]
     }
 

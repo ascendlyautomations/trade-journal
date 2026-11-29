@@ -171,7 +171,7 @@ struct BacktestCalendarView: View {
             onManageCopyGroups: {},
             onRequestCopyGroups: {},
             accessibilityIdentifier: "backtest.calendar.account",
-            includesCopyTradingMenu: false,
+            allowsCopyTradingMenu: false,
             boundary: .trades,
             profileID: profileID
         ) {

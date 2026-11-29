@@ -160,7 +160,7 @@ struct ExperienceExpandableText: View {
             Text(value)
                 .font(ExperienceTypography.font(typography))
                 .foregroundStyle(resolvedTextColor)
-                .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                .storyViewerHeaderContrastShadow()
         }
     }
 
@@ -190,7 +190,7 @@ private struct ExpandableTextClipsOverlayShadow: ViewModifier {
 
     func body(content: Content) -> some View {
         if style == .clipsOverlay {
-            content.shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+            content.storyViewerHeaderContrastShadow()
         } else {
             content
         }

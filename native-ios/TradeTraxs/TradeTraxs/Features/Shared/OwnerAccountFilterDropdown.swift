@@ -37,11 +37,12 @@ final class OwnerAccountFilterDropdownController: ObservableObject {
     }
 
     struct ContentModel {
+        let profileID: ProfileID?
         let accounts: [TradingAccount]
         let selectedFilter: DashboardAccountFilter
         let copyGroups: [CopyTradingGroup]
         let isLoadingCopyGroups: Bool
-        var includesCopyTradingMenu: Bool = true
+        let allowsCopyTradingMenu: Bool
         let onSelectFilter: (DashboardAccountFilter) -> Void
         let onManageAccounts: () -> Void
         let onManageCopyGroups: () -> Void
@@ -81,7 +82,8 @@ struct OwnerAccountFilterDropdown<Trigger: View>: View {
     let onManageCopyGroups: () -> Void
     let onRequestCopyGroups: () -> Void
     let accessibilityIdentifier: String
-    var includesCopyTradingMenu: Bool = true
+    /// When false, hides Copy Trading (Backtest Lab / prop-firm scoped dropdowns).
+    var allowsCopyTradingMenu: Bool = true
     var boundary: OwnerAccountDropdownSupport.Boundary?
     var profileID: ProfileID?
     var detailCache: DetailPresentationCache?
@@ -106,11 +108,12 @@ struct OwnerAccountFilterDropdown<Trigger: View>: View {
                 sourceID: accessibilityIdentifier,
                 anchorFrame: anchorFrame,
                 content: .init(
+                    profileID: profileID,
                     accounts: accounts,
                     selectedFilter: selectedFilter,
                     copyGroups: copyGroups,
                     isLoadingCopyGroups: isLoadingCopyGroups,
-                    includesCopyTradingMenu: includesCopyTradingMenu,
+                    allowsCopyTradingMenu: allowsCopyTradingMenu,
                     onSelectFilter: { filter in
                         onSelectFilter(filter)
                         controller.dismiss()
@@ -187,11 +190,15 @@ extension View {
 
 private struct OwnerAccountFilterDropdownOverlayLayer: View {
     @ObservedObject(wrappedValue: OwnerAccountFilterDropdownController.shared) private var controller
+    @Bindable private var copyGroupsCache = CopyTradingGroupsMenuCache.shared
+    @Bindable private var copyGroupsMutation = CopyTradingGroupsMutationStore.shared
 
     var body: some View {
         GeometryReader { proxy in
             if controller.isPresented,
                let content = controller.content {
+                let _ = copyGroupsCache.revision
+                let _ = copyGroupsMutation.revision
                 let anchorRect = resolvedAnchorRect(in: proxy, anchors: controller.anchors)
                 let screenWidth = proxy.size.width
                 let panelWidth = OwnerAccountDropdownSupport.filterMenuPanelWidth(screenWidth: screenWidth)
@@ -223,6 +230,20 @@ private struct OwnerAccountFilterDropdownOverlayLayer: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .zIndex(10_000)
+                .onChange(of: copyGroupsMutation.revision) { _, _ in
+                    guard controller.panel == .copyTrading else { return }
+                    let eligible = OwnerAccountFilterDropdownPanel.resolveEligibleCopyGroups(content: content)
+                    if eligible.isEmpty {
+                        controller.panel = .accounts
+                    }
+                }
+                .onChange(of: copyGroupsCache.revision) { _, _ in
+                    guard controller.panel == .copyTrading else { return }
+                    let eligible = OwnerAccountFilterDropdownPanel.resolveEligibleCopyGroups(content: content)
+                    if eligible.isEmpty {
+                        controller.panel = .accounts
+                    }
+                }
             }
         }
         .ignoresSafeArea()
@@ -248,7 +269,38 @@ private struct OwnerAccountFilterDropdownPanel: View {
     let panel: OwnerAccountFilterDropdownController.OwnerAccountFilterDropdownPanelView
     let onPanelChange: (OwnerAccountFilterDropdownController.OwnerAccountFilterDropdownPanelView) -> Void
 
+    @Bindable private var copyGroupsCache = CopyTradingGroupsMenuCache.shared
+    @Bindable private var copyGroupsMutation = CopyTradingGroupsMutationStore.shared
     @Environment(\.themeColors) private var colors
+
+    private var eligibleCopyGroups: [CopyTradingGroup] {
+        _ = copyGroupsCache.revision
+        _ = copyGroupsMutation.revision
+        return Self.resolveEligibleCopyGroups(content: content)
+    }
+
+    private var showsCopyTradingEntry: Bool {
+        content.allowsCopyTradingMenu && !eligibleCopyGroups.isEmpty
+    }
+
+    static func resolveEligibleCopyGroups(
+        content: OwnerAccountFilterDropdownController.ContentModel
+    ) -> [CopyTradingGroup] {
+        let live: [CopyTradingGroup]
+        if let profileID = content.profileID {
+            live = OwnerAccountFilterMenuSupport.copyGroups(for: profileID)
+        } else {
+            live = content.copyGroups
+        }
+        let owned = OwnerAccountDropdownSupport.ownedAccountsForCopyTradingEligibility(
+            profileID: content.profileID,
+            menuVisibleFallback: content.accounts
+        )
+        return DashboardAccountFilterCopyTradingSupport.eligibleCopyTradingGroups(
+            live,
+            ownedAccounts: owned
+        )
+    }
 
     private var dividerHeight: CGFloat { max(ExperienceBorder.hairline, 1) }
     private var accountsScrollHeight: CGFloat {
@@ -290,7 +342,7 @@ private struct OwnerAccountFilterDropdownPanel: View {
             ) {
                 content.onSelectFilter(.all)
             }
-            if content.includesCopyTradingMenu {
+            if showsCopyTradingEntry {
                 panelDivider
                 actionRow(
                     title: "Copy Trading",
@@ -350,9 +402,16 @@ private struct OwnerAccountFilterDropdownPanel: View {
         }
     }
 
+    private var liveCopyGroups: [CopyTradingGroup] {
+        if let profileID = content.profileID {
+            return OwnerAccountFilterMenuSupport.copyGroups(for: profileID)
+        }
+        return content.copyGroups
+    }
+
     @ViewBuilder
     private var copyTradingListSection: some View {
-        if content.isLoadingCopyGroups, content.copyGroups.isEmpty {
+        if content.isLoadingCopyGroups, liveCopyGroups.isEmpty {
             HStack(spacing: 8) {
                 selectionMark(isSelected: false)
                 HStack(spacing: ExperienceSpacing.sm) {
@@ -368,7 +427,7 @@ private struct OwnerAccountFilterDropdownPanel: View {
                 height: OwnerAccountDropdownSupport.filterMenuAccountRowHeight,
                 alignment: .leading
             )
-        } else if content.copyGroups.isEmpty {
+        } else if eligibleCopyGroups.isEmpty {
             HStack(spacing: 8) {
                 selectionMark(isSelected: false)
                 Text("No copy trading groups yet.")
@@ -388,11 +447,11 @@ private struct OwnerAccountFilterDropdownPanel: View {
 
     @ViewBuilder
     private var copyTradingScrollContent: some View {
-        let rowCount = content.copyGroups.count
+        let rowCount = eligibleCopyGroups.count
         let scrollHeight = CGFloat(rowCount) * OwnerAccountDropdownSupport.filterMenuAccountRowHeight
         let maxHeight = OwnerAccountDropdownSupport.filterMenuMaxAccountsScrollHeight(screenHeight: screenHeight)
         let list = VStack(alignment: .leading, spacing: 0) {
-            ForEach(content.copyGroups, id: \.id) { group in
+            ForEach(eligibleCopyGroups, id: \.id) { group in
                 copyGroupRow(group)
             }
         }
@@ -442,7 +501,7 @@ private struct OwnerAccountFilterDropdownPanel: View {
     private var accountsForMainMenu: [TradingAccount] {
         DashboardAccountFilterCopyTradingSupport.standaloneMenuAccounts(
             from: content.accounts,
-            copyGroups: content.copyGroups,
+            copyGroups: eligibleCopyGroups,
             preservingSelection: content.selectedFilter.selectedAccountID
         )
     }

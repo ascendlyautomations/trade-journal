@@ -147,7 +147,7 @@ struct FeedClipsPagerView: View {
             }
             .feedImpressionTracked(contentKind: "reel", contentID: entry.id, surface: "clips")
         } else {
-            Color.black
+            colors.primaryBackground
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
         }
@@ -229,10 +229,8 @@ private enum FeedClipsOverlayLayout {
     static let metadataActionGap: CGFloat = 12
     static let actionItemSpacing: CGFloat = 18
     static let actionIconPointSize: CGFloat = 24
-    /// Bottom anchor for the right-side action rail only.
-    static let clipOverlayBottomPadding: CGFloat = 15
-    /// Fallback when clip pages ignore safe area and geometry inset is unavailable.
-    static let metadataBottomLiftFallback: CGFloat = ExperienceSpacing.huge
+    /// Gap from overlay bottom to pager viewport bottom (tab bar sits outside pager bounds).
+    static let clipOverlayBottomPadding: CGFloat = 6
     static let gradientHeight: CGFloat = 280
 }
 
@@ -259,8 +257,6 @@ private struct FeedClipsPageView: View {
     @Environment(\.themeColors) private var colors
     @State private var followInFlight = false
     @State private var showsVaultSheet = false
-    @State private var bottomSafeAreaInset: CGFloat = 0
-
     private var vaultRef: VaultContentRef? { VaultContentRef.from(entry.interactionTarget) }
     private var isVaulted: Bool {
         guard let vaultRef else { return false }
@@ -278,7 +274,7 @@ private struct FeedClipsPageView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black
+            colors.primaryBackground
 
             if let reel {
                 clipMedia(reel: reel)
@@ -290,9 +286,6 @@ private struct FeedClipsPageView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.bottom }) { _, inset in
-            bottomSafeAreaInset = inset
-        }
         .sheet(isPresented: $showsVaultSheet) {
             if let vaultRef {
                 VaultDestinationSheet(ref: vaultRef, store: vaultStore)
@@ -320,13 +313,12 @@ private struct FeedClipsPageView: View {
         .allowsHitTesting(false)
     }
 
-    /// Bottom overlay, action rail keeps the legacy anchor; metadata lifts to clear the tab bar.
+    /// Bottom overlay, metadata and action rail share one bottom anchor above the tab bar.
     private func clipOverlayBottom(reel: Reel) -> some View {
         HStack(alignment: .bottom, spacing: FeedClipsOverlayLayout.metadataActionGap) {
             clipMetadata(reel: reel)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
-                .padding(.bottom, clipMetadataBottomLift)
 
             clipActionRail(reel: reel)
                 .fixedSize(horizontal: true, vertical: true)
@@ -335,18 +327,11 @@ private struct FeedClipsPageView: View {
         .padding(.bottom, FeedClipsOverlayLayout.clipOverlayBottomPadding)
     }
 
-    private var clipMetadataBottomLift: CGFloat {
-        if bottomSafeAreaInset > 0 {
-            return bottomSafeAreaInset
-        }
-        return FeedClipsOverlayLayout.metadataBottomLiftFallback
-    }
-
     @ViewBuilder
     private func clipMedia(reel: Reel) -> some View {
         let presentation = playbackCoordinator.presentation(for: reel.id)
-        let gravity = presentation?.playerGravity(for: .clipsPager) ?? .resizeAspectFill
-        let posterMode = presentation?.swiftUIPosterContentMode(for: .clipsPager) ?? .fill
+        let gravity = presentation?.playerGravity(for: .clipsPager) ?? .resizeAspect
+        let posterMode = presentation?.swiftUIPosterContentMode(for: .clipsPager) ?? .fit
 
         ZStack {
             FeedClipPosterImage(
@@ -357,7 +342,7 @@ private struct FeedClipsPageView: View {
                 contentMode: posterMode
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black)
+            .background(colors.primaryBackground)
             .opacity(playbackCoordinator.shouldHidePoster(for: reel.id) ? 0 : 1)
             .allowsHitTesting(false)
 
@@ -382,13 +367,14 @@ private struct FeedClipsPageView: View {
                 ClipVideoBufferingOverlay(
                     player: player,
                     suppressWhenUserPaused: playbackCoordinator.shouldShowPlayIndicator(for: reel.id),
-                    suppressWhenReachedEnd: false
+                    suppressWhenReachedEnd: false,
+                    appliesStoryContrastShadow: true
                 )
             }
 
             if playbackCoordinator.shouldShowPlayIndicator(for: reel.id) {
                 ExperienceIcon(icon: .play, size: .xl, color: .white)
-                    .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+                    .storyViewerHeaderContrastShadow()
                     .allowsHitTesting(false)
             }
 
@@ -427,7 +413,7 @@ private struct FeedClipsPageView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
-                                .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                                .storyViewerHeaderContrastShadow()
                         }
                     }
                     .contentShape(Rectangle())
@@ -444,7 +430,7 @@ private struct FeedClipsPageView: View {
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.88))
                     .lineLimit(1)
-                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                    .storyViewerHeaderContrastShadow()
             }
 
             if let caption = entry.feedCaptionText {
@@ -523,6 +509,7 @@ private struct FeedClipsPageView: View {
                 accessibilityIdentifier: "feed.clips.overflow.\(entry.id)"
             )
             .frame(width: FeedClipsOverlayLayout.actionRailWidth)
+            .storyViewerHeaderContrastShadow()
         }
         .frame(width: FeedClipsOverlayLayout.actionRailWidth)
     }
@@ -539,12 +526,13 @@ private struct FeedClipsPageView: View {
                 .frame(minWidth: 44, minHeight: 28)
                 .background {
                     Capsule(style: .continuous)
-                        .fill(Color.white.opacity(0.22))
+                        .fill(Color.black.opacity(0.35))
                 }
                 .overlay {
                     Capsule(style: .continuous)
                         .strokeBorder(Color.white.opacity(0.85), lineWidth: 1)
                 }
+                .storyViewerHeaderContrastShadow()
         }
         .buttonStyle(.experiencePlain)
         .disabled(followInFlight)
@@ -656,7 +644,7 @@ private struct FeedClipsActionRailItem: View {
     let systemName: String
     let label: String
     var value: String? = nil
-    var iconColor: Color = .white
+    var iconColor: Color? = nil
     let action: () -> Void
 
     var body: some View {
@@ -676,21 +664,21 @@ private struct FeedClipsActionRailLabel: View {
     let systemName: String
     let label: String
     var value: String? = nil
-    var iconColor: Color = .white
+    var iconColor: Color? = nil
 
     var body: some View {
         VStack(spacing: 3) {
             Image(systemName: systemName)
                 .font(.system(size: FeedClipsOverlayLayout.actionIconPointSize, weight: .semibold))
-                .foregroundStyle(iconColor)
-                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                .foregroundStyle(iconColor ?? .white)
+                .storyViewerHeaderContrastShadow()
                 .frame(width: ExperienceAccessibility.minTouchTarget, height: 32)
 
             if let value {
                 Text(value)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                    .storyViewerHeaderContrastShadow()
                     .frame(minHeight: 12)
             }
         }

@@ -386,11 +386,9 @@ final class ConversationExperienceTests: XCTestCase {
             bubbleHorizontalPadding: bubblePadding
         )
         XCTAssertEqual(inner, cardWidth - (2 * bubblePadding))
-        let photoWidth = ConversationBubbleMediaLayout.photoMaxWidth(
-            contentColumnMax: 320,
-            bubbleMaxWidth: 240
-        )
-        XCTAssertEqual(photoWidth, 240)
+        XCTAssertEqual(ChatCompactImageMetrics.maxWidth, 160)
+        XCTAssertEqual(ChatCompactImageMetrics.maxHeight, 120)
+        XCTAssertEqual(ChatCompactImageMetrics.placeholderHeight, 90)
     }
 
     // MARK: - Helpers

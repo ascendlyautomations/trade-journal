@@ -70,25 +70,7 @@ struct TradeHistoryView: View {
                     listContent
                 }
             case .loaded:
-                if viewModel.isEmptyJournal {
-                    ExperienceEmptyState(
-                        icon: .trades,
-                        title: "No trades yet",
-                        message: "Log a trade to start building your journal.",
-                        actionTitle: "Add Trade",
-                        action: { viewModel.addTrade() }
-                    )
-                } else if viewModel.isEmptyFiltered {
-                    ExperienceEmptyState(
-                        icon: .search,
-                        title: "No trades match these filters.",
-                        message: nil,
-                        actionTitle: "Clear Filters",
-                        action: { viewModel.clearAllFilters() }
-                    )
-                } else {
-                    listContent
-                }
+                listContent
             }
         }
         .onChange(of: browseLayout) { _, layout in
@@ -136,6 +118,9 @@ struct TradeHistoryView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .tradeHistoryLaunchSeedDidSet)) { _ in
             viewModel.handleLaunchSeedFromNavigation()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .dashboardDestinationAccountFilterSeedDidSet)) { _ in
+            viewModel.handleDashboardAccountFilterSeedFromNavigation()
         }
         .onChange(of: viewModel.phase, initial: true) { _, phase in
             let store = FirstTradeDetailCoachmarkStore.shared
@@ -241,11 +226,16 @@ struct TradeHistoryView: View {
                 }
 
                 if viewModel.gridItems.isEmpty {
-                    Text("No trades with screenshots in this view.")
-                        .experienceStyle(.footnote, color: colors.secondaryText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, ExperienceSpacing.md)
-                        .accessibilityIdentifier("trades.grid.empty")
+                    if viewModel.items.isEmpty {
+                        tradesResultsEmptyContent
+                            .padding(.horizontal, ExperienceSpacing.md)
+                    } else {
+                        Text("No trades with screenshots in this view.")
+                            .experienceStyle(.footnote, color: colors.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, ExperienceSpacing.md)
+                            .accessibilityIdentifier("trades.grid.empty")
+                    }
                 } else {
                     pictureGridCaptionRow
                         .padding(.horizontal, ExperienceSpacing.md)
@@ -333,6 +323,18 @@ struct TradeHistoryView: View {
                     listCaptionRow
                 }
 
+                if viewModel.items.isEmpty {
+                    tradesResultsEmptyContent
+                        .listRowInsets(EdgeInsets(
+                            top: ExperienceSpacing.sm,
+                            leading: ExperienceSpacing.md,
+                            bottom: ExperienceSpacing.md,
+                            trailing: ExperienceSpacing.md
+                        ))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+
                 ForEach(viewModel.displayItems) { displayItem in
                     let item = displayItem.representative
                     TradeJournalCard(
@@ -393,6 +395,29 @@ struct TradeHistoryView: View {
             }
         }
         .experiencePlainListStyle()
+    }
+
+    @ViewBuilder
+    private var tradesResultsEmptyContent: some View {
+        if viewModel.isEmptyJournal {
+            ExperienceCompactEmptyState(
+                icon: .trades,
+                title: "No trades yet",
+                message: "Log a trade to start building your journal.",
+                actionTitle: "Add Trade",
+                action: { viewModel.addTrade() },
+                accessibilityIdentifier: "trades.empty.journal"
+            )
+        } else if viewModel.isEmptyFiltered {
+            ExperienceCompactEmptyState(
+                icon: .search,
+                title: "No trades match these filters.",
+                message: nil,
+                actionTitle: "Clear Filters",
+                action: { viewModel.clearAllFilters() },
+                accessibilityIdentifier: "trades.empty.filtered"
+            )
+        }
     }
 
     private var chipStrip: some View {

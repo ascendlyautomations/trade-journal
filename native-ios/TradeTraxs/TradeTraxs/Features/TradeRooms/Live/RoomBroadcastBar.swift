@@ -57,16 +57,19 @@ struct RoomBroadcastBar: View {
     private var viewerBarContent: some View {
         Group {
             Button {
+                guard !coordinator.isPendingWatchJoinWithoutSession else { return }
                 coordinator.presentViewer()
             } label: {
                 HStack(spacing: ExperienceSpacing.sm) {
-                    liveBadge
+                    if coordinator.isPendingWatchJoinWithoutSession {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 28, height: 28)
+                    } else {
+                        liveBadge
+                    }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(
-                            coordinator.polledStatus.streamTitle
-                                ?? coordinator.watchSession?.roomTitle
-                                ?? "Live stream"
-                        )
+                        Text(coordinator.broadcastBarRoomTitle)
                             .experienceStyle(.caption, color: colors.primaryText)
                             .lineLimit(1)
                         Text(coordinator.broadcastStatusLabel)
@@ -77,32 +80,46 @@ struct RoomBroadcastBar: View {
                 }
             }
             .buttonStyle(.experiencePlain)
+            .disabled(coordinator.isPendingWatchJoinWithoutSession)
 
-            Button {
-                Task { await coordinator.toggleBroadcastHand() }
-            } label: {
-                Image(systemName: coordinator.isBroadcastHandRaised ? "hand.raised.fill" : "hand.raised")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(
-                        coordinator.isBroadcastHandRaised ? colors.accent : colors.secondaryText
-                    )
-                    .frame(width: 36, height: 36)
+            if coordinator.isPendingWatchJoinWithoutSession {
+                Button {
+                    Task { await coordinator.leaveWatch() }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(colors.error)
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.experiencePlain)
+                .accessibilityLabel("Cancel connecting")
+            } else {
+                Button {
+                    Task { await coordinator.toggleBroadcastHand() }
+                } label: {
+                    Image(systemName: coordinator.isBroadcastHandRaised ? "hand.raised.fill" : "hand.raised")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(
+                            coordinator.isBroadcastHandRaised ? colors.accent : colors.secondaryText
+                        )
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.experiencePlain)
+                .accessibilityLabel(coordinator.isBroadcastHandRaised ? "Lower hand" : "Raise hand")
+
+                RoomBroadcastAudioControl(coordinator: coordinator, style: .bar)
+
+                Button {
+                    Task { await coordinator.leaveWatch() }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(colors.error)
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.experiencePlain)
+                .accessibilityLabel("Leave stream")
             }
-            .buttonStyle(.experiencePlain)
-            .accessibilityLabel(coordinator.isBroadcastHandRaised ? "Lower hand" : "Raise hand")
-
-            RoomBroadcastAudioControl(coordinator: coordinator, style: .bar)
-
-            Button {
-                Task { await coordinator.leaveWatch() }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(colors.error)
-                    .frame(width: 36, height: 36)
-            }
-            .buttonStyle(.experiencePlain)
-            .accessibilityLabel("Leave stream")
         }
     }
 }

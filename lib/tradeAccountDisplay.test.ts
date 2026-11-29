@@ -211,6 +211,17 @@ describe("buildTradeAccountFilterKey", () => {
 })
 
 describe("tradeMatchesAccountFilter", () => {
+  it("all scope excludes hidden dropdown accounts", () => {
+    const trade = { account_id: "uuid-1", account_name: "Hidden" }
+    const hidden = { name: "Hidden", show_in_account_dropdowns: false }
+    assert.equal(tradeMatchesAccountFilter(trade, "all", hidden), false)
+    assert.equal(
+      tradeMatchesAccountFilter(trade, "all", { show_in_account_dropdowns: true }),
+      true
+    )
+    assert.equal(tradeMatchesAccountFilter({ account_id: "" }, "all", hidden), true)
+  })
+
   it("matches renamed account key", () => {
     const trade = {
       account_name: "Old",

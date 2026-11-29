@@ -65,6 +65,7 @@ struct TradingRulesComplianceDetailView: View {
                 noRulesConfiguredState
             } else if session.insufficientScope {
                 insufficientScopeState
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if let result = session.result {
                 scrollContent(result: result)
             } else if session.scopedTradeCount == 0 {
@@ -268,16 +269,20 @@ struct TradingRulesComplianceDetailView: View {
     }
 
     private var insufficientScopeState: some View {
-        VStack(spacing: ExperienceSpacing.md) {
+        VStack(spacing: 0) {
             analyticsFilterBar
+
+            Spacer(minLength: 0)
 
             ExperienceEmptyState(
                 icon: .filter,
-                title: "No trades match this filter",
-                message: """
-                You have trading rules configured, but none of your trades match the current filter. Widen the date range or account selection, compliance is not 0%.
-                """
+                title: "No trades match your current filters",
+                message: "Try adjusting your date range or account selection.",
+                accessibilityIdentifier: "tradingRulesAnalytics.emptyFilters"
             )
+            .padding(.horizontal, ExperienceSpacing.xl)
+
+            Spacer(minLength: 0)
         }
     }
 

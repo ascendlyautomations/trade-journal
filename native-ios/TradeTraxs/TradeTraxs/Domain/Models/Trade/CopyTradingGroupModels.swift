@@ -29,12 +29,12 @@ nonisolated struct CopyTradingSavePlan: Hashable, Codable, Sendable {
     var accounts: [CopyTradingAccountStamp]
 }
 
-enum CopyTradingGroupRules {
+nonisolated enum CopyTradingGroupRules {
     static let minimumAccounts = 2
 
     /// Native create/update requires two owned accounts. Web's database still accepts one;
     /// this is the product rule for a copy group.
-    static func validationError(
+    nonisolated static func validationError(
         name: String,
         accountIDs: [String],
         ownedAccountIDs: Set<String>
@@ -70,7 +70,7 @@ nonisolated enum CopyTradingTradeFanout {
         var pnl: Decimal
     }
 
-    static func rows(groupID: String, orderedAccountIDs: [String], pnl: Decimal) -> [Row] {
+    nonisolated static func rows(groupID: String, orderedAccountIDs: [String], pnl: Decimal) -> [Row] {
         let ids = orderedAccountIDs
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }

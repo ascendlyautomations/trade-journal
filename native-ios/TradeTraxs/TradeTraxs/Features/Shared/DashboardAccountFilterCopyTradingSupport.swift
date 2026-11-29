@@ -19,6 +19,27 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
         parseCopyGroupFilterValue(value) != nil
     }
 
+    /// Groups valid for account-filter Copy Trading entry (≥2 linked owned accounts, same as create rules).
+    static func eligibleCopyTradingGroups(
+        _ groups: [CopyTradingGroup],
+        ownedAccounts accounts: [TradingAccount]
+    ) -> [CopyTradingGroup] {
+        let ownedIDs = Set(accounts.map(\.id.rawValue))
+        return groups.filter { group in
+            let resolved = group.accountIDs
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty && ownedIDs.contains($0) }
+            return resolved.count >= CopyTradingGroupRules.minimumAccounts
+        }
+    }
+
+    static func shouldShowCopyTradingMenu(
+        groups: [CopyTradingGroup],
+        ownedAccounts accounts: [TradingAccount]
+    ) -> Bool {
+        !eligibleCopyTradingGroups(groups, ownedAccounts: accounts).isEmpty
+    }
+
     static func linkedAccountIDs(from groups: [CopyTradingGroup]) -> Set<String> {
         var ids = Set<String>()
         for group in groups {
@@ -39,22 +60,17 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
         )
     }
 
-    /// Owner account filter main list — every dropdown-eligible account, including copy-group members.
+    /// Owner account filter main list — individual accounts (including copy-group members) that are marked visible.
     static func standaloneMenuAccounts(
         from accounts: [TradingAccount],
         copyGroups: [CopyTradingGroup],
         preservingSelection selectedID: TradingAccountID?
     ) -> [TradingAccount] {
         _ = copyGroups
-        var visible = accounts
-        if let selectedID,
-           !visible.contains(where: { $0.id == selectedID }),
-           let selected = accounts.first(where: { $0.id == selectedID }) {
-            visible.append(selected)
-        }
-        return visible.sorted {
-            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-        }
+        return TradingAccountDropdownFilter.menuAccounts(
+            from: accounts,
+            preservingSelection: selectedID
+        )
     }
 
     static func copyLinkedAccounts(
@@ -190,14 +206,30 @@ nonisolated enum DashboardAccountFilterCopyTradingSupport {
         return "All Accounts"
     }
 
+    /// Combined All Accounts excludes accounts with `showInAccountDropdowns == false`.
+    enum AllAccountsPolicy: Sendable {
+        case analyticsCombinedTotals
+        case membershipOnly
+    }
+
     static func matchesTrade(
         _ trade: Trade,
         filter: DashboardAccountFilter,
-        copyGroups: [CopyTradingGroup]
+        copyGroups: [CopyTradingGroup],
+        allAccountsPolicy: AllAccountsPolicy = .analyticsCombinedTotals,
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     ) -> Bool {
         switch filter {
         case .all:
-            return true
+            switch allAccountsPolicy {
+            case .membershipOnly:
+                return true
+            case .analyticsCombinedTotals:
+                return TradingAccountCombinedAllAccountsVisibility.contributes(
+                    tradeAccountID: trade.accountID,
+                    visibilityByAccountID: accountShowInDropdowns
+                )
+            }
         case .account(let id):
             return CopyTradePresentation.matchesParticipatingAccountFilter(trade: trade, accountID: id)
         case .copyTradingAll:

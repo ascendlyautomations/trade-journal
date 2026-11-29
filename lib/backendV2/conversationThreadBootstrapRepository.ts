@@ -6,7 +6,10 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { mapProjectedRows } from "../supabaseProjectedQuery.ts"
 import { isConversationParticipant } from "../conversationAccess.ts"
 import { fetchDmBlockStatus } from "../conversationBlocks.ts"
-import { fetchConversationNotificationsEnabled } from "../conversationMemberPreferences.ts"
+import {
+  fetchConversationIsPinned,
+  fetchConversationNotificationsEnabled,
+} from "../conversationMemberPreferences.ts"
 import { markConversationMessagesSeen } from "../conversationReadMarking.ts"
 import { filterMessagesForUser, sortMessagesByCreatedAt } from "../conversationMessageUtils.ts"
 import { queryDmMessages } from "../dmMessageSelect.ts"
@@ -128,17 +131,16 @@ async function loadConversationThreadLegacy(
 
   const { data: convo } = await client
     .from("conversations")
-    .select("id, is_group, name, avatar_url, is_pinned")
+    .select("id, is_group, name, avatar_url")
     .eq("id", conversationId)
     .maybeSingle()
 
   if (!convo) throw new ConversationThreadLoadError("conversation_not_found")
 
-  const notificationsEnabled = await fetchConversationNotificationsEnabled(
-    userId,
-    conversationId,
-    client
-  )
+  const [notificationsEnabled, isPinned] = await Promise.all([
+    fetchConversationNotificationsEnabled(userId, conversationId, client),
+    fetchConversationIsPinned(userId, conversationId, client),
+  ])
 
   const { data: participantRows } = await client
     .from("conversation_participants")
@@ -231,7 +233,7 @@ async function loadConversationThreadLegacy(
         is_group: convo.is_group === true,
         name: convo.name ?? null,
         avatar_url: convo.avatar_url ?? null,
-        is_pinned: convo.is_pinned === true,
+        is_pinned: isPinned,
       },
       membership: { is_participant: true },
       participants: (participantRows || []).map((row: any) => ({

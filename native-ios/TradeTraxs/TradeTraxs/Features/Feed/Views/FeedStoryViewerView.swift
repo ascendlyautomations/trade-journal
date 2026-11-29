@@ -91,6 +91,15 @@ struct FeedStoryViewerView: View {
         .onChange(of: isReplyFocused) { _, focused in
             viewModel.setReplyComposerActive(focused)
         }
+        .onChange(of: showsAnalyticsSheet) { _, presented in
+            viewModel.setChromeOverlayPaused(presented)
+        }
+        .onChange(of: showsShareSheet) { _, presented in
+            viewModel.setChromeOverlayPaused(presented)
+        }
+        .onChange(of: showsDeleteConfirm) { _, presented in
+            viewModel.setChromeOverlayPaused(presented)
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
@@ -365,7 +374,8 @@ struct FeedStoryViewerView: View {
             if slides.count > 1 {
                 StorySlideProgressStrip(
                     slideCount: slides.count,
-                    activeIndex: min(max(viewModel.slideIndex, 0), slides.count - 1)
+                    activeIndex: min(max(viewModel.slideIndex, 0), slides.count - 1),
+                    activeSegmentProgress: viewModel.isOwner ? nil : viewModel.playbackProgress
                 )
             }
 

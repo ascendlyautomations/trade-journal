@@ -410,6 +410,16 @@ final class ExploreViewModel {
     }
 
     func watchLiveTrader(_ item: ExploreLiveTraderNow) {
+        let roomTitle = {
+            let custom = item.streamTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return custom.isEmpty ? item.roomName : custom
+        }()
+        guard RoomBroadcastCoordinator.shared.beginPendingWatchJoin(
+            roomID: item.roomID,
+            roomTitle: roomTitle
+        ) != nil else {
+            return
+        }
         ExperienceHaptics.play(.selection)
         if let slug = item.roomSlug?.trimmingCharacters(in: .whitespacesAndNewlines), !slug.isEmpty {
             RoomNavigationFocusStore.shared.registerRoomAlias([item.roomID, RoomID(slug)])

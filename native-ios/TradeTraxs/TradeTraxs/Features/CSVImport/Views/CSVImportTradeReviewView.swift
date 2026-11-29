@@ -64,7 +64,7 @@ struct CSVImportTradeReviewView: View {
         }
         .experienceTradeTraxsFormStyle(pageBackground: false)
         .experienceNavigationTitle("Review Trade")
-        .scrollDismissesKeyboard(.interactively)
+        .addTradeFormScrollBehavior()
         .experienceSignedDecimalKeyboardSignToggle(isActive: isPnlFocused) {
             pnlText = NumericInputFieldSupport.toggleSignOnDisplay(pnlText, style: .signedPnL)
         }

@@ -5,13 +5,15 @@ nonisolated enum TradingCalendarAggregator {
     private static func scopedTradesForAggregation(
         from trades: [Trade],
         accountFilter: DashboardAccountFilter,
-        copyTradingGroups: [CopyTradingGroup]
+        copyTradingGroups: [CopyTradingGroup],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     ) -> [Trade] {
         let matched = trades.filter {
             DashboardAccountFilterCopyTradingSupport.matchesTrade(
                 $0,
                 filter: accountFilter,
-                copyGroups: copyTradingGroups
+                copyGroups: copyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             )
         }
         guard DashboardAccountFilterCopyTradingSupport.shouldDedupeCopyMetrics(for: accountFilter) else {
@@ -24,14 +26,16 @@ nonisolated enum TradingCalendarAggregator {
     static func daySummaries(
         from trades: [Trade],
         accountFilter: DashboardAccountFilter,
-        copyTradingGroups: [CopyTradingGroup] = []
+        copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     ) -> [String: TradingDaySummary] {
         var buckets: [String: (pnl: Decimal, wins: Int, losses: Int, be: Int, grossProfit: Decimal, grossLoss: Decimal, ids: [TradeID], accounts: Set<TradingAccountID>)] = [:]
 
         for trade in scopedTradesForAggregation(
             from: trades,
             accountFilter: accountFilter,
-            copyTradingGroups: copyTradingGroups
+            copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         ) {
             // Exclude backtest from calendar performance (Dashboard parity).
             if trade.mode == .backtest { continue }
@@ -80,9 +84,15 @@ nonisolated enum TradingCalendarAggregator {
         trades: [Trade],
         accountFilter: DashboardAccountFilter,
         copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:],
         todayKey: String? = TradingCalendarDay.todayKey()
     ) -> TradingCalendarMonth {
-        let allDays = daySummaries(from: trades, accountFilter: accountFilter, copyTradingGroups: copyTradingGroups)
+        let allDays = daySummaries(
+            from: trades,
+            accountFilter: accountFilter,
+            copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
+        )
         let prefix = String(format: "%04d-%02d-", year, month)
         let monthDays = allDays.filter { $0.key.hasPrefix(prefix) }
 
@@ -99,7 +109,8 @@ nonisolated enum TradingCalendarAggregator {
             days: monthDays,
             trades: trades,
             accountFilter: accountFilter,
-            copyTradingGroups: copyTradingGroups
+            copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
 
         return TradingCalendarMonth(
@@ -230,7 +241,8 @@ nonisolated enum TradingCalendarAggregator {
         days: [String: TradingDaySummary],
         trades: [Trade],
         accountFilter: DashboardAccountFilter,
-        copyTradingGroups: [CopyTradingGroup] = []
+        copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     ) -> TradingMonthSummary {
         let values = Array(days.values)
         let net = values.reduce(Decimal(0)) { $0 + $1.netPnL }
@@ -240,7 +252,8 @@ nonisolated enum TradingCalendarAggregator {
         for trade in scopedTradesForAggregation(
             from: trades,
             accountFilter: accountFilter,
-            copyTradingGroups: copyTradingGroups
+            copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         ) {
             if trade.mode == .backtest { continue }
             guard let key = TradingCalendarDay.key(for: trade),
@@ -280,13 +293,15 @@ nonisolated enum TradingCalendarAggregator {
         for dayKey: String,
         from trades: [Trade],
         accountFilter: DashboardAccountFilter,
-        copyTradingGroups: [CopyTradingGroup] = []
+        copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     ) -> [Trade] {
         trades.filter { trade in
             guard DashboardAccountFilterCopyTradingSupport.matchesTrade(
                 trade,
                 filter: accountFilter,
-                copyGroups: copyTradingGroups
+                copyGroups: copyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             ) else { return false }
             if trade.mode == .backtest { return false }
             return TradingCalendarDay.key(for: trade) == dayKey
@@ -300,6 +315,7 @@ nonisolated enum TradingCalendarAggregator {
         trades: [Trade],
         accountFilter: DashboardAccountFilter,
         copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:],
         now: Date = Date()
     ) -> TradingYearOverview {
         let current = CalendarMonthID.current(now: now)
@@ -317,7 +333,8 @@ nonisolated enum TradingCalendarAggregator {
                 month: month,
                 trades: trades,
                 accountFilter: accountFilter,
-                copyTradingGroups: copyTradingGroups
+                copyTradingGroups: copyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             )
             let isFuture = year > current.year || (year == current.year && month > current.month)
             let summary = built.monthSummary

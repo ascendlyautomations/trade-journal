@@ -50,7 +50,9 @@ struct RoomTradeRoomLiveControls: View {
     }
 
     private var showLiveSlot: Bool {
-        isStreamLive || broadcastCoordinator.isWatchingRoom(roomID)
+        isStreamLive
+            || broadcastCoordinator.isWatchingRoom(roomID)
+            || broadcastCoordinator.isPendingWatchJoin(for: roomID)
     }
 
     @ViewBuilder
@@ -149,7 +151,7 @@ struct RoomTradeRoomLiveControls: View {
                 .accessibilityIdentifier("tradeRooms.broadcast.watching")
             } else if isStreamLive {
                 Button(action: onJoinStream) {
-                    Label(joinLiveButtonTitle, systemImage: "dot.radiowaves.left.and.right")
+                    Label(joinLiveStreamButtonTitle, systemImage: "dot.radiowaves.left.and.right")
                         .font(.system(.caption, design: .rounded).weight(.semibold))
                         .foregroundStyle(colors.onAccent)
                         .frame(maxWidth: .infinity)
@@ -160,6 +162,7 @@ struct RoomTradeRoomLiveControls: View {
                         )
                 }
                 .buttonStyle(.experiencePlain)
+                .disabled(broadcastCoordinator.isPendingWatchJoinAny)
                 .accessibilityIdentifier("tradeRooms.broadcast.joinStream")
             }
         }
@@ -173,6 +176,13 @@ struct RoomTradeRoomLiveControls: View {
             return "Join Live (\(count))"
         }
         return "Join Live"
+    }
+
+    private var joinLiveStreamButtonTitle: String {
+        if broadcastCoordinator.isPendingWatchJoin(for: roomID) {
+            return "Connecting…"
+        }
+        return joinLiveButtonTitle
     }
 
     private var manageStreamButtonTitle: String {

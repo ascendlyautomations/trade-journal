@@ -83,7 +83,9 @@ final class MediaPresentationTests: XCTestCase {
         XCTAssertEqual(vertical.orientation, .portrait)
         XCTAssertEqual(vertical.orientedSize.width, 1080, accuracy: 0.1)
         XCTAssertEqual(vertical.orientedSize.height, 1920, accuracy: 0.1)
-        XCTAssertEqual(vertical.playerGravity(for: .clipsPager), .resizeAspectFill)
+        XCTAssertEqual(vertical.playerGravity(for: .clipsPager), .resizeAspect)
+        XCTAssertEqual(vertical.swiftUIPosterContentMode(for: .clipsPager), .fit)
+        XCTAssertEqual(vertical.playerGravity(for: .profileThumbnail), .resizeAspectFill)
         XCTAssertEqual(vertical.playerGravity(for: .feedInline), .resizeAspect)
 
         let horizontal = VideoPresentationInfo.from(

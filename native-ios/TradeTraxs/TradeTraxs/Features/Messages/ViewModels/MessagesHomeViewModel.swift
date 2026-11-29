@@ -242,7 +242,29 @@ final class MessagesHomeViewModel {
 
     func togglePin(conversationID: ConversationID) {
         ExperienceHaptics.play(.selection)
-        inboxStore.togglePin(conversationID: conversationID)
+        Task { await setConversationPinned(conversationID: conversationID, pinned: !inboxStore.isPinned(conversationID)) }
+    }
+
+    func setConversationPinned(conversationID: ConversationID, pinned: Bool) async {
+        let previous = inboxStore.isPinned(conversationID)
+        guard previous != pinned else { return }
+        inboxStore.registerPendingPinWrite(conversationID: conversationID, isPinned: pinned)
+        inboxStore.applyConversationPin(conversationID: conversationID, isPinned: pinned)
+
+        if let viewerID,
+           MessagesInboxSupport.isLocalDevelopmentProfile(viewerID)
+            || conversationID.rawValue.hasPrefix("dev-")
+        {
+            inboxStore.clearPendingPinWrite(conversationID: conversationID)
+            return
+        }
+
+        defer { inboxStore.clearPendingPinWrite(conversationID: conversationID) }
+        do {
+            try await messages.setConversationPinned(conversationID: conversationID, pinned: pinned)
+        } catch {
+            inboxStore.applyConversationPin(conversationID: conversationID, isPinned: previous)
+        }
     }
 
     func toggleRead(conversationID: ConversationID) {

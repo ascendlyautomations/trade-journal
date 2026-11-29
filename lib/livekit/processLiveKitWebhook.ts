@@ -14,8 +14,10 @@ import {
   clearBroadcasterDisconnectCheck,
   isStaleLiveKitBroadcastWebhookEvent,
   scheduleBroadcasterDisconnectCheck,
+  shouldIgnoreHostDisconnectForObsProgramPublisher,
 } from "./tradeRoomBroadcastDisconnectCheck.ts"
 import { ingressStatusLabel } from "./liveKitIngressService.ts"
+import { getLiveKitBroadcastRoomPresence } from "./liveKitRoomService.ts"
 
 export type LiveKitBroadcastWebhookResult =
   | {
@@ -132,6 +134,26 @@ export async function handleLiveKitWebhookForBroadcast(
 
   if (!shouldScheduleLeaveGrace) {
     return { ok: true, handled: false }
+  }
+
+  if (isHost && eventName === "participant_left") {
+    const presence = await getLiveKitBroadcastRoomPresence(
+      parsed.roomId,
+      active.broadcasterUserId,
+      { primaryMediaPublisherIdentity: active.primaryMediaPublisherIdentity }
+    )
+    if (
+      shouldIgnoreHostDisconnectForObsProgramPublisher({
+        videoSource: active.videoSource,
+        broadcastSource: active.broadcastSource,
+        broadcasterUserId: active.broadcasterUserId,
+        participantIdentity: identity,
+        primaryMediaPublisherConnected:
+          presence?.primaryMediaPublisherConnected ?? false,
+      })
+    ) {
+      return { ok: true, handled: true }
+    }
   }
 
   const reason =

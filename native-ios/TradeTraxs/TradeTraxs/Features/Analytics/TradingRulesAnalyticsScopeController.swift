@@ -65,6 +65,22 @@ final class TradingRulesAnalyticsScopeController {
         }
     }
 
+    /// Consumes a dashboard navigation handoff (account filter only).
+    @discardableResult
+    func applyInheritedDashboardAccountFilterIfNeeded() -> Bool {
+        guard let inherited = DashboardDestinationAccountFilterSeed.consume() else { return false }
+        let resolved = DashboardDestinationAccountFilterImport.reconciledFilter(
+            inherited,
+            accounts: accounts,
+            profileID: profileID
+        )
+        guard accountFilter != resolved else { return false }
+        ExperienceHaptics.play(.selection)
+        accountFilter = resolved
+        publishScopeChange()
+        return true
+    }
+
     /// Fixed 1Y scope for the TraxsPro Trading Rules Analytics sample preview.
     func applyTraxsProPreviewScopeDefaults() {
         accountFilter = .all
@@ -337,25 +353,17 @@ final class TradingRulesAnalyticsScopeController {
             loadPersistedScope(profileID: profileID, accounts: accounts, stored: stored)
             return
         }
+        applyTradingRulesAnalyticsScopeDefaults()
+        accountFilter = DashboardAccountScopePolicy.sanitizedFilter(accountFilter, accounts: accounts)
+    }
 
-        if let dashboard = TradingRulesCompliancePresentationBridge.dashboardViewModel,
-           dashboard.isTradingRulesComplianceDashboardSource(profileID: profileID)
-        {
-            importScope(from: dashboard.clientScopeFilter())
-            if let dashStored = DashboardScopeFilterPersistence.load(profileID: profileID) {
-                hasUserSelectedDateRange = dashStored.hasUserSelectedDateRange == true
-            }
-            accountFilter = DashboardAccountScopePolicy.sanitizedFilter(accountFilter, accounts: accounts)
-            persistScope(profileID: profileID)
-            return
-        }
-
-        loadPersistedScope(
-            profileID: profileID,
-            accounts: accounts,
-            stored: DashboardScopeFilterPersistence.load(profileID: profileID)
-        )
-        persistScope(profileID: profileID)
+    private func applyTradingRulesAnalyticsScopeDefaults() {
+        accountFilter = .all
+        dateRange = .thirtyDays
+        customDateInterval = nil
+        accountTypeFilter = .all
+        showPublicOnly = false
+        hasUserSelectedDateRange = false
     }
 
     private func loadPersistedScope(

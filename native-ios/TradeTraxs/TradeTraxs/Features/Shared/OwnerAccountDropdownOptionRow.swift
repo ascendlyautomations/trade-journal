@@ -71,3 +71,10 @@ struct OwnerAccountDropdownPickerLabel: View {
         Text(TradingAccountDisplay.ownerPickerLine(for: account))
     }
 }
+
+/// ``Picker`` action row, matches ``OwnerAccountFilterDropdown`` Manage Accounts entry.
+struct OwnerAccountDropdownManageAccountsPickerLabel: View {
+    var body: some View {
+        Label("Manage Accounts", systemImage: "slider.horizontal.3")
+    }
+}

@@ -161,7 +161,7 @@ nonisolated enum ConversationInboxActivity {
     /// Merge bootstrap/cache rows, never downgrade preview or activity timestamp.
     static func mergeConversations(existing: Conversation, incoming: Conversation) -> Conversation {
         var merged = incoming
-        merged.isPinned = existing.isPinned || incoming.isPinned
+        merged.isPinned = existing.isPinned
         merged.isMuted = existing.isMuted || incoming.isMuted
 
         if isDeletedDirectPeer(isGroup: incoming.isGroup, peerUsername: incoming.peerUsername)

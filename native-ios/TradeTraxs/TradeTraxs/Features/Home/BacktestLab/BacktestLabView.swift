@@ -366,7 +366,7 @@ struct BacktestLabView: View {
             onManageCopyGroups: {},
             onRequestCopyGroups: {},
             accessibilityIdentifier: "backtest.lab.account",
-            includesCopyTradingMenu: false,
+            allowsCopyTradingMenu: false,
             boundary: .trades,
             profileID: profileID
         ) {

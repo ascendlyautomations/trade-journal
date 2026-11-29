@@ -24,6 +24,7 @@ final class FeedStoryViewerViewModel {
     private(set) var replyErrorMessage: String?
     private(set) var videoTextOverlays: [StoryTextOverlayRecord] = []
     private(set) var videoPixelSize: CGSize = .zero
+    private(set) var playbackProgress: Double = 0
 
     let storyID: StoryID
     let entryContext: StoryViewerEntryContext
@@ -71,6 +72,9 @@ final class FeedStoryViewerViewModel {
         self.playback.onMediaUnavailable = { [weak self] in
             self?.reportMediaUnavailable()
         }
+        self.playback.onPlaybackProgress = { [weak self] value in
+            self?.playbackProgress = value
+        }
     }
 
     func reportMediaUnavailable() {
@@ -79,6 +83,7 @@ final class FeedStoryViewerViewModel {
 
     func tearDown() {
         playback.stopPlayback()
+        playbackProgress = 0
     }
 
     var showReplyComposer: Bool {
@@ -251,6 +256,15 @@ final class FeedStoryViewerViewModel {
             playback.pause(.background)
         } else {
             playback.resume(.background)
+        }
+    }
+
+    /// Sheets / confirmation dialogs (analytics, share, delete) must not advance while visible.
+    func setChromeOverlayPaused(_ paused: Bool) {
+        if paused {
+            playback.pause(.overlay)
+        } else {
+            playback.resume(.overlay)
         }
     }
 
@@ -730,6 +744,8 @@ final class FeedStoryViewerViewModel {
         }
         phase = .loaded
         StoryDebug.log("viewer.phase", "loaded story=\(current.id.rawValue)")
+        playbackProgress = 0
+        playback.autoAdvanceEnabled = !isOwner
         playback.bind(story: playable)
         if StoryPlaybackController.isVideoStory(playable) {
             let storyID = playable.id

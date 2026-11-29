@@ -3,6 +3,7 @@ import { describe, it } from "node:test"
 import {
   accountRowIsViewOnly,
   accountRowVisibleInAnalyticsFilters,
+  tradeContributesToCombinedAllAccounts,
 } from "./tradeAccountVisibility.ts"
 
 describe("tradeAccountVisibility", () => {
@@ -16,6 +17,21 @@ describe("tradeAccountVisibility", () => {
       true
     )
     assert.equal(accountRowVisibleInAnalyticsFilters({}), true)
+  })
+
+  it("combined All Accounts excludes hidden dropdown accounts", () => {
+    assert.equal(
+      tradeContributesToCombinedAllAccounts(
+        { account_id: "a1" },
+        { show_in_account_dropdowns: false }
+      ),
+      false
+    )
+    assert.equal(
+      tradeContributesToCombinedAllAccounts({ account_id: "a1" }, {}),
+      true
+    )
+    assert.equal(tradeContributesToCombinedAllAccounts({}, null), true)
   })
 
   it("view-only requires explicit can_add_trades false", () => {

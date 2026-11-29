@@ -45,6 +45,7 @@ struct MainTabShellView: View {
         .experienceAppChrome(usesFeedOpaqueChrome: store.selectedTab == .feed)
         .globalUploadQueueSheet(coordinator: globalUploadCoordinator)
         .proUpgradeSheet()
+        .aiCoachLockedGate()
         .traxsProPreviewCover(data: appEnvironment.data, navigationCoordinator: coordinator)
         .freePlanAccountSlotOverlay()
         .sheet(isPresented: Binding(
@@ -502,19 +503,19 @@ struct HomeNavigationStack: View {
                 navigationCoordinator: coordinator
             )
         case .tradeAIConversation(let tradeID, let conversationID):
-            TradeAIConversationHostView(
+            TradeAIConversationHomeRouteView(
                 tradeID: tradeID,
                 conversationID: conversationID,
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
         case .individualTradeAICoach:
-            IndividualTradeAICoachView(
+            IndividualTradeAICoachHomeRouteView(
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
         case .tradeAIHub, .generalTradeCoach:
-            GeneralTradeAICoachView(
+            GeneralTradeAICoachHomeRouteView(
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
@@ -962,20 +963,20 @@ struct MessagesNavigationStack: View {
                 detailCache: appEnvironment.data.detailCache
             )
         case .tradeAIHub:
-            GeneralTradeAICoachView(
+            GeneralTradeAICoachHomeRouteView(
                 data: appEnvironment.data,
                 navigationCoordinator: coordinator
             )
         case .tradeAIConversation(let conversationID, let tradeID):
             if let tradeID {
-                TradeAIConversationHostView(
+                TradeAIConversationHomeRouteView(
                     tradeID: tradeID,
                     conversationID: conversationID,
                     data: appEnvironment.data,
                     navigationCoordinator: coordinator
                 )
             } else {
-                GeneralTradeAICoachView(
+                GeneralTradeAICoachHomeRouteView(
                     data: appEnvironment.data,
                     navigationCoordinator: coordinator,
                     initialConversationID: conversationID
@@ -1895,10 +1896,19 @@ private struct PsychologyCoachReopenRouteView: View {
     @State private var facts: PsychologyCoachFacts?
     @State private var portfolioScope: TradeAIPortfolioScope?
     @State private var loadError: String?
+    @State private var entitlementGateRevision = 0
+    @State private var didPresentLockedGate = false
+
+    private var restrictsAccess: Bool {
+        _ = entitlementGateRevision
+        return AICoachAccessGate.isRestricted
+    }
 
     var body: some View {
         Group {
-            if let facts, let portfolioScope {
+            if restrictsAccess {
+                AICoachRouteGateSupport.entitlementGateBackground()
+            } else if let facts, let portfolioScope {
                 PsychologyCoachView(
                     facts: facts,
                     portfolioScope: portfolioScope,
@@ -1922,10 +1932,23 @@ private struct PsychologyCoachReopenRouteView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .onAppear {
+            AICoachRouteGateSupport.presentLockedGateOnAppear(
+                coach: .psychology,
+                didPresent: &didPresentLockedGate
+            )
+        }
         .task { await load() }
+        .onReceive(NotificationCenter.default.publisher(for: .billingEntitlementsDidRefresh)) { _ in
+            entitlementGateRevision += 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .monetizationConfigurationDidChange)) { _ in
+            entitlementGateRevision += 1
+        }
     }
 
     private func load() async {
+        guard !restrictsAccess else { return }
         guard let conversationID = PsychologyCoachSessionStore.shared.pendingReopenConversationID else {
             loadError = "Conversation not found."
             return
@@ -1955,23 +1978,17 @@ private struct PsychologyCoachHomeRouteView: View {
     let navigationCoordinator: NavigationCoordinator
 
     @State private var entitlementGateRevision = 0
-    @State private var didPresentUpgradeGate = false
+    @State private var didPresentLockedGate = false
 
     private var restrictsPremiumPsychologyAndAI: Bool {
         _ = entitlementGateRevision
-        let profileID = SessionBootstrapStore.shared.last.map { ProfileID($0.data.viewer.id) }
-        return ProMonetizationPolicy.shouldRestrictPremiumPsychologyAndAI(
-            demoModeActive: ExploreModeSupport.isActive,
-            profileID: profileID
-        )
+        return AICoachAccessGate.isRestricted
     }
 
     var body: some View {
         Group {
             if restrictsPremiumPsychologyAndAI {
-                Color.clear
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .experienceScreenBackground()
+                AICoachRouteGateSupport.entitlementGateBackground()
             } else if PsychologyCoachSessionStore.shared.pendingReopenConversationID != nil {
                 PsychologyCoachReopenRouteView(
                     data: data,
@@ -2006,13 +2023,19 @@ private struct PsychologyCoachHomeRouteView: View {
         }
         .onAppear {
             PsychologyCoachSessionStore.shared.reconcilePortfolioScopeForCoachEntry()
-            presentUpgradeGateIfNeeded()
+            AICoachRouteGateSupport.presentLockedGateOnAppear(
+                coach: .psychology,
+                didPresent: &didPresentLockedGate
+            )
         }
         .onChange(of: restrictsPremiumPsychologyAndAI) { _, restricted in
             if restricted {
-                presentUpgradeGateIfNeeded()
+                AICoachRouteGateSupport.presentLockedGateOnAppear(
+                    coach: .psychology,
+                    didPresent: &didPresentLockedGate
+                )
             } else {
-                didPresentUpgradeGate = false
+                didPresentLockedGate = false
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .billingEntitlementsDidRefresh)) { _ in
@@ -2021,15 +2044,6 @@ private struct PsychologyCoachHomeRouteView: View {
         .onReceive(NotificationCenter.default.publisher(for: .monetizationConfigurationDidChange)) { _ in
             entitlementGateRevision += 1
         }
-    }
-
-    private func presentUpgradeGateIfNeeded() {
-        ProUpgradeAutoPresent.presentFeatureGateIfNeeded(
-            isRestricted: restrictsPremiumPsychologyAndAI,
-            didPresent: &didPresentUpgradeGate,
-            feature: .premiumAnalytics,
-            suppressPreview: true
-        )
     }
 }
 

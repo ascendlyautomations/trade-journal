@@ -343,7 +343,12 @@ nonisolated enum TradeHistoryLocalMatch {
 
         switch filters.account {
         case .all:
-            break
+            if !TradingAccountCombinedAllAccountsVisibility.contributes(
+                tradeAccountID: trade.accountID,
+                visibilityByAccountID: context.accountShowInDropdowns
+            ) {
+                return false
+            }
         case .account(let id):
             if !CopyTradePresentation.matchesParticipatingAccountFilter(trade: trade, accountID: id) {
                 return false

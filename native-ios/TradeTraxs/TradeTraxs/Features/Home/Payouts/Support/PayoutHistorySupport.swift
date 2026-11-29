@@ -182,6 +182,37 @@ nonisolated enum PayoutHistorySupport {
         return (recorded + achievementPayouts).sorted { $0.date > $1.date }
     }
 
+    /// Withdrawals home list after account picker scope (all time; combined visibility for All Accounts).
+    static func withdrawalsScreenHistoryItems(
+        accounts: [TradingAccount],
+        entriesByAccount: [TradingAccountID: [AccountPayoutEntry]],
+        cyclesByAccount: [TradingAccountID: [AccountPayoutCycle]],
+        achievementPayouts: [PayoutHistoryItem],
+        accountFilter: DashboardAccountFilter,
+        copyTradingGroups: [CopyTradingGroup]
+    ) -> [PayoutHistoryItem] {
+        let items = withdrawalsScreenHistoryItems(
+            accounts: accounts,
+            entriesByAccount: entriesByAccount,
+            cyclesByAccount: cyclesByAccount,
+            achievementPayouts: achievementPayouts
+        )
+        let visibility = TradingAccountCombinedAllAccountsVisibility.map(from: accounts)
+        let scope = DashboardClientScopeFilter(
+            accountFilter: accountFilter,
+            dateRange: .all,
+            customInterval: nil,
+            accountMode: .all,
+            showPublicOnly: false,
+            linkedAccountModes: Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.mode) }),
+            copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: visibility
+        )
+        return items.filter {
+            matchesDashboardScope(item: $0, accountFilter: accountFilter, scope: scope)
+        }
+    }
+
     /// Top-of-screen total on the Withdrawals page.
     static func withdrawalsScreenTotal(
         accounts: [TradingAccount],
@@ -241,12 +272,16 @@ nonisolated enum PayoutHistorySupport {
         now: Date = Date()
     ) -> Decimal {
         if dashboardMatchesWithdrawalsHomeScope(accountFilter: accountFilter, scope: scope) {
-            return withdrawalsScreenTotal(
+            let items = withdrawalsScreenHistoryItems(
                 accounts: accounts,
                 entriesByAccount: entriesByAccount,
                 cyclesByAccount: cyclesByAccount,
                 achievementPayouts: achievementPayouts
             )
+            let scoped = items.filter {
+                matchesDashboardScope(item: $0, accountFilter: accountFilter, scope: scope, now: now)
+            }
+            return summary(for: scoped).total
         }
         let items = withdrawalsScreenHistoryItems(
             accounts: accounts,
@@ -288,7 +323,10 @@ nonisolated enum PayoutHistorySupport {
     ) -> Bool {
         switch accountFilter {
         case .all:
-            break
+            guard TradingAccountCombinedAllAccountsVisibility.contributes(
+                tradeAccountID: item.accountID,
+                visibilityByAccountID: scope.accountShowInDropdowns
+            ) else { return false }
         case .account(let id):
             guard item.accountID == id else { return false }
         case .copyTradingAll:

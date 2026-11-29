@@ -494,24 +494,11 @@ struct ConversationBubbleView: View {
     }
 
     private func imageBubble(reference: MediaReference) -> some View {
-        let photoWidth = ConversationBubbleMediaLayout.photoMaxWidth(
-            contentColumnMax: contentColumnMaxWidth,
-            bubbleMaxWidth: bubbleMaxWidth
-        )
-        let alignment: Alignment = item.isOutgoing ? .trailing : .leading
-        let bubbleShape = RoundedRectangle(cornerRadius: ExperienceRadius.lg, style: .continuous)
-
-        return AspectFitMediaView(
+        ChatCompactImageAttachmentView(
             reference: reference,
-            purpose: .tradeScreenshot,
             imagePipeline: imagePipeline,
-            accessibilityIdentifier: "conversation.bubble.image",
-            emptyIcon: .photo,
-            allowsFullResolutionViewer: true,
-            layoutWidth: photoWidth
+            alignment: item.isOutgoing ? .trailing : .leading
         )
-        .clipShape(bubbleShape)
-        .frame(width: photoWidth, alignment: alignment)
     }
 
     private func tradeShareBubble(tradeID: TradeID) -> some View {

@@ -83,6 +83,25 @@ final class BroadcastProgramVideoPresentationTests: XCTestCase {
         XCTAssertEqual(result?.title, "Preparing Stream...")
     }
 
+    func testRetryVideoWhenExhaustedRecovery() {
+        let result = BroadcastProgramVideoPresentation.resolvePlaceholder(
+            showsProgramVideoSurface: true,
+            isLive: true,
+            hasDisplayableVideo: false,
+            connection: .connected,
+            isJoining: false,
+            hostConnected: true,
+            primaryMediaPublisherConnected: true,
+            broadcastSourceIsObs: true,
+            hasSubscribedProgramVideo: true,
+            videoWasDisplayedBefore: false,
+            showsRetryVideo: true
+        )
+        XCTAssertEqual(result?.title, "Video didn't load")
+        XCTAssertFalse(result?.showsSpinner ?? true)
+        XCTAssertEqual(result?.showsRetryVideo, true)
+    }
+
     func testObsWaitsWhenNeitherHostNorIngressConnected() {
         let result = BroadcastProgramVideoPresentation.resolvePlaceholder(
             showsProgramVideoSurface: true,

@@ -719,7 +719,12 @@ struct ManageAccountEditorView: View {
             if let onCreateSubmit {
                 ok = await onCreateSubmit(draft, liveDrawdownConfig)
             } else {
-                ok = await viewModel.create(draft, livePersonalDrawdown: liveDrawdownConfig)
+                ok = await viewModel.create(
+                    draft,
+                    livePersonalDrawdown: liveDrawdownConfig,
+                    showInAccountDropdowns: showInAccountDropdowns,
+                    customPublicStatus: customPublicStatus
+                )
             }
         case .graduate(let evaluation):
             ok = await viewModel.graduateEvaluationToFunded(evaluation: evaluation, draft: draft)

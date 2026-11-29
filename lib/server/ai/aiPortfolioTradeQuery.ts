@@ -33,6 +33,24 @@ async function loadLinkedAccountModes(
   return map
 }
 
+async function loadAccountShowInDropdowns(
+  db: Db,
+  userId: string
+): Promise<Map<string, boolean>> {
+  const { data } = await db
+    .from("accounts")
+    .select("id, show_in_account_dropdowns")
+    .eq("user_id", userId)
+
+  const map = new Map<string, boolean>()
+  for (const row of data ?? []) {
+    const id = String(row.id ?? "").trim()
+    if (!id) continue
+    map.set(id, row.show_in_account_dropdowns !== false)
+  }
+  return map
+}
+
 export async function fetchAllPortfolioTrades(
   db: Db,
   userId: string,
@@ -60,12 +78,16 @@ export async function fetchAllPortfolioTrades(
     from += PAGE_SIZE
   }
 
-  const linkedAccountModes = await loadLinkedAccountModes(db, userId)
+  const [linkedAccountModes, accountShowInDropdowns] = await Promise.all([
+    loadLinkedAccountModes(db, userId),
+    loadAccountShowInDropdowns(db, userId),
+  ])
   const filtered = applyDashboardPortfolioTradeScope(
     rows,
     scope,
     resolved,
-    linkedAccountModes
+    linkedAccountModes,
+    accountShowInDropdowns
   )
 
   return { trades: filtered }

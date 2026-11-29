@@ -113,6 +113,46 @@ nonisolated enum MonetizationPlanCopy {
     static let previewPsychologyAnalyticsButtonTitle = "Preview Psychology Analytics"
     static let upgradeToTraxsProButtonTitle = "Upgrade to TraxsPro"
 
+    static let aiCoachLockedTitle = "Unlock AI Coach"
+    static let aiCoachUnlockButtonTitle = "Unlock AI Coach"
+    static let aiCoachPreviewButtonTitle = "Preview AI Coach"
+    static let aiCoachMaybeLaterButtonTitle = "Maybe Later"
+    static let aiCoachExampleConversationLabel = "Example Conversation"
+    static let aiCoachPaywallUnavailableFootnote =
+        "TraxsPro upgrades aren't available in this build yet. Check back soon or contact support if you already subscribe."
+
+    static func aiCoachLockedSubtitle(for coach: AICoachKind) -> String {
+        switch coach {
+        case .individualTrade:
+            return "Analyze any trade with presets and custom questions on your journal entries."
+        case .generalTrade:
+            return "Portfolio-aware coaching across accounts, time ranges, and attached trades."
+        case .psychology:
+            return "Connect check-ins, emotions, and discipline patterns to your trading results."
+        }
+    }
+
+    static let aiCoachLockedHighlights: [PaywallHighlight] = [
+        PaywallHighlight(
+            id: "ai_individual",
+            title: "Individual Trade AI",
+            detail: "Deep dives on execution, risk, and session context for a single trade.",
+            systemImage: "chart.line.uptrend.xyaxis"
+        ),
+        PaywallHighlight(
+            id: "ai_general",
+            title: "General Trade AI",
+            detail: "Ask portfolio questions with scoped accounts and time filters.",
+            systemImage: "square.stack.3d.up"
+        ),
+        PaywallHighlight(
+            id: "ai_psychology",
+            title: "Psychology Coach",
+            detail: "Behavioral coaching grounded in your analytics and daily check-ins.",
+            systemImage: "brain.head.profile"
+        ),
+    ]
+
     /// Per-chart unlock rows for the consolidated dashboard TraxsPro section (Free tier).
     static let dashboardPremiumAnalyticsHighlights: [PaywallHighlight] = [
         PaywallHighlight(

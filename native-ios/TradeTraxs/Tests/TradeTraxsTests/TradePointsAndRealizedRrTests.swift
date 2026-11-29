@@ -23,6 +23,34 @@ final class TradePointsAndRealizedRrTests: XCTestCase {
         )
     }
 
+    func testValidateManualRiskFieldsSkipsRequiredPlanForImportPreview() {
+        let errors = TradePointsAndRealizedRr.validateManualRiskFields(
+            pnl: 100,
+            pointsText: "",
+            rrText: "",
+            maxRrText: "",
+            fullTakeProfit: false,
+            earlyExit: false,
+            exitRrText: "",
+            parsePoints: { Decimal(string: $0) },
+            parseRr: { Decimal(string: $0) },
+            canComputeExitRr: false,
+            previewDraft: TradeDraft(
+                symbol: Symbol(ticker: "MNQ"),
+                side: .long,
+                mode: .live,
+                quantity: 1,
+                entryAt: Date(),
+                realizedPnL: Money(amount: 100, currencyCode: "USD"),
+                visibility: .private
+            ),
+            requireJournalRiskPlan: false
+        )
+        XCTAssertNil(errors.points)
+        XCTAssertNil(errors.rr)
+        XCTAssertNil(errors.maxRr)
+    }
+
     func testValidateManualRiskFieldsRequiresMaxOnLoss() {
         let errors = TradePointsAndRealizedRr.validateManualRiskFields(
             pnl: -50,

@@ -155,6 +155,11 @@ struct TradingRulesComplianceHomeRouteView: View {
                 await TraxProEntitlementRefreshAction.refresh(data: data)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .dashboardDestinationAccountFilterSeedDidSet)) { _ in
+            guard !showsEntitlementVerification else { return }
+            guard isTradingRulesAnalyticsTop else { return }
+            Task { await refreshAnalytics(forceReveal: false) }
+        }
         .onAppear {
             guard didAppearOnce else {
                 didAppearOnce = true
@@ -261,14 +266,16 @@ struct TradingRulesComplianceHomeRouteView: View {
 
         let accounts = await loadAccountsForScope(profileID: profileID)
         scopeController.hydrate(profileID: profileID, accounts: accounts)
+        let inheritedAccount = scopeController.applyInheritedDashboardAccountFilterIfNeeded()
 
         loadGeneration += 1
         let generation = loadGeneration
 
-        if forceReveal {
-            _ = TradingRulesCompliancePresentationBridge.revealCachedSnapshotIfPossible(
+        if forceReveal, !inheritedAccount {
+            let scope = scopeController.resolvedScope(profileID: profileID)
+            _ = rulesPresentationStore.matchesCachedPresentation(
                 profileID: profileID,
-                detailCache: data.detailCache
+                scopeFingerprint: scope.fingerprint
             )
         }
 
@@ -276,11 +283,13 @@ struct TradingRulesComplianceHomeRouteView: View {
         isRefreshing = !hadSnapshot
         defer { isRefreshing = false }
 
-        let outcome = await TradingRulesCompliancePresentationBridge.refresh(
-            dependencies: loadDependencies
-        )
+        await scopeController.recomputeImmediately(dependencies: loadDependencies)
+        if let message = rulesPresentationStore.loadError {
+            loadOutcome = .failed(message)
+        } else {
+            loadOutcome = .ready
+        }
         guard generation == loadGeneration else { return }
-        loadOutcome = outcome
         presentationRevision = rulesPresentationStore.contentRevision
     }
 

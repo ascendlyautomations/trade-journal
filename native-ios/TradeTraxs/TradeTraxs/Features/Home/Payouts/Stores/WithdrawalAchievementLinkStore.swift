@@ -9,8 +9,13 @@ final class WithdrawalAchievementLinkStore {
 
     private var achievementByLedgerEntryID: [String: AchievementID] = [:]
     private var achievementByPayoutCycleID: [String: AchievementID] = [:]
+    private(set) var revision: Int = 0
 
     private init() {}
+
+    private func noteMutation() {
+        revision += 1
+    }
 
     func linkedAchievementID(for item: PayoutHistoryItem) -> AchievementID? {
         if let entryID = item.ledgerEntryID?.rawValue,
@@ -41,6 +46,7 @@ final class WithdrawalAchievementLinkStore {
         }
         achievementByLedgerEntryID = byEntry
         achievementByPayoutCycleID = byCycle
+        noteMutation()
     }
 
     func register(achievementID: AchievementID, source: WithdrawalAchievementLinkage.Source) {
@@ -50,15 +56,18 @@ final class WithdrawalAchievementLinkStore {
         case .payoutCycle(let cycleID):
             achievementByPayoutCycleID[cycleID] = achievementID
         }
+        noteMutation()
     }
 
     func unregisterLedgerEntry(_ entryID: AccountPayoutEntryID) {
         achievementByLedgerEntryID.removeValue(forKey: entryID.rawValue)
+        noteMutation()
     }
 
     func invalidate() {
         achievementByLedgerEntryID = [:]
         achievementByPayoutCycleID = [:]
+        noteMutation()
     }
 }
 

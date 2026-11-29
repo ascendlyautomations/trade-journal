@@ -313,8 +313,14 @@ nonisolated enum DashboardClientInsights {
         func priced(_ rows: [Trade]) -> [Decimal] {
             rows.compactMap(\.realizedPnL?.amount)
         }
-        let lowRR = priced(trades.filter { ($0.riskReward ?? 1) < 1 && $0.riskReward != nil })
-        let highRR = priced(trades.filter { ($0.riskReward ?? 0) >= 1 })
+        let lowRR = priced(trades.filter {
+            guard let rr = TradePointsAndRealizedRr.positiveTargetedRr($0.riskReward) else { return false }
+            return rr < 1
+        })
+        let highRR = priced(trades.filter {
+            guard let rr = TradePointsAndRealizedRr.positiveTargetedRr($0.riskReward) else { return false }
+            return rr >= 1
+        })
         guard lowRR.count >= 5, highRR.count >= 5 else { return nil }
         let lowWin = Double(lowRR.filter { $0 > 0 }.count) / Double(lowRR.count)
         let highWin = Double(highRR.filter { $0 > 0 }.count) / Double(highRR.count)

@@ -154,7 +154,6 @@ struct ClipLinkedTradeSection: View {
             Text("Linked Trade")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.78))
-                .shadow(color: overlayShadowColor, radius: 2, y: 1)
 
             overlayTickerPnLSideRow
 
@@ -166,8 +165,8 @@ struct ClipLinkedTradeSection: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .monospacedDigit()
-                .shadow(color: overlayShadowColor, radius: 2, y: 1)
         }
+        .modifier(ClipLinkedTradeOverlayContrastModifier())
     }
 
     private var overlayTickerPnLSideRow: some View {
@@ -187,7 +186,6 @@ struct ClipLinkedTradeSection: View {
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.85)
-        .shadow(color: overlayShadowColor, radius: 2, y: 1)
     }
 
     private var overlayRrAndPointsRow: some View {
@@ -201,7 +199,6 @@ struct ClipLinkedTradeSection: View {
         .monospacedDigit()
         .lineLimit(2)
         .minimumScaleFactor(0.85)
-        .shadow(color: overlayShadowColor, radius: 2, y: 1)
     }
 
     private var overlayInlineMetricsText: Text? {
@@ -227,8 +224,12 @@ struct ClipLinkedTradeSection: View {
         trade.side == .long ? Color.green.opacity(0.95) : Color.red.opacity(0.95)
     }
 
-    private var overlayShadowColor: Color {
-        .black.opacity(0.35)
+}
+
+/// Story-style contrast for immersive Clips pager linked-trade overlay only.
+private struct ClipLinkedTradeOverlayContrastModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content.storyViewerHeaderContrastShadow()
     }
 }
 
@@ -341,7 +342,7 @@ private struct OverlayTextShadowModifier: ViewModifier {
     func body(content: Content) -> some View {
         switch style {
         case .clipsOverlay:
-            content.shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+            content.storyViewerHeaderContrastShadow()
         case .detailBody:
             content
         }

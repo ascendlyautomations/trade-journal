@@ -109,7 +109,7 @@ struct PsychologyAnalyticsDetailView: View {
         if showsPreviewUpgradeFooter {
             return {
                 ExperienceHaptics.play(.selection)
-                ProUpgradeCoordinator.shared.present(reason: .feature(.premiumAnalytics))
+                AICoachAccessGate.presentLockedGate(coach: .psychology)
             }
         }
         return onOpenCoach

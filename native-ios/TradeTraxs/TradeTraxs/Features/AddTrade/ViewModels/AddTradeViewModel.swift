@@ -7,6 +7,7 @@ import UIKit
 final class AddTradeViewModel {
     /// Sentinel ``Picker`` tag, not a real account id (Add Trade account menu only).
     static let addAccountPickerTag = "__add_trade_add_account__"
+    static let manageAccountPickerTag = "__add_trade_manage_accounts__"
     enum Phase: Equatable {
         case idle
         case loadingAccounts
@@ -718,6 +719,17 @@ final class AddTradeViewModel {
         Task {
             await refreshAccountsFromNetwork(viewerID: viewerID, forceNetwork: false)
             applyAccountSelectionAfterReload(preferredID: createdID)
+        }
+    }
+
+    /// After dismissing Manage Accounts, refresh from network so picker reflects edits immediately.
+    func reloadAccountsAfterManageAccountsDismiss() {
+        reloadAccountsAfterMutation()
+        guard let viewerID else { return }
+        let preferredID = AccountMutationStore.shared.latestAccountID
+        Task {
+            await refreshAccountsFromNetwork(viewerID: viewerID, forceNetwork: true)
+            applyAccountSelectionAfterReload(preferredID: preferredID)
         }
     }
 
@@ -1634,6 +1646,20 @@ final class AddTradeViewModel {
         await loadUnattachedReels()
     }
 
+    /// Manual journal entry requires targeted R:R; CSV/broker import preview and imported historical edits do not.
+    private func requiresManualJournalRiskPlanForValidation() -> Bool {
+        if isImportPreviewEditing { return false }
+        if isEditing, let editingTrade, Self.isNonManualImportedTrade(editingTrade) {
+            return false
+        }
+        return true
+    }
+
+    private static func isNonManualImportedTrade(_ trade: Trade) -> Bool {
+        guard let source = trade.importSource else { return false }
+        return source != .manual
+    }
+
     private func riskPreviewDraft() -> TradeDraft {
         TradeDraft(
             symbol: Symbol(ticker: symbolText.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()),
@@ -1687,6 +1713,7 @@ final class AddTradeViewModel {
         }
         let pnlForRisk = Self.parseDecimal(pnlText, style: .signedPnL) ?? 0
         let preview = riskPreviewDraft()
+        let requireJournalRiskPlan = requiresManualJournalRiskPlanForValidation()
         let riskValidation = TradePointsAndRealizedRr.validateManualRiskFields(
             pnl: pnlForRisk,
             pointsText: pointsText,
@@ -1698,16 +1725,19 @@ final class AddTradeViewModel {
             parsePoints: { Self.parseDecimal($0, style: .tradeQuantity) },
             parseRr: Self.parseOptionalRiskReward,
             canComputeExitRr: TradePointsAndRealizedRr.canComputeExitRrFromPrices(draft: preview),
-            previewDraft: preview
+            previewDraft: preview,
+            requireJournalRiskPlan: requireJournalRiskPlan
         )
-        if let message = riskValidation.outcomeMode {
-            formError = formError ?? message
+        if requireJournalRiskPlan {
+            if let message = riskValidation.outcomeMode {
+                formError = formError ?? message
+            }
+            if let message = riskValidation.points { errors[.points] = message }
+            if let message = riskValidation.maxRr { errors[.maxRrReached] = message }
+            if let message = riskValidation.exitRr { errors[.exitRr] = message }
+            if let message = riskValidation.realizedRr { errors[.realizedRr] = message }
         }
-        if let message = riskValidation.points { errors[.points] = message }
         if let message = riskValidation.rr { errors[.rr] = message }
-        if let message = riskValidation.maxRr { errors[.maxRrReached] = message }
-        if let message = riskValidation.exitRr { errors[.exitRr] = message }
-        if let message = riskValidation.realizedRr { errors[.realizedRr] = message }
         if !entryPriceText.isEmpty, Self.parseDecimal(entryPriceText, style: .tradePrice) == nil {
             errors[.entry] = "Invalid entry price"
         }

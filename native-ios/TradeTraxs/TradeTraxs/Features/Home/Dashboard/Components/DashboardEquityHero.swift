@@ -10,11 +10,20 @@ enum DashboardEquityCurvePresentation: Equatable {
     static let emptyAccessibilityLabel = "No equity data. Equity curve displays after 2 trades."
 
     /// Loading only while the request is unresolved. A resolved series under two trades collapses.
-    static func resolve(tradeCount: Int, isChartLoading: Bool, chartPointCount: Int) -> DashboardEquityCurvePresentation {
-        if !isChartLoading && tradeCount < DashboardEquityChartRangeResolver.minimumTradeCountForEquityCurve {
+    static func resolve(
+        tradeCount: Int,
+        isChartLoading: Bool,
+        chartPointCount: Int,
+        scopeMetricsAuthoritative: Bool = false
+    ) -> DashboardEquityCurvePresentation {
+        let minimum = DashboardEquityChartRangeResolver.minimumTradeCountForEquityCurve
+        if scopeMetricsAuthoritative, tradeCount < minimum {
             return .compactEmpty
         }
-        if isChartLoading && chartPointCount < DashboardEquityChartRangeResolver.minimumTradeCountForEquityCurve {
+        if !isChartLoading && tradeCount < minimum {
+            return .compactEmpty
+        }
+        if isChartLoading && chartPointCount < minimum {
             return .loading
         }
         return .chart
@@ -33,6 +42,8 @@ struct DashboardEquityHero: View {
     var displayEquity: Decimal
     var chartPoints: [ProfileStatisticsMetrics.EquityPoint]
     var isChartLoading: Bool = false
+    /// When true, scope KPIs are authoritative enough to show the compact empty state without waiting on chart overlay hydration.
+    var scopeMetricsAuthoritative: Bool = false
     var withdrawalSummary: AccountTrackedBalanceSupport.WithdrawalSummary?
     var onWithdrawalSummaryTap: (() -> Void)? = nil
     var showsDrawdownSettings: Bool = false
@@ -49,6 +60,7 @@ struct DashboardEquityHero: View {
         displayEquity: Decimal? = nil,
         chartPoints: [ProfileStatisticsMetrics.EquityPoint]? = nil,
         isChartLoading: Bool = false,
+        scopeMetricsAuthoritative: Bool = false,
         withdrawalSummary: AccountTrackedBalanceSupport.WithdrawalSummary? = nil,
         onWithdrawalSummaryTap: (() -> Void)? = nil,
         showsDrawdownSettings: Bool = false,
@@ -60,6 +72,7 @@ struct DashboardEquityHero: View {
         self.displayEquity = displayEquity ?? summary.currentEquity
         self.chartPoints = chartPoints ?? summary.equityData
         self.isChartLoading = isChartLoading
+        self.scopeMetricsAuthoritative = scopeMetricsAuthoritative
         self.withdrawalSummary = withdrawalSummary
         self.onWithdrawalSummaryTap = onWithdrawalSummaryTap
         self.showsDrawdownSettings = showsDrawdownSettings
@@ -101,7 +114,8 @@ struct DashboardEquityHero: View {
         DashboardEquityCurvePresentation.resolve(
             tradeCount: summary.tradeCount,
             isChartLoading: isChartLoading,
-            chartPointCount: chartPoints.count
+            chartPointCount: chartPoints.count,
+            scopeMetricsAuthoritative: scopeMetricsAuthoritative
         )
     }
 

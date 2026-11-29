@@ -193,7 +193,7 @@ final class TradeAISectionViewModel {
     private func submit(displayText: String, promptKey: String) async {
         guard !isAnalyzing else { return }
         if Self.isPremiumAnalysisRestricted {
-            ProUpgradeCoordinator.shared.present(reason: .feature(.aiAnalyst))
+            AICoachAccessGate.presentLockedGate(coach: .individualTrade)
             return
         }
         guard let context else {
@@ -272,7 +272,7 @@ final class TradeAISectionViewModel {
                     if messages.last?.id == userMessage.id {
                         messages.removeLast()
                     }
-                    ProUpgradeCoordinator.shared.present(reason: .feature(.aiAnalyst))
+                    AICoachAccessGate.presentLockedGate(coach: .individualTrade)
                     return
                 }
 
@@ -344,7 +344,7 @@ final class TradeAISectionViewModel {
             persistErrorMessage = nil
         } catch {
             if let feature = ProGateReasonParser.feature(from: error), feature == .aiAnalyst {
-                ProUpgradeCoordinator.shared.present(reason: .feature(.aiAnalyst))
+                AICoachAccessGate.presentLockedGate(coach: .individualTrade)
                 pendingPersistTurn = nil
                 persistErrorMessage = nil
                 return

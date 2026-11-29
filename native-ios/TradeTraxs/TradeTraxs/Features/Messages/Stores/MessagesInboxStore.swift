@@ -32,6 +32,8 @@ final class MessagesInboxStore {
     /// Optimistic mute overrides until the next inbox bootstrap; server state via `conversation_member_preferences`.
     private var mutedConversationIDs: Set<ConversationID> = []
     private var pinnedConversationIDs: Set<ConversationID> = []
+    /// In-flight optimistic pin writes — excluded from server reconciliation until cleared.
+    private var pendingPinWrites: [ConversationID: Bool] = [:]
     private var mutedRoomIDs: Set<RoomID> = []
     private var typingConversationIDs: Set<ConversationID> = []
     private var onlineProfileIDs: Set<ProfileID> = []
@@ -148,8 +150,6 @@ final class MessagesInboxStore {
     func replaceConversations(_ items: [Conversation]) {
         let unhideIDs = Set(items.map(\.id)).subtracting(pendingDeleteConversationIDs)
         hiddenConversationIDs.subtract(unhideIDs)
-        // Seed pin/mute from repository (web prefs / is_pinned), local toggles may still override.
-        pinnedConversationIDs = Set(items.filter(\.isPinned).map(\.id))
         mutedConversationIDs = Set(items.filter(\.isMuted).map(\.id))
         let previousOverrides = unreadOverrides
         var nextOverrides: [ConversationID: Int] = [:]
@@ -164,6 +164,7 @@ final class MessagesInboxStore {
                     nextOverrides[item.id] = override
                 }
             }
+            copy.isPinned = pinnedConversationIDs.contains(copy.id)
             return copy
         }
         // Preserve overrides for conversations not yet in the bootstrap payload
@@ -184,7 +185,6 @@ final class MessagesInboxStore {
     func mergeConversationsFromBootstrap(_ incoming: [Conversation]) {
         let unhideIDs = Set(incoming.map(\.id)).subtracting(pendingDeleteConversationIDs)
         hiddenConversationIDs.subtract(unhideIDs)
-        pinnedConversationIDs.formUnion(incoming.filter(\.isPinned).map(\.id))
         mutedConversationIDs.formUnion(incoming.filter(\.isMuted).map(\.id))
 
         let previousOverrides = unreadOverrides
@@ -203,6 +203,7 @@ final class MessagesInboxStore {
                         unreadOverrides[item.id] = override
                     }
                 }
+                merged.isPinned = pinnedConversationIDs.contains(merged.id)
                 byID[item.id] = merged
             } else {
                 var copy = item
@@ -210,6 +211,7 @@ final class MessagesInboxStore {
                     copy.unreadCount = override
                     unreadOverrides[item.id] = override
                 }
+                copy.isPinned = pinnedConversationIDs.contains(copy.id)
                 byID[item.id] = copy
             }
         }
@@ -451,9 +453,7 @@ final class MessagesInboxStore {
         } else {
             conversations.append(conversation)
         }
-        if conversation.isPinned {
-            pinnedConversationIDs.insert(conversation.id)
-        }
+        conversation.isPinned = pinnedConversationIDs.contains(conversation.id)
         // Web inbox patches re-run `sortConversationsDesc` so the row jumps to the top.
         // Full array reassignment so Observation invalidates inbox rows (unread + sort).
         conversations = Self.sortConversationsDesc(conversations, pinned: pinnedConversationIDs)
@@ -569,12 +569,53 @@ final class MessagesInboxStore {
     }
 
     func togglePin(conversationID: ConversationID) {
-        if pinnedConversationIDs.contains(conversationID) {
-            pinnedConversationIDs.remove(conversationID)
-        } else {
-            pinnedConversationIDs.insert(conversationID)
+        applyConversationPin(conversationID: conversationID, isPinned: !isPinned(conversationID))
+    }
+
+    func registerPendingPinWrite(conversationID: ConversationID, isPinned: Bool) {
+        pendingPinWrites[conversationID] = isPinned
+    }
+
+    func clearPendingPinWrite(conversationID: ConversationID) {
+        pendingPinWrites.removeValue(forKey: conversationID)
+    }
+
+    /// Replace cached personal pins from server; pending optimistic writes win.
+    func reconcileServerPinnedIDs(_ server: Set<ConversationID>) {
+        var next = server
+        for (id, pinned) in pendingPinWrites {
+            if pinned {
+                next.insert(id)
+            } else {
+                next.remove(id)
+            }
         }
-        conversations = Self.sortConversationsDesc(conversations, pinned: pinnedConversationIDs)
+        pinnedConversationIDs = next
+        var updated = conversations
+        for index in updated.indices {
+            updated[index].isPinned = pinnedConversationIDs.contains(updated[index].id)
+        }
+        conversations = Self.sortConversationsDesc(updated, pinned: pinnedConversationIDs)
+        bumpActivityRevision()
+        persistSnapshotIfPossible()
+    }
+
+    func applyConversationPin(conversationID: ConversationID, isPinned: Bool) {
+        if isPinned {
+            pinnedConversationIDs.insert(conversationID)
+        } else {
+            pinnedConversationIDs.remove(conversationID)
+        }
+        guard let index = conversations.firstIndex(where: { $0.id == conversationID }) else {
+            bumpActivityRevision()
+            persistSnapshotIfPossible()
+            return
+        }
+        var updated = conversations
+        updated[index].isPinned = isPinned
+        conversations = Self.sortConversationsDesc(updated, pinned: pinnedConversationIDs)
+        bumpActivityRevision()
+        persistSnapshotIfPossible()
     }
 
     func toggleMute(roomID: RoomID) {
@@ -709,6 +750,7 @@ final class MessagesInboxStore {
         resetInboxPagination()
         mutedConversationIDs = []
         pinnedConversationIDs = []
+        pendingPinWrites = [:]
         mutedRoomIDs = []
         typingConversationIDs = []
         onlineProfileIDs = []

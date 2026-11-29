@@ -8,8 +8,20 @@ enum OwnerAccountMutationSync {
         detailCache: DetailPresentationCache?
     ) -> [TradingAccount]? {
         guard let profileID else { return nil }
-        let cached = SessionAccountsStore.shared.cached(for: profileID)
-            ?? detailCache?.accounts(for: profileID)
+        let cached: [TradingAccount]?
+        if let session = SessionAccountsStore.shared.cached(for: profileID),
+           !session.isEmpty,
+           SessionAccountsStore.shared.snapshotKind(for: profileID) == .rest
+        {
+            cached = session
+        } else if let mutation = AccountMutationStore.shared.latestOwnerAccounts(for: profileID),
+                  !mutation.isEmpty
+        {
+            cached = mutation
+        } else {
+            cached = SessionAccountsStore.shared.cached(for: profileID)
+                ?? detailCache?.accounts(for: profileID)
+        }
         guard let cached, !cached.isEmpty else { return nil }
         return cached.sorted {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending

@@ -529,7 +529,7 @@ final class GeneralTradeAICoachViewModel {
         let text = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         if Self.isPremiumRestricted {
-            ProUpgradeCoordinator.shared.present(reason: .feature(.aiAnalyst))
+            AICoachAccessGate.presentLockedGate(coach: .generalTrade)
             return
         }
 

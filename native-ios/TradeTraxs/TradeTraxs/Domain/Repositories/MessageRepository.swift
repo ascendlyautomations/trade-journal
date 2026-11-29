@@ -62,6 +62,12 @@ nonisolated protocol MessageRepository: Sendable {
         conversationID: ConversationID,
         enabled: Bool
     ) async throws
+    /// Web `setConversationPinned`, per-user inbox pin via `conversation_member_preferences`.
+    func setConversationPinned(conversationID: ConversationID, pinned: Bool) async throws
+    /// Personal inbox pins (`conversation_member_preferences.is_pinned`). Nil ids = full viewer set.
+    func fetchPinnedConversationIDs(conversationIDs: [ConversationID]?) async throws -> Set<ConversationID>
+    /// Membership + hidden-block gated hydrate for pinned threads off the current inbox page.
+    func fetchInboxConversations(ids: [ConversationID]) async throws -> [Conversation]
     /// Web `get_dm_block_status`.
     func fetchDmBlockStatus(conversationID: ConversationID) async throws -> DmBlockStatus
     /// Web `get_user_block_status`.
@@ -145,5 +151,17 @@ extension MessageRepository {
 
     func leaveGroupConversation(conversationID: ConversationID) async throws -> GroupLeaveConversationOutcome {
         throw AppError.notImplemented(feature: "leaveGroupConversation")
+    }
+
+    func setConversationPinned(conversationID: ConversationID, pinned: Bool) async throws {
+        throw AppError.notImplemented(feature: "setConversationPinned")
+    }
+
+    func fetchPinnedConversationIDs(conversationIDs: [ConversationID]?) async throws -> Set<ConversationID> {
+        throw AppError.notImplemented(feature: "fetchPinnedConversationIDs")
+    }
+
+    func fetchInboxConversations(ids: [ConversationID]) async throws -> [Conversation] {
+        throw AppError.notImplemented(feature: "fetchInboxConversations")
     }
 }

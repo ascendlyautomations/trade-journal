@@ -37,7 +37,7 @@ enum ExperiencePushedBackChromePolicy {
     /// DM threads: chevron-only. Settings opened from Messages keeps system labeled back.
     static func wrapsMessages(_ route: MessagesRoute) -> Bool {
         switch route {
-        case .settings, .thread, .room:
+        case .settings, .thread, .room, .profile:
             return false
         default:
             return true

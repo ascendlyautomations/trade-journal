@@ -8,9 +8,6 @@ struct ProfileAchievementCard: View {
     let onOpen: () -> Void
     let onShare: () -> Void
     var isOwner: Bool = true
-    var onReport: (() -> Void)? = nil
-    var onDelete: (() -> Void)? = nil
-    var isDeleteInProgress: Bool = false
     var profilePin: ProfilePinCallbacks? = nil
     var isProfilePinned: Bool = false
 
@@ -68,35 +65,6 @@ struct ProfileAchievementCard: View {
                     )
                 )
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            ContentOverflowMenu(
-                isOwner: isOwner,
-                onReport: onReport,
-                deleteTitle: "Delete Achievement",
-                onDelete: isOwner && !isDeleteInProgress ? onDelete : nil,
-                onPin: profilePin.map { pin in
-                    {
-                        pin.requestPin(
-                            .achievement,
-                            achievement.id.rawValue,
-                            ProfilePinnedPreviewBuilder.from(achievement: achievement)
-                        )
-                    }
-                },
-                onUnpin: profilePin.map { pin in
-                    {
-                        pin.requestPin(
-                            .achievement,
-                            achievement.id.rawValue,
-                            ProfilePinnedPreviewBuilder.from(achievement: achievement)
-                        )
-                    }
-                },
-                isPinnedToProfile: isPinnedToProfile,
-                accessibilityIdentifier: "profile.achievement.overflow.\(achievement.id.rawValue)"
-            )
-            .padding(ExperienceSpacing.xxs)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profile.achievements.card.\(achievement.id.rawValue)")

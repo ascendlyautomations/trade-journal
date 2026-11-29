@@ -20,6 +20,7 @@ import {
 } from "@/lib/tradeModeFilters"
 import type { ResolvedPortfolioScope } from "@/lib/server/ai/aiPortfolioScopeResolve"
 import type { AiPortfolioScope } from "@/lib/server/ai/aiConversationTypes"
+import { tradeContributesToCombinedAllAccounts } from "@/lib/tradeAccountVisibility"
 
 export type DashboardPortfolioTradeRow = Record<string, unknown> &
   DashboardTradeDateFields &
@@ -139,7 +140,8 @@ export function applyDashboardPortfolioTradeScope(
   rows: DashboardPortfolioTradeRow[],
   scope: AiPortfolioScope,
   resolved: ResolvedPortfolioScope,
-  linkedAccountModes: ReadonlyMap<string, string>
+  linkedAccountModes: ReadonlyMap<string, string>,
+  accountShowInDropdowns: ReadonlyMap<string, boolean> = new Map()
 ): DashboardPortfolioTradeRow[] {
   const accountIds =
     Array.isArray(scope.accountIds) && scope.accountIds.length > 0
@@ -155,6 +157,19 @@ export function applyDashboardPortfolioTradeScope(
   }
 
   filtered = filtered.filter((t) => tradeMatchesAccountScope(t, accountIds))
+
+  if (!accountIds) {
+    filtered = filtered.filter((t) => {
+      const id = String(t.account_id ?? "").trim()
+      const show =
+        id && accountShowInDropdowns.has(id)
+          ? accountShowInDropdowns.get(id)
+          : undefined
+      return tradeContributesToCombinedAllAccounts(t, {
+        show_in_account_dropdowns: show,
+      })
+    })
+  }
 
   filtered = filtered.filter((t) =>
     tradeMatchesDashboardResolvedInterval(

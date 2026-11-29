@@ -88,7 +88,11 @@ struct TradeImportPreviewContent: View {
                 }
             }
 
-            Section("Preview") {
+            Section {
+                Text("Fill in additional information by tapping each trade.")
+                    .experienceStyle(.footnote, color: colors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("\(config.accessibilityPrefix).reviewInstruction")
                 ForEach(summary.trades.filter(\.isImportable).prefix(200)) { trade in
                     VStack(alignment: .leading, spacing: 0) {
                         if let onToggle = onToggleImportSelection,
@@ -115,6 +119,8 @@ struct TradeImportPreviewContent: View {
                     }
                     .accessibilityIdentifier("\(config.accessibilityPrefix).trade.\(trade.rowNumber)")
                 }
+            } header: {
+                Text("Preview")
             }
 
             if !summary.failures.isEmpty {
@@ -201,19 +207,28 @@ struct TradeImportPreviewContent: View {
     private func tradeRow(_ trade: CSVParsedTrade) -> some View {
         let metadata = screenshotMetadataByTradeID[trade.id]
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            HStack(alignment: .center, spacing: ExperienceSpacing.xs) {
                 Text(trade.symbol)
                     .experienceStyle(.headline, color: colors.primaryText)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 Text(trade.side == .long ? "LONG" : "SHORT")
                     .experienceStyle(.caption, color: colors.secondaryText)
-                Spacer()
-                if trade.wasManuallyEdited || csvImportWasManuallyEdited?(trade.id) == true {
-                    Label("Edited", systemImage: "pencil")
-                        .font(.caption)
-                        .foregroundStyle(colors.tertiaryText)
-                        .labelStyle(.titleAndIcon)
+                    .lineLimit(1)
+                Spacer(minLength: ExperienceSpacing.xs)
+                HStack(spacing: ExperienceSpacing.xs) {
+                    if trade.wasManuallyEdited || csvImportWasManuallyEdited?(trade.id) == true {
+                        Label("Edited", systemImage: "pencil")
+                            .font(.caption)
+                            .foregroundStyle(colors.tertiaryText)
+                            .labelStyle(.titleAndIcon)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    statusBadge(for: trade, metadata: metadata)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
-                statusBadge(for: trade, metadata: metadata)
             }
 
             if let entry = trade.entryPrice, let exit = trade.exitPrice {
@@ -287,10 +302,12 @@ struct TradeImportPreviewContent: View {
             Label("Ready", systemImage: "checkmark.circle.fill")
                 .font(.caption)
                 .foregroundStyle(colors.accent)
+                .labelStyle(.titleAndIcon)
         } else {
             Label("Review required", systemImage: "exclamationmark.triangle.fill")
                 .font(.caption)
                 .foregroundStyle(colors.secondaryText)
+                .labelStyle(.titleAndIcon)
         }
     }
 

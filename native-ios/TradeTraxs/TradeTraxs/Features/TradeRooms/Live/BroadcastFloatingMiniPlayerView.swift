@@ -39,8 +39,8 @@ struct BroadcastFloatingMiniPlayerOverlay: View {
 
     @ViewBuilder
     private var obsProgramVideoRecoveryAttachment: some View {
-        if coordinator.isObsProgramVideoRecoveryRendererActive,
-           let track = coordinator.videoTrackForObsProgramVideoRecovery
+        if coordinator.isProgramVideoRecoveryRendererActive,
+           let track = coordinator.videoTrackForProgramVideoRecoveryAttach
         {
             LiveKitBroadcastVideoView(
                 track: track,

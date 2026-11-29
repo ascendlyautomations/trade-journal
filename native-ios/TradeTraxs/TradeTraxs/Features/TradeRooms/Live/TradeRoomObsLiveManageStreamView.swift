@@ -146,7 +146,7 @@ struct TradeRoomObsLiveManageStreamView: View {
                 broadcastCoordinator.presentViewer()
             }
             syncProgramVideoSurfaceForLayout(cornerVideo: usesCornerVideo, fullscreen: isFullscreen)
-            broadcastCoordinator.scheduleObsProgramVideoRecoveryIfNeeded()
+            broadcastCoordinator.scheduleProgramVideoRecoveryIfNeeded()
             #if DEBUG
             TradeRoomObsPlayerDiagnostics.logPresentationSnapshot("liveManage.onAppear.after", roomID: roomID)
             #endif
@@ -288,8 +288,8 @@ struct TradeRoomObsLiveManageStreamView: View {
     /// Non-interactive mini-path attach while recovery simulates minimize→expand (manage sheet suppresses floating mini).
     @ViewBuilder
     private var obsProgramVideoRecoveryAttachment: some View {
-        if broadcastCoordinator.isObsProgramVideoRecoveryRendererActive,
-           let track = broadcastCoordinator.videoTrackForObsProgramVideoRecovery
+        if broadcastCoordinator.isProgramVideoRecoveryRendererActive,
+           let track = broadcastCoordinator.videoTrackForProgramVideoRecoveryAttach
         {
             LiveKitBroadcastVideoView(
                 track: track,
@@ -345,7 +345,12 @@ struct TradeRoomObsLiveManageStreamView: View {
             .ignoresSafeArea()
 
             if let placeholder = broadcastCoordinator.programVideoPlaceholder {
-                BroadcastProgramVideoPlaceholderOverlay(presentation: placeholder)
+                BroadcastProgramVideoPlaceholderOverlay(
+                    presentation: placeholder,
+                    onRetryVideo: placeholder.showsRetryVideo
+                        ? { broadcastCoordinator.retryProgramVideoDisplay() }
+                        : nil
+                )
                     .ignoresSafeArea()
             }
 

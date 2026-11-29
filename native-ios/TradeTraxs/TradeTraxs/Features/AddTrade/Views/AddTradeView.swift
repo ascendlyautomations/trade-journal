@@ -20,6 +20,7 @@ struct AddTradeView: View {
     @State private var screenshotPickerShowsPreview = false
     @State private var isTradeReviewExpanded = false
     @State private var showsBrokerIntegrations = false
+    @State private var showsManageAccountsSheet = false
     @State private var createAccountSheet: CreateAccountSheetPresentation?
     @State private var accountCreateSheetPending = false
     @FocusState private var focusedField: AddTradeViewModel.Field?
@@ -245,6 +246,24 @@ struct AddTradeView: View {
                 data: presentation.data,
                 navigationCoordinator: navigationEnvironment.coordinator
             )
+        }
+        .sheet(isPresented: $showsManageAccountsSheet, onDismiss: {
+            viewModel.reloadAccountsAfterManageAccountsDismiss()
+        }) {
+            if let brokerData {
+                NavigationStack {
+                    SettingsTradingAccountsView(
+                        data: brokerData,
+                        navigationCoordinator: navigationEnvironment.coordinator
+                    )
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { showsManageAccountsSheet = false }
+                        }
+                    }
+                }
+                .experienceSheetChrome(detents: [.large])
+            }
         }
         .task {
             viewModel.loadIfNeeded()
@@ -484,7 +503,7 @@ struct AddTradeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
-                        Text("Targeted Risk/Reward *")
+                        Text(viewModel.isImportPreviewEditing ? "Targeted Risk/Reward" : "Targeted Risk/Reward *")
                             .experienceStyle(.caption, color: colors.secondaryText)
                         HStack(alignment: .center, spacing: ExperienceSpacing.xs) {
                             HStack(spacing: ExperienceSpacing.xxs) {
@@ -596,10 +615,18 @@ struct AddTradeView: View {
             }
 
             Section {
-                AddTradeFormWheelDatePicker(title: "Entry", selection: $viewModel.entryAt)
+                AddTradeFormWheelDatePicker(
+                    title: "Entry",
+                    selection: $viewModel.entryAt,
+                    accessibilityIdentifier: "addTrade.entryAt"
+                )
                     .listRowInsets(AddTradeFormLayout.rowInsets)
                 if viewModel.includeExitTime {
-                    AddTradeFormWheelDatePicker(title: "Exit", selection: $viewModel.exitAt)
+                    AddTradeFormWheelDatePicker(
+                        title: "Exit",
+                        selection: $viewModel.exitAt,
+                        accessibilityIdentifier: "addTrade.exitAt"
+                    )
                         .listRowInsets(AddTradeFormLayout.rowInsets)
                     Button("Remove exit time", role: .destructive) {
                         viewModel.removeExitTime()
@@ -667,7 +694,7 @@ struct AddTradeView: View {
                 }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .addTradeFormScrollBehavior()
         .experienceTradeTraxsFormStyle(pageBackground: false)
         .disabled(viewModel.phase == .saving)
         .listSectionSpacing(AddTradeFormLayout.sectionSpacing)
@@ -1032,6 +1059,8 @@ struct AddTradeView: View {
                 set: { newValue in
                     if newValue == AddTradeViewModel.addAccountPickerTag {
                         presentCreateTradingAccount()
+                    } else if newValue == AddTradeViewModel.manageAccountPickerTag {
+                        presentManageAccounts()
                     } else if newValue.isEmpty {
                         viewModel.clearAccountSelection()
                     } else {
@@ -1046,6 +1075,10 @@ struct AddTradeView: View {
                     OwnerAccountDropdownPickerLabel(account: account)
                         .tag(account.id.rawValue)
                 }
+                Divider()
+                OwnerAccountDropdownManageAccountsPickerLabel()
+                    .tag(AddTradeViewModel.manageAccountPickerTag)
+                    .accessibilityIdentifier("addTrade.account.manageAccounts")
                 Divider()
                 Text("+ Add Account")
                     .foregroundStyle(colors.accent)
@@ -1064,11 +1097,19 @@ struct AddTradeView: View {
 
     private func presentCreateTradingAccount() {
         guard let brokerData else {
-            viewModel.openManageAccounts()
+            presentManageAccounts()
             return
         }
         accountCreateSheetPending = true
         createAccountSheet = CreateAccountSheetPresentation(data: brokerData)
+    }
+
+    private func presentManageAccounts() {
+        if brokerData != nil {
+            showsManageAccountsSheet = true
+        } else {
+            viewModel.openManageAccounts()
+        }
     }
 
     private var earlyExitMaxRrReachedField: some View {

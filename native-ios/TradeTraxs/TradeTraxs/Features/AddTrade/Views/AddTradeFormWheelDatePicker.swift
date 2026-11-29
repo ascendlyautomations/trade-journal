@@ -96,13 +96,104 @@ struct AddTradeWheelTimePickerSheet: View {
     }
 }
 
-/// Inline wheel date/time rows in the Add Trade `Form` (Entry / Exit).
+/// Compact date/time row in the Add Trade `Form` (Entry / Exit). Wheel editing lives in a sheet so the form list scrolls freely.
 struct AddTradeFormWheelDatePicker: View {
     let title: String
     @Binding var selection: Date
     var displayedComponents: DatePicker.Components = [.date, .hourAndMinute]
+    var accessibilityIdentifier: String?
+
+    @State private var showsSheet = false
+    @State private var draftSelection = Date()
+    @Environment(\.themeColors) private var colors
+
+    private static let rowFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter
+    }()
 
     var body: some View {
-        DatePicker(title, selection: $selection, displayedComponents: displayedComponents)
+        Button {
+            draftSelection = selection
+            showsSheet = true
+        } label: {
+            HStack {
+                Text(title)
+                    .experienceStyle(.body, color: colors.primaryText)
+                Spacer(minLength: ExperienceSpacing.sm)
+                Text(Self.rowFormatter.string(from: selection))
+                    .experienceStyle(.body, color: colors.secondaryText)
+                    .multilineTextAlignment(.trailing)
+            }
+        }
+        .buttonStyle(.experiencePlain)
+        .accessibilityLabel("\(title), \(Self.rowFormatter.string(from: selection))")
+        .accessibilityIdentifier(accessibilityIdentifier ?? "addTrade.timing.\(title.lowercased())")
+        .sheet(isPresented: $showsSheet) {
+            AddTradeFormDateTimePickerSheet(
+                title: title,
+                selection: $draftSelection,
+                displayedComponents: displayedComponents,
+                onDone: {
+                    selection = draftSelection
+                    showsSheet = false
+                }
+            )
+        }
+    }
+}
+
+/// Wheel date + time editor (sheet), same components as the prior inline picker.
+struct AddTradeFormDateTimePickerSheet: View {
+    let title: String
+    @Binding var selection: Date
+    var displayedComponents: DatePicker.Components = [.date, .hourAndMinute]
+    let onDone: () -> Void
+
+    @Environment(\.themeColors) private var colors
+
+    /// Wheel (~216pt) + header; tall enough for date and time wheels.
+    static let presentationHeight: CGFloat = 380
+
+    var body: some View {
+        VStack(spacing: ExperienceSpacing.xs) {
+            sheetHeader
+            DatePicker(
+                "",
+                selection: $selection,
+                displayedComponents: displayedComponents
+            )
+            .datePickerStyle(.wheel)
+            .labelsHidden()
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.bottom, ExperienceSpacing.xs)
+        .experienceSheetChrome(
+            detents: [.height(Self.presentationHeight)],
+            dragIndicator: .visible,
+            keyboardDoneToolbar: false
+        )
+    }
+
+    private var sheetHeader: some View {
+        HStack(spacing: ExperienceSpacing.sm) {
+            Color.clear
+                .frame(width: 52, height: 1)
+                .accessibilityHidden(true)
+            Spacer(minLength: ExperienceSpacing.xs)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(colors.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Spacer(minLength: ExperienceSpacing.xs)
+            Button("Done", action: onDone)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(colors.accent)
+        }
+        .padding(.horizontal, ExperienceSpacing.md)
+        .padding(.top, ExperienceSpacing.sm)
     }
 }

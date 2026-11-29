@@ -19,6 +19,29 @@ final class ManageAccountsExperienceTests: XCTestCase {
         XCTAssertEqual(SettingsRoute.tradingAccounts.title, "Manage Accounts")
     }
 
+    func testFundedUpgradeDraftPreservesEvaluationAccountName() {
+        let viewModel = ManageAccountsViewModel(
+            trades: ManageAccountsStubTradeRepository(),
+            session: ManageAccountsStubSession(userID: SettingsFixtures.viewerID.rawValue),
+            detailCache: DetailPresentationCache()
+        )
+        let evaluation = TradingAccount(
+            id: TradingAccountID("eval-upgrade-name"),
+            ownerProfileID: SettingsFixtures.viewerID,
+            name: "Apex 50K",
+            category: .propFirm,
+            mode: .evaluation,
+            size: Money(amount: 50_000),
+            isActive: true,
+            canAddTrades: true,
+            showInAccountDropdowns: true
+        )
+        let draft = viewModel.fundedUpgradeDraft(from: evaluation)
+        XCTAssertEqual(draft.name, "Apex 50K")
+        XCTAssertEqual(draft.mode, .funded)
+        XCTAssertEqual(draft.category, .propFirm)
+    }
+
     func testDashboardOpenManageAccountsPreservesAccountFilter() async {
         let store = NavigationStore()
         store.sessionPhase = .authenticated
@@ -162,6 +185,86 @@ final class ManageAccountsExperienceTests: XCTestCase {
         XCTAssertFalse(
             SessionAccountsStore.shared.cached(for: profile)?
                 .first(where: { $0.id == accountID })?.showInAccountDropdowns ?? true
+        )
+    }
+
+    func testCreatePersistsShowInAccountDropdownsWithoutSeparateSave() async {
+        let repository = ManageAccountsMutatingTradeRepository()
+        let cache = DetailPresentationCache()
+        let viewModel = ManageAccountsViewModel(
+            trades: repository,
+            session: ManageAccountsStubSession(userID: SettingsFixtures.viewerID.rawValue),
+            detailCache: cache
+        )
+        viewModel.loadIfNeeded()
+        await waitFor { !viewModel.accounts.isEmpty }
+
+        let draft = TradingAccountDraft(
+            name: "Hidden Dropdown",
+            sizeDigits: "10000",
+            accountNumber: "",
+            category: .personal,
+            mode: .live,
+            note: "",
+            propFirmRules: nil
+        )
+        let created = await viewModel.create(
+            draft,
+            showInAccountDropdowns: false,
+            customPublicStatus: "Private ledger"
+        )
+        XCTAssertTrue(created)
+        let account = viewModel.accounts.first { $0.name == "Hidden Dropdown" }!
+        XCTAssertFalse(account.showInAccountDropdowns)
+        XCTAssertEqual(account.customPublicStatus, "Private ledger")
+        XCTAssertFalse(SessionAccountsStore.shared.cached(for: SettingsFixtures.viewerID)!
+            .first { $0.id == account.id }!.showInAccountDropdowns)
+        XCTAssertEqual(
+            AccountMutationStore.shared.latestOwnerAccounts(for: SettingsFixtures.viewerID)?
+                .first { $0.id == account.id }?.showInAccountDropdowns,
+            false
+        )
+    }
+
+    func testStaleInFlightFetchDoesNotDropAccountCreatedDuringFetch() async throws {
+        let profile = SettingsFixtures.viewerID
+        let baseline = SettingsFixtures.accounts(owner: profile)
+        SessionAccountsStore.shared.seed(baseline, for: profile, kind: .rest)
+
+        let createdID = TradingAccountID("created.during.fetch")
+        let created = TradingAccount(
+            id: createdID,
+            ownerProfileID: profile,
+            name: "Created Mid-Fetch",
+            category: .personal,
+            mode: .live,
+            size: Money(amount: 5_000),
+            isActive: true,
+            canAddTrades: true,
+            showInAccountDropdowns: true
+        )
+        let slowRepo = SlowStaleAccountsRepository(
+            baseline: baseline,
+            delayNanoseconds: 120_000_000
+        )
+
+        let fetchTask = Task {
+            try await SessionAccountsStore.shared.accounts(
+                for: profile,
+                repository: slowRepo,
+                forceNetwork: true
+            )
+        }
+        try await Task.sleep(nanoseconds: 30_000_000)
+        SessionAccountsStore.shared.applyOwnerAccountsMutation(
+            baseline + [created],
+            for: profile
+        )
+        let resolved = try await fetchTask.value
+        XCTAssertTrue(resolved.contains { $0.id == createdID })
+        XCTAssertEqual(
+            SessionAccountsStore.shared.cached(for: profile)?.count,
+            baseline.count + 1
         )
     }
 
@@ -559,6 +662,63 @@ private final class ManageAccountsStubAchievementRepository: AchievementReposito
 
     func withdrawalAchievementLinks(for profileID: ProfileID) async throws -> [WithdrawalAchievementLinkRow] {
         []
+    }
+}
+
+private final class SlowStaleAccountsRepository: TradeRepository, @unchecked Sendable {
+    private let baseline: [TradingAccount]
+    private let delayNanoseconds: UInt64
+
+    init(baseline: [TradingAccount], delayNanoseconds: UInt64) {
+        self.baseline = baseline
+        self.delayNanoseconds = delayNanoseconds
+    }
+
+    func trade(id: TradeID) async throws -> Trade {
+        throw AppError.unknown(message: "not found")
+    }
+
+    func trades(
+        ownedBy profileID: ProfileID,
+        accountID: TradingAccountID?,
+        page: PageRequest,
+        publicOnly: Bool
+    ) async throws -> CursorPage<Trade> {
+        CursorPage(items: [], nextCursor: nil)
+    }
+
+    func save(_ draft: TradeDraft) async throws -> Trade {
+        throw AppError.unknown(message: "stub")
+    }
+
+    func update(_ trade: Trade) async throws -> Trade { trade }
+    func delete(id: TradeID) async throws {}
+    func images(for tradeID: TradeID) async throws -> [TradeImage] { [] }
+    func notes(for tradeID: TradeID) async throws -> [TradeNote] { [] }
+
+    func statistics(
+        for profileID: ProfileID,
+        interval: DateIntervalValue
+    ) async throws -> TradeStatistics {
+        TradeStatistics(
+            tradeCount: 0,
+            winCount: 0,
+            lossCount: 0,
+            totalPnL: Money(amount: 0),
+            averagePnL: Money(amount: 0),
+            averageRiskReward: nil,
+            winRate: 0
+        )
+    }
+
+    func accounts(for profileID: ProfileID) async throws -> [TradingAccount] {
+        try await Task.sleep(nanoseconds: delayNanoseconds)
+        try Task.checkCancellation()
+        return baseline.map { account in
+            var copy = account
+            copy.ownerProfileID = profileID
+            return copy
+        }
     }
 }
 

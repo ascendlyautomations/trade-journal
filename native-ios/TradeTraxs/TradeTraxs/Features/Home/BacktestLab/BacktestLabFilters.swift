@@ -100,7 +100,8 @@ nonisolated enum BacktestLabFilters {
             DashboardAccountFilterCopyTradingSupport.matchesTrade(
                 $0,
                 filter: accountFilter,
-                copyGroups: copyTradingGroups
+                copyGroups: copyTradingGroups,
+                allAccountsPolicy: .membershipOnly
             )
         }
         if DashboardAccountFilterCopyTradingSupport.shouldDedupeCopyMetrics(for: accountFilter) {

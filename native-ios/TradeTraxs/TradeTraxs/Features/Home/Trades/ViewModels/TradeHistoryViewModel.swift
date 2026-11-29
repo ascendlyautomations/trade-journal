@@ -236,6 +236,7 @@ final class TradeHistoryViewModel {
         context.accountTitles = accountNames
         context.accountModes = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.mode) })
         context.copyTradingGroups = OwnerAccountFilterMenuSupport.copyGroups(for: profileID)
+        context.accountShowInDropdowns = TradingAccountCombinedAllAccountsVisibility.map(from: accounts)
         return context
     }
 
@@ -284,6 +285,17 @@ final class TradeHistoryViewModel {
     func handleLaunchSeedFromNavigation() {
         guard TradeHistoryLaunchSeed.hasPending else { return }
         reloadForPendingLaunchSeed()
+    }
+
+    /// Dashboard account picker changed while Trade History remains on the stack.
+    func handleDashboardAccountFilterSeedFromNavigation() {
+        guard applyDashboardDestinationAccountFilterIfNeeded(forceReload: true) else { return }
+        loadTask?.cancel()
+        loadGeneration &+= 1
+        let generation = loadGeneration
+        loadTask = Task {
+            await performLoad(reason: "account", preserveScroll: false, generation: generation)
+        }
     }
 
     private func reloadForPendingLaunchSeed() {
@@ -370,7 +382,7 @@ final class TradeHistoryViewModel {
 
     func openTradeAIHub() {
         ExperienceHaptics.play(.selection)
-        if ProAccessGate.presentFeatureIfNeeded(.aiAnalyst, profileID: ownerAccountsProfileID) {
+        if AICoachAccessGate.presentLockedGateIfNeeded(coach: .generalTrade) {
             return
         }
         navigationCoordinator.pushHome(.generalTradeCoach)
@@ -418,6 +430,25 @@ final class TradeHistoryViewModel {
         localWeekday = nil
         localHour = nil
         localSessionLabel = nil
+    }
+
+    @discardableResult
+    private func applyDashboardDestinationAccountFilterIfNeeded(forceReload: Bool) -> Bool {
+        guard !launchSeedRequiresAuthoritativeLoad else { return false }
+        guard let inherited = DashboardDestinationAccountFilterSeed.consume() else { return false }
+        let resolved = DashboardDestinationAccountFilterImport.reconciledFilter(
+            inherited,
+            accounts: accounts,
+            profileID: profileID
+        )
+        guard filters.account != resolved else { return false }
+        filters.account = resolved
+        if forceReload {
+            hasLoaded = false
+            coldLoadFinished = false
+            lastQueryKey = nil
+        }
+        return true
     }
 
     private func applyLaunchSeedIfNeeded() {
@@ -573,6 +604,7 @@ final class TradeHistoryViewModel {
                 query: currentQuery,
                 page: PageRequest(cursor: cursor, limit: 40)
             )
+            let before = items.count
             appendUnique(
                 journalSummariesMatchingQuery(
                     page.items.map(TradeSummaryMapper.ownerJournal(fromListTrade:)),
@@ -581,6 +613,9 @@ final class TradeHistoryViewModel {
             )
             nextCursor = page.nextCursor
             paginationErrorMessage = nil
+            if items.count == before, nextCursor != nil, case .all = filters.account {
+                await advancePastEmptyVisiblePages(maxPages: Self.hiddenAccountPageDrainLimit)
+            }
             #if DEBUG
             TradeHistoryLoadProbe.markPageSize(page.items.count)
             #endif
@@ -746,6 +781,74 @@ final class TradeHistoryViewModel {
         applyAccountList(loaded)
         OwnerAccountMutationSync.seedDetailCacheIfNeeded(loaded, profileID: profileID, detailCache: detailCache)
         reconcileAccountFilterIfNeeded(reloadIfChanged: true)
+        refilterLoadedItemsAfterAccountMutation()
+    }
+
+    private var lastDropdownVisibilityFingerprint: String?
+
+    private static func dropdownVisibilityFingerprint(for accounts: [TradingAccount]) -> String {
+        accounts
+            .map { "\($0.id.rawValue):\($0.showInAccountDropdowns)" }
+            .sorted()
+            .joined(separator: "|")
+    }
+
+    private func refilterLoadedItemsAfterAccountMutation() {
+        guard hasLoaded, profileID != nil else { return }
+        let fingerprint = Self.dropdownVisibilityFingerprint(for: accounts)
+        guard let prior = lastDropdownVisibilityFingerprint else {
+            lastDropdownVisibilityFingerprint = fingerprint
+            return
+        }
+        guard prior != fingerprint else {
+            persistSnapshot()
+            return
+        }
+        lastDropdownVisibilityFingerprint = fingerprint
+        items = journalSummariesMatchingQuery(items, query: currentQuery)
+        guard case .all = filters.account else {
+            persistSnapshot()
+            return
+        }
+        Task { await reload(reason: "account", preserveScroll: true) }
+    }
+
+    private static let hiddenAccountPageDrainLimit = 6
+
+    private func advancePastEmptyVisiblePages(maxPages: Int) async {
+        guard let profileID else { return }
+        let generation = loadGeneration
+        var pages = 0
+        while items.isEmpty, let cursor = nextCursor, pages < maxPages {
+            pages += 1
+            do {
+                let page = try await trades.tradeHistory(
+                    ownedBy: profileID,
+                    query: currentQuery,
+                    page: PageRequest(cursor: cursor, limit: 40)
+                )
+                guard generation == loadGeneration else { return }
+                let visible = journalSummariesMatchingQuery(
+                    page.items.map(TradeSummaryMapper.ownerJournal(fromListTrade:)),
+                    query: currentQuery
+                )
+                if !visible.isEmpty {
+                    items = TradeHistorySortSupport.sorted(
+                        visible,
+                        sort: filters.sort
+                    )
+                }
+                nextCursor = page.nextCursor
+                if page.items.isEmpty { break }
+            } catch {
+                paginationErrorMessage = ProfileSectionSupport.message(for: error)
+                break
+            }
+        }
+        if !items.isEmpty || nextCursor == nil {
+            phase = .loaded
+            persistSnapshot()
+        }
     }
 
     // MARK: - Private
@@ -769,6 +872,7 @@ final class TradeHistoryViewModel {
         // Dashboard chart taps seed filters before the first history load.
         if reason == "open" {
             applyLaunchSeedIfNeeded()
+            applyDashboardDestinationAccountFilterIfNeeded(forceReload: true)
         }
 
         #if DEBUG
@@ -1053,6 +1157,9 @@ final class TradeHistoryViewModel {
             lastQueryKey = queryKey
             phase = .loaded
             paginationErrorMessage = nil
+            if items.isEmpty, nextCursor != nil, case .all = filters.account {
+                await advancePastEmptyVisiblePages(maxPages: Self.hiddenAccountPageDrainLimit)
+            }
             persistSnapshot()
             SessionNetworkProbe.record(
                 .networkFetch,
@@ -1145,6 +1252,9 @@ final class TradeHistoryViewModel {
             $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
         accountNames = OwnerAccountMutationSync.accountNamesMap(from: accounts)
+        if lastDropdownVisibilityFingerprint == nil {
+            lastDropdownVisibilityFingerprint = Self.dropdownVisibilityFingerprint(for: accounts)
+        }
         reconcileAccountFilterIfNeeded(reloadIfChanged: true)
         Task { await prefetchCopyGroupsForDisplay() }
     }

@@ -1,10 +1,13 @@
 import Foundation
+import Observation
 
 /// In-memory copy-trading groups for owner account filter menus (same Supabase tables as web).
+@Observable
 @MainActor
 final class CopyTradingGroupsMenuCache {
     static let shared = CopyTradingGroupsMenuCache()
 
+    private(set) var revision: UInt64 = 0
     private var groupsByProfile: [ProfileID: [CopyTradingGroup]] = [:]
     private var inFlight: Set<ProfileID> = []
 
@@ -30,11 +33,13 @@ final class CopyTradingGroupsMenuCache {
         defer { inFlight.remove(profileID) }
         let loaded = (try? await repository.groups(for: profileID)) ?? []
         groupsByProfile[profileID] = loaded
+        revision &+= 1
     }
 
     func invalidate(profileID: ProfileID) {
         groupsByProfile[profileID] = nil
         inFlight.remove(profileID)
+        revision &+= 1
     }
 
     /// Clears cached groups and refetches from the repository (after settings mutations).

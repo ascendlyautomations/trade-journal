@@ -874,6 +874,8 @@ struct ConversationView: View {
                     imagePipeline: imagePipeline,
                     size: 28
                 )
+            } else if viewModel.showsDirectMessageActions {
+                directMessageHeaderAvatar
             }
             VStack(spacing: 1) {
                 Text(viewModel.title)
@@ -889,6 +891,30 @@ struct ConversationView: View {
         .contentShape(Rectangle())
         .padding(.horizontal, ExperienceSpacing.xs)
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private var directMessageHeaderAvatar: some View {
+        let headerAvatarSize: CGFloat = 28
+        if let profile = viewModel.peerProfile {
+            FollowListAvatarView(
+                profile: profile,
+                imagePipeline: imagePipeline,
+                size: headerAvatarSize,
+                debugSurface: "conversationHeader"
+            )
+            .accessibilityHidden(true)
+        } else {
+            ExperienceAvatar(
+                initials: ProfileDisplay.initials(
+                    displayName: viewModel.title,
+                    username: viewModel.conversation?.peerUsername ?? ""
+                ),
+                image: nil,
+                size: headerAvatarSize
+            )
+            .accessibilityHidden(true)
+        }
     }
 
     private func openPeerProfile(_ profileID: ProfileID) {

@@ -232,11 +232,9 @@ struct WithdrawalDetailView: View {
                 if account != nil, let notes = trimmedNotes(item.note) {
                     notesBlock(notes)
                 }
+                achievementActionBlock(item: item, account: account)
                 if let imageURL = trimmedNotes(item.imageURL), let url = URL(string: imageURL) {
                     pictureBlock(url)
-                }
-                if let account {
-                    achievementActionBlock(item: item, account: account)
                 }
             }
             .padding(.horizontal, ExperienceSpacing.md)
@@ -570,27 +568,17 @@ struct WithdrawalDetailView: View {
     }
 
     @ViewBuilder
-    private func achievementActionBlock(item: PayoutHistoryItem, account: TradingAccount) -> some View {
+    private func achievementActionBlock(item: PayoutHistoryItem, account: TradingAccount?) -> some View {
+        let _ = linkStore.revision
         if let achievementID = linkedAchievementID {
-            Button {
+            ExperienceButton(title: "View as Achievement", kind: .secondary) {
                 navigationCoordinator.pushHome(.achievementDetail(achievementID))
-            } label: {
-                HStack {
-                    Image(systemName: "checkmark.seal.fill")
-                        .foregroundStyle(colors.accent)
-                    Text("Posted as Achievement")
-                        .experienceStyle(.body, color: colors.primaryText)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(colors.tertiaryText)
-                }
-                .padding(ExperienceSpacing.md)
-                .experienceDashboardNestedCard(cornerRadius: ExperienceRadius.md)
             }
-            .buttonStyle(.experiencePlain)
-            .accessibilityIdentifier("withdrawals.detail.postedAchievement")
-        } else if PropFirmPayoutCycleSupport.achievementPrefill(for: item, account: account) != nil {
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("withdrawals.detail.viewAchievement")
+        } else if let account,
+                  PropFirmPayoutCycleSupport.achievementPrefill(for: item, account: account) != nil
+        {
             ExperienceButton(title: "Post as Achievement", kind: .primary) {
                 postAsAchievement(item: item, account: account)
             }

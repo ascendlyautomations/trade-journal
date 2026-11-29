@@ -151,7 +151,9 @@ nonisolated enum PsychologyAnalyticsTradeScope {
                 customInterval: nil,
                 accountMode: filter.accountMode,
                 showPublicOnly: filter.showPublicOnly,
-                linkedAccountModes: filter.linkedAccountModes
+                linkedAccountModes: filter.linkedAccountModes,
+                copyTradingGroups: filter.copyTradingGroups,
+                accountShowInDropdowns: filter.accountShowInDropdowns
             )
         )
         guard let window = TradingRulesDisciplineScopeInterval.currentInterval(scope: scope, now: now)

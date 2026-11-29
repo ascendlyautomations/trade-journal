@@ -95,9 +95,6 @@ final class DashboardViewModel {
     private var authoritativeTotalTradeCount: Int?
     /// Funded prop-firm payout cycles keyed by account, drives Prop Firm Status card boundaries.
     private var payoutCyclesByAccount: [TradingAccountID: [AccountPayoutCycle]] = [:]
-    /// False until ledger (+ prop cycles when applicable) are loaded or session cache is authoritative.
-    private var withdrawalRecordsHydrationComplete = false
-    private var withdrawalRecordsHydrationInFlight = false
     /// Dashboard V3 authoritative analytical payload (no fat trade window).
     private var analyticsV3Bootstrap: AnalyticsDashboardBootstrapV3?
     private var equityChartSummary: DashboardChartMetrics.Summary?
@@ -246,8 +243,6 @@ final class DashboardViewModel {
         tradeInputs = []
         payoutTotal = nil
         v3BootstrapPayoutTotal = nil
-        withdrawalRecordsHydrationComplete = false
-        withdrawalRecordsHydrationInFlight = false
         analyticsV3Bootstrap = nil
         analyticsV3Revision = 0
         equityChartSummary = nil
@@ -317,6 +312,7 @@ final class DashboardViewModel {
 
     func openTradingRulesAnalytics() {
         ExperienceHaptics.play(.selection)
+        stageDestinationAccountFilterForLinkedNavigation()
         let demo = ExploreModeSupport.isActive
         let profileID = ownerAccountsProfileID
         if ProMonetizationPolicy.shouldShowEntitlementVerification(
@@ -674,10 +670,30 @@ final class DashboardViewModel {
         return points
     }
 
+    /// Scope KPIs are ready for equity-curve empty vs loading (excludes cold load and in-flight scope hydrates).
+    var equityCurveScopeMetricsAuthoritative: Bool {
+        guard summary != nil, hasLoaded, !isScopeFilteredMetricsLoading else { return false }
+        if usesDashboardAnalyticsV3 {
+            guard analyticsV3Bootstrap != nil else { return false }
+        }
+        return true
+    }
+
+    private var equityCurveMinimumTradeCount: Int {
+        DashboardEquityChartRangeResolver.minimumTradeCountForEquityCurve
+    }
+
+    private var scopeTradeCountBelowEquityCurveMinimum: Bool {
+        (summary?.tradeCount ?? 0) < equityCurveMinimumTradeCount
+    }
+
     /// True only while the chart overlay for this account has not resolved.
     /// A loaded empty series and a failed overlay both leave this spinner.
     var isEquityChartOverlayLoading: Bool {
         guard usesDashboardAnalyticsV3, analyticsV3Bootstrap != nil else { return false }
+        if equityCurveScopeMetricsAuthoritative, scopeTradeCountBelowEquityCurveMinimum {
+            return false
+        }
         switch selectedAccountChartsAvailability {
         case .loading:
             return true
@@ -708,7 +724,6 @@ final class DashboardViewModel {
             payoutCyclesByAccount[accountID] = cycles
         }
         lastDisplayedEquityHeroChartPoints = []
-        withdrawalRecordsHydrationComplete = true
         let payoutBefore = payoutTotal
         refreshAuthoritativePayoutTotal()
         attachAccountLevelPayoutsToSummary()
@@ -1030,7 +1045,6 @@ final class DashboardViewModel {
         _ = ledgerRowCount
         _ = completedPropCycleCount
         _ = achievementPayoutCount
-        noteWithdrawalsDisplayIfStoreAlreadyHydrated(withdrawalsHistory: withdrawalsHistory)
         let display = payoutsCardDisplay(withdrawalsHistory: withdrawalsHistory)
         return DashboardMetricChip(
             id: "payouts",
@@ -1046,27 +1060,55 @@ final class DashboardViewModel {
         var total: Decimal?
     }
 
+    private func accountsRequiringWithdrawalLedgerHydration() -> [TradingAccount] {
+        switch accountFilter {
+        case .all:
+            return accounts.filter(\.showInAccountDropdowns)
+        case .account(let id):
+            if let account = accounts.first(where: { $0.id == id }) {
+                return [account]
+            }
+            return []
+        case .copyTradingAll, .copyTradingGroup:
+            return copyFilterLinkedAccounts()
+        }
+    }
+
+    /// Re-run shared owner hydrate when accounts or visibility change (underlying data, not display filter).
+    private func reconcileWithdrawalLedgerHydrationAfterAccountsChange() {
+        guard let profileID, !loadsTraxsProPreviewSampleOnly else { return }
+        scheduleOwnerWithdrawalsHydration(profileID: profileID, forceNetwork: true)
+        refreshAuthoritativePayoutTotal()
+        attachAccountLevelPayoutsToSummary()
+    }
+
+    private func ownerWithdrawalsHydrationComplete() -> Bool {
+        guard let profileID else { return false }
+        return WithdrawalsOwnerHydration.hasCompletedFullHydration(
+            profileID: profileID,
+            fundedAccountCount: fundedPropAccountIDs().count
+        )
+    }
+
     private func withdrawalsLedgerReady(withdrawalsHistory: WithdrawalsHistoryStore) -> Bool {
         guard let profileID, withdrawalsHistory.profileID == profileID else { return false }
-        guard !accounts.isEmpty else { return withdrawalRecordsHydrationComplete }
-        return accounts.map(\.id).allSatisfy { withdrawalsHistory.ledgerByAccount[$0] != nil }
+        guard !accounts.isEmpty else { return ownerWithdrawalsHydrationComplete() }
+        let required = accountsRequiringWithdrawalLedgerHydration()
+        guard !required.isEmpty else { return ownerWithdrawalsHydrationComplete() }
+        return required.allSatisfy { withdrawalsHistory.ledgerByAccount[$0.id] != nil }
     }
 
     private func payoutsCardDataReady(withdrawalsHistory: WithdrawalsHistoryStore) -> Bool {
-        withdrawalsLedgerReady(withdrawalsHistory: withdrawalsHistory)
+        guard withdrawalsLedgerReady(withdrawalsHistory: withdrawalsHistory) else { return false }
+        return ownerWithdrawalsHydrationComplete()
     }
 
     private func withdrawalLedgerStillLoading(withdrawalsHistory: WithdrawalsHistoryStore) -> Bool {
         guard !accounts.isEmpty else { return false }
-        return accounts.contains { withdrawalsHistory.ledgerByAccount[$0.id] == nil }
-    }
-
-    private func noteWithdrawalsDisplayIfStoreAlreadyHydrated(
-        withdrawalsHistory: WithdrawalsHistoryStore
-    ) {
-        if payoutsCardDataReady(withdrawalsHistory: withdrawalsHistory) {
-            withdrawalRecordsHydrationComplete = true
-        }
+        if ownerWithdrawalsHydrationComplete() { return false }
+        let required = accountsRequiringWithdrawalLedgerHydration()
+        if required.isEmpty { return true }
+        return required.contains { withdrawalsHistory.ledgerByAccount[$0.id] == nil }
     }
 
     private func payoutsCardDisplay(
@@ -1096,6 +1138,11 @@ final class DashboardViewModel {
             if let interim = interimBootstrapPayoutCardDisplay(withdrawalsHistory: withdrawalsHistory) {
                 return interim
             }
+            if let staged = payoutCardDisplayPreservingLastKnownTotal(
+                withdrawalsHistory: withdrawalsHistory
+            ) {
+                return staged
+            }
             #if DEBUG
             let withdrawalsPageTotal = PayoutHistorySupport.withdrawalsScreenTotal(
                 accounts: accounts,
@@ -1112,7 +1159,7 @@ final class DashboardViewModel {
                 ledgerRows: withdrawalsHistory.ledgerEntryCount(),
                 completedPropCycles: withdrawalsHistory.completedPropCycleCount(),
                 achievementExtraRows: withdrawalsHistory.achievementPayouts.count,
-                hydrationComplete: withdrawalRecordsHydrationComplete,
+                hydrationComplete: ownerWithdrawalsHydrationComplete(),
                 accountFilter: accountFilterTitle,
                 dateScope: scopeFilterTimeLabel
             )
@@ -1152,7 +1199,7 @@ final class DashboardViewModel {
             ledgerRows: withdrawalsHistory.ledgerEntryCount(),
             completedPropCycles: withdrawalsHistory.completedPropCycleCount(),
             achievementExtraRows: withdrawalsHistory.achievementPayouts.count,
-            hydrationComplete: withdrawalRecordsHydrationComplete,
+            hydrationComplete: ownerWithdrawalsHydrationComplete(),
             accountFilter: accountFilterTitle,
             dateScope: scopeFilterTimeLabel
         )
@@ -1164,15 +1211,54 @@ final class DashboardViewModel {
         )
     }
 
+    /// Keeps the last scoped payout visible while owner hydrate runs; uses store when ledger buckets exist.
+    private func payoutCardDisplayPreservingLastKnownTotal(
+        withdrawalsHistory: WithdrawalsHistoryStore
+    ) -> PayoutsCardDisplay? {
+        if withdrawalsLedgerReady(withdrawalsHistory: withdrawalsHistory) {
+            let cycles = mergedWithdrawalCyclesByAccount(withdrawalsHistory: withdrawalsHistory)
+            let scope = clientScopeFilter()
+            let total = PayoutHistorySupport.dashboardPayoutsCardTotal(
+                accounts: accounts,
+                entriesByAccount: withdrawalsHistory.ledgerByAccount,
+                cyclesByAccount: cycles,
+                achievementPayouts: withdrawalsHistory.achievementPayouts,
+                accountFilter: accountFilter,
+                scope: scope
+            )
+            if payoutTotal != total {
+                payoutTotal = total
+            }
+            return PayoutsCardDisplay(
+                formatted: ProfileDisplay.formatMoney(total),
+                tone: total > 0 ? .positive : .neutral,
+                total: total
+            )
+        }
+        guard let payoutTotal else { return nil }
+        return PayoutsCardDisplay(
+            formatted: ProfileDisplay.formatMoney(payoutTotal),
+            tone: payoutTotal > 0 ? .positive : .neutral,
+            total: payoutTotal
+        )
+    }
+
     /// Positive bootstrap achievements aggregate while ledger rows are still loading (Withdrawals home scope only).
     private func interimBootstrapPayoutCardDisplay(
         withdrawalsHistory: WithdrawalsHistoryStore
     ) -> PayoutsCardDisplay? {
         guard let bootstrap = v3BootstrapPayoutTotal, bootstrap > 0 else { return nil }
+        let scope = clientScopeFilter()
         guard PayoutHistorySupport.v3BootstrapPayoutTotalMatchesWithdrawalsHomeInterim(
             accountFilter: accountFilter,
-            scope: clientScopeFilter()
+            scope: scope
         ) else { return nil }
+        guard accounts.contains(where: { account in
+            TradingAccountCombinedAllAccountsVisibility.contributes(
+                tradeAccountID: account.id,
+                visibilityByAccountID: scope.accountShowInDropdowns
+            )
+        }) else { return nil }
         guard withdrawalLedgerStillLoading(withdrawalsHistory: withdrawalsHistory) else { return nil }
         let cycles = mergedWithdrawalCyclesByAccount(withdrawalsHistory: withdrawalsHistory)
         let recorded = PayoutHistorySupport.withdrawalsPageRecordedTotal(
@@ -1186,11 +1272,6 @@ final class DashboardViewModel {
             tone: .positive,
             total: bootstrap
         )
-    }
-
-    private func markWithdrawalLedgerHydrationCompleteIfReady() {
-        guard withdrawalsLedgerReady(withdrawalsHistory: WithdrawalsHistoryStore.shared) else { return }
-        withdrawalRecordsHydrationComplete = true
     }
 
     private func mergedWithdrawalCyclesByAccount(
@@ -1275,6 +1356,9 @@ final class DashboardViewModel {
     func ensureEquityChartOverlayIfNeeded() {
         guard !loadsTraxsProPreviewSampleOnly else { return }
         guard usesDashboardAnalyticsV3, analyticsV3Bootstrap != nil, profileID != nil else { return }
+        if equityCurveScopeMetricsAuthoritative, scopeTradeCountBelowEquityCurveMinimum {
+            return
+        }
         guard isHomeTabActive else {
             if needsEquityChartOverlayFetch(ignoreSettlement: true) {
                 pendingChartOverlayRefreshAfterInactive = true
@@ -1282,6 +1366,7 @@ final class DashboardViewModel {
             return
         }
         reconcileStaleChartLoadingStateIfNeeded()
+        dropSelectedChartOverlayCacheIfStale()
         if case .loading = selectedAccountChartsAvailability {
             return
         }
@@ -1440,6 +1525,10 @@ final class DashboardViewModel {
             Task { await reloadAfterPayout(accountID: accountID) }
         case .generic:
             patchAccountsFromSessionStore()
+            reconcileWithdrawalLedgerHydrationAfterAccountsChange()
+            invalidateChartOverlaySettlementAfterAccountVisibilityChange()
+            recompute()
+            attachAccountLevelPayoutsToSummary()
             recomputeTradingRulesCompliance()
             if usesDashboardAnalyticsV3, !AnalyticsReconciliationGate.isEnabled {
                 scheduleAnalyticsV3RefreshAfterMutation()
@@ -1554,24 +1643,7 @@ final class DashboardViewModel {
             equityChartSummary = nil
             equityChartAccountFilter = nil
         }
-        if case .account(let id) = filter,
-           payoutCyclesByAccount[id] == nil,
-           let profileID,
-           let account = accounts.first(where: { $0.id == id }),
-           PropFirmPayoutPolicy.supportsRecordPayout(for: account),
-           !ProMonetizationPolicy.shouldRestrictPropFirmMode(
-               demoModeActive: ExploreModeSupport.isActive,
-               profileID: profileID
-           )
-        {
-            Task {
-                await hydratePropFirmPayoutCycles(
-                    profileID: profileID,
-                    accountIDs: [id],
-                    forceNetwork: false
-                )
-            }
-        }
+        syncPayoutCyclesFromWithdrawalsStore()
         recompute()
         kickOwnerTradesHydrationIfTradeWindowEmpty()
         ensureEquityChartOverlayIfNeeded()
@@ -1685,7 +1757,8 @@ final class DashboardViewModel {
             accountMode: accountTypeFilter,
             showPublicOnly: showPublicOnly,
             linkedAccountModes: Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.mode) }),
-            copyTradingGroups: OwnerAccountFilterMenuSupport.copyGroups(for: profileID)
+            copyTradingGroups: OwnerAccountFilterMenuSupport.copyGroups(for: profileID),
+            accountShowInDropdowns: TradingAccountCombinedAllAccountsVisibility.map(from: accounts)
         )
     }
 
@@ -1735,6 +1808,7 @@ final class DashboardViewModel {
 
     func openCalendar() {
         ExperienceHaptics.play(.selection)
+        stageDestinationAccountFilterForLinkedNavigation()
         navigationCoordinator.open(.home(.calendar))
     }
 
@@ -1750,6 +1824,7 @@ final class DashboardViewModel {
 
     func openTradesList() {
         ExperienceHaptics.play(.selection)
+        stageDestinationAccountFilterForLinkedNavigation()
         navigationCoordinator.open(.home(.trades))
     }
 
@@ -1978,7 +2053,13 @@ final class DashboardViewModel {
 
     func openWithdrawalsHistory() {
         ExperienceHaptics.play(.selection)
+        stageDestinationAccountFilterForLinkedNavigation()
         navigationCoordinator.open(.home(.payouts))
+    }
+
+    private func stageDestinationAccountFilterForLinkedNavigation() {
+        guard !loadsTraxsProPreviewSampleOnly else { return }
+        DashboardDestinationAccountFilterSeed.stage(accountFilter)
     }
 
     // MARK: - Chart browse (presentation handoff → Trade History)
@@ -2248,7 +2329,8 @@ final class DashboardViewModel {
                     profileID: profileID,
                     rpc: rpc,
                     forceNetwork: forceNetwork,
-                    generation: activeGeneration
+                    generation: activeGeneration,
+                    refreshTrigger: refreshTrigger
                 ) {
                     loadTask = nil
                     return
@@ -2278,7 +2360,12 @@ final class DashboardViewModel {
                     apply(
                         trades: v2.trades,
                         accounts: v2.accounts,
-                        profileID: profileID
+                        profileID: profileID,
+                        withdrawalHydrateForceNetwork: forceNetwork
+                    )
+                    await reconcileCanonicalOwnerAccountsAfterPullRefresh(
+                        profileID: profileID,
+                        refreshTrigger: refreshTrigger
                     )
                     noteTradeHistoryApplied(
                         totalTradeCount: v2.totalTradeCount,
@@ -2340,6 +2427,11 @@ final class DashboardViewModel {
                     kind: .cache,
                     blocksFirstUsefulRender: true
                 ) {
+                    if !accounts.isEmpty {
+                        scheduleOwnerWithdrawalsHydration(profileID: profileID, forceNetwork: false)
+                    } else {
+                        primeOwnerWithdrawalsStoreForDashboard(profileID: profileID)
+                    }
                     recompute()
                 }
                 phase = .loaded
@@ -2371,6 +2463,11 @@ final class DashboardViewModel {
             }
 
             apply(trades: page.items, accounts: fetchedAccounts, profileID: profileID)
+            await reconcileCanonicalOwnerAccountsAfterPullRefresh(
+                profileID: profileID,
+                refreshTrigger: refreshTrigger,
+                prefetchedCanonical: fetchedAccounts
+            )
             noteTradeHistoryApplied(
                 totalTradeCount: page.items.count,
                 historyComplete: forceNetwork || !page.items.isEmpty
@@ -2701,111 +2798,42 @@ final class DashboardViewModel {
         }
     }
 
-    private func primeWithdrawalsHistoryStore(for profileID: ProfileID) {
-        WithdrawalsHistoryStore.shared.bindProfile(profileID)
-        WithdrawalsHistoryStore.shared.hydrateFromSessionCaches(profileID: profileID)
-    }
-
-    /// Session caches mirror the Withdrawals screen bootstrap, no network.
-    @discardableResult
-    private func tryPrimeWithdrawalRecordsFromSessionCache(profileID: ProfileID) -> Bool {
-        guard !loadsTraxsProPreviewSampleOnly else { return false }
-        guard !accounts.isEmpty else { return false }
-        primeWithdrawalsHistoryStore(for: profileID)
-        let accountIDs = accounts.map(\.id)
-        let ledger = WithdrawalsHistoryStore.shared.ledgerByAccount
-        guard accountIDs.allSatisfy({ ledger[$0] != nil }) else { return false }
-
+    private func primeOwnerWithdrawalsStoreForDashboard(profileID: ProfileID) {
+        let store = WithdrawalsHistoryStore.shared
+        store.bindProfile(profileID)
+        store.hydrateFromSessionCaches(profileID: profileID)
         let fundedIDs = fundedPropAccountIDs()
         if !fundedIDs.isEmpty {
-            WithdrawalsHistoryStore.shared.hydrateCyclesFromSessionStore(
-                profileID: profileID,
-                accountIDs: fundedIDs
-            )
-            for accountID in fundedIDs {
-                if let cached = SessionPayoutCyclesStore.shared.cached(for: accountID, profileID: profileID) {
-                    payoutCyclesByAccount[accountID] = cached
-                }
-            }
+            store.hydrateCyclesFromSessionStore(profileID: profileID, accountIDs: fundedIDs)
         }
-        markWithdrawalLedgerHydrationCompleteIfReady()
-        refreshAuthoritativePayoutTotal()
-        return withdrawalRecordsHydrationComplete
+        syncPayoutCyclesFromWithdrawalsStore()
     }
 
-    private func scheduleDashboardWithdrawalRecordsHydration(
-        profileID: ProfileID,
-        forceNetwork: Bool = false
-    ) {
-        guard !withdrawalRecordsHydrationComplete else { return }
-        guard !withdrawalRecordsHydrationInFlight else { return }
-        withdrawalRecordsHydrationInFlight = true
+    private func scheduleOwnerWithdrawalsHydration(profileID: ProfileID, forceNetwork: Bool = false) {
+        guard !loadsTraxsProPreviewSampleOnly else { return }
+        primeOwnerWithdrawalsStoreForDashboard(profileID: profileID)
         Task { [weak self] in
             guard let self else { return }
-            defer { self.withdrawalRecordsHydrationInFlight = false }
-            await self.hydrateDashboardWithdrawalRecords(
+            await SessionNetworkGate.shared.awaitReady()
+            await WithdrawalsOwnerHydration.hydrate(
                 profileID: profileID,
-                forceNetwork: forceNetwork
+                accounts: self.accounts,
+                trades: self.trades,
+                achievements: self.achievements,
+                forceNetwork: forceNetwork,
+                loadAchievementLinks: false,
+                demoModeActive: ExploreModeSupport.isActive
             )
+            self.syncPayoutCyclesFromWithdrawalsStore()
+            self.refreshAuthoritativePayoutTotal()
+            self.attachAccountLevelPayoutsToSummary()
+            self.recompute()
         }
     }
 
-    /// Mirrors Withdrawals screen: all `account_payout_entries` + funded prop cycles.
-    private func hydrateDashboardWithdrawalRecords(
-        profileID: ProfileID,
-        forceNetwork: Bool
-    ) async {
-        guard !loadsTraxsProPreviewSampleOnly else { return }
-        if tryPrimeWithdrawalRecordsFromSessionCache(profileID: profileID) {
-            recompute()
-            return
-        }
-        await SessionNetworkGate.shared.awaitReady()
-        primeWithdrawalsHistoryStore(for: profileID)
-        let accountIDs = accounts.map(\.id)
-        guard !accountIDs.isEmpty else {
-            withdrawalRecordsHydrationComplete = true
-            refreshAuthoritativePayoutTotal()
-            recompute()
-            return
-        }
-
-        if !forceNetwork,
-           WithdrawalsHistoryStore.shared.profileID == profileID,
-           accountIDs.allSatisfy({ WithdrawalsHistoryStore.shared.ledgerByAccount[$0] != nil })
-        {
-            // Ledger keys exist, still need prop cycles network when missing.
-        } else {
-            do {
-                let rows = try await trades.payoutEntries(for: accountIDs)
-                var grouped: [TradingAccountID: [AccountPayoutEntry]] = [:]
-                for accountID in accountIDs {
-                    grouped[accountID] = []
-                }
-                for entry in rows {
-                    grouped[entry.accountID, default: []].append(entry)
-                }
-                WithdrawalsHistoryStore.shared.applyLedgerSnapshot(grouped, profileID: profileID)
-            } catch {
-                WithdrawalsTrace.log(
-                    "dashboardLedgerFetchFailed",
-                    detail: error.localizedDescription
-                )
-            }
-        }
-
-        await hydratePropFirmPayoutCycles(
-            profileID: profileID,
-            accountIDs: fundedPropAccountIDs(),
-            forceNetwork: forceNetwork
-        )
-
-        markWithdrawalLedgerHydrationCompleteIfReady()
-        refreshAuthoritativePayoutTotal()
-        if withdrawalRecordsHydrationComplete {
-            syncAfterWithdrawalStoreMutation()
-        } else {
-            recompute()
+    private func syncPayoutCyclesFromWithdrawalsStore() {
+        for (accountID, cycles) in WithdrawalsHistoryStore.shared.cyclesByAccount {
+            payoutCyclesByAccount[accountID] = cycles
         }
     }
 
@@ -2927,10 +2955,10 @@ final class DashboardViewModel {
             previewLedgerByAccount = entriesByAccount
         } else {
             previewLedgerByAccount = [:]
-            primeWithdrawalsHistoryStore(for: viewerProfileID)
+            WithdrawalsHistoryStore.shared.bindProfile(viewerProfileID)
             WithdrawalsHistoryStore.shared.applyLedgerSnapshot(entriesByAccount, profileID: viewerProfileID)
+            WithdrawalsOwnerHydration.markNetworkPhasesSatisfiedForLocalData(profileID: viewerProfileID)
         }
-        withdrawalRecordsHydrationComplete = true
         refreshAuthoritativePayoutTotal()
         tradeInputs = samples.map { trade in
             DashboardChartMetrics.Input(
@@ -2962,7 +2990,12 @@ final class DashboardViewModel {
         return DashboardViewModel.money(amount)
     }
 
-    private func apply(trades list: [Trade], accounts: [TradingAccount], profileID: ProfileID) {
+    private func apply(
+        trades list: [Trade],
+        accounts: [TradingAccount],
+        profileID: ProfileID,
+        withdrawalHydrateForceNetwork: Bool = false
+    ) {
         MainThreadWorkProbe.measure("dashboard.applyHydration", surface: "dashboard") {
             self.profileID = profileID
             self.accounts = accounts.sorted {
@@ -2989,9 +3022,15 @@ final class DashboardViewModel {
                     linkedAccountType: linked
                 )
             }
-            if !tryPrimeWithdrawalRecordsFromSessionCache(profileID: profileID) {
-                scheduleDashboardWithdrawalRecordsHydration(profileID: profileID)
+            if !accounts.isEmpty {
+                scheduleOwnerWithdrawalsHydration(
+                    profileID: profileID,
+                    forceNetwork: withdrawalHydrateForceNetwork
+                )
+            } else {
+                primeOwnerWithdrawalsStoreForDashboard(profileID: profileID)
             }
+            refreshAuthoritativePayoutTotal()
         }
     }
 
@@ -3058,9 +3097,10 @@ final class DashboardViewModel {
     }
 
     private func reconcileDashboardAccountFilterIfNeeded() {
+        let accountsForFilter = accounts.isEmpty ? ownerAccountSource() : accounts
         let sanitized = OwnerAccountMutationSync.reconciledAccountFilter(
             accountFilter,
-            accounts: ownerAccountSource(),
+            accounts: accountsForFilter,
             profileID: profileID
         )
         guard sanitized != accountFilter else { return }
@@ -3095,18 +3135,77 @@ final class DashboardViewModel {
         await ensureFullOwnerAccounts(profileID: profileID, forceNetwork: true)
     }
 
+    private func reconcileCanonicalOwnerAccountsAfterPullRefresh(
+        profileID: ProfileID,
+        refreshTrigger: DashboardAuthoritativeRefreshTrigger?,
+        prefetchedCanonical: [TradingAccount]? = nil
+    ) async {
+        guard refreshTrigger == .pullRefresh else { return }
+        let canonical: [TradingAccount]
+        if let prefetchedCanonical {
+            canonical = OwnerAccountAuthoritativeSync.sorted(prefetchedCanonical)
+            OwnerAccountAuthoritativeSync.publishAuthoritativeSnapshot(
+                canonical,
+                profileID: profileID,
+                detailCache: detailCache
+            )
+        } else {
+            do {
+                canonical = try await OwnerAccountAuthoritativeSync.fetchCanonicalOwnerAccounts(
+                    profileID: profileID,
+                    detailCache: detailCache,
+                    repository: trades,
+                    forceNetwork: true
+                )
+                AccountMutationStore.shared.syncAuthoritativeOwnerAccounts(canonical, viewerID: profileID)
+            } catch {
+                return
+            }
+        }
+        adoptCanonicalOwnerAccountsOnDashboard(canonical)
+    }
+
+    private func adoptCanonicalOwnerAccountsOnDashboard(_ canonical: [TradingAccount]) {
+        accounts = canonical
+        accountNames = OwnerAccountMutationSync.accountNamesMap(from: canonical)
+        let accountTypes = Dictionary(
+            uniqueKeysWithValues: canonical.map {
+                ($0.id, ProfileStatisticsMetrics.accountTypeString(for: $0.mode))
+            }
+        )
+        tradeInputs = tradeInputs.compactMap { input in
+            guard includesTradeInDashboardScope(input.trade) else { return nil }
+            return DashboardChartMetrics.Input(
+                trade: input.trade,
+                accountType: input.trade.accountID.flatMap { accountTypes[$0] } ?? input.accountType
+            )
+        }
+        reconcileDashboardAccountFilterIfNeeded()
+        clearIneligibleRemoteAccountChartState()
+        reconcileWithdrawalLedgerHydrationAfterAccountsChange()
+        recompute()
+    }
+
     private func reloadAfterPayout(accountID: TradingAccountID) async {
         guard let profileID else { return }
         SessionAccountsStore.shared.invalidate(profileID: profileID)
         SessionPayoutCyclesStore.shared.invalidate(accountID: accountID, profileID: profileID)
         SessionPayoutEntriesStore.shared.invalidate(profileID: profileID)
+        WithdrawalsOwnerHydration.invalidateNetworkPhases(profileID: profileID)
         await ensureFullOwnerAccounts(profileID: profileID, forceNetwork: true)
-        await hydratePropFirmPayoutCycles(
+        await SessionNetworkGate.shared.awaitReady()
+        await WithdrawalsOwnerHydration.hydrate(
             profileID: profileID,
-            accountIDs: [accountID],
-            forceNetwork: true
+            accounts: accounts,
+            trades: trades,
+            achievements: achievements,
+            forceNetwork: true,
+            loadAchievementLinks: false,
+            demoModeActive: ExploreModeSupport.isActive
         )
-        await hydrateDashboardWithdrawalRecords(profileID: profileID, forceNetwork: true)
+        syncPayoutCyclesFromWithdrawalsStore()
+        refreshAuthoritativePayoutTotal()
+        attachAccountLevelPayoutsToSummary()
         #if DEBUG
         if let snapshot = propFirmStatus {
             PayoutCycleRefreshProbe.logDashboardReload(
@@ -3128,25 +3227,9 @@ final class DashboardViewModel {
                 forceNetwork: forceNetwork,
                 requiresFullOwnerSnapshot: true
             )
-            accounts = loaded.sorted {
-                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
-            }
-            accountNames = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.name) })
-            reconcileDashboardAccountFilterIfNeeded()
-            clearIneligibleRemoteAccountChartState()
-            let accountTypes = Dictionary(
-                uniqueKeysWithValues: accounts.map {
-                    ($0.id, ProfileStatisticsMetrics.accountTypeString(for: $0.mode))
-                }
-            )
-            tradeInputs = tradeInputs.compactMap { input in
-                guard includesTradeInDashboardScope(input.trade) else { return nil }
-                return DashboardChartMetrics.Input(
-                    trade: input.trade,
-                    accountType: input.trade.accountID.flatMap { accountTypes[$0] } ?? input.accountType
-                )
-            }
-            recompute()
+            let canonical = OwnerAccountAuthoritativeSync.sorted(loaded)
+            AccountMutationStore.shared.syncAuthoritativeOwnerAccounts(canonical, viewerID: profileID)
+            adoptCanonicalOwnerAccountsOnDashboard(canonical)
         } catch {
             // keep existing accounts
         }
@@ -3351,19 +3434,17 @@ final class DashboardViewModel {
             switch accountFilter {
             case .account(let id):
                 return accountScopedTrades(for: id)
-            case .all:
-                return tradeInputs
-                    .map(\.trade)
-                    .filter { $0.mode != .backtest }
-            case .copyTradingAll, .copyTradingGroup:
-                var scope = clientScopeFilter()
-                scope.dateRange = .all
-                scope.customInterval = nil
-                return DashboardChartMetrics.filteredTrades(from: tradeInputs, scope: scope)
+            case .all, .copyTradingAll, .copyTradingGroup:
+                var tradeScope = scope
+                if accountFilter.isCopyTradingScoped {
+                    tradeScope.dateRange = .all
+                    tradeScope.customInterval = nil
+                }
+                return DashboardChartMetrics.filteredTrades(from: tradeInputsForScopeFiltering(), scope: tradeScope)
             }
         }()
-        let ledgerEntries = ledgerEntriesForMaxDrawdown()
-        let payoutCycles = payoutCyclesForMaxDrawdown()
+        let ledgerEntries = ledgerEntriesForMaxDrawdown(scope: scope)
+        let payoutCycles = payoutCyclesForMaxDrawdown(scope: scope)
         let samples = DashboardAccountEquityChartEngine.computeTradeLevelEquityForMaxDrawdown(
             accountFilter: accountFilter,
             accounts: accounts,
@@ -3372,18 +3453,30 @@ final class DashboardViewModel {
             payoutCycles: payoutCycles,
             period: period
         )
+        guard !lifetimeTrades.isEmpty || !ledgerEntries.isEmpty || !payoutCycles.isEmpty else {
+            return 0
+        }
         return DashboardAccountEquityChartEngine.peakToTroughDecline(from: samples)
     }
 
-    private func ledgerEntriesForMaxDrawdown() -> [AccountPayoutEntry] {
+    private func ledgerEntriesForMaxDrawdown(
+        scope: DashboardClientScopeFilter
+    ) -> [AccountPayoutEntry] {
         switch accountFilter {
         case .account(let id):
             return manualPayoutEntries(for: id)
         case .all:
             var seen = Set<AccountPayoutEntryID>()
-            return accounts.flatMap { account in
-                manualPayoutEntries(for: account.id).filter { seen.insert($0.id).inserted }
-            }
+            return accounts
+                .filter {
+                    TradingAccountCombinedAllAccountsVisibility.contributes(
+                        tradeAccountID: $0.id,
+                        visibilityByAccountID: scope.accountShowInDropdowns
+                    )
+                }
+                .flatMap { account in
+                    manualPayoutEntries(for: account.id).filter { seen.insert($0.id).inserted }
+                }
         case .copyTradingAll, .copyTradingGroup:
             let scopedAccounts = copyFilterLinkedAccounts()
             var seen = Set<AccountPayoutEntryID>()
@@ -3393,15 +3486,24 @@ final class DashboardViewModel {
         }
     }
 
-    private func payoutCyclesForMaxDrawdown() -> [AccountPayoutCycle] {
+    private func payoutCyclesForMaxDrawdown(
+        scope: DashboardClientScopeFilter
+    ) -> [AccountPayoutCycle] {
         switch accountFilter {
         case .account(let id):
             return resolvedPayoutCycles(for: id)
         case .all:
             var seen = Set<String>()
-            return accounts.flatMap { account in
-                resolvedPayoutCycles(for: account.id).filter { seen.insert($0.id).inserted }
-            }
+            return accounts
+                .filter {
+                    TradingAccountCombinedAllAccountsVisibility.contributes(
+                        tradeAccountID: $0.id,
+                        visibilityByAccountID: scope.accountShowInDropdowns
+                    )
+                }
+                .flatMap { account in
+                    resolvedPayoutCycles(for: account.id).filter { seen.insert($0.id).inserted }
+                }
         case .copyTradingAll, .copyTradingGroup:
             let scopedAccounts = copyFilterLinkedAccounts()
             var seen = Set<String>()
@@ -3544,6 +3646,7 @@ final class DashboardViewModel {
     private func reconcileStaleChartLoadingStateIfNeeded() {
         guard case .loading = selectedAccountChartsAvailability else { return }
         guard accountChartHydrateTask == nil, aggregateChartHydrateTask == nil else { return }
+        resetChartOverlayFetchSettlement()
         switch accountFilter {
         case .all:
             DashboardAnalyticsAggregateChartsStore.shared.dropCharts(revision: analyticsV3Revision)
@@ -3560,6 +3663,7 @@ final class DashboardViewModel {
     private func dropSelectedChartOverlayCacheIfStale() {
         guard let overlay = rawChartOverlayForFilter() else { return }
         guard !DashboardAnalyticsChartsSupport.chartsReadyForPresentation(overlay) else { return }
+        resetChartOverlayFetchSettlement()
         switch accountFilter {
         case .all:
             DashboardAnalyticsAggregateChartsStore.shared.dropCharts(revision: analyticsV3Revision)
@@ -3573,8 +3677,19 @@ final class DashboardViewModel {
         }
     }
 
+    /// Chart overlay settlement only — no full-store invalidation when accounts visibility changes.
+    private func invalidateChartOverlaySettlementAfterAccountVisibilityChange() {
+        guard usesDashboardAnalyticsV3 else { return }
+        resetChartOverlayFetchSettlement()
+        dropSelectedChartOverlayCacheIfStale()
+        ensureEquityChartOverlayIfNeeded()
+    }
+
     private func scheduleChartHydrationWithRetryIfNeeded() {
         guard needsEquityChartOverlayFetch() else { return }
+        if equityCurveScopeMetricsAuthoritative, scopeTradeCountBelowEquityCurveMinimum {
+            return
+        }
         if case .loading = selectedAccountChartsAvailability { return }
         scheduleChartHydration()
         guard !equityChartOverlayRetryScheduled else { return }
@@ -3778,7 +3893,7 @@ final class DashboardViewModel {
         if let aggregateSelectionToken,
            aggregateSelectionToken == aggregateChartSelectionToken,
            accountFilter == .all,
-           DashboardAnalyticsAggregateChartsStore.shared.availability(revision: analyticsV3Revision) != .loading
+           shouldMarkChartOverlayFetchSettled(forAccountID: nil)
         {
             markChartOverlayFetchSettledForCurrentSelection()
             return
@@ -3788,10 +3903,7 @@ final class DashboardViewModel {
            selectionToken == accountChartSelectionToken,
            case .account(let current) = accountFilter,
            current == accountID,
-           DashboardAnalyticsAccountChartsStore.shared.availability(
-            accountID: accountID,
-            revision: analyticsV3Revision
-           ) != .loading
+           shouldMarkChartOverlayFetchSettled(forAccountID: accountID)
         {
             markChartOverlayFetchSettledForCurrentSelection()
         }
@@ -4016,7 +4128,8 @@ final class DashboardViewModel {
         profileID: ProfileID,
         rpc: any RPCClient,
         forceNetwork: Bool,
-        generation: UInt64
+        generation: UInt64,
+        refreshTrigger: DashboardAuthoritativeRefreshTrigger? = nil
     ) async throws -> Bool {
         if !forceNetwork, await tryPaintFromAnalyticsV3DiskCache(profileID: profileID, generation: generation) {
             return true
@@ -4040,7 +4153,16 @@ final class DashboardViewModel {
         )
         analyticsV3Bootstrap = applied.bootstrap
         assignAnalyticsV3Revision(applied.revision)
-        apply(trades: [], accounts: applied.accounts, profileID: profileID)
+        apply(
+            trades: [],
+            accounts: applied.accounts,
+            profileID: profileID,
+            withdrawalHydrateForceNetwork: forceNetwork
+        )
+        await reconcileCanonicalOwnerAccountsAfterPullRefresh(
+            profileID: profileID,
+            refreshTrigger: refreshTrigger
+        )
         promoteOwnerTradesFromSessionCache(profileID: profileID)
         applyV3BootstrapPayoutTotal(applied.payoutTotal)
         noteTradeHistoryApplied(
@@ -4341,19 +4463,27 @@ final class DashboardViewModel {
     private func shouldMarkChartOverlayFetchSettled(forAccountID accountID: TradingAccountID?) -> Bool {
         if let accountID {
             guard case .account(let current) = accountFilter, current == accountID else { return false }
+            guard accountChartSelectionToken == DashboardAnalyticsAccountChartsCoordinator.currentSelectionToken()
+            else { return false }
             switch DashboardAnalyticsAccountChartsStore.shared.availability(
                 accountID: accountID,
                 revision: analyticsV3Revision
             ) {
-            case .loaded, .failed, .failedNonRetryable:
+            case .loaded:
+                return selectedChartOverlayLoaded
+            case .failed, .failedNonRetryable:
                 return true
             case .loading, .notRequested:
                 return false
             }
         }
         guard accountFilter == .all else { return false }
+        guard aggregateChartSelectionToken == DashboardAnalyticsAggregateChartsCoordinator.currentSelectionToken()
+        else { return false }
         switch DashboardAnalyticsAggregateChartsStore.shared.availability(revision: analyticsV3Revision) {
-        case .loaded, .failed, .failedNonRetryable:
+        case .loaded:
+            return selectedChartOverlayLoaded
+        case .failed, .failedNonRetryable:
             return true
         case .loading, .notRequested:
             return false
@@ -4740,67 +4870,10 @@ final class DashboardViewModel {
             await ensureOwnerTradesForInsights(profileID: profileID, forceNetwork: forceNetwork)
         }
         scheduleTradingRulesComplianceRecompute()
-        try? await Task.sleep(nanoseconds: 100_000_000)
-        await hydrateDashboardWithdrawalRecords(profileID: profileID, forceNetwork: forceNetwork)
     }
 
     private func fundedPropAccountIDs() -> [TradingAccountID] {
         accounts.filter { PropFirmPayoutPolicy.supportsRecordPayout(for: $0) }.map(\.id)
-    }
-
-    private func hydratePropFirmPayoutCycles(
-        profileID: ProfileID,
-        accountIDs: [TradingAccountID],
-        forceNetwork: Bool
-    ) async {
-        guard !accountIDs.isEmpty else { return }
-        guard !ProMonetizationPolicy.shouldRestrictPropFirmMode(
-            demoModeActive: ExploreModeSupport.isActive,
-            profileID: profileID
-        ) else { return }
-
-        var pending: [TradingAccountID] = []
-        for accountID in accountIDs {
-            if !forceNetwork,
-               let cached = SessionPayoutCyclesStore.shared.cached(for: accountID, profileID: profileID)
-            {
-                payoutCyclesByAccount[accountID] = cached
-                WithdrawalsHistoryStore.shared.hydrateCyclesFromSessionStore(
-                    profileID: profileID,
-                    accountIDs: [accountID]
-                )
-            } else {
-                pending.append(accountID)
-            }
-        }
-        guard !pending.isEmpty else { return }
-
-        let started = CFAbsoluteTimeGetCurrent()
-        do {
-            let cycles = try await trades.payoutCycleHistory(for: pending)
-            var grouped: [TradingAccountID: [AccountPayoutCycle]] = [:]
-            for accountID in pending {
-                grouped[accountID] = []
-            }
-            for cycle in cycles {
-                grouped[cycle.accountID, default: []].append(cycle)
-            }
-            for (accountID, accountCycles) in grouped {
-                payoutCyclesByAccount[accountID] = accountCycles
-                SessionPayoutCyclesStore.shared.seed(accountCycles, for: accountID, profileID: profileID)
-            }
-            WithdrawalsHistoryStore.shared.applyCyclesSnapshot(grouped, profileID: profileID)
-            PayoutBatchDiagnostics.logCycles(
-                accounts: pending.count,
-                requests: 1,
-                cycles: cycles.count,
-                dtMs: Int((CFAbsoluteTimeGetCurrent() - started) * 1000)
-            )
-        } catch {
-            for accountID in pending {
-                payoutCyclesByAccount[accountID] = []
-            }
-        }
     }
 
     private func primePsychologyCheckInsForDashboard(profileID: ProfileID, forceNetwork: Bool) async {

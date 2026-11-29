@@ -1720,6 +1720,7 @@ export type Database = {
         Row: {
           conversation_id: string
           created_at: string
+          is_pinned: boolean
           last_read_at: string | null
           last_read_message_id: string | null
           notifications_enabled: boolean
@@ -1729,6 +1730,7 @@ export type Database = {
         Insert: {
           conversation_id: string
           created_at?: string
+          is_pinned?: boolean
           last_read_at?: string | null
           last_read_message_id?: string | null
           notifications_enabled?: boolean
@@ -1738,6 +1740,7 @@ export type Database = {
         Update: {
           conversation_id?: string
           created_at?: string
+          is_pinned?: boolean
           last_read_at?: string | null
           last_read_message_id?: string | null
           notifications_enabled?: boolean

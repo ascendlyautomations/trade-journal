@@ -375,50 +375,59 @@ struct SettingsTradingAccountsView: View {
                 )
             )
 
-            if TradingAccountLifecyclePolicy.canUpgradeToFunded(account) {
-                Button {
-                    guard !AppLaunchController.shared.isDemoExperienceActive else { return }
-                    editorPresentation = .graduate(account)
-                } label: {
-                    Text("Upgrade to Funded")
-                        .experienceStyle(.footnote, color: colors.success)
-                }
-                .accessibilityIdentifier("manageAccounts.upgradeToFunded.\(account.id.rawValue)")
-            }
-
-            Button {
-                guard !AppLaunchController.shared.isDemoExperienceActive else { return }
-                if TradingAccountLifecyclePolicy.isCompletedEvaluation(account) { return }
-                editorPresentation = .edit(account)
-            } label: {
-                HStack(alignment: .center, spacing: ExperienceSpacing.sm) {
-                    VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
-                        HStack(spacing: ExperienceSpacing.xs) {
-                            Text(viewModel.rowTitle(for: account))
-                                .experienceStyle(.body, color: colors.primaryText)
-                            if let tradeEntryBadge {
-                                tradeEntryStatusBadge(tradeEntryBadge)
-                            }
-                        }
-                        Text(viewModel.rowSubtitle(for: account))
-                            .experienceStyle(.footnote, color: colors.secondaryText)
-                        if let note = account.note, !note.isEmpty {
-                            Text(note)
-                                .experienceStyle(.caption, color: colors.tertiaryText)
-                                .lineLimit(2)
+            HStack(alignment: .center, spacing: ExperienceSpacing.sm) {
+                VStack(alignment: .leading, spacing: ExperienceSpacing.xxs) {
+                    HStack(alignment: .center, spacing: ExperienceSpacing.xs) {
+                        Text(viewModel.rowTitle(for: account))
+                            .experienceStyle(.body, color: colors.primaryText)
+                            .lineLimit(1)
+                        if let tradeEntryBadge {
+                            tradeEntryStatusBadge(tradeEntryBadge)
                         }
                     }
-                    Spacer(minLength: ExperienceSpacing.sm)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(colors.tertiaryText)
+                    Text(viewModel.rowSubtitle(for: account))
+                        .experienceStyle(.footnote, color: colors.secondaryText)
+                        .lineLimit(2)
+                    if let note = account.note, !note.isEmpty {
+                        Text(note)
+                            .experienceStyle(.caption, color: colors.tertiaryText)
+                            .lineLimit(2)
+                    }
                 }
-                .padding(.vertical, ExperienceSpacing.xxs)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
+                .onTapGesture {
+                    guard !AppLaunchController.shared.isDemoExperienceActive else { return }
+                    if TradingAccountLifecyclePolicy.isCompletedEvaluation(account) { return }
+                    editorPresentation = .edit(account)
+                }
+
+                if TradingAccountLifecyclePolicy.canUpgradeToFunded(account) {
+                    Button {
+                        guard !AppLaunchController.shared.isDemoExperienceActive else { return }
+                        editorPresentation = .graduate(account)
+                    } label: {
+                        upgradeToFundedLabel
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("manageAccounts.upgradeToFunded.\(account.id.rawValue)")
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(colors.tertiaryText)
+                    .accessibilityHidden(true)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard !AppLaunchController.shared.isDemoExperienceActive else { return }
+                        if TradingAccountLifecyclePolicy.isCompletedEvaluation(account) { return }
+                        editorPresentation = .edit(account)
+                    }
             }
-            .buttonStyle(.experiencePlain)
+            .padding(.vertical, ExperienceSpacing.xxs)
         }
         .accessibilityIdentifier("settings.account.\(account.id.rawValue)")
+        .experienceDashboardListRow()
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if AppLaunchController.shared.isDemoExperienceActive {
                 EmptyView()
@@ -462,10 +471,24 @@ struct SettingsTradingAccountsView: View {
         return Text(title)
             .font(.caption2.weight(.medium))
             .foregroundStyle(tint)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(tint.opacity(0.12), in: Capsule())
             .accessibilityLabel(badge == .active ? "Active account" : "Read-only account")
+    }
+
+    private var upgradeToFundedLabel: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text("Upgrade to")
+            Text("Funded")
+        }
+        .font(.caption2.weight(.semibold))
+        .multilineTextAlignment(.trailing)
+        .foregroundStyle(colors.success)
+        .fixedSize(horizontal: true, vertical: true)
+        .accessibilityLabel("Upgrade to Funded")
     }
 
 

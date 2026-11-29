@@ -134,7 +134,7 @@ struct PropFirmDetailView: View {
                 onManageCopyGroups: {},
                 onRequestCopyGroups: {},
                 accessibilityIdentifier: "propFirm.account",
-                includesCopyTradingMenu: false,
+                allowsCopyTradingMenu: false,
                 boundary: .dashboard,
                 profileID: viewModel.ownerProfileID,
                 detailCache: recordPayoutData?.detailCache

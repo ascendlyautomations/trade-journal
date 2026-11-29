@@ -8,10 +8,6 @@ enum ConversationBubbleMediaLayout {
         min(sharedCardBubbleMaxWidth, contentColumnMax)
     }
 
-    static func photoMaxWidth(contentColumnMax: CGFloat, bubbleMaxWidth: CGFloat) -> CGFloat {
-        min(bubbleMaxWidth, contentColumnMax)
-    }
-
     /// Width available to inline heroes inside a shared bubble (after horizontal padding).
     static func sharedCardInnerWidth(outerMaxWidth: CGFloat, bubbleHorizontalPadding: CGFloat) -> CGFloat {
         max(1, outerMaxWidth - (2 * bubbleHorizontalPadding))

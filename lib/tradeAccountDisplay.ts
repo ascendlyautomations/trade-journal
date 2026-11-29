@@ -2,6 +2,7 @@ import { ACCOUNT_VIEW_ONLY_BADGE } from "./freePlanAccountSlots.ts"
 import {
   accountRowIsViewOnly,
   accountRowVisibleInAnalyticsFilters,
+  tradeContributesToCombinedAllAccounts,
 } from "./tradeAccountVisibility.ts"
 import {
   tradeMatchesParticipatingAccountFilter,
@@ -298,7 +299,9 @@ export function tradeMatchesAccountFilter(
   accountRow?: AccountRowForDisplay | null,
   options?: { copyGroupAccountIds?: readonly string[] }
 ): boolean {
-  if (!accountFilter || accountFilter === "all") return true
+  if (!accountFilter || accountFilter === "all") {
+    return tradeContributesToCombinedAllAccounts(trade, accountRow)
+  }
 
   if (options?.copyGroupAccountIds && options.copyGroupAccountIds.length > 0) {
     const tradeAccountId = String(trade.account_id ?? "").trim()

@@ -12,11 +12,13 @@ enum BroadcastChromeVisibility {
     }
 
     static func shouldShowBar(
+        isPendingJoin: Bool,
         isWatching: Bool,
         connectionState: ConnectionState,
         isBusy: Bool,
         hasWatchSession: Bool
     ) -> Bool {
+        if isPendingJoin { return true }
         if isBusy, hasWatchSession { return true }
         guard isWatching else { return false }
         switch connectionState {

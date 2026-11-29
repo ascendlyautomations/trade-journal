@@ -6,14 +6,20 @@ nonisolated enum CalendarAnalyticsAggregator {
         _ rows: [AnalyticsDailyStatRowV1],
         accountFilter: DashboardAccountFilter,
         modeFilter: String?,
-        copyTradingGroups: [CopyTradingGroup] = []
+        copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:]
     ) -> [AnalyticsDailyStatRowV1] {
         rows.filter { row in
             if let modeFilter, row.mode_effective != modeFilter { return false }
             if modeFilter == nil, row.mode_effective == "backtest" { return false }
             switch accountFilter {
             case .all:
-                return true
+                guard let raw = row.account_id, !raw.isEmpty else { return true }
+                let accountID = TradingAccountID(raw)
+                return TradingAccountCombinedAllAccountsVisibility.contributes(
+                    tradeAccountID: accountID,
+                    visibilityByAccountID: accountShowInDropdowns
+                )
             case .account(let id):
                 return row.account_id == id.rawValue
             case .copyTradingAll:
@@ -84,13 +90,15 @@ nonisolated enum CalendarAnalyticsAggregator {
         accountFilter: DashboardAccountFilter,
         modeFilter: String? = nil,
         copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:],
         todayKey: String? = AnalyticsCalendarDay.todayKey()
     ) -> TradingCalendarMonth {
         let scoped = filteredRows(
             rows,
             accountFilter: accountFilter,
             modeFilter: modeFilter,
-            copyTradingGroups: copyTradingGroups
+            copyTradingGroups: copyTradingGroups,
+            accountShowInDropdowns: accountShowInDropdowns
         )
         let monthDays = daySummaries(from: scoped).filter {
             $0.key.hasPrefix(String(format: "%04d-%02d-", year, month))
@@ -156,6 +164,7 @@ nonisolated enum CalendarAnalyticsAggregator {
         accountFilter: DashboardAccountFilter,
         modeFilter: String? = nil,
         copyTradingGroups: [CopyTradingGroup] = [],
+        accountShowInDropdowns: [TradingAccountID: Bool] = [:],
         now: Date = Date()
     ) -> TradingYearOverview {
         let current = CalendarMonthID.current(now: now)
@@ -174,7 +183,8 @@ nonisolated enum CalendarAnalyticsAggregator {
                 rows: rows,
                 accountFilter: accountFilter,
                 modeFilter: modeFilter,
-                copyTradingGroups: copyTradingGroups
+                copyTradingGroups: copyTradingGroups,
+                accountShowInDropdowns: accountShowInDropdowns
             )
             let isFuture = year > current.year || (year == current.year && month > current.month)
             let summary = built.monthSummary

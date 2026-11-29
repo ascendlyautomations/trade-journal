@@ -19,6 +19,9 @@ final class SessionAccountsStore {
     private var snapshotKindByProfile: [ProfileID: OwnerAccountsSnapshotKind] = [:]
     private var inFlight: [ProfileID: Task<[TradingAccount], Error>] = [:]
     private var loadedAt: [ProfileID: Date] = [:]
+    /// Bumped on owner-local mutations so stale in-flight REST fetches cannot overwrite creates/updates.
+    private var ownerAccountsMutationGeneration: [ProfileID: UInt] = [:]
+    private var inFlightFetchStartGeneration: [ProfileID: UInt] = [:]
     /// Bumps on every ``seed`` so SwiftUI can react without polling session caches.
     private(set) var accountsContentRevision: Int = 0
 
@@ -38,6 +41,20 @@ final class SessionAccountsStore {
     func isFresh(for profileID: ProfileID, now: Date = Date()) -> Bool {
         guard let loaded = loadedAt[profileID], accountsByProfile[profileID] != nil else { return false }
         return now.timeIntervalSince(loaded) < freshTTL
+    }
+
+    func ownerAccountsMutationGeneration(for profileID: ProfileID) -> UInt {
+        ownerAccountsMutationGeneration[profileID, default: 0]
+    }
+
+    /// Seeds owner accounts after create/update/delete and cancels in-flight REST loaders.
+    func applyOwnerAccountsMutation(
+        _ accounts: [TradingAccount],
+        for profileID: ProfileID,
+        detailCache: DetailPresentationCache? = nil
+    ) {
+        noteOwnerAccountsMutation(profileID)
+        seed(accounts, for: profileID, detailCache: detailCache, kind: .rest)
     }
 
     /// Cache-first. Networks only on miss / force. Concurrent callers share one request.
@@ -103,7 +120,14 @@ final class SessionAccountsStore {
 
         if let existing = inFlight[profileID] {
             SessionNetworkProbe.record(.requestCoalesced, resource: "accounts", detail: profileID.rawValue)
-            return try await existing.value
+            let generationAtStart = inFlightFetchStartGeneration[profileID]
+                ?? ownerAccountsMutationGeneration[profileID, default: 0]
+            return try await resolveInFlightAccounts(
+                existing,
+                for: profileID,
+                detailCache: detailCache,
+                generationAtStart: generationAtStart
+            )
         }
 
         SessionNetworkProbe.record(
@@ -113,13 +137,61 @@ final class SessionAccountsStore {
         )
         SessionNetworkProbe.record(.networkFetch, resource: "accounts", detail: profileID.rawValue)
 
+        let generationAtStart = ownerAccountsMutationGeneration[profileID, default: 0]
+        inFlightFetchStartGeneration[profileID] = generationAtStart
         let task = Task {
             try await repository.accounts(for: profileID)
         }
         inFlight[profileID] = task
-        defer { inFlight[profileID] = nil }
+        defer {
+            inFlight[profileID] = nil
+            inFlightFetchStartGeneration[profileID] = nil
+        }
 
-        let loaded = try await task.value
+        return try await resolveInFlightAccounts(
+            task,
+            for: profileID,
+            detailCache: detailCache,
+            generationAtStart: generationAtStart
+        )
+    }
+
+    private func resolveInFlightAccounts(
+        _ task: Task<[TradingAccount], Error>,
+        for profileID: ProfileID,
+        detailCache: DetailPresentationCache?,
+        generationAtStart: UInt
+    ) async throws -> [TradingAccount] {
+        let loaded: [TradingAccount]
+        do {
+            loaded = try await task.value
+        } catch {
+            if error is CancellationError || Task.isCancelled,
+               let cached = accountsByProfile[profileID], !cached.isEmpty
+            {
+                TradingAccountOwnerDiagnostics.logStaleFetchDiscarded(
+                    profileID: profileID,
+                    reason: "cancelled",
+                    generationAtStart: generationAtStart,
+                    generationNow: ownerAccountsMutationGeneration[profileID, default: 0]
+                )
+                return cached
+            }
+            throw error
+        }
+
+        if ownerAccountsMutationGeneration[profileID, default: 0] != generationAtStart {
+            TradingAccountOwnerDiagnostics.logStaleFetchDiscarded(
+                profileID: profileID,
+                reason: "mutationGeneration",
+                generationAtStart: generationAtStart,
+                generationNow: ownerAccountsMutationGeneration[profileID, default: 0]
+            )
+            if let cached = accountsByProfile[profileID], !cached.isEmpty {
+                return cached
+            }
+        }
+
         seed(loaded, for: profileID, detailCache: detailCache, kind: .rest)
         return loaded
     }
@@ -152,11 +224,24 @@ final class SessionAccountsStore {
         )
     }
 
+    private func noteOwnerAccountsMutation(_ profileID: ProfileID) {
+        inFlight[profileID]?.cancel()
+        inFlight[profileID] = nil
+        ownerAccountsMutationGeneration[profileID, default: 0] &+= 1
+        SessionNetworkProbe.record(
+            .localMutation,
+            resource: "accounts",
+            detail: "profile=\(profileID.rawValue) gen=\(ownerAccountsMutationGeneration[profileID, default: 0])"
+        )
+    }
+
     func invalidate(profileID: ProfileID? = nil) {
         if let profileID {
             accountsByProfile[profileID] = nil
             snapshotKindByProfile[profileID] = nil
             loadedAt[profileID] = nil
+            ownerAccountsMutationGeneration[profileID] = 0
+            inFlightFetchStartGeneration[profileID] = nil
             inFlight[profileID]?.cancel()
             inFlight[profileID] = nil
             SessionNetworkProbe.record(.cacheInvalidated, resource: "accounts", detail: profileID.rawValue)
@@ -164,6 +249,8 @@ final class SessionAccountsStore {
             accountsByProfile = [:]
             snapshotKindByProfile = [:]
             loadedAt = [:]
+            ownerAccountsMutationGeneration = [:]
+            inFlightFetchStartGeneration = [:]
             inFlight.values.forEach { $0.cancel() }
             inFlight = [:]
             SessionNetworkProbe.record(.cacheInvalidated, resource: "accounts", detail: "all")
@@ -212,6 +299,8 @@ final class SessionAccountsStore {
                 guard let dash = incomingByID[prior.id] else { return prior }
                 var merged = prior
                 merged.isActive = dash.isActive
+                merged.showInAccountDropdowns = prior.showInAccountDropdowns
+                merged.customPublicStatus = prior.customPublicStatus
                 return merged
             }
         case (.dashboard, .rest):
@@ -223,9 +312,15 @@ final class SessionAccountsStore {
                 var merged = account
                 if merged.accountNumber == nil { merged.accountNumber = prior.accountNumber }
                 if merged.size == nil { merged.size = prior.size }
-                // REST is authoritative over dashboard bootstrap rows; dashboard-on-dashboard should accept fresher wire values.
                 if existingKind == .rest, incomingKind == .dashboard {
                     merged.showInAccountDropdowns = prior.showInAccountDropdowns
+                    merged.customPublicStatus = prior.customPublicStatus
+                } else if incomingKind == .dashboard {
+                    merged.showInAccountDropdowns = prior.showInAccountDropdowns
+                    if prior.customPublicStatus != nil {
+                        merged.customPublicStatus = prior.customPublicStatus
+                    }
+                } else if incomingKind == .rest, merged.customPublicStatus == nil {
                     merged.customPublicStatus = prior.customPublicStatus
                 }
                 if merged.propFirmRules == nil { merged.propFirmRules = prior.propFirmRules }

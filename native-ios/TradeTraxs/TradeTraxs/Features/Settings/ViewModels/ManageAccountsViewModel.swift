@@ -197,9 +197,6 @@ final class ManageAccountsViewModel {
         var draft = draft(from: evaluation)
         draft.category = .propFirm
         draft.mode = .funded
-        if !draft.name.lowercased().contains("funded") {
-            draft.name = "\(draft.name) Funded"
-        }
         return draft
     }
 
@@ -223,7 +220,7 @@ final class ManageAccountsViewModel {
                 draft: draft
             )
             await loadAccounts(forceNetwork: true)
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountCreated(funded, allAccounts: accounts)
             ExperienceHaptics.play(.success)
         }
@@ -231,7 +228,9 @@ final class ManageAccountsViewModel {
 
     func create(
         _ draft: TradingAccountDraft,
-        livePersonalDrawdown: LivePersonalDrawdownConfig? = nil
+        livePersonalDrawdown: LivePersonalDrawdownConfig? = nil,
+        showInAccountDropdowns: Bool = true,
+        customPublicStatus: String = ""
     ) async -> Bool {
         if let viewerID {
             let tier = TradeEntryEntitlementGate.viewerTier(profileID: viewerID)
@@ -271,9 +270,16 @@ final class ManageAccountsViewModel {
                 )
                 AccountPersistedCacheCoordinator.noteAccountPatched(created, viewerID: viewerID)
             }
+            let trimmedStatus = customPublicStatus.trimmingCharacters(in: .whitespacesAndNewlines)
+            created = try await trades.updateAccountInsightsSettings(
+                id: created.id,
+                ownerID: viewerID,
+                showInAccountDropdowns: showInAccountDropdowns,
+                customPublicStatus: trimmedStatus.isEmpty ? nil : trimmedStatus
+            )
             accounts = Self.sorted(accounts + [created])
             noteAccountDisplayDraft(for: created)
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountCreated(created, allAccounts: accounts)
             ExperienceHaptics.play(.success)
         }
@@ -296,7 +302,7 @@ final class ManageAccountsViewModel {
             } else {
                 accounts = Self.sorted(accounts + [updated])
             }
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountUpdated(updated, allAccounts: accounts)
             AccountPersistedCacheCoordinator.noteAccountPatched(updated, viewerID: viewerID)
         }
@@ -313,7 +319,7 @@ final class ManageAccountsViewModel {
             if let index = accounts.firstIndex(where: { $0.id == updated.id }) {
                 accounts[index] = updated
             }
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountUpdated(updated, allAccounts: accounts)
             AccountPersistedCacheCoordinator.noteAccountPatched(updated, viewerID: viewerID)
         }
@@ -341,7 +347,7 @@ final class ManageAccountsViewModel {
             }
             let updated = try await trades.updateAccount(id: id, ownerID: viewerID, draft: draft)
             accounts = Self.sorted(accounts.map { $0.id == id ? updated : $0 })
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountUpdated(
                 updated,
                 allAccounts: accounts,
@@ -361,7 +367,7 @@ final class ManageAccountsViewModel {
                 return copy
             })
             if let viewerID {
-                SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache)
+                SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             }
             if let updated = accounts.first(where: { $0.id == id }) {
                 AccountMutationStore.shared.noteAccountUpdated(updated, allAccounts: accounts)
@@ -411,7 +417,7 @@ final class ManageAccountsViewModel {
                 updatedAccounts = updatedAccounts.map { $0.id == id ? updated : $0 }
             }
             accounts = Self.sorted(updatedAccounts)
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache, kind: .rest)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountsChanged(allAccounts: accounts, viewerID: viewerID)
             syncAccountDisplayDraftFromAccounts()
             formError = nil
@@ -465,40 +471,20 @@ final class ManageAccountsViewModel {
     }
 
     func loadAllPayoutEntries() async {
-        if let viewerID {
-            WithdrawalsHistoryStore.shared.hydrateFromSessionCaches(profileID: viewerID)
-        }
-        let accountIDs = accounts.map(\.id)
-        guard !accountIDs.isEmpty else { return }
+        guard let viewerID else { return }
+        guard !accounts.isEmpty else { return }
         isLoadingPayouts = WithdrawalsHistoryStore.shared.ledgerByAccount.isEmpty
         payoutError = nil
         defer { isLoadingPayouts = false }
-
-        let started = CFAbsoluteTimeGetCurrent()
-        WithdrawalsTrace.log("ledgerFetchStarted", detail: "accounts=\(accountIDs.count)")
-        do {
-            let rows = try await trades.payoutEntries(for: accountIDs)
-            var grouped: [TradingAccountID: [AccountPayoutEntry]] = [:]
-            for accountID in accountIDs {
-                grouped[accountID] = []
-            }
-            for entry in rows {
-                grouped[entry.accountID, default: []].append(entry)
-            }
-            if let viewerID {
-                WithdrawalsHistoryStore.shared.applyLedgerSnapshot(grouped, profileID: viewerID)
-            }
-            PayoutBatchDiagnostics.logEntries(
-                accounts: accountIDs.count,
-                requests: 1,
-                entries: rows.count,
-                dtMs: Int((CFAbsoluteTimeGetCurrent() - started) * 1000)
-            )
-            WithdrawalsTrace.log("ledgerFetchCompleted", detail: "entries=\(rows.count)")
-        } catch {
-            payoutError = UserFacingError.message(for: error)
-            WithdrawalsTrace.log("ledgerFetchFailed", detail: UserFacingError.message(for: error))
-        }
+        await WithdrawalsOwnerHydration.hydrate(
+            profileID: viewerID,
+            accounts: accounts,
+            trades: trades,
+            achievements: nil,
+            forceNetwork: true,
+            loadAchievementLinks: false,
+            demoModeActive: ExploreModeSupport.isActive
+        )
     }
 
     func updateInsightsSettings(
@@ -520,7 +506,7 @@ final class ManageAccountsViewModel {
             if draftShowInAccountDropdowns[accountID] == updated.showInAccountDropdowns {
                 draftShowInAccountDropdowns.removeValue(forKey: accountID)
             }
-            SessionAccountsStore.shared.seed(accounts, for: viewerID, detailCache: detailCache, kind: .rest)
+            SessionAccountsStore.shared.applyOwnerAccountsMutation(accounts, for: viewerID, detailCache: detailCache)
             AccountMutationStore.shared.noteAccountUpdated(updated, allAccounts: accounts)
             ExperienceHaptics.play(.success)
         }
