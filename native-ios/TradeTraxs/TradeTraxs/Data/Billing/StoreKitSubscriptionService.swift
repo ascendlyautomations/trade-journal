@@ -106,6 +106,13 @@ actor StoreKitSubscriptionService: StoreKitSubscriptionServicing {
             if let appAccountToken {
                 options.insert(.appAccountToken(appAccountToken))
             }
+            AppLog.application.info(
+                """
+                StoreKit purchase appAccountToken offered to Apple \
+                product=\(productID, privacy: .public) \
+                token=\(appAccountToken?.uuidString ?? "nil", privacy: .public)
+                """
+            )
             let result = try await product.purchase(options: options)
             switch result {
             case .success(let verification):
@@ -191,7 +198,8 @@ actor StoreKitSubscriptionService: StoreKitSubscriptionServicing {
             transactionID: transactionID,
             productID: transaction.productID,
             environment: transaction.environment,
-            signedJWSBytes: signedTransaction.utf8.count
+            signedJWSBytes: signedTransaction.utf8.count,
+            transactionAppAccountToken: transaction.appAccountToken?.uuidString
         )
         if let blockMessage = Self.serverSyncBlockMessage(for: transaction.environment) {
             throw AppError.unknown(message: blockMessage)
@@ -317,7 +325,8 @@ actor StoreKitSubscriptionService: StoreKitSubscriptionServicing {
         transactionID: String,
         productID: String,
         environment: AppStore.Environment,
-        signedJWSBytes: Int
+        signedJWSBytes: Int,
+        transactionAppAccountToken: String? = nil
     ) {
         AppLog.application.info(
             """
@@ -325,7 +334,8 @@ actor StoreKitSubscriptionService: StoreKitSubscriptionServicing {
             id=\(transactionID, privacy: .public) \
             product=\(productID, privacy: .public) \
             environment=\(String(describing: environment), privacy: .public) \
-            signedJWSBytes=\(signedJWSBytes, privacy: .public)
+            signedJWSBytes=\(signedJWSBytes, privacy: .public) \
+            transactionAppAccountToken=\(transactionAppAccountToken ?? "nil", privacy: .public)
             """
         )
     }

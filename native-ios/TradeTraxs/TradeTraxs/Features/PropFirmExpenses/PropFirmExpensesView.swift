@@ -61,6 +61,7 @@ struct PropFirmExpensesView: View {
         }
         .experienceScreenBackground()
         .experienceNavigationTitle("Expense Tracker")
+        .experienceChevronOnlyBackNavigationChrome(when: !embeddedInTraxsProPreview)
         .toolbar {
             if !previewReadOnly {
                 ToolbarItem(placement: .topBarTrailing) {

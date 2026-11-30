@@ -79,6 +79,7 @@ struct PropFirmExpensesHomeRouteView: View {
         }
         .experienceScreenBackground()
         .experienceNavigationTitle("Expense Tracker")
+        .experienceChevronOnlyBackNavigationChrome()
     }
 
     private func presentUpgradeGateIfNeeded() {

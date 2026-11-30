@@ -469,35 +469,49 @@ final class DashboardViewModel {
     /// Compact hero KPI row, glanceable outcomes (Net P&L lives on the equity hero).
     var metricChips: [DashboardMetricChip] {
         guard let summary else { return [] }
+        let emptyScope = confirmedEmptyScopeAnalytics
         return [
             DashboardMetricChip(
                 id: "win",
                 label: "Win Rate",
-                value: ProfileDisplay.formatWinRate(summary.winRate),
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    ProfileDisplay.formatWinRate(summary.winRate),
+                    usePlaceholders: emptyScope
+                ),
                 tone: .neutral
             ),
             DashboardMetricChip(
                 id: "pf",
                 label: "Profit Factor",
-                value: Self.factor(summary.profitFactor),
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    Self.factor(summary.profitFactor),
+                    usePlaceholders: emptyScope
+                ),
                 tone: {
-                    guard let pf = summary.profitFactor else { return .neutral }
+                    guard !emptyScope, let pf = summary.profitFactor else { return .neutral }
                     return pf >= 1 ? .positive : .negative
                 }()
             ),
             DashboardMetricChip(
                 id: "expectancy",
                 label: "Expectancy",
-                value: summary.expectancy.map(Self.money) ?? "–",
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    summary.expectancy.map(Self.money) ?? ProfileHeaderMetric.placeholderValue,
+                    usePlaceholders: emptyScope
+                ),
                 tone: {
-                    guard let e = summary.expectancy else { return .neutral }
+                    guard !emptyScope, let e = summary.expectancy else { return .neutral }
                     return e >= 0 ? .positive : .negative
                 }()
             ),
             DashboardMetricChip(
                 id: "rr",
                 label: "Avg Target RR",
-                value: summary.averageRR.map { NumberDisplay.ratio($0, fractionDigits: 2) } ?? "–",
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    summary.averageRR.map { NumberDisplay.ratio($0, fractionDigits: 2) }
+                        ?? ProfileHeaderMetric.placeholderValue,
+                    usePlaceholders: emptyScope
+                ),
                 tone: .neutral
             ),
         ]
@@ -677,6 +691,15 @@ final class DashboardViewModel {
             guard analyticsV3Bootstrap != nil else { return false }
         }
         return true
+    }
+
+    /// Authoritative zero-trade scope: show placeholders on trade-derived KPIs, not numeric zeros.
+    var confirmedEmptyScopeAnalytics: Bool {
+        guard let summary else { return false }
+        return DashboardEmptyScopeMetricDisplay.usesPlaceholders(
+            tradeCount: summary.tradeCount,
+            scopeMetricsAuthoritative: equityCurveScopeMetricsAuthoritative
+        )
     }
 
     private var equityCurveMinimumTradeCount: Int {
@@ -999,38 +1022,54 @@ final class DashboardViewModel {
     /// Performance section detail cards, supporting metrics below the KPI row.
     var performanceCards: [DashboardMetricChip] {
         guard let summary else { return [] }
+        let emptyScope = confirmedEmptyScopeAnalytics
+        let maxDrawdownValue: String = {
+            if emptyScope { return DashboardEmptyScopeMetricDisplay.placeholder }
+            if summary.maxDrawdown > 0 { return Self.signedMoney(-summary.maxDrawdown) }
+            return Self.money(0)
+        }()
         return [
             DashboardMetricChip(
                 id: "avgWin",
                 label: "Avg Win",
-                value: summary.avgWin.map(Self.money) ?? "–",
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    summary.avgWin.map(Self.money) ?? ProfileHeaderMetric.placeholderValue,
+                    usePlaceholders: emptyScope
+                ),
                 tone: .positive
             ),
             DashboardMetricChip(
                 id: "avgLoss",
                 label: "Avg Loss",
-                value: summary.avgLoss.map(Self.money) ?? "–",
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    summary.avgLoss.map(Self.money) ?? ProfileHeaderMetric.placeholderValue,
+                    usePlaceholders: emptyScope
+                ),
                 tone: .negative
             ),
             DashboardMetricChip(
                 id: "best",
                 label: "Best Trade",
-                value: summary.bestTrade.map(Self.money) ?? "–",
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    summary.bestTrade.map(Self.money) ?? ProfileHeaderMetric.placeholderValue,
+                    usePlaceholders: emptyScope
+                ),
                 tone: .positive
             ),
             DashboardMetricChip(
                 id: "worst",
                 label: "Biggest Loss",
-                value: summary.biggestLoss.map(Self.money) ?? "–",
+                value: DashboardEmptyScopeMetricDisplay.value(
+                    summary.biggestLoss.map(Self.money) ?? ProfileHeaderMetric.placeholderValue,
+                    usePlaceholders: emptyScope
+                ),
                 tone: .negative
             ),
             DashboardMetricChip(
                 id: "dd",
                 label: "Max Drawdown",
-                value: summary.maxDrawdown > 0
-                    ? Self.signedMoney(-summary.maxDrawdown)
-                    : Self.money(0),
-                tone: summary.maxDrawdown > 0 ? .negative : .neutral
+                value: maxDrawdownValue,
+                tone: emptyScope || summary.maxDrawdown <= 0 ? .neutral : .negative
             ),
         ]
     }
@@ -3335,6 +3374,13 @@ final class DashboardViewModel {
         }
 
         if scope.needsClientScopedTradeMetrics {
+            if scopedTradeInputs.isEmpty, ownerTradesCoverActiveAnalyticsScope() {
+                isScopeFilteredMetricsLoading = false
+                applyClientTradeScopeMetrics(scope)
+                scheduleTradingRulesComplianceRecompute()
+                refreshDashboardReadinessProbes()
+                return
+            }
             isScopeFilteredMetricsLoading = true
             scheduleTradingRulesComplianceRecompute()
             if let profileID {

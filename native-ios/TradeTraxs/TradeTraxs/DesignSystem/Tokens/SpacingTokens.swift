@@ -31,6 +31,17 @@ enum ExperienceSpacing {
 
     /// Minimum comfortable touch target (HIG).
     static let minTouchTarget: CGFloat = 44
+
+    /// Dashboard scroll / chart section gaps (~20% tighter than the base scale).
+    enum Dashboard {
+        private static let compactScale: CGFloat = 0.8
+
+        static let afterLg = lg * compactScale
+        static let afterXl = xl * compactScale
+        static let afterXxl = xxl * compactScale
+        static let afterXxxl = xxxl * compactScale
+        static let betweenCharts = xl * compactScale
+    }
 }
 
 extension View {

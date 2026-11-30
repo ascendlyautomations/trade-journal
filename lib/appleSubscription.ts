@@ -122,6 +122,10 @@ export type UnverifiedAppleTransactionClaims = {
   productId?: string
   bundleId?: string
   transactionId?: string
+  originalTransactionId?: string
+  /** Unsigned JWT claim — diagnostics only, never used for authorization. */
+  appAccountToken?: string
+  purchaseDateMs?: number
 }
 
 export const STOREKIT_TESTING_NOT_VERIFIABLE_REASON =
@@ -145,6 +149,10 @@ export type AppleSyncRequestDiagnostics = {
   claimedProductId?: string
   claimedBundleId?: string
   claimedTransactionId?: string
+  claimedOriginalTransactionId?: string
+  /** Unsigned JWT claim — diagnostics only. */
+  claimedAppAccountToken?: string
+  claimedPurchaseDateMs?: number
   configuredBundleId?: string
   bundleIdMatchesConfig: boolean | null
   certificateStage: string
@@ -177,6 +185,9 @@ export function buildAppleSyncRequestDiagnostics(input: {
     claimedProductId: claims?.productId,
     claimedBundleId,
     claimedTransactionId: claims?.transactionId,
+    claimedOriginalTransactionId: claims?.originalTransactionId,
+    claimedAppAccountToken: claims?.appAccountToken,
+    claimedPurchaseDateMs: claims?.purchaseDateMs,
     configuredBundleId,
     bundleIdMatchesConfig,
     certificateStage: certificate.certificateStage,
@@ -202,6 +213,18 @@ export function readUnverifiedAppleTransactionClaims(
       Buffer.from(payload, "base64url").toString("utf8")
     ) as Record<string, unknown>
     if (!decoded || typeof decoded !== "object") return null
+    const appAccountToken =
+      typeof decoded.appAccountToken === "string"
+        ? decoded.appAccountToken.trim()
+        : undefined
+    const purchaseDateRaw = decoded.purchaseDate
+    const purchaseDateMs =
+      typeof purchaseDateRaw === "number" && Number.isFinite(purchaseDateRaw)
+        ? purchaseDateRaw
+        : typeof purchaseDateRaw === "string" && /^\d+$/.test(purchaseDateRaw)
+          ? Number(purchaseDateRaw)
+          : undefined
+
     return {
       environment:
         typeof decoded.environment === "string" ? decoded.environment : undefined,
@@ -213,6 +236,12 @@ export function readUnverifiedAppleTransactionClaims(
         typeof decoded.transactionId === "string"
           ? decoded.transactionId
           : undefined,
+      originalTransactionId:
+        typeof decoded.originalTransactionId === "string"
+          ? decoded.originalTransactionId
+          : undefined,
+      appAccountToken: appAccountToken || undefined,
+      purchaseDateMs,
     }
   } catch {
     return null
@@ -265,6 +294,29 @@ type AppleVerificationLog = {
 
 function logAppleVerification(details: AppleVerificationLog) {
   console.error("[apple-subscription-verify]", details)
+}
+
+/** Structured log for appAccountToken binding failures — no JWS bodies. */
+export function logAppleSyncAppAccountTokenMismatch(details: {
+  authenticatedUserId: string
+  transactionAppAccountToken: string | null
+  productId: string
+  transactionId: string
+  originalTransactionId: string
+  environment: string
+  clientSubmittedTransactionId?: string
+  existingAppleSubscriptionUserId?: string | null
+  claimedAppAccountTokenFromJws?: string
+  claimedTransactionIdFromJws?: string
+  claimedPurchaseDateMsFromJws?: number
+}) {
+  console.error("[api/apple/subscription/sync] app_account_token_mismatch", {
+    stage: "apply",
+    ...details,
+    appAccountTokenPresentInVerifiedTransaction: Boolean(
+      details.transactionAppAccountToken?.trim()
+    ),
+  })
 }
 
 function sanitizeDiagnostic(value: string | null | undefined): string | undefined {
@@ -882,6 +934,15 @@ export async function applyVerifiedAppleSubscription(
   }
 
   if (!appleAppAccountTokenMatchesUser(transaction.appAccountToken, userId)) {
+    logAppleSyncAppAccountTokenMismatch({
+      authenticatedUserId: userId,
+      transactionAppAccountToken: transaction.appAccountToken,
+      productId: transaction.productId,
+      transactionId: transaction.transactionId,
+      originalTransactionId: transaction.originalTransactionId,
+      environment: transaction.environment,
+      existingAppleSubscriptionUserId: existing?.user_id ?? null,
+    })
     return {
       ok: false,
       reason: "This App Store purchase is linked to a different TradeTraxs account",

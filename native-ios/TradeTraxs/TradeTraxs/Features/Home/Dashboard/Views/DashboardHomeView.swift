@@ -117,10 +117,12 @@ struct DashboardHomeView: View {
                     scrollContent
                 }
             case .loaded:
-                if viewModel.summary == nil {
-                    emptyDashboardContent
-                } else {
+                if viewModel.summary != nil {
                     scrollContent
+                } else if viewModel.isScopeFilteredMetricsLoading {
+                    skeleton
+                } else {
+                    dashboardAnalyticsUnavailableContent
                 }
             }
         }
@@ -433,26 +435,17 @@ struct DashboardHomeView: View {
         viewModel.equityHeroWithdrawalSummary(ledgerByAccount: withdrawalsHistory.ledgerByAccount)
     }
 
-    private var emptyDashboardContent: some View {
+    /// Loaded phase without a summary and without pending scope hydration, avoid painting placeholder KPIs.
+    private var dashboardAnalyticsUnavailableContent: some View {
         ScrollView(.vertical) {
-            VStack(spacing: ExperienceSpacing.lg) {
+            VStack(alignment: .leading, spacing: 0) {
                 dashboardScrollFilterBar
-                dashboardOnboardingQuickActionsSection(includeBrokerImport: true)
-                ExperienceEmptyState(
-                    icon: .chart,
-                    title: "No trades yet",
-                    message: "Log your first trade to unlock the equity curve and analytics."
+                ExperienceErrorState(
+                    title: "Couldn't load analytics",
+                    message: "Pull to refresh or try again.",
+                    onRetry: { Task { await viewModel.refresh() } }
                 )
-                TradingPreferenceDiscoverySlot(
-                    surface: .dashboard,
-                    userID: discoveryUserID,
-                    repository: data?.tradingPreferences,
-                    localHasTrade: false,
-                    navigationCoordinator: navigationCoordinator
-                )
-                .padding(.horizontal, ExperienceSpacing.md)
             }
-            .padding(.top, ExperienceSpacing.sm)
             .experienceDisablesSystemScrollToTop()
         }
         .dashboardHorizontalLock()
@@ -471,7 +464,7 @@ struct DashboardHomeView: View {
             onOpenDetail: { viewModel.openTradingScorecard() },
             sessionStore: TradingScorecardPresentationStores.store(forPreviewUI: true)
         )
-        .padding(.bottom, ExperienceSpacing.lg)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterLg)
 
         DashboardTradingRulesComplianceSection(
             compliancePresentation: premiumAnalyticsPresentation,
@@ -479,7 +472,7 @@ struct DashboardHomeView: View {
             onOpenSettings: { viewModel.openTradingRulesSettings() },
             sessionStore: TradingRulesCompliancePresentationStores.store(forPreviewUI: embeddedInTraxsProPreview)
         )
-        .padding(.bottom, ExperienceSpacing.xl)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterXl)
 
         DashboardChartsSection(
             summary: summary,
@@ -496,10 +489,10 @@ struct DashboardHomeView: View {
             premiumChartsPresentation: premiumAnalyticsPresentation,
             showsStandardCharts: false
         )
-        .padding(.bottom, ExperienceSpacing.xl)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterXl)
 
         DashboardInsightsSection(presentation: viewModel.insightsPresentation)
-            .padding(.bottom, ExperienceSpacing.lg)
+            .padding(.bottom, ExperienceSpacing.Dashboard.afterLg)
 
         PsychologyInsightsSection(
             title: "Psychology Insights",
@@ -519,7 +512,7 @@ struct DashboardHomeView: View {
                 viewModel.openPsychologyAnalytics()
             }
         )
-        .padding(.bottom, ExperienceSpacing.xxxl)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterXxxl)
     }
 
     @ViewBuilder
@@ -535,6 +528,7 @@ struct DashboardHomeView: View {
                 chartPoints: viewModel.equityHeroChartPoints,
                 isChartLoading: viewModel.isEquityChartOverlayLoading,
                 scopeMetricsAuthoritative: viewModel.equityCurveScopeMetricsAuthoritative,
+                preservePrimaryValueWhenEmptyScope: viewModel.equityHeroShowsAccountValue,
                 withdrawalSummary: accountValueWithdrawalSummary,
                 onWithdrawalSummaryTap: viewModel.openWithdrawalsHistory,
                 showsDrawdownSettings: viewModel.canConfigureEquityDrawdownSettings,
@@ -545,7 +539,7 @@ struct DashboardHomeView: View {
 
             performanceCardsGrid
         }
-        .padding(.bottom, ExperienceSpacing.lg)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterLg)
 
         if let propStatus = viewModel.propFirmStatus, !restrictsPropFirmMode {
             PropFirmStatusCard(
@@ -553,7 +547,7 @@ struct DashboardHomeView: View {
                 onOpenDetails: { viewModel.openPropFirmDetails() }
             )
             .padding(.horizontal, ExperienceSpacing.md)
-            .padding(.bottom, ExperienceSpacing.xl)
+            .padding(.bottom, ExperienceSpacing.Dashboard.afterXl)
         }
 
         sectionHeader(
@@ -565,7 +559,7 @@ struct DashboardHomeView: View {
             onOpenDetail: { viewModel.openTradingScorecard() },
             sessionStore: TradingScorecardSessionStore.shared
         )
-        .padding(.bottom, ExperienceSpacing.lg)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterLg)
 
         DashboardTradingRulesComplianceSection(
             compliancePresentation: premiumAnalyticsPresentation,
@@ -573,7 +567,7 @@ struct DashboardHomeView: View {
             onOpenSettings: { viewModel.openTradingRulesSettings() },
             sessionStore: TradingRulesComplianceSessionStore.shared
         )
-        .padding(.bottom, ExperienceSpacing.xl)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterXl)
 
         DashboardChartsSection(
             summary: summary,
@@ -589,7 +583,7 @@ struct DashboardHomeView: View {
             onBrowseSetup: { viewModel.browseSetup(strategy: $0) },
             premiumChartsPresentation: premiumAnalyticsPresentation
         )
-        .padding(.bottom, ExperienceSpacing.xxl)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterXxl)
 
         if !viewModel.psychologyGuardrailNotices.isEmpty {
             VStack(spacing: ExperienceSpacing.sm) {
@@ -604,7 +598,7 @@ struct DashboardHomeView: View {
         }
 
         DashboardInsightsSection(presentation: viewModel.insightsPresentation)
-            .padding(.bottom, ExperienceSpacing.lg)
+            .padding(.bottom, ExperienceSpacing.Dashboard.afterLg)
 
         if premiumAnalyticsPresentation == .unrestricted {
             PsychologyInsightsSection(
@@ -625,7 +619,7 @@ struct DashboardHomeView: View {
                     viewModel.openPsychologyAnalytics()
                 }
             )
-            .padding(.bottom, ExperienceSpacing.lg)
+            .padding(.bottom, ExperienceSpacing.Dashboard.afterLg)
         }
 
         DashboardTraxProUpsellSection(
@@ -633,7 +627,7 @@ struct DashboardHomeView: View {
             profileID: viewModel.ownerAccountsProfileID,
             onRetryEntitlementVerification: refreshDashboardEntitlementIfNeeded
         )
-        .padding(.bottom, ExperienceSpacing.xxxl)
+        .padding(.bottom, ExperienceSpacing.Dashboard.afterXxxl)
     }
 
     private var scrollContent: some View {

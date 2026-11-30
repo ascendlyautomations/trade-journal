@@ -3,7 +3,7 @@ import SwiftUI
 /// Full-width analytics charts, Phase 2 visuals + Phase 3 interactions.
 ///
 /// Free: Win/Loss → Sessions → Weekdays → Long/Short → Symbol Performance.
-/// TraxsPro: interleaved premium order (hours/hold/R:R/setup/drawdown); Free block unchanged when gated.
+/// TraxsPro: interleaved premium order (hours → hold → weekdays, then R:R/setup/drawdown); Free block unchanged when gated.
 struct DashboardChartsSection: View {
     let summary: DashboardChartMetrics.Summary
     var onBrowseWins: (() -> Void)?
@@ -30,7 +30,7 @@ struct DashboardChartsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ExperienceSpacing.xl) {
+        VStack(alignment: .leading, spacing: ExperienceSpacing.Dashboard.betweenCharts) {
             if showsTraxsProChartAnalytics {
                 traxsProChartsContent
             } else if showsStandardCharts {
@@ -58,16 +58,16 @@ struct DashboardChartsSection: View {
             winLossBlock
             tradingSessionsBlock
             tradingHoursBlock
-            weekdaysBlock
             holdTimeBlock
+            weekdaysBlock
             longVsShortBlock
             symbolPerformanceBlock
             rrTargetingBlock
             setupPerformanceBlock(strategies: summary.strategyHighlights)
             drawdownBlock
         } else {
-            holdTimeBlock
             tradingHoursBlock
+            holdTimeBlock
             rrTargetingBlock
             setupPerformanceBlock(strategies: summary.strategyHighlights)
             drawdownBlock

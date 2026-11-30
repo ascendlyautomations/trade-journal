@@ -414,6 +414,27 @@ nonisolated enum DashboardMetricTone: Hashable, Sendable {
     case negative
 }
 
+/// Trade-derived dashboard KPIs when the active scope is authoritatively empty (zero trades).
+nonisolated enum DashboardEmptyScopeMetricDisplay: Sendable {
+    static let placeholder = ProfileHeaderMetric.placeholderValue
+
+    static func usesPlaceholders(tradeCount: Int, scopeMetricsAuthoritative: Bool) -> Bool {
+        scopeMetricsAuthoritative && tradeCount == 0
+    }
+
+    static func value(_ formatted: String, usePlaceholders: Bool) -> String {
+        usePlaceholders ? placeholder : formatted
+    }
+
+    static func money(_ amount: Decimal, usePlaceholders: Bool) -> String {
+        usePlaceholders ? placeholder : NumberDisplay.money(amount)
+    }
+
+    static func signedMoney(_ amount: Decimal, usePlaceholders: Bool) -> String {
+        usePlaceholders ? placeholder : NumberDisplay.signedMoney(amount)
+    }
+}
+
 nonisolated struct DashboardBarPoint: Identifiable, Hashable, Sendable {
     var id: String { label }
     var label: String

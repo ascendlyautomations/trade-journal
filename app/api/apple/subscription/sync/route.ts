@@ -3,6 +3,7 @@ import {
   assertAppleTransactionNotBoundToOtherUser,
   buildAppleSyncRequestDiagnostics,
   isStoreKitTestingEnvironmentClaim,
+  logAppleSyncAppAccountTokenMismatch,
   upsertVerifiedAppleSubscription,
   verifyAppleSignedTransactionInfo,
   verifyAppleTransactionId,
@@ -147,7 +148,26 @@ export async function POST(req: Request) {
       appleSubscriptionStatus: appleSubscription.status,
     })
   } catch (error) {
+    const reason =
+      error instanceof Error ? error.message : "Failed to sync subscription"
     console.error("[api/apple/subscription/sync]", error)
+    if (
+      reason ===
+      "This App Store purchase is linked to a different TradeTraxs account"
+    ) {
+      logAppleSyncAppAccountTokenMismatch({
+        authenticatedUserId: user.id,
+        transactionAppAccountToken: verified.transaction.appAccountToken,
+        productId: verified.transaction.productId,
+        transactionId: verified.transaction.transactionId,
+        originalTransactionId: verified.transaction.originalTransactionId,
+        environment: verified.transaction.environment,
+        clientSubmittedTransactionId: transactionId,
+        claimedAppAccountTokenFromJws: diagnostics.claimedAppAccountToken,
+        claimedTransactionIdFromJws: diagnostics.claimedTransactionId,
+        claimedPurchaseDateMsFromJws: diagnostics.claimedPurchaseDateMs,
+      })
+    }
     return Response.json({ error: "Failed to sync subscription" }, { status: 500 })
   }
 }

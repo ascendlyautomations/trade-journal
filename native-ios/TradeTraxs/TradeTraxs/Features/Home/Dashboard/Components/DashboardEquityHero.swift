@@ -44,6 +44,8 @@ struct DashboardEquityHero: View {
     var isChartLoading: Bool = false
     /// When true, scope KPIs are authoritative enough to show the compact empty state without waiting on chart overlay hydration.
     var scopeMetricsAuthoritative: Bool = false
+    /// Account-value header keeps tracked balance when the scoped trade sample is empty.
+    var preservePrimaryValueWhenEmptyScope: Bool = false
     var withdrawalSummary: AccountTrackedBalanceSupport.WithdrawalSummary?
     var onWithdrawalSummaryTap: (() -> Void)? = nil
     var showsDrawdownSettings: Bool = false
@@ -61,6 +63,7 @@ struct DashboardEquityHero: View {
         chartPoints: [ProfileStatisticsMetrics.EquityPoint]? = nil,
         isChartLoading: Bool = false,
         scopeMetricsAuthoritative: Bool = false,
+        preservePrimaryValueWhenEmptyScope: Bool = false,
         withdrawalSummary: AccountTrackedBalanceSupport.WithdrawalSummary? = nil,
         onWithdrawalSummaryTap: (() -> Void)? = nil,
         showsDrawdownSettings: Bool = false,
@@ -73,6 +76,7 @@ struct DashboardEquityHero: View {
         self.chartPoints = chartPoints ?? summary.equityData
         self.isChartLoading = isChartLoading
         self.scopeMetricsAuthoritative = scopeMetricsAuthoritative
+        self.preservePrimaryValueWhenEmptyScope = preservePrimaryValueWhenEmptyScope
         self.withdrawalSummary = withdrawalSummary
         self.onWithdrawalSummaryTap = onWithdrawalSummaryTap
         self.showsDrawdownSettings = showsDrawdownSettings
@@ -110,12 +114,33 @@ struct DashboardEquityHero: View {
         .accessibilityIdentifier("dashboard.equity")
     }
 
+    private var usesEmptyScopeMetricPlaceholders: Bool {
+        DashboardEmptyScopeMetricDisplay.usesPlaceholders(
+            tradeCount: summary.tradeCount,
+            scopeMetricsAuthoritative: scopeMetricsAuthoritative
+        )
+    }
+
     private var curvePresentation: DashboardEquityCurvePresentation {
         DashboardEquityCurvePresentation.resolve(
             tradeCount: summary.tradeCount,
             isChartLoading: isChartLoading,
             chartPointCount: chartPoints.count,
             scopeMetricsAuthoritative: scopeMetricsAuthoritative
+        )
+    }
+
+    private var primaryEquityDisplay: String {
+        if usesEmptyScopeMetricPlaceholders, !preservePrimaryValueWhenEmptyScope {
+            return DashboardEmptyScopeMetricDisplay.placeholder
+        }
+        return DashboardViewModel.money(displayEquity)
+    }
+
+    private var scopedNetPnLDisplay: String {
+        DashboardEmptyScopeMetricDisplay.signedMoney(
+            summary.netPnL,
+            usePlaceholders: usesEmptyScopeMetricPlaceholders
         )
     }
 
@@ -166,29 +191,33 @@ struct DashboardEquityHero: View {
                     .contentTransition(.numericText())
             }
 
-            Text(numbersReady ? DashboardViewModel.money(displayEquity) : "–")
+            Text(numbersReady ? primaryEquityDisplay : DashboardEmptyScopeMetricDisplay.placeholder)
                 .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(colors.primaryText)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
                 .contentTransition(.numericText())
-                .accessibilityLabel("Current \(title.lowercased()) \(DashboardViewModel.money(displayEquity))")
+                .accessibilityLabel(
+                    "Current \(title.lowercased()) \(numbersReady ? primaryEquityDisplay : DashboardEmptyScopeMetricDisplay.placeholder)"
+                )
 
             if numbersReady, let withdrawalSummary {
                 withdrawalSummaryLine(withdrawalSummary)
             }
 
             HStack(alignment: .center, spacing: ExperienceSpacing.sm) {
-                Text(numbersReady ? signedMoney(summary.netPnL) : "–")
+                Text(numbersReady ? scopedNetPnLDisplay : DashboardEmptyScopeMetricDisplay.placeholder)
                     .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
-                    .foregroundStyle(toneColor(for: summary.netPnL))
+                    .foregroundStyle(
+                        usesEmptyScopeMetricPlaceholders ? colors.secondaryText : toneColor(for: summary.netPnL)
+                    )
                     .contentTransition(.numericText())
-                    .accessibilityLabel("Net P and L \(signedMoney(summary.netPnL))")
+                    .accessibilityLabel("Net P and L \(numbersReady ? scopedNetPnLDisplay : DashboardEmptyScopeMetricDisplay.placeholder)")
 
                 Text("Net P&L")
                     .experienceStyle(.footnote, color: colors.secondaryText)
 
-                if numbersReady, let percent = periodChangePercentText {
+                if numbersReady, !usesEmptyScopeMetricPlaceholders, let percent = periodChangePercentText {
                     Text(percent)
                         .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
                         .foregroundStyle(toneColor(for: summary.netPnL))
