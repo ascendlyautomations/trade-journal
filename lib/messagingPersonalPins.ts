@@ -5,6 +5,7 @@ import {
 } from "@/lib/conversationMemberPreferences"
 import {
   fetchHydratedDmConversationsByIds,
+  type DmConversationRow,
 } from "@/lib/shareToConversations"
 import { supabase } from "@/lib/supabaseClient"
 
@@ -30,7 +31,8 @@ export async function syncPersonalInboxPins<T extends { id: string; is_pinned: b
   userId: string,
   rows: T[],
   client: SupabaseClient = supabase,
-  pendingPinWrites?: ReadonlyMap<string, boolean>
+  pendingPinWrites?: ReadonlyMap<string, boolean>,
+  mapHydratedDmRow?: (row: DmConversationRow) => T
 ): Promise<{
   rows: T[]
   pinnedIds: Set<string>
@@ -63,9 +65,10 @@ export async function syncPersonalInboxPins<T extends { id: string; is_pinned: b
   }
 
   const hydrated = await fetchHydratedDmConversationsByIds(client, userId, missing)
-  merged = applyPersonalPinFlagsToDmRows(
-    [...merged, ...(hydrated as T[])],
-    pinnedIds
-  )
+  if (!mapHydratedDmRow) {
+    return { rows: merged, pinnedIds }
+  }
+  const extras = hydrated.map(mapHydratedDmRow)
+  merged = applyPersonalPinFlagsToDmRows([...merged, ...extras], pinnedIds)
   return { rows: merged, pinnedIds }
 }

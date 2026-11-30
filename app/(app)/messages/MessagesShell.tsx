@@ -493,7 +493,8 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
           userId,
           convoData,
           supabase,
-          pendingPinWritesRef.current
+          pendingPinWritesRef.current,
+          (row) => mapDmRowToInboxConversation(row, userId, 0)
         )
 
         const sorted = omitOrphanedDirectConversations(
@@ -574,7 +575,8 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
       userId,
       convoData,
       supabase,
-      pendingPinWritesRef.current
+      pendingPinWritesRef.current,
+      (row) => mapDmRowToInboxConversation(row, userId, 0)
     )
 
     const firstMapped = pinSynced[0]

@@ -26,6 +26,15 @@ export type DashboardPortfolioTradeRow = Record<string, unknown> &
   DashboardTradeDateFields &
   CopyTradeWireRow
 
+function dashboardTradeAccountId(
+  trade: DashboardPortfolioTradeRow
+): string | null {
+  const raw = trade.account_id
+  if (raw == null) return null
+  if (typeof raw === "string") return raw
+  return String(raw)
+}
+
 function normalizeSelectedAccountMode(
   raw: string | null | undefined
 ): AnalyticsModeEffective | "all" {
@@ -165,9 +174,12 @@ export function applyDashboardPortfolioTradeScope(
         id && accountShowInDropdowns.has(id)
           ? accountShowInDropdowns.get(id)
           : undefined
-      return tradeContributesToCombinedAllAccounts(t, {
-        show_in_account_dropdowns: show,
-      })
+      return tradeContributesToCombinedAllAccounts(
+        { account_id: dashboardTradeAccountId(t) },
+        {
+          show_in_account_dropdowns: show,
+        }
+      )
     })
   }
 

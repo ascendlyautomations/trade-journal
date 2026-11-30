@@ -388,7 +388,7 @@ export default function Dashboard() {
       customRangeStart,
       customRangeEnd,
       accountById,
-      copyGroupAccountIds,
+      copyGroupAccountIds: copyGroupAccountIds ?? undefined,
     }),
     [
       accountFilter,
