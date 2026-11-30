@@ -165,18 +165,33 @@ final class SettingsSubscriptionViewModel {
     }
 
     var upgradeHeroTitle: String {
-        if selectedProduct?.hasEligibleIntroductoryOffer == true {
-            return "Try \(MonetizationPlanCopy.proPlanName) free for 14 days"
+        guard let product = selectedProduct, product.hasEligibleIntroductoryOffer,
+              let offer = product.introductoryOfferSummary?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !offer.isEmpty
+        else {
+            return MonetizationPlanCopy.proPlanName
         }
-        return MonetizationPlanCopy.proPlanName
+        return "Try \(MonetizationPlanCopy.proPlanName) — \(offer)"
     }
 
     var upgradePrimaryButtonTitle: String {
         guard let product = selectedProduct else { return "Upgrade to \(MonetizationPlanCopy.proPlanName)" }
-        if product.hasEligibleIntroductoryOffer {
-            return "Start 14-Day Free Trial"
+        if product.hasEligibleIntroductoryOffer,
+           let offer = product.introductoryOfferSummary?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !offer.isEmpty
+        {
+            return Self.startIntroductoryOfferButtonTitle(from: offer)
         }
         return "Upgrade to \(MonetizationPlanCopy.proPlanName)"
+    }
+
+    /// CTA when StoreKit reports intro eligibility; uses ``StoreKitTraxProProduct/introductoryOfferSummary``.
+    private static func startIntroductoryOfferButtonTitle(from offerSummary: String) -> String {
+        let lowered = offerSummary.lowercased()
+        if lowered.contains("free trial") {
+            return "Start \(offerSummary)"
+        }
+        return "Start with \(offerSummary)"
     }
 
     var upgradePostTrialFootnote: String? {

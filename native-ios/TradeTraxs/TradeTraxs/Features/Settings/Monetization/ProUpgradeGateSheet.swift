@@ -211,7 +211,33 @@ struct ProUpgradeGateSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+
+            restorePurchasesRow
         }
+    }
+
+    @ViewBuilder
+    private var restorePurchasesRow: some View {
+        if viewModel.showsRestorePurchases {
+            Button {
+                Task { await viewModel.restorePurchases() }
+            } label: {
+                SettingsPrimaryActionLabel(
+                    title: viewModel.actionState == .restoring ? "Restoring…" : "Restore Purchases",
+                    systemImage: "arrow.clockwise"
+                )
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(paywallSecondaryActionsDisabled)
+            .accessibilityIdentifier("proUpgrade.restore")
+        }
+    }
+
+    private var paywallSecondaryActionsDisabled: Bool {
+        viewModel.actionState == .restoring
+            || viewModel.actionState == .purchasing
+            || viewModel.actionState == .synchronizing
     }
 
     private var legalDisclosure: some View {

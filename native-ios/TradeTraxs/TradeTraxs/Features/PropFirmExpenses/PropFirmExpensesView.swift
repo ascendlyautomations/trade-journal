@@ -49,7 +49,10 @@ struct PropFirmExpensesView: View {
 
     var body: some View {
         Group {
-            if let errorMessage = viewModel.errorMessage, viewModel.expenses.isEmpty, !viewModel.isLoading {
+            if let errorMessage = viewModel.errorMessage,
+               !viewModel.hasLoadedTrackerForSession,
+               !viewModel.isLoading
+            {
                 ExperienceErrorState(
                     title: "Couldn't load expenses",
                     message: errorMessage,
@@ -90,12 +93,16 @@ struct PropFirmExpensesView: View {
                 }
             }
         }
-        .task { await viewModel.load() }
+        .task { viewModel.loadIfNeeded() }
         .onAppear { viewModel.adoptAssignments() }
         .onReceive(NotificationCenter.default.publisher(for: .propFirmPayoutAssignmentsDidChange)) { _ in
             viewModel.adoptAssignments()
         }
-        .refreshable { await viewModel.load(force: true) }
+        .refreshable {
+            await UncancelledRefresh.run {
+                await viewModel.refresh()
+            }
+        }
         .sheet(isPresented: $showsEditor) {
             PropFirmExpenseEditorSheet(
                 viewModel: viewModel,

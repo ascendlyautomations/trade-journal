@@ -24,6 +24,14 @@ final class PropFirmExpensesViewModel {
     private var loadedProfileID: ProfileID?
     let loadsTraxsProPreviewSampleOnly: Bool
 
+    private var loadTask: Task<Void, Never>?
+    private var loadGeneration: UInt64 = 0
+
+    /// Prior successful tracker hydrate for the session (including empty expense/income lists).
+    var hasLoadedTrackerForSession: Bool {
+        loadedProfileID != nil
+    }
+
     init(data: DataEnvironment, loadsTraxsProPreviewSampleOnly: Bool = false) {
         self.data = data
         self.loadsTraxsProPreviewSampleOnly = loadsTraxsProPreviewSampleOnly
@@ -68,36 +76,92 @@ final class PropFirmExpensesViewModel {
             .sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
     }
 
+    func loadIfNeeded() {
+        guard loadTask == nil else { return }
+        Task { await load(force: false) }
+    }
+
+    func refresh() async {
+        await load(force: true)
+    }
+
     func load(force: Bool = false) async {
+        if force {
+            loadTask?.cancel()
+            loadGeneration &+= 1
+        } else if let loadTask {
+            await loadTask.value
+            return
+        }
+
+        let generation = loadGeneration
+        let task = Task {
+            await performLoad(force: force, generation: generation)
+        }
+        loadTask = task
+        await task.value
+        if loadGeneration == generation {
+            loadTask = nil
+        }
+    }
+
+    private func performLoad(force: Bool, generation: UInt64) async {
         if loadsTraxsProPreviewSampleOnly {
             guard force || expenses.isEmpty else { return }
-            isLoading = expenses.isEmpty
+            guard generation == loadGeneration else { return }
+            isLoading = !hasLoadedTrackerForSession
             errorMessage = nil
-            defer { isLoading = false }
+            defer {
+                if generation == loadGeneration {
+                    isLoading = false
+                }
+            }
             applyTraxsProPreviewExpenseSample()
             if let userID = await data.session.currentUserID {
                 loadedProfileID = ProfileID(userID.rawValue)
             }
             return
         }
+
+        guard generation == loadGeneration else { return }
+
         guard let userID = await data.session.currentUserID else {
-            errorMessage = "Sign in to track prop firm expenses."
+            guard generation == loadGeneration else { return }
+            if !hasLoadedTrackerForSession {
+                errorMessage = "Sign in to track prop firm expenses."
+            }
             return
         }
         let profileID = ProfileID(userID.rawValue)
+
         if !force, loadedProfileID == profileID {
             return
         }
-        isLoading = expenses.isEmpty
-        errorMessage = nil
-        defer { isLoading = false }
+
+        guard generation == loadGeneration else { return }
+
+        let showLoadingShell = !hasLoadedTrackerForSession
+        if showLoadingShell {
+            isLoading = true
+        }
+        if !hasLoadedTrackerForSession {
+            errorMessage = nil
+        }
+        defer {
+            if generation == loadGeneration {
+                isLoading = false
+            }
+        }
 
         do {
+            guard generation == loadGeneration else { return }
             accounts = try await SessionAccountsStore.shared.accounts(
                 for: profileID,
                 repository: data.trades,
                 forceNetwork: force
             )
+            guard await isActiveLoad(profileID: profileID, generation: generation) else { return }
+
             let repository = PropFirmExpenseRepository(supabase: data.supabase)
             async let expenseTask = repository.list(userID: profileID)
             async let incomeTask = repository.listIncome(userID: profileID)
@@ -109,25 +173,66 @@ final class PropFirmExpensesViewModel {
                 reservePercent = await percentTask
                 throw error
             }
+            guard await isActiveLoad(profileID: profileID, generation: generation) else { return }
+
             reservePercent = await percentTask
             savedCategories = await repository.categories(userID: profileID)
             if let names = try? await repository.payoutAssignments(userID: profileID) {
+                guard await isActiveLoad(profileID: profileID, generation: generation) else { return }
                 PropFirmPayoutAssignmentStore.shared.replace(names)
                 payoutFirmNames = names
             }
             do {
                 payouts = try await loadPropPayouts(profileID: profileID, force: force)
             } catch {
+                guard await isActiveLoad(profileID: profileID, generation: generation) else { return }
                 payouts = 0
                 propPayoutItems = []
             }
+            guard await isActiveLoad(profileID: profileID, generation: generation) else { return }
             loadedProfileID = profileID
+            errorMessage = nil
         } catch {
+            guard await isActiveLoad(profileID: profileID, generation: generation) else { return }
+            if isBenignCancellation(error) {
+                return
+            }
             if ProLimitPresentation.presentUpgradeIfProGate(error) {
                 return
             }
-            errorMessage = UserFacingError.message(for: error)
+            if !hasLoadedTrackerForSession {
+                errorMessage = UserFacingError.message(for: error)
+            }
         }
+    }
+
+    private func isActiveLoad(profileID: ProfileID, generation: UInt64) async -> Bool {
+        guard generation == loadGeneration else { return false }
+        guard let userID = await data.session.currentUserID else { return false }
+        return ProfileID(userID.rawValue) == profileID
+    }
+
+    private func isBenignCancellation(_ error: Error) -> Bool {
+        if error is CancellationError {
+            return true
+        }
+        if let network = error as? NetworkError, network == .cancelled {
+            return true
+        }
+        if let urlError = error as? URLError, urlError.code == .cancelled {
+            return true
+        }
+        if let app = error as? AppError {
+            switch app {
+            case .cancelled:
+                return true
+            case .transport(.cancelled):
+                return true
+            default:
+                break
+            }
+        }
+        return false
     }
 
     func save(draft: PropFirmExpenseDraft, existing: PropFirmExpense?) async -> Bool {
