@@ -1,19 +1,24 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
 import { useVault } from "@/lib/vault/VaultProvider"
+import { useUserProfile } from "@/lib/UserProfileProvider"
 import { vaultListItems } from "@/lib/vault/repository"
 import { resolveVaultItemHref } from "@/lib/vault/navigation"
 import type { VaultContentFilter, VaultFolder, VaultItem } from "@/lib/vault/types"
 import {
   vaultContentFilterLabel,
-  vaultContentTypeLabel,
-  vaultItemTitle,
+  vaultRefKey,
 } from "@/lib/vault/types"
 import { normalizedVaultFolderName } from "@/lib/vault/support"
-import VaultHexagonIcon from "./VaultHexagonIcon"
+import { createVaultHomeLoadGuard } from "@/lib/vault/vaultHomeLoadGuard"
+import {
+  hydrateVaultContentPreviews,
+  type VaultContentPreview,
+} from "@/lib/vault/vaultContentPreview"
+import VaultItemGridCard from "./VaultItemGridCard"
 import Modal from "@/app/components/ui/Modal"
 import Button from "@/app/components/ui/Button"
 
@@ -24,6 +29,8 @@ const FILTERS: VaultContentFilter[] = [
   "posts",
   "achievements",
 ]
+
+const FOLDER_PREVIEW_COUNT = 5
 
 function relativeSavedAt(iso: string): string {
   const date = new Date(iso)
@@ -46,16 +53,26 @@ function relativeSavedAt(iso: string): string {
 export default function VaultHome() {
   const router = useRouter()
   const vault = useVault()
+  const { user, loading: authLoading } = useUserProfile()
+  const loadGuardRef = useRef(createVaultHomeLoadGuard())
+  const previewGenRef = useRef(0)
+  const unsaveInFlightRef = useRef<Set<string>>(new Set())
+
   const [filter, setFilter] = useState<VaultContentFilter>("all")
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null)
   const [items, setItems] = useState<VaultItem[]>([])
-  const [folders, setFolders] = useState<VaultFolder[]>([])
+  const [previews, setPreviews] = useState<Map<string, VaultContentPreview>>(
+    () => new Map()
+  )
+  const [foldersExpanded, setFoldersExpanded] = useState(false)
+  const folders = vault.folders
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [phase, setPhase] = useState<"idle" | "loading" | "loaded" | "failed">(
-    "idle"
+    "loading"
   )
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [unsavingKeys, setUnsavingKeys] = useState<Set<string>>(() => new Set())
   const [newFolderOpen, setNewFolderOpen] = useState(false)
   const [newFolderName, setNewFolderName] = useState("")
   const [renameTarget, setRenameTarget] = useState<VaultFolder | null>(null)
@@ -64,15 +81,28 @@ export default function VaultHome() {
   const [deleteTarget, setDeleteTarget] = useState<VaultFolder | null>(null)
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null)
 
+  const signedOut = !authLoading && !user?.id
+
+  const visibleFolders = useMemo(() => {
+    if (foldersExpanded || folders.length <= FOLDER_PREVIEW_COUNT) {
+      return folders
+    }
+    return folders.slice(0, FOLDER_PREVIEW_COUNT)
+  }, [folders, foldersExpanded])
+
   const loadPage = useCallback(
     async (reset: boolean) => {
+      const token = reset
+        ? loadGuardRef.current.bump()
+        : loadGuardRef.current.current()
       if (reset) {
         setPhase((p) => (items.length === 0 ? "loading" : p))
         setErrorMessage(null)
       }
       try {
-        const loadedFolders = await vault.refreshFolders()
-        setFolders(loadedFolders)
+        await vault.refreshFolders()
+        if (!loadGuardRef.current.isCurrent(token)) return
+
         const page = await vaultListItems(
           supabase,
           filter,
@@ -80,17 +110,26 @@ export default function VaultHome() {
           reset ? null : nextCursor,
           30
         )
+        if (!loadGuardRef.current.isCurrent(token)) return
+
         if (reset) {
           setItems(page.items)
+          vault.prefetch(page.items.map((i) => i.ref))
         } else {
           setItems((prev) => {
             const ids = new Set(prev.map((i) => i.id))
-            return [...prev, ...page.items.filter((i) => !ids.has(i.id))]
+            const merged = [
+              ...prev,
+              ...page.items.filter((i) => !ids.has(i.id)),
+            ]
+            vault.prefetch(page.items.map((i) => i.ref))
+            return merged
           })
         }
         setNextCursor(page.nextCursor)
         setPhase("loaded")
       } catch {
+        if (!loadGuardRef.current.isCurrent(token)) return
         if (reset && items.length === 0) {
           setPhase("failed")
           setErrorMessage("Couldn’t load Vault. Try again.")
@@ -101,12 +140,20 @@ export default function VaultHome() {
   )
 
   useEffect(() => {
+    vault.loadFoldersIfNeeded()
+    if (authLoading || !user?.id) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- vault list bootstrap on filter/folder change
     void loadPage(true)
-  }, [filter, selectedFolderId, vault.homeInvalidated]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filter, selectedFolderId, vault.homeInvalidated, authLoading, user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setFolders(vault.folders)
-  }, [vault.folders])
+    if (items.length === 0) return
+    const gen = (previewGenRef.current += 1)
+    void hydrateVaultContentPreviews(supabase, items, user?.id).then((map) => {
+      if (gen !== previewGenRef.current) return
+      setPreviews(map)
+    })
+  }, [items, user?.id])
 
   useEffect(() => {
     const node = loadMoreSentinelRef.current
@@ -125,25 +172,54 @@ export default function VaultHome() {
 
   const selectFilter = (next: VaultContentFilter) => {
     if (next === filter && selectedFolderId === null) return
+    loadGuardRef.current.bump()
     setFilter(next)
     setSelectedFolderId(null)
     setItems([])
+    setPreviews(new Map())
     setNextCursor(null)
     setPhase("loading")
   }
 
   const selectFolder = (folder: VaultFolder) => {
+    loadGuardRef.current.bump()
     setSelectedFolderId((current) =>
       current === folder.id ? null : folder.id
     )
     setItems([])
+    setPreviews(new Map())
     setNextCursor(null)
     setPhase("loading")
   }
 
   const openItem = async (item: VaultItem) => {
+    const key = vaultRefKey(item.ref)
+    const preview = previews.get(key)
+    if (preview?.status === "unavailable") return
     const href = await resolveVaultItemHref(supabase, item)
     router.push(href)
+  }
+
+  const handleUnsave = async (item: VaultItem) => {
+    const key = vaultRefKey(item.ref)
+    if (unsaveInFlightRef.current.has(key)) return
+    unsaveInFlightRef.current.add(key)
+    setUnsavingKeys((prev) => new Set(prev).add(key))
+    const ok = await vault.removeFromVault(item.ref)
+    unsaveInFlightRef.current.delete(key)
+    setUnsavingKeys((prev) => {
+      const next = new Set(prev)
+      next.delete(key)
+      return next
+    })
+    if (ok) {
+      setItems((prev) => prev.filter((i) => i.id !== item.id))
+      setPreviews((prev) => {
+        const next = new Map(prev)
+        next.delete(key)
+        return next
+      })
+    }
   }
 
   const handleCreateFolder = async () => {
@@ -151,7 +227,6 @@ export default function VaultHome() {
     if (created) {
       setNewFolderName("")
       setNewFolderOpen(false)
-      setFolders([...vault.folders])
       void loadPage(true)
     }
   }
@@ -166,7 +241,6 @@ export default function VaultHome() {
     setRenameTarget(null)
     setRenameName("")
     setRenameError(null)
-    setFolders([...vault.folders])
   }
 
   const handleDeleteFolder = async () => {
@@ -181,25 +255,33 @@ export default function VaultHome() {
     }
   }
 
+  const emptyTitle =
+    filter !== "all" || selectedFolderId
+      ? "No saved items here"
+      : "Nothing saved yet"
+
+  const emptyMessage =
+    filter !== "all" || selectedFolderId
+      ? "Try another category or folder, or save content from the feed and your trades."
+      : "Tap the hexagon on posts, trades, clips, and achievements to add them here."
+
   return (
-    <div className="tt-vault-home space-y-6" data-tt-native-surface>
-      <p className="text-sm text-gray-400">
+    <div className="tt-vault-v2-stack">
+      <p className="tt-vault-v2-lede">
         Saved trades, posts, clips, and achievements — synced with the iOS app.
       </p>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="tt-vault-v2-filter-row" role="tablist" aria-label="Vault categories">
         {FILTERS.map((f) => {
           const selected = filter === f && selectedFolderId === null
           return (
             <button
               key={f}
               type="button"
+              role="tab"
+              aria-selected={selected}
               onClick={() => selectFilter(f)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                selected
-                  ? "bg-blue-500 text-white"
-                  : "bg-white/10 text-gray-200 hover:bg-white/15"
-              }`}
+              className={`tt-vault-v2-chip${selected ? " tt-vault-v2-chip--selected" : ""}`}
             >
               {vaultContentFilterLabel(f)}
             </button>
@@ -207,77 +289,94 @@ export default function VaultHome() {
         })}
       </div>
 
-      <section className="space-y-3">
-        <h3 className="text-base font-semibold text-white">Folders</h3>
+      <section>
+        <h2 className="tt-vault-v2-section-title">Folders</h2>
         {folders.length === 0 ? (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[color:var(--tt-text-tertiary)]">
             Create folders to organize saved content.
           </p>
         ) : (
-          <ul className="space-y-1">
-            {folders.map((folder) => {
+          <ul className="space-y-0.5">
+            {visibleFolders.map((folder) => {
               const active = selectedFolderId === folder.id
               return (
-                <li key={folder.id} className="group flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => selectFolder(folder)}
-                    className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition ${
-                      active
-                        ? "bg-blue-500/15 text-blue-200"
-                        : "text-gray-200 hover:bg-white/5"
-                    }`}
+                <li key={folder.id}>
+                  <div
+                    className={`tt-vault-v2-folder-row group${active ? " tt-vault-v2-folder-row--active" : ""}`}
                   >
-                    <span className="text-gray-400" aria-hidden>
-                      📁
-                    </span>
-                    <span className="truncate">{folder.name}</span>
-                  </button>
-                  <div className="flex shrink-0 gap-1 md:opacity-0 md:group-hover:opacity-100">
                     <button
                       type="button"
-                      className="rounded px-2 py-1 text-xs text-gray-400 hover:bg-white/10 hover:text-white"
-                      onClick={() => {
-                        setRenameTarget(folder)
-                        setRenameName(folder.name)
-                        setRenameError(null)
-                      }}
+                      onClick={() => selectFolder(folder)}
+                      className="tt-vault-v2-folder-btn"
                     >
-                      Rename
+                      <span className="text-[color:var(--tt-text-tertiary)]" aria-hidden>
+                        📁
+                      </span>
+                      <span className="truncate">{folder.name}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="rounded px-2 py-1 text-xs text-red-400 hover:bg-white/10"
-                      onClick={() => setDeleteTarget(folder)}
-                    >
-                      Delete
-                    </button>
+                    <div className="tt-vault-v2-folder-actions">
+                      <button
+                        type="button"
+                        className="tt-vault-v2-text-btn"
+                        onClick={() => {
+                          setRenameTarget(folder)
+                          setRenameName(folder.name)
+                          setRenameError(null)
+                        }}
+                      >
+                        Rename
+                      </button>
+                      <button
+                        type="button"
+                        className="tt-vault-v2-text-btn tt-vault-v2-text-btn--danger"
+                        onClick={() => setDeleteTarget(folder)}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </li>
               )
             })}
           </ul>
         )}
+        {folders.length > FOLDER_PREVIEW_COUNT ? (
+          <button
+            type="button"
+            className="mt-1 text-xs font-semibold text-[color:var(--tt-text-secondary)]"
+            onClick={() => setFoldersExpanded((v) => !v)}
+          >
+            {foldersExpanded ? "Show less" : "Show more"}
+          </button>
+        ) : null}
         <button
           type="button"
-          className="inline-flex items-center gap-2 text-sm font-medium text-blue-400 hover:text-blue-300"
+          className="tt-vault-v2-link-btn mt-2"
           onClick={() => setNewFolderOpen(true)}
         >
           New Folder
         </button>
       </section>
 
-      <section className="space-y-3">
-        <h3 className="text-base font-semibold text-white">
-          {selectedFolderId ? "In Folder" : "Recent"}
-        </h3>
+      <section>
+        <h2 className="tt-vault-v2-section-title">
+          {selectedFolderId ? "In folder" : "Recent"}
+        </h2>
 
-        {phase === "loading" && items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">Loading…</p>
+        {authLoading || (!signedOut && phase === "loading" && items.length === 0) ? (
+          <p className="py-8 text-center text-sm text-[color:var(--tt-text-tertiary)]">
+            Loading…
+          </p>
         ) : null}
 
-        {phase === "failed" && errorMessage ? (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        {signedOut ? (
+          <div className="tt-vault-v2-error">
+            Sign in to view your Vault.
+          </div>
+        ) : null}
+
+        {!signedOut && phase === "failed" && errorMessage ? (
+          <div className="tt-vault-v2-error">
             {errorMessage}
             <button
               type="button"
@@ -289,46 +388,41 @@ export default function VaultHome() {
           </div>
         ) : null}
 
-        {phase !== "loading" && items.length === 0 && phase !== "failed" ? (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center">
-            <VaultHexagonIcon filled className="mx-auto mb-2 h-8 w-8 text-blue-400" />
-            <p className="font-medium text-white">Nothing saved yet</p>
-            <p className="mt-1 text-sm text-gray-500">
-              Tap the hexagon on posts, trades, clips, and achievements to add
-              them here.
-            </p>
+        {!signedOut &&
+        !authLoading &&
+        phase !== "loading" &&
+        items.length === 0 &&
+        phase !== "failed" ? (
+          <div className="tt-vault-v2-empty">
+            <p className="tt-vault-v2-empty-title">{emptyTitle}</p>
+            <p className="tt-vault-v2-empty-msg">{emptyMessage}</p>
           </div>
         ) : null}
 
-        <ul className="space-y-2">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => void openItem(item)}
-                className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left transition hover:border-white/20 hover:bg-white/[0.07]"
-              >
-                <VaultHexagonIcon filled className="h-5 w-5 shrink-0 text-blue-400" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-white">
-                    {vaultItemTitle(item.ref.contentType)}
-                  </p>
-                  <p className="truncate text-xs text-gray-500">
-                    {vaultContentTypeLabel(item.ref.contentType)} ·{" "}
-                    {relativeSavedAt(item.createdAt)}
-                  </p>
-                </div>
-                <span className="shrink-0 text-gray-500" aria-hidden>
-                  ›
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {!signedOut && items.length > 0 ? (
+          <div className="tt-vault-v2-grid">
+            {items.map((item) => {
+              const key = vaultRefKey(item.ref)
+              return (
+                <VaultItemGridCard
+                  key={item.id}
+                  item={item}
+                  preview={previews.get(key)}
+                  savedLabel={relativeSavedAt(item.createdAt)}
+                  onOpen={() => void openItem(item)}
+                  onUnsave={() => void handleUnsave(item)}
+                  unsaving={unsavingKeys.has(key)}
+                />
+              )
+            })}
+          </div>
+        ) : null}
 
         <div ref={loadMoreSentinelRef} className="h-1" aria-hidden />
         {loadingMore ? (
-          <p className="py-2 text-center text-xs text-gray-500">Loading more…</p>
+          <p className="py-2 text-center text-xs text-[color:var(--tt-text-tertiary)]">
+            Loading more…
+          </p>
         ) : null}
       </section>
 
@@ -342,7 +436,7 @@ export default function VaultHome() {
           value={newFolderName}
           onChange={(e) => setNewFolderName(e.target.value)}
           placeholder="Folder name"
-          className="mb-3 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+          className="tt-vault-v2-modal-input"
           maxLength={64}
         />
         <Button
@@ -362,11 +456,13 @@ export default function VaultHome() {
         <input
           value={renameName}
           onChange={(e) => setRenameName(e.target.value)}
-          className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+          className="tt-vault-v2-modal-input"
           maxLength={64}
         />
         {renameError ? (
-          <p className="mb-2 text-xs text-red-400">{renameError}</p>
+          <p className="mb-2 text-xs text-[color:var(--tt-negative)]">
+            {renameError}
+          </p>
         ) : null}
         <Button
           disabled={normalizedVaultFolderName(renameName) == null}
@@ -388,7 +484,7 @@ export default function VaultHome() {
             </Button>
             <button
               type="button"
-              className="rounded-lg bg-red-500/15 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/25"
+              className="tt-vault-v2-modal-danger"
               onClick={() => void handleDeleteFolder()}
             >
               Delete
@@ -396,7 +492,7 @@ export default function VaultHome() {
           </div>
         }
       >
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-[color:var(--tt-text-tertiary)]">
           Items stay in your Vault; only the folder is removed.
         </p>
       </Modal>

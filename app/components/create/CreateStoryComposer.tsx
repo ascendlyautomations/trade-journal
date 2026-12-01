@@ -13,7 +13,9 @@ import StoryEditorPanel from "@/app/components/create/StoryEditorPanel"
 import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
-import { prepareStoryUploadFile } from "@/lib/storyEditor/prepareStoryUploadFile"
+import { prepareStoryForPublish } from "@/lib/storyEditor/prepareStoryForPublish"
+import { validateStoryVideoDurationForPreview } from "@/lib/storyComposeEntry"
+import StoryCreateWorkspace from "@/app/components/create/StoryCreateWorkspace"
 import { useStoryEditorState } from "@/lib/storyEditor/useStoryEditorState"
 import { publishStory } from "@/lib/publishStory"
 import {
@@ -97,16 +99,28 @@ export default function CreateStoryComposer({
 
   const enterStoryEditor = useCallback(
     (file: File) => {
-      const validationError = validateStorySourceFile(file)
-      if (validationError) {
-        showPopup({ type: "error", message: validationError })
-        return
-      }
-      revokeStoryPreviewUrl(pendingStoryPreviewUrl)
-      resetStoryCanvas()
-      setPendingStoryFile(file)
-      setPendingStoryPreviewUrl(createStoryPreviewUrl(file))
-      setShowEditorIntro(true)
+      void (async () => {
+        const validationError = validateStorySourceFile(file)
+        if (validationError) {
+          showPopup({ type: "error", message: validationError })
+          return
+        }
+        const preview = createStoryPreviewUrl(file)
+        const durationError = await validateStoryVideoDurationForPreview(
+          file,
+          preview
+        )
+        if (durationError) {
+          revokeStoryPreviewUrl(preview)
+          showPopup({ type: "error", message: durationError })
+          return
+        }
+        revokeStoryPreviewUrl(pendingStoryPreviewUrl)
+        resetStoryCanvas()
+        setPendingStoryFile(file)
+        setPendingStoryPreviewUrl(preview)
+        setShowEditorIntro(true)
+      })()
     },
     [pendingStoryPreviewUrl, resetStoryCanvas, showPopup]
   )
@@ -139,7 +153,7 @@ export default function CreateStoryComposer({
     uploadingStoryRef.current = true
 
     try {
-      const uploadFile = await prepareStoryUploadFile(
+      const publishPayload = await prepareStoryForPublish(
         pendingStoryFile,
         storyCanvas,
         storyCanvasSize
@@ -155,8 +169,9 @@ export default function CreateStoryComposer({
           postingStoryRef.current = true
           setPostingStory(true)
 
-          const result = await publishStory(supabase, userId, uploadFile, {
+          const result = await publishStory(supabase, userId, publishPayload.uploadFile, {
             onProgress: report,
+            textOverlays: publishPayload.textOverlays,
           })
 
           if (!result.ok) {
@@ -214,7 +229,7 @@ export default function CreateStoryComposer({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/mp4,video/quicktime,.mp4,.mov"
         className="hidden"
         onChange={handleFileSelect}
       />
@@ -240,6 +255,31 @@ export default function CreateStoryComposer({
               : "Drag to reposition, pinch or Ctrl+scroll to zoom, then add text before posting."}
           </span>
         </button>
+      ) : layout === "page" ? (
+        <StoryCreateWorkspace
+          editor={
+            <StoryEditorPanel
+              storyFile={pendingStoryFile}
+              imageUrl={pendingStoryPreviewUrl}
+              editor={storyEditor}
+              profile={storyProfile}
+              showFeedPreview
+              layout="page"
+              showEditorIntro={showEditorIntro}
+              onDismissEditorIntro={() => setShowEditorIntro(false)}
+            />
+          }
+          sidePanel={
+            <button
+              type="button"
+              disabled={postingStory}
+              onClick={() => fileInputRef.current?.click()}
+              className="tt-story-create-secondary-btn w-full"
+            >
+              Change media
+            </button>
+          }
+        />
       ) : (
         <div className="space-y-4">
           <StoryEditorPanel
@@ -247,8 +287,7 @@ export default function CreateStoryComposer({
             imageUrl={pendingStoryPreviewUrl}
             editor={storyEditor}
             profile={storyProfile}
-            showFeedPreview={layout === "page"}
-            layout={layout === "page" ? "page" : "compact"}
+            layout="compact"
             showEditorIntro={showEditorIntro}
             onDismissEditorIntro={() => setShowEditorIntro(false)}
           />

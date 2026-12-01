@@ -12,6 +12,7 @@ import { isAppCommunityPath } from "@/lib/communityPath"
 import { isAppTradesPath } from "@/lib/tradesPath"
 import { isDmConversationPath } from "@/lib/messageRoutes"
 import { usePlatformPresentation } from "./usePlatformPresentation"
+import { useDesktopAppShell } from "@/lib/useDesktopAppShell"
 import PlatformNavbar from "./PlatformNavbar"
 import NativeIosAppChrome from "./native/NativeIosAppChrome"
 import WebAppChrome from "./web/WebAppChrome"
@@ -31,6 +32,7 @@ export default function PlatformChrome({ children }: { children: ReactNode }) {
   const segments = useSelectedLayoutSegments()
   const showAppNavbar = shouldMountGlobalAppNavbar(pathname, segments)
   const { isNativeIos } = usePlatformPresentation()
+  const desktopSidebarShell = useDesktopAppShell()
   const nativeDmFullscreen = isNativeIos && isDmConversationPath(pathname)
   const nativeNoWebNavbar =
     isNativeIos &&
@@ -63,8 +65,10 @@ export default function PlatformChrome({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <PlatformNavbar />
-      <WebAppChrome>{children}</WebAppChrome>
+      {desktopSidebarShell ? null : <PlatformNavbar />}
+      <WebAppChrome desktopSidebarShell={desktopSidebarShell}>
+        {children}
+      </WebAppChrome>
       <TradeRoomBroadcastGlobalChromeHost />
       <TradeRoomLiveVoiceChromeHost />
       <TradeRoomMobileTabShellSessionChromeHost />

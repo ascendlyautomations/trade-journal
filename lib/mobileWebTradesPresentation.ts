@@ -1,4 +1,10 @@
 import type { TradesPageListItem } from "./copyTradePresentation.ts"
+import {
+  advancedFiltersHaveActiveConstraints,
+  sessionFilterChipTitle,
+  type TradesPageAdvancedFilters,
+  type TradesResultFilter,
+} from "./tradesPageFilters.ts"
 import { DASHBOARD_TF_LABEL_FROM_VALUE } from "./dashboardTimeframeLabels.ts"
 import { resolveTradePoints, type TradePointsSource } from "./resolveTradePoints.ts"
 import {
@@ -65,6 +71,14 @@ export type MobileWebTradesChipId =
   | "public"
   | "sort"
   | "search"
+  | "session"
+  | "symbol"
+  | "setup"
+  | "hold"
+  | "direction"
+  | "visibility"
+  | "pictures"
+  | "clearAdvanced"
 
 export type MobileWebTradesChip = {
   id: MobileWebTradesChipId
@@ -88,6 +102,7 @@ export function tradeMatchesMobileWebSearch(
     notes?: unknown
     public_description?: unknown
     session?: unknown
+    strategy?: unknown
   },
   query: string
 ): boolean {
@@ -98,6 +113,7 @@ export function tradeMatchesMobileWebSearch(
     trade.notes,
     trade.public_description,
     trade.session,
+    trade.strategy,
   ]
   return fields.some((field) => String(field ?? "").toLowerCase().includes(q))
 }
@@ -159,9 +175,10 @@ export function buildMobileWebTradesChips(input: {
   selectedDate: string
   customRangeStart?: string
   customRangeEnd?: string
-  resultFilter: "all" | "wins" | "losses"
+  resultFilter: TradesResultFilter
   showPublicOnly: boolean
   sortBy: TradesSortKey
+  advancedFilters?: TradesPageAdvancedFilters
 }): MobileWebTradesChip[] {
   const chips: MobileWebTradesChip[] = []
   const search = input.search.trim()
@@ -198,6 +215,62 @@ export function buildMobileWebTradesChips(input: {
       TRADES_SORT_OPTIONS.find((option) => option.key === input.sortBy)
         ?.label ?? input.sortBy
     chips.push({ id: "sort", title: sortLabel })
+  }
+
+  const advanced = input.advancedFilters
+  if (advanced) {
+    if (advanced.sessionFilter !== "all") {
+      chips.push({
+        id: "session",
+        title: sessionFilterChipTitle(advanced.sessionFilter),
+      })
+    }
+    if (advanced.symbolTicker.trim()) {
+      chips.push({
+        id: "symbol",
+        title: advanced.symbolTicker.trim().toUpperCase(),
+      })
+    }
+    if (advanced.setupStrategy.trim()) {
+      chips.push({ id: "setup", title: advanced.setupStrategy.trim() })
+    }
+    if (advanced.holdDurationBucket.trim()) {
+      chips.push({
+        id: "hold",
+        title: `Hold ${advanced.holdDurationBucket.trim()}`,
+      })
+    }
+    if (advanced.directionFilter !== "any") {
+      chips.push({
+        id: "direction",
+        title:
+          advanced.directionFilter === "long"
+            ? "Long"
+            : advanced.directionFilter === "short"
+              ? "Short"
+              : advanced.directionFilter,
+      })
+    }
+    if (advanced.visibilityFilter !== "any") {
+      chips.push({
+        id: "visibility",
+        title:
+          advanced.visibilityFilter === "public" ? "Public" : "Private",
+      })
+    }
+    if (advanced.pictureOnly) {
+      chips.push({ id: "pictures", title: "With pictures" })
+    }
+    if (
+      advancedFiltersHaveActiveConstraints(advanced) &&
+      chips.filter((c) =>
+        ["session", "symbol", "setup", "hold", "direction", "visibility", "pictures"].includes(
+          c.id
+        )
+      ).length >= 2
+    ) {
+      chips.push({ id: "clearAdvanced", title: "Clear filters" })
+    }
   }
 
   return chips

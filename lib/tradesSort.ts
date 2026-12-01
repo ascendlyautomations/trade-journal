@@ -6,6 +6,8 @@ export type TradesSortKey =
   | "pnl_low"
   | "rr_high"
   | "rr_low"
+  | "best_win"
+  | "worst_loss"
 
 export const TRADES_SORT_OPTIONS: { key: TradesSortKey; label: string }[] = [
   { key: "newest", label: "Newest" },
@@ -14,6 +16,8 @@ export const TRADES_SORT_OPTIONS: { key: TradesSortKey; label: string }[] = [
   { key: "pnl_low", label: "Lowest P&L" },
   { key: "rr_high", label: "Highest RR" },
   { key: "rr_low", label: "Lowest RR" },
+  { key: "best_win", label: "Best Win" },
+  { key: "worst_loss", label: "Worst Loss" },
 ]
 
 function tradeTimeMs(trade: { created_at?: string | null }): number {
@@ -61,6 +65,26 @@ export function sortTradesForDisplay<T extends { created_at?: string | null; pnl
         if (ar == null) return 1
         if (br == null) return -1
         return ar - br
+      })
+    case "best_win":
+      return list.sort((a, b) => {
+        const ap = tradePnl(a)
+        const bp = tradePnl(b)
+        const aWin = ap > 0
+        const bWin = bp > 0
+        if (aWin !== bWin) return aWin && !bWin ? -1 : 1
+        if (aWin && bWin) return bp - ap
+        return tradeTimeMs(b) - tradeTimeMs(a)
+      })
+    case "worst_loss":
+      return list.sort((a, b) => {
+        const ap = tradePnl(a)
+        const bp = tradePnl(b)
+        const aLoss = ap < 0
+        const bLoss = bp < 0
+        if (aLoss !== bLoss) return aLoss && !bLoss ? -1 : 1
+        if (aLoss && bLoss) return ap - bp
+        return tradeTimeMs(b) - tradeTimeMs(a)
       })
     case "newest":
     default:

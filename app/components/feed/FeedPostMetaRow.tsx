@@ -6,6 +6,7 @@ export type FeedPostMetaRowProps = {
   createdAt?: string | null
   labelClassName?: string
   suffix?: ReactNode
+  tradeV2?: boolean
 }
 
 /** Type label + published date (e.g. Post · 2h ago). */
@@ -14,6 +15,7 @@ export default function FeedPostMetaRow({
   createdAt,
   labelClassName = "font-medium text-sky-400/90",
   suffix,
+  tradeV2 = false,
 }: FeedPostMetaRowProps) {
   const timeLabel = createdAt ? formatPostedTimestamp(createdAt) : ""
 
@@ -22,10 +24,16 @@ export default function FeedPostMetaRow({
       <span className={labelClassName}>{label}</span>
       {timeLabel ? (
         <>
-          <span aria-hidden="true" className="mx-1 text-gray-400">
+          <span
+            aria-hidden="true"
+            className={`mx-1 ${tradeV2 ? "tt-feed-v2-meta-sep" : "text-gray-400"}`}
+          >
             ·
           </span>
-          <time dateTime={createdAt ?? undefined} className="text-gray-400">
+          <time
+            dateTime={createdAt ?? undefined}
+            className={tradeV2 ? undefined : "text-gray-400"}
+          >
             {timeLabel}
           </time>
         </>

@@ -1,0 +1,343 @@
+/**
+ * Profile Web V2 — Trades, Clips, Posts galleries (IMP-14C).
+ * Scoped to [data-tt-profile-v2]. Does not modify Feed or global cards.
+ */
+
+/* —— Grids —— */
+
+[data-tt-profile-v2] .tt-profile-v2-trades-gallery {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-trades-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-profile-v2] .tt-profile-v2-trades-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-clips-gallery {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-clips-gallery {
+    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-profile-v2] .tt-profile-v2-clips-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-posts-gallery {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  [data-tt-profile-v2] .tt-profile-v2-posts-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Neutralize legacy square media on V2 trades (IMP-14A-F008) */
+@media (min-width: 1200px) {
+  html:not(.tt-native-ios)
+    [data-tt-profile-v2]
+    .tt-profile-v2-trades-gallery
+    .tt-profile-trade-media {
+    aspect-ratio: auto;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  html:not(.tt-native-ios)
+    [data-tt-profile-v2]
+    .tt-profile-v2-trades-gallery
+    .tt-profile-v2-trade-media--screenshot {
+    aspect-ratio: 4 / 3;
+    max-height: 12.5rem;
+  }
+}
+
+/* —— Trade gallery card —— */
+
+[data-tt-profile-v2] .tt-profile-v2-trade-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-trade-card {
+  background-color: #ffffff;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-card:hover {
+  border-color: var(--tt-border-strong);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-card:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-card-body {
+  padding: 0.625rem 0.75rem 0.75rem;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-ticker {
+  font-weight: 600;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-pnl {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-pnl[data-sentiment="positive"] {
+  color: var(--tt-positive);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-pnl[data-sentiment="negative"] {
+  color: var(--tt-negative);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-muted {
+  font-size: 0.75rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-no-media {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--tt-text-muted);
+  border-bottom: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-engagement {
+  border-top: 1px solid var(--tt-border-subtle);
+  padding: 0.35rem 0.5rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-pin-badge {
+  font-size: 0.6875rem;
+  margin-left: 0.25rem;
+}
+
+/* —— Clip tile —— */
+
+[data-tt-profile-v2] .tt-profile-v2-reel-tile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  transition: border-color 0.15s;
+}
+
+html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-reel-tile {
+  background-color: #ffffff;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-reel-tile:hover {
+  border-color: var(--tt-border-strong);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-reel-thumb {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-reel-caption {
+  padding: 0.5rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-reel-meta-time {
+  font-size: 0.6875rem;
+  color: var(--tt-text-muted);
+}
+
+/* —— Post gallery shell (applied via class on ProfilePostCard root) —— */
+
+[data-tt-profile-v2] .tt-profile-v2-post-card {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-post-card {
+  background-color: #ffffff;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-post-text-frame {
+  display: none;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-v2-post-text-body {
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--tt-text);
+  max-width: 42rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-post-media {
+  aspect-ratio: auto;
+  max-height: 14rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-post-media .tt-content-media-preview {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  object-fit: cover;
+}
+
+/* Toolbar + load more */
+
+[data-tt-profile-v2] .tt-profile-v2-view-toggle {
+  display: inline-flex;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  padding: 0.125rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-view-toggle button {
+  border-radius: var(--tt-radius-sm);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-view-toggle button[aria-selected="true"] {
+  background-color: var(--tt-selected);
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-load-more {
+  margin-top: 1rem;
+  width: 100%;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-load-more:hover:not(:disabled) {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-load-more:disabled {
+  opacity: 0.5;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab-empty {
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--tt-text-muted);
+  padding: 2.5rem 1rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-grid-skeleton {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-hover);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-grid-compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-grid-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  text-align: left;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-grid-tile-media {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-grid-tile-media--shot {
+  aspect-ratio: 1;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-trade-grid-tile-footer {
+  padding: 0.25rem 0.375rem;
+  font-size: 0.625rem;
+  border-top: 1px solid var(--tt-border-subtle);
+  color: var(--tt-text);
+}

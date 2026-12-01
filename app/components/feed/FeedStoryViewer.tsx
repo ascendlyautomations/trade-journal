@@ -1,15 +1,33 @@
 "use client"
 
-import { memo, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
 import ConfirmModal from "@/app/components/ui/ConfirmModal"
 import { NAVBAR_HEIGHT_CLASS } from "@/app/components/ui/DetailModalShell"
 import type { StoryBarProfile } from "./FeedStoriesBar"
 import StoryFrame from "./StoryFrame"
 import StoryReplyInput from "./StoryReplyInput"
+import StoryAnalyticsSheet from "./StoryAnalyticsSheet"
 import { optimizeStorageImageUrl } from "@/lib/optimizedStorageImage"
 import type { StoryTextOverlay } from "@/lib/activeStories"
+import { storyMediaIsVideo } from "@/lib/activeStories"
 import { useStorySignedPlaybackUrl } from "@/lib/useStorySignedPlaybackUrl"
+import { STORY_SLIDE_MS } from "@/lib/storyViewerPresentation"
+import { EMPTY_LIKE_META } from "@/app/components/feed/FeedPostCard"
+import {
+  fetchStoryLikedByViewer,
+  toggleStoryLike,
+} from "@/lib/toggleStoryLike"
+import { supabase } from "@/lib/supabaseClient"
+import type { LikeMeta } from "@/lib/optimisticMutation"
 
 type StorySlide = {
   id: string
@@ -38,6 +56,8 @@ type FeedStoryViewerProps = {
   onStoryReplyError?: (message: string) => void
   /** Owner-only — deletes via Supabase and updates parent story state. */
   onDeleteStory?: (storyId: string) => Promise<boolean>
+  /** Pause parent auto-advance while the visitor is composing a reply. */
+  onAutoAdvancePausedChange?: (paused: boolean) => void
 }
 
 const SWIPE_THRESHOLD_PX = 48
@@ -129,8 +149,10 @@ function NeighborStoryPreview({
 
 function StoryViewerOverflowMenu({
   onDelete,
+  onAnalytics,
 }: {
   onDelete: () => void
+  onAnalytics?: () => void
 }) {
   const [open, setOpen] = useState(false)
 
@@ -154,6 +176,18 @@ function StoryViewerOverflowMenu({
             onClick={() => setOpen(false)}
           />
           <div className="absolute right-0 top-full z-[10005] mt-1 min-w-[10rem] overflow-hidden rounded-lg border border-white/10 bg-[#1e293b] py-1 shadow-xl shadow-black/40">
+            {onAnalytics ? (
+              <button
+                type="button"
+                className="block w-full px-3 py-2 text-left text-sm text-white transition hover:bg-white/10"
+                onClick={() => {
+                  setOpen(false)
+                  onAnalytics()
+                }}
+              >
+                Story insights
+              </button>
+            ) : null}
             <button
               type="button"
               className="block w-full px-3 py-2 text-left text-sm text-red-300 transition hover:bg-white/10"
@@ -175,6 +209,8 @@ function FeedStoryViewer({
   activeStoryUser,
   users,
   storiesByUser,
+  currentStories,
+  currentStoryIndex,
   currentStory,
   currentUserId,
   canGoPrevSlide,
@@ -188,6 +224,7 @@ function FeedStoryViewer({
   onNextUser,
   onStoryReplyError,
   onDeleteStory,
+  onAutoAdvancePausedChange,
 }: FeedStoryViewerProps) {
   const phoneWeb = useSyncExternalStore(
     subscribePhoneWebMedia,
@@ -197,7 +234,13 @@ function FeedStoryViewer({
   const touchStartX = useRef<number | null>(null)
   const touchStartY = useRef<number | null>(null)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [slideProgress, setSlideProgress] = useState(0)
+  const [replyComposing, setReplyComposing] = useState(false)
+  const [storyLike, setStoryLike] = useState<LikeMeta>(EMPTY_LIKE_META)
+  const [storyLikeBusy, setStoryLikeBusy] = useState(false)
+  const storyLikeBusyRef = useRef(false)
 
   const activeProfile = useMemo(
     () => users.find((u) => u.id === activeStoryUser),
@@ -239,6 +282,89 @@ function FeedStoryViewer({
     currentUserId != null &&
     currentUserId === activeStoryUser &&
     onDeleteStory != null
+
+  const slideCount = currentStories.length
+  const slideDurationMs = storyMediaIsVideo(
+    signedPlaybackUrl ?? currentStory.image_url
+  )
+    ? STORY_SLIDE_MS
+    : STORY_SLIDE_MS
+
+  useEffect(() => {
+    onAutoAdvancePausedChange?.(replyComposing)
+    return () => onAutoAdvancePausedChange?.(false)
+  }, [onAutoAdvancePausedChange, replyComposing])
+
+  useEffect(() => {
+    if (!showStoryReply || !currentUserId || !currentStory?.id) {
+      setStoryLike(EMPTY_LIKE_META)
+      return
+    }
+    let cancelled = false
+    void fetchStoryLikedByViewer(
+      supabase,
+      currentStory.id,
+      currentUserId
+    ).then((liked) => {
+      if (!cancelled) {
+        setStoryLike({ liked, count: liked ? 1 : 0 })
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [currentStory?.id, currentUserId, showStoryReply])
+
+  useEffect(() => {
+    if (isOwner || replyComposing) {
+      setSlideProgress(0)
+      return
+    }
+    const started = performance.now()
+    setSlideProgress(0)
+  let frame = 0
+    function tick(now: number) {
+      const elapsed = now - started
+      const next = Math.min(1, elapsed / slideDurationMs)
+      setSlideProgress(next)
+      if (next < 1) {
+        frame = requestAnimationFrame(tick)
+      }
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [
+    currentStory.id,
+    currentStoryIndex,
+    activeStoryUser,
+    isOwner,
+    replyComposing,
+    slideDurationMs,
+  ])
+
+  const handleToggleStoryLike = useCallback(async () => {
+    if (!currentUserId || !showStoryReply || storyLikeBusyRef.current) return
+    storyLikeBusyRef.current = true
+    setStoryLikeBusy(true)
+    try {
+      await toggleStoryLike(supabase, {
+        storyId: currentStory.id,
+        userId: currentUserId,
+        ownerUserId: activeStoryUser,
+        meta: storyLike,
+        onMetaChange: setStoryLike,
+      })
+    } finally {
+      storyLikeBusyRef.current = false
+      setStoryLikeBusy(false)
+    }
+  }, [
+    activeStoryUser,
+    currentStory.id,
+    currentUserId,
+    showStoryReply,
+    storyLike,
+  ])
 
   async function handleConfirmDelete() {
     if (!onDeleteStory) return
@@ -289,7 +415,7 @@ function FeedStoryViewer({
   return (
     <>
       <div
-        className={`fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9999] flex items-start justify-center bg-black/95 px-2 pt-4 pb-[max(1rem,var(--safe-area-bottom))] md:px-6 md:pt-5`}
+        className={`tt-feed-v2-story-viewer fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9999] flex items-start justify-center bg-black/90 px-2 pt-4 pb-[max(1rem,var(--safe-area-bottom))] backdrop-blur-sm md:px-6 md:pt-5`}
         role="dialog"
         aria-modal="true"
         aria-label="Stories"
@@ -329,19 +455,24 @@ function FeedStoryViewer({
           )}
 
           <StoryFrame
-            key={activeStoryUser}
+            key={`${activeStoryUser}-${currentStory.id}`}
             profile={activeProfile}
             imageUrl={signedPlaybackUrl ?? currentStory.image_url}
             textOverlays={currentStory.text_overlays}
             priority={phoneWeb}
             imageKey={currentStory.id}
             timestamp={currentStory.created_at}
+            slideCount={slideCount}
+            activeSlideIndex={currentStoryIndex}
+            activeSlideProgress={isOwner ? null : slideProgress}
+            isMediaActive
             hasFooter={showStoryReply}
-            className={`relative ${STORY_FRAME_HEIGHT} w-full max-w-lg transition-opacity duration-300 sm:w-[400px] sm:rounded-2xl sm:border sm:border-white/10`}
+            className={`relative ${STORY_FRAME_HEIGHT} w-full max-w-[min(100%,420px)] transition-opacity duration-300 sm:w-[min(400px,36vw)] sm:rounded-2xl sm:border sm:border-white/10 sm:shadow-2xl`}
             headerRight={
               <div className="flex items-center gap-2">
                 {isOwner ? (
                   <StoryViewerOverflowMenu
+                    onAnalytics={() => setAnalyticsOpen(true)}
                     onDelete={() => setDeleteConfirmOpen(true)}
                   />
                 ) : null}
@@ -365,6 +496,10 @@ function FeedStoryViewer({
                     id: currentStory.id,
                     image_url: currentStory.image_url,
                   }}
+                  isStoryLiked={storyLike.liked}
+                  isTogglingStoryLike={storyLikeBusy}
+                  onToggleStoryLike={() => void handleToggleStoryLike()}
+                  onComposingChange={setReplyComposing}
                   onError={onStoryReplyError}
                 />
               ) : null
@@ -408,6 +543,12 @@ function FeedStoryViewer({
           )}
         </div>
       </div>
+
+      <StoryAnalyticsSheet
+        open={analyticsOpen}
+        storyId={currentStory.id}
+        onClose={() => setAnalyticsOpen(false)}
+      />
 
       <ConfirmModal
         open={deleteConfirmOpen}

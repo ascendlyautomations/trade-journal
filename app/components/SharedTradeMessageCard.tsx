@@ -6,6 +6,7 @@ import {
   formatPoints,
   formatRR,
   formatSignedPnlDisplay,
+  formatSignedTradeCardPnl,
   formatTradePoints,
 } from "@/lib/formatDisplay"
 import { formatPostedTimestamp } from "@/lib/formatRelativeTime"
@@ -51,6 +52,12 @@ export type SharedTradeMessageCardProps = {
   optimizeMessagePreview?: boolean
   /** Trading report best-trade: light-mode styling via `tradingReportLight.css`. */
   surface?: "message" | "report"
+  /**
+   * `message-attachment` — DM / Trade Room bubbles (native parity: no trade like/comment/vault).
+   * `social-embed` — Feed and other social surfaces that may show TradeSocialLayer.
+   * Inferred from `layout === "dm"` when omitted.
+   */
+  presentation?: "message-attachment" | "social-embed"
   /** Hide public description when it duplicates clip caption shown above (display only). */
   suppressPublicDescription?: boolean
 }
@@ -73,15 +80,25 @@ export default function SharedTradeMessageCard({
   deferUntilVisible = false,
   optimizeMessagePreview = false,
   surface = "message",
+  presentation,
   suppressPublicDescription = false,
 }: SharedTradeMessageCardProps) {
+  const resolvedPresentation =
+    presentation ?? (layout === "dm" ? "message-attachment" : "social-embed")
+  const shouldShowSocialLayer =
+    showSocialLayer && resolvedPresentation === "social-embed"
   const reportShellClass =
     surface === "report" ? " tt-shared-trade-card-shell" : ""
+  const isDmLayout = layout === "dm"
   const resolvedClassName =
     className ??
-    (layout === "dm"
-      ? "w-full max-w-[min(100%,22rem)]"
+    (isDmLayout
+      ? "w-full max-w-[min(100%,18.75rem)]"
       : "w-full min-w-[15rem] max-w-[min(100%,19.5rem)]")
+
+  const placeholderShellClass = isDmLayout
+    ? `${resolvedClassName}${reportShellClass} tt-messages-v2-shared-trade-card rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2.5 text-sm text-[color:var(--tt-text-muted)]`
+    : `${resolvedClassName}${reportShellClass} rounded-lg bg-[#1e293b] p-3 text-sm text-gray-400`
 
   const resolvedTradeId = tradeId != null ? String(tradeId).trim() : ""
   const embedViewerKey = viewerUserId?.trim() || "__anon__"
@@ -187,10 +204,7 @@ export default function SharedTradeMessageCard({
 
   if (!canLoad) {
     return (
-      <div
-        ref={deferredCardRef}
-        className={`${resolvedClassName}${reportShellClass} rounded-lg bg-[#1e293b] p-3 text-sm text-gray-400`}
-      >
+      <div ref={deferredCardRef} className={placeholderShellClass}>
         Loading trade…
       </div>
     )
@@ -198,9 +212,7 @@ export default function SharedTradeMessageCard({
 
   if (!resolvedTradeId) {
     return (
-      <div
-        className={`${resolvedClassName}${reportShellClass} rounded-lg bg-[#1e293b] p-3 text-sm italic text-gray-400`}
-      >
+      <div className={`${placeholderShellClass} italic`}>
         {SHARED_TRADE_UNAVAILABLE}
       </div>
     )
@@ -208,19 +220,13 @@ export default function SharedTradeMessageCard({
 
   if (tradeLoading) {
     return (
-      <div
-        className={`${resolvedClassName}${reportShellClass} rounded-lg bg-[#1e293b] p-3 text-sm text-gray-400`}
-      >
-        Loading trade…
-      </div>
+      <div className={placeholderShellClass}>Loading trade…</div>
     )
   }
 
   if (!trade) {
     return (
-      <div
-        className={`${resolvedClassName}${reportShellClass} rounded-lg bg-[#1e293b] p-3 text-sm italic text-gray-400`}
-      >
+      <div className={`${placeholderShellClass} italic`}>
         {SHARED_TRADE_UNAVAILABLE}
       </div>
     )
@@ -235,48 +241,69 @@ export default function SharedTradeMessageCard({
     ? directionRaw.charAt(0).toUpperCase() + directionRaw.slice(1).toLowerCase()
     : ""
 
+  const pnlDisplay = isDmLayout
+    ? formatSignedTradeCardPnl(trade.pnl)
+    : formatSignedPnlDisplay(trade.pnl)
+  const pnlClass = isDmLayout
+    ? pnlNonNeg
+      ? "text-[color:var(--tt-positive)]"
+      : "text-[color:var(--tt-negative)]"
+    : pnlNonNeg
+      ? "text-emerald-400"
+      : "text-red-400"
+
+  const cardShellClass = isDmLayout
+    ? `tt-messages-v2-shared-trade-card w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2.5 shadow-none${reportShellClass}`
+    : `w-full rounded-xl border border-gray-700/80 bg-gradient-to-br from-[#0f172a] to-[#1e293b] p-3.5 shadow-md${reportShellClass}`
+
+  const metaTextClass = isDmLayout
+    ? "text-[color:var(--tt-text-secondary)]"
+    : "text-gray-400"
+  const titleClass = isDmLayout
+    ? "text-base font-semibold tracking-tight text-[color:var(--tt-text)]"
+    : "text-lg font-bold tracking-tight text-white"
+  const descriptionClass = isDmLayout
+    ? "mt-1.5 text-xs leading-snug text-[color:var(--tt-text-secondary)]"
+    : "mt-2 text-xs leading-snug text-gray-300"
+
   return (
     <div className={resolvedClassName}>
-      <div
-        className={`w-full rounded-xl border border-gray-700/80 bg-gradient-to-br from-[#0f172a] to-[#1e293b] p-3.5 shadow-md${reportShellClass}`}
-      >
+      <div className={cardShellClass}>
         {beforeCardContent}
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-lg font-bold tracking-tight text-white">
-              {trade.ticker}
-            </p>
+            <p className={titleClass}>{trade.ticker}</p>
             {trade.created_at ? (
               <time
                 dateTime={String(trade.created_at)}
-                className="text-[10px] text-gray-400"
+                className={`text-[10px] ${metaTextClass}`}
               >
                 {formatPostedTimestamp(trade.created_at)}
               </time>
             ) : null}
           </div>
-          <p
-            className={`shrink-0 text-base font-semibold tabular-nums ${
-              pnlNonNeg ? "text-emerald-400" : "text-red-400"
-            }`}
-          >
-            {formatSignedPnlDisplay(trade.pnl)}
+          <p className={`shrink-0 text-sm font-semibold tabular-nums ${pnlClass}`}>
+            {pnlDisplay}
           </p>
         </div>
 
         {directionLabel ? (
-          <p className="mt-1 text-xs font-medium text-gray-400">{directionLabel}</p>
+          <p className={`mt-0.5 text-xs font-medium ${metaTextClass}`}>
+            {directionLabel}
+          </p>
         ) : null}
 
-        <div className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-400">
+        <div
+          className={`mt-1.5 flex items-center justify-between gap-2 text-xs ${metaTextClass}`}
+        >
           <span className="tabular-nums">RR: {formatRR(trade.rr)}</span>
           <span className="tabular-nums">Points: {formatTradePoints(trade)}</span>
         </div>
 
         {trade.public_description && !suppressPublicDescription ? (
           <ExpandableText
-            className="mt-2 text-xs leading-snug text-gray-300"
-            textClassName="text-gray-300"
+            className={descriptionClass}
+            textClassName={isDmLayout ? "text-[color:var(--tt-text-secondary)]" : "text-gray-300"}
             stopPropagation
           >
             {trade.public_description}
@@ -290,16 +317,16 @@ export default function SharedTradeMessageCard({
               e.stopPropagation()
               setLightboxImageUrl(imgSrc)
             }}
-            className="mt-2 block w-full cursor-zoom-in"
+            className="mt-1.5 block w-full cursor-zoom-in"
             aria-label="View trade screenshot full screen"
           >
-            {layout === "dm" ? (
+            {isDmLayout ? (
               <TradeScreenshotImage
                 src={imgSrc}
                 preset="message-preview"
                 fallbackToOriginal={false}
-                maxHeightPx={360}
-                className="rounded-lg border border-gray-700"
+                maxHeightPx={152}
+                className="rounded-md border border-[color:var(--tt-border)]"
                 logContext="shared-trade-dm"
               />
             ) : (
@@ -317,9 +344,11 @@ export default function SharedTradeMessageCard({
 
         {hideViewTradeAction ? null : (
           <>
-            <p className="mt-2.5 border-t border-gray-700/40 pt-2 text-center text-[10px] font-medium uppercase tracking-wide text-gray-400">
-              Shared Trade
-            </p>
+            {!isDmLayout ? (
+              <p className="mt-2.5 border-t border-gray-700/40 pt-2 text-center text-[10px] font-medium uppercase tracking-wide text-gray-400">
+                Shared Trade
+              </p>
+            ) : null}
 
             <button
               type="button"
@@ -327,7 +356,11 @@ export default function SharedTradeMessageCard({
                 e.stopPropagation()
                 onViewTrade(trade)
               }}
-              className="mt-2.5 w-full rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-300 transition hover:bg-blue-500/20 hover:text-blue-200"
+              className={
+                isDmLayout
+                  ? "tt-v2-btn-secondary mt-2 w-full px-3 py-1.5 text-xs font-medium"
+                  : "mt-2.5 w-full rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-300 transition hover:bg-blue-500/20 hover:text-blue-200"
+              }
             >
               View trade →
             </button>
@@ -335,7 +368,7 @@ export default function SharedTradeMessageCard({
         )}
       </div>
 
-      {showSocialLayer ? (
+      {shouldShowSocialLayer ? (
         <div className="mt-3 max-w-full" onClick={(e) => e.stopPropagation()}>
           <TradeSocialLayer
             tradeId={trade.id}

@@ -1,9 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { storyReplyPreviewText } from "@/lib/storyReplyMessage"
+import {
+  decodeStoryReplyContent,
+  storyReplyPreviewText,
+} from "./storyReplyMessage.ts"
 import {
   decodeStoryShareContent,
   storySharePreviewText,
-} from "@/lib/storyShareMessage"
+} from "./storyShareMessage.ts"
+import { sanitizeInboxLastMessagePreview } from "./conversationListPreview.ts"
 
 export const CONVERSATION_UPDATED_EVENT = "tj-conversation-updated"
 export const INBOX_PATCHES_STORAGE_KEY = "tj-conversation-inbox-patches"
@@ -45,7 +49,9 @@ export function mergeConversationInboxFields<
   return {
     ...current,
     ...(incoming.last_message != null
-      ? { lastMessage: incoming.last_message }
+      ? {
+          lastMessage: sanitizeInboxLastMessagePreview(incoming.last_message),
+        }
       : {}),
     ...(incomingAt ? { last_message_at: incomingAt } : {}),
   }
@@ -63,19 +69,29 @@ export function previewFromMessage(row: {
   is_system?: boolean | null
 }): string {
   if (row.deleted_for_everyone) return ""
-  if (row.type === "story_reply") {
-    return storyReplyPreviewText(row.content)
+  const type = row.type?.trim().toLowerCase() ?? null
+  let preview: string
+  if (
+    type === "story_reply" ||
+    ((type === null || type === "text") && decodeStoryReplyContent(row.content))
+  ) {
+    preview = storyReplyPreviewText(row.content)
+  } else if (type === "story_share" || decodeStoryShareContent(row.content)) {
+    preview = storySharePreviewText(row.content)
+  } else if (type === "voice" || row.audio_url?.trim()) {
+    preview = "Voice message"
+  } else if (row.image_url) {
+    preview = "Image"
+  } else if (type === "trade") {
+    preview = "Shared a trade"
+  } else if (type === "post" || type === "profile_post") {
+    preview = "Shared a post"
+  } else if (row.content?.trim()) {
+    preview = row.content.trim()
+  } else {
+    preview = "New message"
   }
-  if (row.type === "story_share" || decodeStoryShareContent(row.content)) {
-    return storySharePreviewText(row.content)
-  }
-  if (row.type?.toLowerCase() === "voice") return "Voice message"
-  if (row.audio_url?.trim()) return "Voice message"
-  if (row.content?.trim()) return row.content.trim()
-  if (row.image_url) return "Image"
-  if (row.type === "trade") return "Shared a trade"
-  if (row.type === "post" || row.type === "profile_post") return "Shared a post"
-  return "New message"
+  return sanitizeInboxLastMessagePreview(preview, type ?? row.type)
 }
 
 /** Last non-deleted, non-system message for inbox preview after a delete. */

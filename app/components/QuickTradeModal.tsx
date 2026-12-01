@@ -41,6 +41,8 @@ import TradeFormCurrencyInput from "@/app/components/trade/TradeFormCurrencyInpu
 import {
   QUICK_TRADE_INPUT_CLASS,
   QUICK_TRADE_LABEL_CLASS,
+  TRADE_ENTRY_V2_ACCOUNT_TRIGGER_CLASS,
+  TRADE_ENTRY_V2_PORTAL_MENU_CLASS,
   TRADE_OPTIONAL_ATTACHMENT_LABEL_CLASS,
 } from "@/lib/tradeFormUi"
 import {
@@ -71,6 +73,15 @@ import { publishTradeReel } from "@/lib/reels"
 import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import { buildCommunitySharePreviewPost } from "@/lib/buildCommunitySharePreviewPost"
 import { buildDateTime } from "@/lib/inputTradeDateTime"
+import {
+  DEFAULT_TRADING_SESSION,
+  getSessionFromDate,
+} from "@/lib/getSession"
+import { uploadContentImageToStorage } from "@/lib/contentImagePipeline"
+import {
+  realizedRrForManualTradeSave,
+  validateRealizedRrAgainstTargeted,
+} from "@/lib/tradePointsAndRealizedRr"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { ensureAccountsLoaded } from "@/lib/appDataCache"
 import { knownTraxProActiveForPreflight } from "@/lib/billingEntitlement"
@@ -85,11 +96,14 @@ import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import ImageCropModal from "@/app/components/ImageCropModal"
 import { CONTENT_IMAGE_V2_PRESET } from "@/lib/contentImageV2"
 import { useTradeImageCropUpload } from "@/lib/useTradeImageCropUpload"
+import "./trade/tradeEntryV2Canvas.css"
 
 type CreateAccountSavePayload = Parameters<CreateAccountModalProps["onSave"]>[0]
 
 const QUICK_TRADE_PRIMARY_BUTTON_CLASS =
-  "h-11 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+  "tt-v2-btn-primary h-11 px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-55"
+const QUICK_TRADE_CANCEL_BUTTON_CLASS =
+  "tt-v2-btn-secondary h-11 px-4 text-sm font-medium disabled:opacity-50"
 
 type QuickTradeModalProps = {
   open: boolean
@@ -888,19 +902,69 @@ export default function QuickTradeModal({
               throw new Error("Copy group empty")
             }
 
+            let screenshotUrl: string | null = null
+            if (image) {
+              report({ percent: 12, stage: "Uploading screenshot…" })
+              const uploaded = await uploadContentImageToStorage(
+                supabase,
+                userId,
+                image,
+                {
+                  onProgress: report,
+                  prepared: true,
+                  processingPercent: 12,
+                  uploadingPercent: 18,
+                  uploadProgressRange: { start: 18, end: 45 },
+                }
+              )
+              if (uploaded.error) {
+                showPopup(persistentError("Upload Failed", uploaded.error))
+                throw new Error(uploaded.error)
+              }
+              screenshotUrl = uploaded.path
+            }
+
+            const entryTimeIso = buildDateTime(entryDate, entryTime || undefined)
+            const sessionToSave = entryTimeIso
+              ? getSessionFromDate(entryTimeIso) || DEFAULT_TRADING_SESSION
+              : DEFAULT_TRADING_SESSION
+            const parsedRr = parseOptionalRr(rr)
+            const saveRiskSource = {
+              points: parsedPoints,
+              rr: parsedRr,
+              pnl: parsedPnl,
+              full_tp: false,
+              entry_price:
+                entryVal != null && Number.isFinite(entryVal) ? entryVal : null,
+              exit_price:
+                exitVal != null && Number.isFinite(exitVal) ? exitVal : null,
+              direction,
+            }
+            const realizedCap = validateRealizedRrAgainstTargeted(saveRiskSource)
+            if (realizedCap != null) {
+              showPopup(persistentError("Save Failed", realizedCap))
+              throw new Error(realizedCap)
+            }
+            const realizedRr = realizedRrForManualTradeSave(saveRiskSource)
+
             const now = new Date()
             const tradeTemplate = {
               ticker: ticker.trim().toUpperCase(),
               direction,
               pnl: parsedPnl,
-              rr: parseOptionalRr(rr),
+              rr: parsedRr,
+              realized_rr: realizedRr,
+              full_tp: false,
+              early_exit: false,
+              max_rr_reached: null,
+              exit_rr: null,
               points: parsedPoints,
               contracts: parsedContracts,
               dollar_risk: parsedPlannedDollarRisk,
-              session: "NY AM",
+              session: sessionToSave,
               notes: description.trim() || null,
               public_description: description.trim() || null,
-              image_url: null,
+              image_url: screenshotUrl,
               strategy: null,
               user_id: userId,
               created_at: now.toISOString(),
@@ -910,7 +974,7 @@ export default function QuickTradeModal({
                 entryVal != null && Number.isFinite(entryVal) ? entryVal : null,
               exit_price:
                 exitVal != null && Number.isFinite(exitVal) ? exitVal : null,
-              entry_time: buildDateTime(entryDate, entryTime || undefined),
+              entry_time: entryTimeIso,
               exit_time: buildDateTime(exitDate, exitTime || undefined),
               psychology_notes: null,
               trade_type: null,
@@ -943,6 +1007,25 @@ export default function QuickTradeModal({
             if (!copyResult.ok) {
               showPopup(persistentError("Save Failed", copyResult.message))
               throw new Error(copyResult.message)
+            }
+
+            if (reelFile) {
+              for (const trade of copyResult.trades) {
+                const tradeId = trade?.id ? String(trade.id) : ""
+                if (!tradeId) continue
+                report({ percent: 70, stage: "Uploading replay…" })
+                const reelResult = await publishTradeReel(supabase, {
+                  tradeId,
+                  userId,
+                  file: reelFile,
+                  onProgress: report,
+                })
+                if ("error" in reelResult) {
+                  throw new Error(
+                    `Trades saved, but replay could not be uploaded for every account: ${reelResult.error}`
+                  )
+                }
+              }
             }
 
             notifyGettingStartedChecklistMaybeCompleted()
@@ -1097,7 +1180,7 @@ export default function QuickTradeModal({
         closeDisabled={busy || communityPreviewOpen}
         overlayClassName="z-[150] bg-black/75 backdrop-blur-md"
         backdropClassName="bg-transparent"
-        panelClassName="max-w-lg rounded-2xl border-white/10 bg-gradient-to-br from-[#0f172a] via-[#0b1532] to-[#0a2230] shadow-2xl shadow-blue-900/20 sm:max-w-xl md:max-w-2xl"
+        panelClassName="tt-scroll-modal-panel tt-trade-entry-v2-modal max-w-lg rounded-2xl border border-[var(--tt-border)] sm:max-w-xl md:max-w-2xl"
         headerClassName="border-white/10 px-4 pb-4 pt-4 sm:px-6"
         bodyClassName="px-4 sm:px-6"
         footerClassName="border-white/10 px-4 py-4 sm:px-6"
@@ -1138,7 +1221,7 @@ export default function QuickTradeModal({
               type="button"
               disabled={busy}
               onClick={handleClose}
-              className="h-11 rounded-lg border border-white/20 bg-white/5 px-4 text-sm font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
+              className={QUICK_TRADE_CANCEL_BUTTON_CLASS}
             >
               Cancel
             </button>
@@ -1157,12 +1240,14 @@ export default function QuickTradeModal({
           </div>
         }
       >
-        <div className="space-y-5">
+        <div data-tt-trade-entry-v2 className="space-y-5">
             <div>
               <FieldLabel>Trading Account</FieldLabel>
               <TradeAccountPicker
                 className="mt-2"
                 triggerId="quick-trade-account-trigger"
+                triggerClassName={TRADE_ENTRY_V2_ACCOUNT_TRIGGER_CLASS}
+                portalMenuClassName={TRADE_ENTRY_V2_PORTAL_MENU_CLASS}
                 accounts={dropdownAccounts}
                 isPro={isPro}
                 copyGroups={copyGroups}
@@ -1448,7 +1533,7 @@ export default function QuickTradeModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-2 h-12 w-full rounded-lg border border-dashed border-white/20 bg-white/5 text-sm font-medium text-gray-200 transition hover:bg-white/10"
+                className="tt-trade-entry-v2-media-upload mt-2 h-12 w-full text-sm font-medium transition"
               >
                 {image ? "Change image" : "Upload image"}
               </button>

@@ -40,7 +40,7 @@ export default function MessagesTradeRoomsLink({
       prefetch={false}
       className={
         className ||
-        "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-blue-400/30 bg-blue-500/15 px-3 py-1.5 text-sm font-medium text-blue-200 transition hover:border-blue-400/45 hover:bg-blue-500/25 hover:text-blue-100 md:min-h-9"
+        "tt-v2-btn-secondary inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-sm md:min-h-9"
       }
     >
       {TRADE_ROOMS_ICON}

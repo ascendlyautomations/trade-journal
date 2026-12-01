@@ -13,9 +13,9 @@ function read(relPath: string): string {
 }
 
 describe("Feed Reel media — zero video before intentional activation", () => {
-  it("FeedReelCard idle card uses ReelThumbnailPreview without video element", () => {
+  it("FeedReelCard idle card uses poster preview without video element", () => {
     const src = read("app/components/feed/FeedReelCard.tsx")
-    assert.match(src, /ReelThumbnailPreview/)
+    assert.match(src, /FeedReelCardMedia/)
     assert.doesNotMatch(src, /<video/)
     assert.doesNotMatch(src, /video_url/)
   })
@@ -126,6 +126,8 @@ describe("Feed Reel media — zero video before intentional activation", () => {
     assert.doesNotMatch(src, /preload="auto"/)
     assert.match(src, /active && videoUrl/)
     assert.match(src, /loading=\{nearActive \? "eager" : "lazy"\}/)
+    assert.match(src, /playbackGeneration/)
+    assert.match(src, /data-tt-clips-variant/)
   })
 
   it("ReelClipPlayback does not seek or autoplay before intentional play", () => {

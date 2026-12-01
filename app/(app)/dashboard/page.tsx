@@ -10,7 +10,11 @@ import DashboardJournalEmptyState from "../../components/dashboard/DashboardJour
 import TraxsProForLifeCard from "../../components/dashboard/TraxsProForLifeCard"
 import DashboardAnalytics from "../../components/dashboard/DashboardAnalytics"
 import DashboardCharts from "../../components/dashboard/DashboardCharts"
-import DashboardDesktopTerminal from "../../components/dashboard/DashboardDesktopTerminal"
+import DashboardV2HeroPerformance from "../../components/dashboard/v2/DashboardV2HeroPerformance"
+import DashboardV2ChartsMosaic from "../../components/dashboard/v2/DashboardV2ChartsMosaic"
+import DashboardV2TradingRulesSection from "../../components/dashboard/v2/DashboardV2TradingRulesSection"
+import DashboardV2PsychologyGuardrails from "../../components/dashboard/v2/DashboardV2PsychologyGuardrails"
+import { useDashboardPsychologyGuardrails } from "@/lib/psychology/useDashboardPsychologyGuardrails"
 import DashboardPropFirmDetails from "../../components/dashboard/DashboardPropFirmDetails"
 import DashboardDesktopLower from "../../components/dashboard/DashboardDesktopLower"
 import { syncTimeframeDisplayLabel } from "../../components/dashboard/DashboardTimeframePicker"
@@ -28,6 +32,8 @@ import DashboardTradingScorecard, {
   buildDashboardScorecardFingerprint,
 } from "../../components/scorecard/DashboardTradingScorecard"
 import { writeScorecardLastScope } from "@/lib/scorecard/scorecardSessionStore"
+import { writeDashboardChartDrilldown } from "@/lib/dashboardChartDrilldownStore"
+import { useRouter } from "next/navigation"
 import { formatPsychologyDashboardScopeLabel } from "@/lib/psychology/psychologyScopeLabel"
 import type {
   DashboardAccountRow,
@@ -141,6 +147,7 @@ import {
 } from "@/lib/backendV2/dashboardBootstrapCache"
 import { fetchProfilePayoutTotal } from "@/lib/profileOverviewExtras.ts"
 import "./dashboardCanvas.css"
+import "./dashboardV2Canvas.css"
 
 function DashboardPremiumPreviewSkeleton() {
   return (
@@ -264,6 +271,7 @@ export default function Dashboard() {
     presentFeature,
   } = useProGate(profile)
   const isPro = proFeatureUnlocked
+  const router = useRouter()
   const {
     items: withdrawalHistoryItems,
     loading: withdrawalHistoryLoading,
@@ -908,6 +916,7 @@ export default function Dashboard() {
     expectancyData,
     streakData,
     hourData,
+    weekdayHeatmap,
     weekdayData,
     sessionPieData,
     insightBestSymbol,
@@ -928,6 +937,40 @@ export default function Dashboard() {
     copyGroupAccountIds,
     userId: user?.id,
   })
+
+  const handleChartDrilldown = useCallback(
+    (payload: {
+      bucketLabel: string
+      futuresWeekdayCalendar?: number
+      entryHourET?: number
+    }) => {
+      writeDashboardChartDrilldown({
+        scope: {
+          accountFilter,
+          accountTypeFilter,
+          timeframe: timeFilter,
+          selectedDate,
+          customRangeStart,
+          customRangeEnd,
+          showPublicOnly,
+        },
+        bucketLabel: payload.bucketLabel,
+        futuresWeekdayCalendar: payload.futuresWeekdayCalendar,
+        entryHourET: payload.entryHourET,
+      })
+      router.push("/trades")
+    },
+    [
+      accountFilter,
+      accountTypeFilter,
+      customRangeEnd,
+      customRangeStart,
+      router,
+      selectedDate,
+      showPublicOnly,
+      timeFilter,
+    ]
+  )
 
   const psychologyScopeLabel = useMemo(
     () =>
@@ -1477,9 +1520,25 @@ export default function Dashboard() {
   const timeframeLabel = syncTimeframeDisplayLabel(timeFilter, selectedDate)
   const dashboardUserIsPro = proFeatureUnlocked
 
+  const psychologyGuardrails = useDashboardPsychologyGuardrails(
+    user?.id,
+    filteredTrades,
+    Boolean(user?.id && totalTrades > 0)
+  )
+
+  const psychologyGuardrailsSection = (
+    <DashboardV2PsychologyGuardrails
+      notices={psychologyGuardrails.notices}
+      loading={psychologyGuardrails.loading}
+      onDismiss={psychologyGuardrails.dismiss}
+    />
+  )
+
+  const tradingRulesEnabled = Boolean(user?.id && totalTrades > 0)
+
   const tradingScorecardSection =
     user?.id && totalTrades > 0 && deferredSectionsReady ? (
-      <div className="mt-3 md:mt-4">
+      <div className="tt-dash-v2-discipline-grid">
         <DashboardTradingScorecard
           userId={user.id}
           filteredTrades={filteredTrades}
@@ -1498,6 +1557,29 @@ export default function Dashboard() {
             showPublicOnly,
           }}
         />
+        <div className="hidden h-full min-h-0 md:flex md:flex-col">
+          <DashboardV2TradingRulesSection
+            userId={user.id}
+            trades={filteredTrades}
+            enabled={tradingRulesEnabled}
+            onOpenTrade={(id) => {
+              const trade = filteredTrades.find((row) => String(row.id) === id)
+              if (trade) handleSelectRecentTrade(trade)
+            }}
+          />
+        </div>
+      </div>
+    ) : null
+
+  const mobileTradingRulesSection =
+    user?.id && totalTrades > 0 && deferredSectionsReady ? (
+      <div className="md:hidden">
+        <DashboardV2TradingRulesSection
+          userId={user.id}
+          trades={filteredTrades}
+          enabled={tradingRulesEnabled}
+          onOpenTrade={(id) => handleSelectRecentTrade({ id } as DashboardTradeRow)}
+        />
       </div>
     ) : null
 
@@ -1515,54 +1597,116 @@ export default function Dashboard() {
     />
   ) : null
 
-  const desktopTerminal = (
-    <DashboardDesktopTerminal
-      isPro={dashboardUserIsPro}
-      deferredSectionsReady={deferredSectionsReady}
-      timeframeLabel={timeframeLabel}
-      propFirmDetails={
-        dashboardUserIsPro && propFirmAccount ? (
-          <DashboardPropFirmDetails
-            account={propFirmAccount}
-            trades={propFirmTrades}
-            userId={user?.id ?? null}
-          />
-        ) : null
-      }
-      totalTrades={totalTrades}
+  const sharedTerminalMetrics = {
+    isPro: dashboardUserIsPro,
+    deferredSectionsReady,
+    timeframeLabel,
+    totalTrades,
+    totalPnL,
+    winRate,
+    winCount,
+    lossCount,
+    profitFactor: displayedProfitFactor,
+    avgRR,
+    avgMaxRrReached,
+    expectancyData,
+    bestDay,
+    bestTrade,
+    avgWin,
+    avgLoss,
+    biggestLoss,
+    worstDay,
+    periodTradingDayCount,
+    maxDrawdown,
+    showDrawdown,
+    bestWinStreak,
+    streakData,
+    showEquity,
+    equityData: equityChartData,
+    equityCurveUsesAccountBalance,
+    showPersonalDrawdownFloor,
+    showSessions,
+    sessionBuckets,
+    sessionPieData,
+    weekdayData,
+    weekdayHeatmap,
+    hourData,
+    longShortPerformance,
+    holdTimeStats,
+    liveAccountValue: dashboardLiveAccountValueHero,
+    drawdownLimitLineY,
+    totalWithdrawalsAmount,
+    onChartDrilldown: handleChartDrilldown,
+  }
+
+  const dashboardV2Hero = (
+    <DashboardV2HeroPerformance
+      {...sharedTerminalMetrics}
       totalPnL={totalPnL}
       winRate={winRate}
-      winCount={winCount}
-      lossCount={lossCount}
       profitFactor={displayedProfitFactor}
       avgRR={avgRR}
       avgMaxRrReached={avgMaxRrReached}
       expectancyData={expectancyData}
-      bestDay={bestDay}
-      bestTrade={bestTrade}
       avgWin={avgWin}
       avgLoss={avgLoss}
+      bestTrade={bestTrade}
       biggestLoss={biggestLoss}
       worstDay={worstDay}
       periodTradingDayCount={periodTradingDayCount}
-      maxDrawdown={maxDrawdown}
-      showDrawdown={showDrawdown}
-      bestWinStreak={bestWinStreak}
-      streakData={streakData}
       showEquity={showEquity}
       equityData={equityChartData}
       equityCurveUsesAccountBalance={equityCurveUsesAccountBalance}
       showPersonalDrawdownFloor={showPersonalDrawdownFloor}
-      showSessions={showSessions}
-      sessionBuckets={sessionBuckets}
-      weekdayData={weekdayData}
-      hourData={hourData}
-      longShortPerformance={longShortPerformance}
-      holdTimeStats={holdTimeStats}
-      liveAccountValue={dashboardLiveAccountValueHero}
       drawdownLimitLineY={drawdownLimitLineY}
+      liveAccountValue={dashboardLiveAccountValueHero}
       totalWithdrawalsAmount={totalWithdrawalsAmount}
+      holdTimeStats={holdTimeStats}
+      maxDrawdown={maxDrawdown}
+      showDrawdown={showDrawdown}
+      canConfigureDrawdown={canConfigureEquityDrawdownSettings}
+      onOpenDrawdownSettings={openEquityDrawdownSettings}
     />
+  )
+
+  const dashboardV2Charts = (
+    <DashboardV2ChartsMosaic
+      {...sharedTerminalMetrics}
+      symbolPerformanceRows={symbolPerformanceRows}
+      hasAnyTrades={tradesExcludingBacktest.length > 0}
+    />
+  )
+
+  const propFirmOverview =
+    dashboardUserIsPro && propFirmAccount ? (
+      <DashboardPropFirmDetails
+        account={propFirmAccount}
+        trades={propFirmTrades}
+        userId={user?.id ?? null}
+      />
+    ) : null
+
+  const dashboardDesktopInsights = (
+    <div className="tt-dash-v2-insights tt-dash-v2-stack hidden md:flex">
+      <DashboardInsights
+        showInsights={showInsights}
+        showBestSetup={showBestSetup}
+        showWorstSetup={showWorstSetup}
+        showWarnings={showWarnings}
+        totalTrades={totalTrades}
+        hasTradingDayTimeSource={hasTradingDayTimeSource}
+        insights={insights}
+        combinedInsights={combinedInsights}
+        worstInsight={worstInsight}
+        warnings={warnings}
+        insightBestSymbol={insightBestSymbol}
+        insightBestSymbolAvg={insightBestSymbolAvg}
+        insightBestWeekday={insightBestWeekday}
+        insightBestWeekdayAvg={insightBestWeekdayAvg}
+        bestSetup={bestSetup}
+      />
+      <DashboardPsychologyInsightsSlot slot="desktop" />
+    </div>
   )
 
   const dashboardRiskMetricSlots = {
@@ -1588,7 +1732,8 @@ export default function Dashboard() {
       <div
         data-tt-native-surface="dashboard"
         data-tt-dashboard-canvas=""
-        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-white max-md:px-2 max-md:pb-2 max-md:pt-2 md:pb-10 md:pt-0"
+        data-tt-dashboard-v2=""
+        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-md:px-2 max-md:pb-2 max-md:pt-2 md:pb-10 md:pt-0"
       >
 
         <div className="tt-dash-workspace relative z-50 mx-auto w-full min-w-0 max-w-[1600px] md:px-6 xl:px-8 2xl:px-12">
@@ -1652,7 +1797,7 @@ export default function Dashboard() {
           <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-2 overflow-x-hidden max-md:gap-2 md:gap-3 md:px-6 xl:px-8 2xl:px-12">
 
   {user?.id ? (
-    <div className="grid grid-cols-2 items-stretch gap-2 max-md:grid-cols-1 md:gap-3">
+    <div className="tt-dash-v2-quick-actions">
       <DailyCheckInDashboardSlot userId={user.id} />
       <DashboardBrokerIntegrationCard
         userId={user.id}
@@ -1725,14 +1870,24 @@ export default function Dashboard() {
         />
         </div>
       ) : null}
-      {desktopTerminal}
-      {tradingScorecardSection}
+      <div className="tt-dash-v2-main hidden md:flex">
+        {dashboardV2Hero}
+        {propFirmOverview}
+        {tradingScorecardSection}
+        {dashboardV2Charts}
+        {psychologyGuardrailsSection}
+        {dashboardDesktopInsights}
+      </div>
+      <div className="md:hidden">{tradingScorecardSection}</div>
+      {mobileTradingRulesSection}
   <DashboardCharts
     isPro
     deferredSectionsReady={deferredSectionsReady}
     equityData={equityChartData}
     equityCurveUsesAccountBalance={equityCurveUsesAccountBalance}
     weekdayData={weekdayData}
+    weekdayHeatmap={weekdayHeatmap}
+    onChartDrilldown={handleChartDrilldown}
     sessionPieData={sessionPieData}
     sessionBuckets={sessionBuckets}
     maxDrawdown={maxDrawdown}
@@ -1792,6 +1947,7 @@ export default function Dashboard() {
         insightBestWeekdayAvg,
         bestSetup,
       },
+      psychologyGuardrailsSlot: psychologyGuardrailsSection,
     }}
   />
 
@@ -1801,40 +1957,9 @@ export default function Dashboard() {
     </div>
   ) : (
     <>
-    <div className="hidden md:contents">
-      <div className="tt-dash-hide-desktop-v1">
-      <DashboardAnalytics
-        symbolPerformanceRows={symbolPerformanceRows}
-        hasAnyTrades={tradesExcludingBacktest.length > 0}
-        deferredSectionsReady={deferredSectionsReady}
-        weekdayData={weekdayData}
-        longShortPerformance={longShortPerformance}
-        holdTimeStats={holdTimeStats}
-        totalTrades={totalTrades}
-      />
-
-      <DashboardInsights
-        showInsights={showInsights}
-        showBestSetup={showBestSetup}
-        showWorstSetup={showWorstSetup}
-        showWarnings={showWarnings}
-        totalTrades={totalTrades}
-        hasTradingDayTimeSource={hasTradingDayTimeSource}
-        insights={insights}
-        combinedInsights={combinedInsights}
-        worstInsight={worstInsight}
-        warnings={warnings}
-        insightBestSymbol={insightBestSymbol}
-        insightBestSymbolAvg={insightBestSymbolAvg}
-        insightBestWeekday={insightBestWeekday}
-        insightBestWeekdayAvg={insightBestWeekdayAvg}
-        bestSetup={bestSetup}
-      />
-      <DashboardPsychologyInsightsSlot slot="tablet" />
-      </div>
-    </div>
     {user?.id ? (
       <DashboardDesktopLower
+        presentation="v2Journal"
         userId={user.id}
         reportTrades={tradesExcludingBacktest}
         onOpenReportPeriod={(key) => tradingReportsRef.current?.openPeriod(key)}
@@ -1869,14 +1994,23 @@ export default function Dashboard() {
       </>
     ) : (
       <>
-          {desktopTerminal}
-          {tradingScorecardSection}
+          <div className="tt-dash-v2-main hidden md:flex">
+            {dashboardV2Hero}
+            {tradingScorecardSection}
+            {dashboardV2Charts}
+            {psychologyGuardrailsSection}
+            {dashboardDesktopInsights}
+          </div>
+          <div className="md:hidden">{tradingScorecardSection}</div>
+          {mobileTradingRulesSection}
           <DashboardCharts
             isPro={false}
             deferredSectionsReady={deferredSectionsReady}
             equityData={equityChartData}
             equityCurveUsesAccountBalance={equityCurveUsesAccountBalance}
             weekdayData={weekdayData}
+            weekdayHeatmap={weekdayHeatmap}
+            onChartDrilldown={handleChartDrilldown}
             sessionPieData={sessionPieData}
             sessionBuckets={sessionBuckets}
             maxDrawdown={maxDrawdown}

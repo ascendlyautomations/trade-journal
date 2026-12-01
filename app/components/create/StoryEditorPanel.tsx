@@ -11,6 +11,7 @@ import {
   loadImageFromFile,
   renderStoryToBlob,
 } from "@/lib/storyEditor/storyImageRenderer"
+import { isStoryVideoFile } from "@/lib/storyEditor/storyMediaKind"
 
 export type StoryEditorPanelProps = {
   storyFile: File
@@ -52,8 +53,27 @@ export default function StoryEditorPanel({
     }
   }, [editor.isEditingText, editor.canvas.selectedTextID])
 
+  const isVideo = isStoryVideoFile(storyFile)
+
   useEffect(() => {
     let cancelled = false
+  if (isVideo) {
+      const video = document.createElement("video")
+      video.preload = "metadata"
+      video.src = imageUrl
+      video.onloadedmetadata = () => {
+        if (cancelled) return
+        setImageNaturalSize({
+          width: video.videoWidth,
+          height: video.videoHeight,
+        })
+      }
+      return () => {
+        cancelled = true
+        video.removeAttribute("src")
+        video.load()
+      }
+    }
     void loadImageFromFile(storyFile).then((img) => {
       if (cancelled) return
       setImageNaturalSize({ width: img.naturalWidth, height: img.naturalHeight })
@@ -61,10 +81,10 @@ export default function StoryEditorPanel({
     return () => {
       cancelled = true
     }
-  }, [storyFile])
+  }, [imageUrl, isVideo, storyFile])
 
   useEffect(() => {
-    if (!showFeedPreview || editor.canvasSize.width <= 0) {
+    if (!showFeedPreview || editor.canvasSize.width <= 0 || isVideo) {
       setPreviewObjectUrl((prev) => {
         if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev)
         return null
@@ -98,7 +118,7 @@ export default function StoryEditorPanel({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [editor.canvas, editor.canvasSize, showFeedPreview, storyFile])
+  }, [editor.canvas, editor.canvasSize, isVideo, showFeedPreview, storyFile])
 
   useEffect(() => {
     return () => {
@@ -112,6 +132,7 @@ export default function StoryEditorPanel({
     <StoryEditorCanvas
       imageUrl={imageUrl}
       imageNaturalSize={imageNaturalSize}
+      isVideo={isVideo}
       editor={editor}
       onAddText={handleAddText}
       addTextDisabled={editor.isEditingText}

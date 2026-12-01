@@ -25,7 +25,7 @@ export default function CreateStoryPage() {
   return (
     <CreatePageLayout
       title="Create Story"
-      subtitle="Share a photo that stays visible for 24 hours."
+      subtitle="Share a photo or short video that stays visible for 24 hours."
       backHref="/feed"
       primaryLabel="Post Story"
       primaryBusy={primaryBusy}

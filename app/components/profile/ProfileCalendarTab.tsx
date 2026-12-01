@@ -19,11 +19,15 @@ function ProfileCalendarTab({
   isOwnProfile,
 }: ProfileCalendarTabProps) {
   return (
-    <div className="mt-4">
+    <div className="tt-profile-v2-calendar-tab w-full min-w-0">
       {!canView ? (
         <ProfilePrivateTabMessage />
       ) : loading ? (
-        <div className="h-[420px] animate-pulse rounded-xl border border-white/10 bg-white/5" />
+        <div
+          className="tt-profile-v2-calendar-skeleton"
+          aria-busy
+          aria-label="Loading calendar"
+        />
       ) : (
         <Calendar
           trades={trades as ComponentProps<typeof Calendar>["trades"]}
@@ -31,6 +35,7 @@ function ProfileCalendarTab({
           showControls={false}
           showAccountIdentifiers={isOwnProfile}
           dayTradePresentation="profile"
+          appearanceV2
         />
       )}
     </div>

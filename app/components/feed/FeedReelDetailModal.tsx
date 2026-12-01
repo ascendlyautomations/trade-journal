@@ -27,6 +27,7 @@ import {
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
+import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
 import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 
 const NativeIosMediaViewer = dynamic(
@@ -99,6 +100,8 @@ export default function FeedReelDetailModal({
   stacked = false,
 }: FeedReelDetailModalProps) {
   const nativeIos = useIsNativeIos()
+  const engagementSurface = feedEngagementSurfaceForWeb(nativeIos)
+  const feedCommentsV2 = engagementSurface === "feed-v2"
   const pid = String(post.id)
   const playbackRef = useRef<ReelClipPlaybackHandle>(null)
   const commentsScrollRef = useRef<HTMLDivElement>(null)
@@ -246,11 +249,18 @@ export default function FeedReelDetailModal({
       onOpenComments={() => focusComments()}
       onSharePost={onSharePost}
       vaultContentRef={vaultRefFromFeedItem(post)}
+      surface={engagementSurface}
     />
   )
 
   const engagementUnderMedia = !showEngagementInPanel ? (
-    <div className={DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}>{engagementRow}</div>
+    <div
+      className={`${DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}${
+        feedCommentsV2 ? " tt-feed-v2-detail-engagement-wrap" : ""
+      }`}
+    >
+      {engagementRow}
+    </div>
   ) : null
 
   const splitPanel = (
@@ -331,6 +341,7 @@ export default function FeedReelDetailModal({
           commentSubmitting={commentSubmitting}
           draftSyncRef={draftSyncRef}
           listScrollRef={commentsScrollRef}
+          feedV2={feedCommentsV2}
           onSubmitComment={(context, text, parentCommentId, retryTempId) =>
             onSubmitComment(context, text, parentCommentId, retryTempId)
           }

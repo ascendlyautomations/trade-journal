@@ -14,13 +14,13 @@ import {
 } from "@/lib/tradingSession"
 
 const CHIP_BASE =
-  "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition"
+  "tt-explore-v2-chip shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition"
 
 function chipClass(active: boolean) {
   return (
     CHIP_BASE +
     (active
-      ? " border-blue-400/50 bg-blue-500/25 text-white"
+      ? " tt-explore-v2-chip--active border-blue-400/50 bg-blue-500/25 text-white"
       : " border-white/10 bg-white/5 text-gray-200 hover:border-white/20 hover:bg-white/10")
   )
 }

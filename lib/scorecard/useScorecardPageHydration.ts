@@ -5,17 +5,14 @@ import { useDashboardAnalytics } from "@/app/(app)/dashboard/useDashboardAnalyti
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 import {
   buildDashboardScorecardFingerprint,
-  readScorecardLastScope,
   readScorecardSession,
   scorecardScopeFiltersEqual,
   writeScorecardSession,
   type ScorecardScopeFilters,
 } from "./scorecardSessionStore.ts"
-import { resolveDashboardGearDefaults } from "@/lib/dashboardGearPrefs"
 import { formatPsychologyDashboardScopeLabel } from "@/lib/psychology/psychologyScopeLabel"
 import { excludeBacktestTrades } from "@/lib/tradeModeFilters"
 import {
-  isCopyGroupFilterValue,
   resolveCopyGroupAccountIdsForFilter,
   shouldFetchCopyTradingGroupsForFilter,
 } from "@/lib/tradeAccountSelection"
@@ -33,31 +30,14 @@ export type ScorecardPageHydration = {
   errorMessage: string | null
   totalTradesInScope: number
   usingCachedSnapshot: boolean
-}
-
-function resolveScopeFilters(
-  snapshot: ReturnType<typeof readScorecardSession>
-): ScorecardScopeFilters {
-  const lastScope = readScorecardLastScope()
-  if (lastScope) return lastScope
-  if (snapshot?.filters) return snapshot.filters
-  const prefs = resolveDashboardGearDefaults()
-  return {
-    accountFilter: prefs.accountFilter,
-    accountTypeFilter: prefs.accountTypeFilter,
-    timeFilter: prefs.timeFilter,
-    selectedDate: "",
-    customRangeStart: "",
-    customRangeEnd: "",
-    showPublicOnly: prefs.showPublicOnly,
-  }
+  filteredTrades: ReadonlyArray<Record<string, unknown>>
 }
 
 export function useScorecardPageHydration(
-  userId: string | null | undefined
+  userId: string | null | undefined,
+  scopeFilters: ScorecardScopeFilters
 ): ScorecardPageHydration {
   const [snapshot] = useState(() => readScorecardSession())
-  const scopeFilters = useMemo(() => resolveScopeFilters(snapshot), [snapshot])
 
   const { trades, loading: tradesLoading } = useCachedTrades(userId, {
     analyticsHistory: true,
@@ -65,18 +45,9 @@ export function useScorecardPageHydration(
   const tradesLoadError = useTradesLoadError(userId)
   const { accounts: accountRows, loading: accountsLoading } = useCachedAccounts(userId)
 
-  const [copyGroupsRequested, setCopyGroupsRequested] = useState(() =>
-    isCopyGroupFilterValue(scopeFilters.accountFilter)
-  )
-  useEffect(() => {
-    if (isCopyGroupFilterValue(scopeFilters.accountFilter)) {
-      setCopyGroupsRequested(true)
-    }
-  }, [scopeFilters.accountFilter])
-
   const { copyGroups } = useCopyTradingGroups(
     userId,
-    shouldFetchCopyTradingGroupsForFilter(copyGroupsRequested, scopeFilters.accountFilter)
+    shouldFetchCopyTradingGroupsForFilter(false, scopeFilters.accountFilter)
   )
 
   const accountById = useMemo(() => {
@@ -198,6 +169,7 @@ export function useScorecardPageHydration(
       errorMessage: null,
       totalTradesInScope: 0,
       usingCachedSnapshot: false,
+      filteredTrades: [],
     }
   }
 
@@ -210,6 +182,7 @@ export function useScorecardPageHydration(
       errorMessage: fetchError,
       totalTradesInScope: totalTrades,
       usingCachedSnapshot: false,
+      filteredTrades: dashboardRows,
     }
   }
 
@@ -226,6 +199,7 @@ export function useScorecardPageHydration(
       errorMessage: null,
       totalTradesInScope: totalTrades,
       usingCachedSnapshot: Boolean(staleSnapshotResult && !liveResult),
+      filteredTrades: dashboardRows,
     }
   }
 
@@ -237,6 +211,7 @@ export function useScorecardPageHydration(
       errorMessage: null,
       totalTradesInScope: 0,
       usingCachedSnapshot: false,
+      filteredTrades: [],
     }
   }
 
@@ -248,6 +223,7 @@ export function useScorecardPageHydration(
       errorMessage: null,
       totalTradesInScope: totalTrades,
       usingCachedSnapshot: false,
+      filteredTrades: dashboardRows,
     }
   }
 
@@ -258,5 +234,6 @@ export function useScorecardPageHydration(
     errorMessage: fetchError,
     totalTradesInScope: totalTrades,
     usingCachedSnapshot: Boolean(!liveResult && staleSnapshotResult),
+    filteredTrades: dashboardRows,
   }
 }

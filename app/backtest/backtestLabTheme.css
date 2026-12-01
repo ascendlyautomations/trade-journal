@@ -114,7 +114,7 @@ html[data-tt-appearance="light"] .tt-backtest-lab {
   border-radius: 0.75rem;
   border: 1px solid var(--tt-bl-card-border);
   background-color: var(--tt-bl-card-bg);
-  backdrop-filter: blur(12px);
+  backdrop-filter: none;
   padding: 0.75rem 1rem;
 }
 
@@ -145,7 +145,7 @@ html[data-tt-appearance="light"] .tt-backtest-lab {
   border: 1px solid var(--tt-bl-card-border);
   background-color: var(--tt-bl-card-bg);
   padding: 0.75rem;
-  backdrop-filter: blur(12px);
+  backdrop-filter: none;
 }
 
 .tt-backtest-lab .backtest-lab-stat-label {

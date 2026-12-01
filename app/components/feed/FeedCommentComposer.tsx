@@ -29,6 +29,7 @@ type FeedCommentComposerProps = {
   pendingSharedTrade?: PendingTrade | null
   onAttachTrade?: () => void
   onClearAttachedTrade?: () => void
+  feedV2?: boolean
 }
 
 function FeedCommentComposer({
@@ -44,6 +45,7 @@ function FeedCommentComposer({
   pendingSharedTrade,
   onAttachTrade,
   onClearAttachedTrade,
+  feedV2 = false,
 }: FeedCommentComposerProps) {
   const stopPropagation = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation()
@@ -104,9 +106,19 @@ function FeedCommentComposer({
         />
       ) : null}
       {pendingSharedTrade ? (
-        <div className="flex items-start justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs">
+        <div
+          className={
+            feedV2
+              ? "tt-feed-v2-comment-attach flex items-start justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs"
+              : "flex items-start justify-between gap-2 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs"
+          }
+        >
           <div className="min-w-0">
-            <p className="font-medium text-white">
+            <p
+              className={
+                feedV2 ? "font-medium text-[var(--tt-text)]" : "font-medium text-white"
+              }
+            >
               {pendingSharedTrade.ticker ?? "Trade"} • {pendingSharedTrade.direction ?? ""}
             </p>
             {pendingSharedTrade.is_public === false ? (
@@ -135,7 +147,11 @@ function FeedCommentComposer({
               e.stopPropagation()
               onAttachTrade()
             }}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-600 bg-[#1e293b] text-lg text-blue-400"
+            className={
+              feedV2
+                ? "tt-feed-v2-comment-attach-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-lg"
+                : "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-600 bg-[#1e293b] text-lg text-blue-400"
+            }
           >
             +
           </button>
@@ -149,7 +165,11 @@ function FeedCommentComposer({
           onClick={stopPropagation}
           onFocus={stopPropagation}
           onKeyDown={handleKeyDown}
-          className="flex-1 min-w-0 p-2 bg-[#1e293b] text-white rounded-lg border border-gray-600 text-sm placeholder:text-gray-400"
+          className={
+            feedV2
+              ? "tt-feed-v2-comment-input flex-1 min-w-0 rounded-lg border p-2 text-sm"
+              : "flex-1 min-w-0 p-2 bg-[#1e293b] text-white rounded-lg border border-gray-600 text-sm placeholder:text-gray-400"
+          }
         />
         <ActionButton
           type="button"
@@ -157,7 +177,11 @@ function FeedCommentComposer({
           syncing={commentSubmitting}
           syncingLabel="Posting…"
           onClick={handleSubmitClick}
-          className="bg-blue-500 px-3 rounded-lg text-white text-sm font-medium disabled:opacity-40 shrink-0"
+          className={
+            feedV2
+              ? "tt-feed-v2-comment-submit shrink-0 rounded-lg px-3 text-sm font-medium disabled:opacity-40"
+              : "bg-blue-500 px-3 rounded-lg text-white text-sm font-medium disabled:opacity-40 shrink-0"
+          }
         >
           Post
         </ActionButton>

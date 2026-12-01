@@ -30,11 +30,23 @@ import {
   type TradingAccountListItem,
 } from "@/lib/tradingAccounts"
 
+import {
+  SETTINGS_V2_BTN_PRIMARY,
+  SETTINGS_V2_BTN_SECONDARY,
+  SETTINGS_V2_CARD,
+  SETTINGS_V2_EMPTY,
+  SETTINGS_V2_ERROR,
+  SETTINGS_V2_GROUP_DESC,
+  SETTINGS_V2_GROUP_TITLE,
+  SETTINGS_V2_HELP,
+} from "@/app/components/settings/settingsV2Chrome"
+
 type CopyTradingGroupsSectionProps = {
   userId: string | undefined
   isPro: boolean
   /** Settings uses a longer description; /app uses the short marketing copy. */
   variant?: "settings" | "app"
+  presentation?: "settings-v2" | "legacy"
 }
 
 function mapCachedAccounts(userId: string): TradingAccountListItem[] {
@@ -47,7 +59,9 @@ export default function CopyTradingGroupsSection({
   userId,
   isPro: isProProp,
   variant = "settings",
+  presentation = "settings-v2",
 }: CopyTradingGroupsSectionProps) {
+  const useV2 = presentation === "settings-v2"
   const { profile } = useUserProfile()
   const { proFeatureUnlocked } = useProGate(profile)
   const isPro = isProProp || proFeatureUnlocked
@@ -188,24 +202,31 @@ export default function CopyTradingGroupsSection({
     await refresh()
   }
 
+  const shellClass = useV2
+    ? SETTINGS_V2_CARD
+    : "rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
+
   return (
     <>
-      <section
-        id="copy-trading-groups"
-        className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
-      >
+      <section id="copy-trading-groups" className={shellClass}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
+            <h3 className={useV2 ? SETTINGS_V2_GROUP_TITLE : "text-sm font-semibold uppercase tracking-wide text-blue-300"}>
               Copy Trading Groups
             </h3>
-            <p className="mt-1 max-w-2xl text-sm text-gray-400">{description}</p>
+            <p className={useV2 ? SETTINGS_V2_GROUP_DESC : "mt-1 max-w-2xl text-sm text-gray-400"}>
+              {description}
+            </p>
           </div>
           {copyTradingEnabled ? (
             <button
               type="button"
               onClick={openCreate}
-              className="shrink-0 rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
+              className={`shrink-0 ${
+                useV2
+                  ? SETTINGS_V2_BTN_PRIMARY
+                  : "rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
+              }`}
             >
               + Create Copy Trading Group
             </button>
@@ -218,18 +239,34 @@ export default function CopyTradingGroupsSection({
               {null}
             </ProGate>
           </div>
-        ) : loading ? (
-          <p className="mt-4 text-sm text-gray-400">{LOADING_COPY.copyTradingGroups}</p>
+        ) : loading && groups.length === 0 && !error ? (
+          <p className={`mt-4 ${useV2 ? SETTINGS_V2_EMPTY : "text-sm text-gray-400"}`}>
+            {LOADING_COPY.copyTradingGroups}
+          </p>
         ) : error ? (
-          <p className="mt-4 text-sm text-red-300">{error}</p>
+          <p className={`mt-4 ${useV2 ? SETTINGS_V2_ERROR : "text-sm text-red-300"}`}>
+            {error}{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void refresh()}
+            >
+              Retry
+            </button>
+          </p>
         ) : groups.length === 0 ? (
-          <EmptyState
-           
-            title="No copy trading groups yet"
-            description="Create a group to journal the same trade across multiple accounts at once."
-            
-            className="mt-4"
-          />
+          useV2 ? (
+            <p className={`mt-4 ${SETTINGS_V2_EMPTY}`}>
+              No copy trading groups yet. Create a group to journal the same trade
+              across multiple eligible accounts at once.
+            </p>
+          ) : (
+            <EmptyState
+              title="No copy trading groups yet"
+              description="Create a group to journal the same trade across multiple accounts at once."
+              className="mt-4"
+            />
+          )
         ) : (
           <div className="mt-4 space-y-3">
             {groups.map((group) => {
@@ -237,17 +274,21 @@ export default function CopyTradingGroupsSection({
               return (
                 <article
                   key={group.id}
-                  className="rounded-xl border border-white/10 bg-black/20 p-4"
+                  className={
+                    useV2
+                      ? "tt-settings-v2-copy-group-card"
+                      : "rounded-xl border border-white/10 bg-black/20 p-4"
+                  }
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <h4 className="text-base font-semibold text-white">{group.name}</h4>
-                      <p className="mt-1 text-xs text-gray-400">
+                      <h4 className="tt-settings-v2-list-row-title">{group.name}</h4>
+                      <p className="tt-settings-v2-list-row-sub">
                         {linkedAccounts.length} linked account
                         {linkedAccounts.length === 1 ? "" : "s"}
                       </p>
                       {linkedAccounts.length > 0 ? (
-                        <ul className="mt-2 space-y-1 text-sm text-gray-300">
+                        <ul className="mt-2 space-y-1 text-sm">
                           {linkedAccounts.map((account) => (
                             <li key={account.id} className="truncate">
                               {tradingAccountDisplayTitle(account)}
@@ -255,7 +296,7 @@ export default function CopyTradingGroupsSection({
                           ))}
                         </ul>
                       ) : (
-                        <p className="mt-2 text-sm text-amber-200/90">
+                        <p className={`mt-2 ${useV2 ? SETTINGS_V2_HELP : "text-sm text-amber-200/90"}`}>
                           No linked accounts. Edit this group to add accounts.
                         </p>
                       )}
@@ -264,14 +305,14 @@ export default function CopyTradingGroupsSection({
                       <button
                         type="button"
                         onClick={() => openEdit(group)}
-                        className="rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/10"
+                        className={useV2 ? SETTINGS_V2_BTN_SECONDARY : "rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/10"}
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(group)}
-                        className="rounded-md border border-red-400/40 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/10"
+                        className="tt-settings-v2-btn-destructive px-3 py-1.5 text-xs"
                       >
                         Delete
                       </button>

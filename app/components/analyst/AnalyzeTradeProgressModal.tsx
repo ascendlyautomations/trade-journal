@@ -33,7 +33,7 @@ export default function AnalyzeTradeProgressModal({
       aria-hidden={!open}
     >
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-md"
+        className="tt-analyst-v2-progress-backdrop absolute inset-0"
         aria-hidden
       />
       <div
@@ -42,7 +42,7 @@ export default function AnalyzeTradeProgressModal({
         aria-live="polite"
         aria-busy="true"
         aria-label="AI trade analysis in progress"
-        className="relative w-full max-w-md rounded-2xl border border-white/10 bg-gradient-to-br from-[#0f172a] via-[#132a4a] to-[#0f172a] p-6 shadow-2xl shadow-black/40 transition-opacity duration-300"
+        className="tt-analyst-v2-progress-dialog relative w-full max-w-md p-6 transition-opacity duration-300"
       >
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-500/10 text-2xl">

@@ -17,6 +17,7 @@ import CopyTradePublicModeSummary from "@/app/components/trade/CopyTradePublicMo
 
 type FeedPostBodyProps = {
   pnl: number
+  pnlDisplayable?: boolean
   pnlPositive: boolean
   tickerLabel: string
   dirLabel: string
@@ -31,10 +32,13 @@ type FeedPostBodyProps = {
   attachedReel?: ReelRow | null
   /** Keep View Clip badge but hide thumbnail strip (e.g. marketing feed preview). */
   hideAttachedReelPreview?: boolean
+  tradeV2?: boolean
+  compact?: boolean
 }
 
 function FeedPostBody({
   pnl,
+  pnlDisplayable = true,
   pnlPositive,
   tickerLabel,
   dirLabel,
@@ -47,28 +51,53 @@ function FeedPostBody({
   onViewReel,
   attachedReel = null,
   hideAttachedReelPreview = false,
+  tradeV2 = false,
+  compact = false,
 }: FeedPostBodyProps) {
   const resolvedPoints = resolveTradePoints(timingTrade)
   const showCopyBadge = isCopyTradedMode(timingTrade)
+
+  const pnlClass = tradeV2
+    ? `tt-feed-v2-trade-pnl ${
+        !pnlDisplayable
+          ? "tt-feed-v2-trade-pnl--muted"
+          : pnlPositive
+            ? "tt-feed-v2-trade-pnl--pos"
+            : "tt-feed-v2-trade-pnl--neg"
+      }`
+    : `shrink-0 text-base font-semibold tabular-nums md:text-lg ${
+        pnlPositive ? "text-emerald-400" : "text-red-400"
+      }`
+
+  const wrapperClass = tradeV2
+    ? `tt-feed-v2-trade-body${compact ? " tt-feed-v2-trade-body--compact" : ""}`
+  : "min-w-0 space-y-1.5 overflow-hidden px-4 pb-2.5 pt-0 max-md:px-3"
+
   return (
-    <div className="min-w-0 space-y-1.5 overflow-hidden px-4 pb-2.5 pt-0 max-md:px-3">
+    <div className={wrapperClass}>
       <div className="flex min-w-0 items-start justify-between gap-x-2 max-md:flex-wrap max-md:gap-y-1">
         <div className="flex min-w-0 items-center gap-2 overflow-hidden md:gap-3">
-          <div
-            className={`shrink-0 text-base font-semibold tabular-nums md:text-lg ${
-              pnlPositive ? "text-emerald-400" : "text-red-400"
-            }`}
-          >
-            {formatSignedPnlDisplay(pnl)}
+          <div className={pnlClass}>
+            {pnlDisplayable ? formatSignedPnlDisplay(pnl) : "—"}
           </div>
 
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden text-xs font-medium text-white md:text-sm">
+          <div
+            className={
+              tradeV2
+                ? "tt-feed-v2-trade-instrument flex min-w-0 items-center gap-2 overflow-hidden"
+                : "flex min-w-0 items-center gap-2 overflow-hidden text-xs font-medium text-white md:text-sm"
+            }
+          >
             <span className="min-w-0 truncate">
               {tickerLabel} • {dirLabel}
             </span>
             {!showCopyBadge && accountTypeNorm ? (
               <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] md:text-xs ${accountTypeStyles}`}
+                className={
+                  tradeV2
+                    ? `tt-feed-v2-trade-account-badge shrink-0 ${accountTypeStyles}`
+                    : `shrink-0 rounded-full px-2 py-0.5 text-[10px] md:text-xs ${accountTypeStyles}`
+                }
               >
                 {accountTypeNorm}
               </span>
@@ -77,12 +106,24 @@ function FeedPostBody({
         </div>
 
         {!showCopyBadge ? (
-          <div className="flex min-w-0 shrink-0 items-center gap-2 text-xs text-gray-300 max-md:max-w-[46%] max-md:flex-wrap max-md:justify-end md:text-sm">
+          <div
+            className={
+              tradeV2
+                ? "tt-feed-v2-trade-stats flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2"
+                : "flex min-w-0 shrink-0 items-center gap-2 text-xs text-gray-300 max-md:max-w-[46%] max-md:flex-wrap max-md:justify-end md:text-sm"
+            }
+          >
             {rr != null && rr !== "" ? (
               <span className="tabular-nums">RR {formatRR(rr)}</span>
             ) : null}
             {resolvedPoints !== null ? (
-              <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-gray-200 md:text-sm">
+              <span
+                className={
+                  tradeV2
+                    ? "tabular-nums"
+                    : "rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-gray-200 md:text-sm"
+                }
+              >
                 {formatPoints(resolvedPoints)} pts
               </span>
             ) : null}
@@ -92,8 +133,16 @@ function FeedPostBody({
 
       {publicDesc ? (
         <ExpandableText
-          className="min-w-0 overflow-hidden text-xs leading-snug text-white md:text-sm md:leading-relaxed"
-          textClassName="break-words [overflow-wrap:anywhere] text-white"
+          className={
+            tradeV2
+              ? "tt-feed-v2-trade-caption min-w-0 overflow-hidden"
+              : "min-w-0 overflow-hidden text-xs leading-snug text-white md:text-sm md:leading-relaxed"
+          }
+          textClassName={
+            tradeV2
+              ? "break-words [overflow-wrap:anywhere] text-[color:var(--tt-text-secondary)]"
+              : "break-words [overflow-wrap:anywhere] text-white"
+          }
         >
           {publicDesc}
         </ExpandableText>
@@ -104,6 +153,11 @@ function FeedPostBody({
           <TradeCardTimingBlock
             trade={timingTrade ?? {}}
             onViewReel={onViewReel}
+            className={
+              tradeV2
+                ? "tt-feed-v2-trade-timing"
+                : "text-[11px] leading-snug text-gray-400 md:text-xs md:leading-normal"
+            }
           />
         </div>
       ) : null}
@@ -113,13 +167,25 @@ function FeedPostBody({
       ) : null}
 
       {showCopyBadge ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-gray-300 max-md:overflow-hidden md:text-sm">
+        <div
+          className={
+            tradeV2
+              ? "tt-feed-v2-trade-stats flex min-w-0 flex-wrap items-center gap-2"
+              : "flex min-w-0 flex-wrap items-center gap-2 text-xs text-gray-300 max-md:overflow-hidden md:text-sm"
+          }
+        >
           <CopyTradedBadge trade={timingTrade} className="shrink-0" />
           {rr != null && rr !== "" ? (
             <span className="tabular-nums">RR {formatRR(rr)}</span>
           ) : null}
           {resolvedPoints !== null ? (
-            <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-gray-200 md:text-sm">
+            <span
+              className={
+                tradeV2
+                  ? "tabular-nums"
+                  : "rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-gray-200 md:text-sm"
+              }
+            >
               {formatPoints(resolvedPoints)} pts
             </span>
           ) : null}
@@ -130,7 +196,7 @@ function FeedPostBody({
         <div className="pt-1">
           <ReelThumbnailPreview
             reel={attachedReel}
-            onClick={onViewReel}
+            onClick={() => onViewReel()}
             maxWidthClass="max-w-[140px]"
           />
         </div>

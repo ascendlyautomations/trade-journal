@@ -1,7 +1,10 @@
 "use client"
 
+import { useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
 import CustomSelect from "@/app/components/CustomSelect"
 import NativeDateInput from "@/app/components/ui/NativeDateInput"
+import BacktestLabDesktopFiltersDialog from "@/app/components/backtest/BacktestLabDesktopFiltersDialog"
 import {
   BACKTEST_LAB_FILTER_ALL,
   BACKTEST_LAB_NO_STRATEGY,
@@ -15,6 +18,12 @@ import {
   BACKTEST_LAB_SELECT_PROPS,
 } from "@/lib/backtestLabUiStyles"
 import { formatTradeAccountNameSizeLine } from "@/lib/tradeAccountDisplay"
+import {
+  MANAGE_ACCOUNTS_VALUE,
+  navigateToManageAccounts,
+} from "@/app/components/TradeFilterBar"
+import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
+import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import type { ReactNode } from "react"
 
 function FilterField({
@@ -25,10 +34,8 @@ function FilterField({
   children: ReactNode
 }) {
   return (
-    <div className="block space-y-1">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--tt-bl-control-muted)]">
-        {label}
-      </p>
+    <div className="block min-w-0 space-y-1">
+      <p className="tt-backtest-v2-filter-field-label">{label}</p>
       {children}
     </div>
   )
@@ -61,6 +68,18 @@ const DOCUMENTATION_OPTIONS = [
   { label: "Incomplete only", value: "incomplete" as const },
 ]
 
+function countActiveSecondaryFilters(filters: BacktestLabFilterState): number {
+  let count = 0
+  if (filters.strategy !== BACKTEST_LAB_FILTER_ALL) count += 1
+  if (filters.ticker !== BACKTEST_LAB_FILTER_ALL) count += 1
+  if (filters.result !== "all") count += 1
+  if (filters.review !== "all") count += 1
+  if (filters.documentation !== "all") count += 1
+  if (normalizeBacktestLabFilterDate(filters.dateStart)) count += 1
+  if (normalizeBacktestLabFilterDate(filters.dateEnd)) count += 1
+  return count
+}
+
 export default function BacktestLabToolbar({
   filters,
   onFiltersChange,
@@ -70,6 +89,13 @@ export default function BacktestLabToolbar({
   onLogTrade,
   onShare,
 }: BacktestLabToolbarProps) {
+  const router = useRouter()
+  const [filtersDialogOpen, setFiltersDialogOpen] = useState(false)
+  const secondaryCount = useMemo(
+    () => countActiveSecondaryFilters(filters),
+    [filters]
+  )
+
   const patch = (partial: Partial<BacktestLabFilterState>) => {
     const next = { ...filters, ...partial }
     if ("dateStart" in partial) {
@@ -89,16 +115,36 @@ export default function BacktestLabToolbar({
       .map((g) => ({ label: g.label, value: g.key })),
   ]
 
+  const accountSelectOptions = useMemo(
+    () => [
+      { label: "All backtest accounts", value: BACKTEST_LAB_FILTER_ALL },
+      ...accountOptions,
+      { label: "────────────", value: "__divider__", disabled: true },
+      { label: "⚙️ Manage Accounts", value: MANAGE_ACCOUNTS_VALUE },
+    ],
+    [accountOptions]
+  )
+
+  const onAccountChange = (value: string) => {
+    if (value === MANAGE_ACCOUNTS_VALUE) {
+      if (isExploreWriteBlocked()) {
+        requestDemoSignup("save")
+        return
+      }
+      navigateToManageAccounts(router)
+      return
+    }
+    if (value === "__divider__") return
+    patch({ accountId: value })
+  }
+
   const accountSelect = () => (
     <CustomSelect
       {...BACKTEST_LAB_SELECT_PROPS}
       value={filters.accountId}
-      onChange={(value) => patch({ accountId: value })}
+      onChange={onAccountChange}
       aria-label="Backtest account"
-      options={[
-        { label: "All backtest accounts", value: BACKTEST_LAB_FILTER_ALL },
-        ...accountOptions,
-      ]}
+      options={accountSelectOptions}
     />
   )
 
@@ -168,10 +214,7 @@ export default function BacktestLabToolbar({
         aria-label="From date"
         className={`${BACKTEST_LAB_DATE_FIELD_CLASS} min-w-0 flex-1`}
       />
-      <span
-        className="backtest-lab-date-range-to shrink-0 text-sm font-medium"
-        aria-hidden
-      >
+      <span className="tt-backtest-v2-muted shrink-0 text-sm font-medium" aria-hidden>
         To
       </span>
       <NativeDateInput
@@ -185,34 +228,41 @@ export default function BacktestLabToolbar({
   )
 
   return (
-    <div className="mb-4 space-y-3 max-md:mb-3 max-md:space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-3 max-md:grid max-md:grid-cols-2 max-md:gap-2">
-        <button
-          type="button"
-          onClick={onLogTrade}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400/60 max-md:min-h-11 max-md:px-3 max-md:text-xs"
-        >
-          Log Backtest Trade
-        </button>
-        <button
-          type="button"
-          onClick={onShare}
-          className="rounded-lg border border-[var(--tt-bl-card-border)] bg-[var(--tt-bl-card-bg)] px-4 py-2 text-sm font-medium text-[var(--tt-bl-control-text)] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400/40 max-md:min-h-11 max-md:px-3 max-md:text-xs"
-          title="Share performance"
-          aria-label="Share performance"
-        >
-          Share
-        </button>
+    <div className="tt-backtest-v2-stack">
+      <div className="tt-backtest-v2-toolbar-row">
+        <p className="tt-backtest-v2-lede m-0 max-w-2xl md:flex-1">
+          Isolated backtests — does not affect dashboard, leaderboard, or live
+          trade analytics.
+        </p>
+        <div className="tt-backtest-v2-primary-actions">
+          <button type="button" onClick={onLogTrade} className="tt-backtest-v2-btn-primary">
+            Log Backtest Trade
+          </button>
+          <button
+            type="button"
+            onClick={onShare}
+            className="tt-backtest-v2-btn-secondary"
+            title="Share performance"
+            aria-label="Share performance"
+          >
+            Share
+          </button>
+        </div>
       </div>
 
       <div className="space-y-2 md:hidden">
         <FilterField label="Account">{accountSelect()}</FilterField>
         <FilterField label="Strategy">{strategySelect()}</FilterField>
-        <details className="rounded-[14px] border border-[var(--tt-bl-card-border)] bg-[var(--tt-bl-card-bg)]">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-3 text-xs font-semibold text-[var(--tt-bl-control-text)] [&::-webkit-details-marker]:hidden">
+        <details className="tt-backtest-v2-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center px-3 text-xs font-semibold text-[color:var(--tt-text)] [&::-webkit-details-marker]:hidden">
             More filters
+            {secondaryCount > 0 ? (
+              <span className="ml-2 rounded-full bg-[color:var(--tt-accent)]/20 px-2 py-0.5 text-[10px] font-bold text-[color:var(--tt-accent)]">
+                {secondaryCount}
+              </span>
+            ) : null}
           </summary>
-          <div className="space-y-2 border-t border-[var(--tt-bl-card-border)] px-3 py-2.5">
+          <div className="space-y-2 border-t border-[color:var(--tt-border)] px-3 py-2.5">
             <FilterField label="Instrument">{tickerSelect()}</FilterField>
             <FilterField label="Result">{resultSelect()}</FilterField>
             <FilterField label="Date range">{dateRange()}</FilterField>
@@ -223,16 +273,49 @@ export default function BacktestLabToolbar({
       </div>
 
       <div className="hidden md:block">
-        <div className="backtest-lab-filter-grid">
-          {accountSelect()}
-          {strategySelect()}
-          {tickerSelect()}
-          {resultSelect()}
-          {dateRange()}
-          {reviewSelect()}
-          {documentationSelect()}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[12rem] flex-1">
+            <FilterField label="Account">{accountSelect()}</FilterField>
+          </div>
+          <div className="flex min-w-[16rem] flex-1 flex-wrap items-end gap-2 lg:max-w-md">
+            <FilterField label="From">
+              <NativeDateInput
+                value={normalizeBacktestLabFilterDate(filters.dateStart)}
+                onChange={(e) => patch({ dateStart: e.target.value })}
+                placeholder="From"
+                aria-label="From date"
+                className={`${BACKTEST_LAB_DATE_FIELD_CLASS} w-full min-w-0`}
+              />
+            </FilterField>
+            <FilterField label="To">
+              <NativeDateInput
+                value={normalizeBacktestLabFilterDate(filters.dateEnd)}
+                onChange={(e) => patch({ dateEnd: e.target.value })}
+                placeholder="To"
+                aria-label="To date"
+                className={`${BACKTEST_LAB_DATE_FIELD_CLASS} w-full min-w-0`}
+              />
+            </FilterField>
+          </div>
+          <button
+            type="button"
+            className="tt-backtest-v2-btn-ghost shrink-0"
+            onClick={() => setFiltersDialogOpen(true)}
+          >
+            More filters
+            {secondaryCount > 0 ? ` (${secondaryCount})` : ""}
+          </button>
         </div>
       </div>
+
+      <BacktestLabDesktopFiltersDialog
+        open={filtersDialogOpen}
+        onClose={() => setFiltersDialogOpen(false)}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        strategyGroups={strategyGroups}
+        tickerOptions={tickerOptions}
+      />
     </div>
   )
 }

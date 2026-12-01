@@ -1,8 +1,10 @@
 "use client"
 
-import "../analyticsDesktopTheme.css"
-import Link from "next/link"
-import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
+import "./leaderboardV2Canvas.css"
+import LeaderboardV2PersonalSummary from "@/app/components/leaderboard/LeaderboardV2PersonalSummary"
+import LeaderboardV2Podium from "@/app/components/leaderboard/LeaderboardV2Podium"
+import LeaderboardV2RankingsTable from "@/app/components/leaderboard/LeaderboardV2RankingsTable"
+import LeaderboardV2Toolbar from "@/app/components/leaderboard/LeaderboardV2Toolbar"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../lib/supabaseClient"
 import { fetchLeaderboardPayload } from "../../lib/leaderboardFetch"
@@ -10,7 +12,6 @@ import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { getDemoLeaderboardTrades } from "@/lib/demo/demoLeaderboard"
 import { getDemoProfileById } from "@/lib/demo/demoProfile"
 import { useUserProfile } from "@/lib/UserProfileProvider"
-import CustomSelect from "@/app/components/CustomSelect"
 import {
   LineChart,
   Line,
@@ -37,15 +38,12 @@ import {
   leaderboardTimeframeFallbackMessage,
 } from "../../lib/leaderboardTimeframeFallback"
 import { formatPnlCurrency } from "../../lib/formatMoney"
-import { formatRR, formatSignedPnlDisplay, pnlTextClassName } from "@/lib/formatDisplay"
-import { profilePath } from "@/lib/profileRoutes"
 import EmptyState from "../components/ui/EmptyState"
 import { SkeletonLeaderboardPage } from "../components/ui/skeletons"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import MobileWebLeaderboardSurface from "@/app/components/mobile/leaderboard/MobileWebLeaderboardSurface"
 import MobileWebLeaderboardFilters from "@/app/components/mobile/leaderboard/MobileWebLeaderboardFilters"
 import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
-import NativeDateInput from "@/app/components/ui/NativeDateInput"
 import { chartAxisTick, chartCartesianGridProps } from "@/lib/chartTheme"
 import {
   readLeaderboardAggregate,
@@ -55,19 +53,15 @@ import {
   leaderboardAggregateCacheKey,
   normalizeLeaderboardPayload,
   type LeaderboardPayload,
-  type LeaderboardQuery,
 } from "@/lib/leaderboardAggregate"
 import {
   bootstrapRowsToProfiles,
   fetchLeaderboardBootstrapPage,
   leaderboardChartEligible,
-  LEADERBOARD_AUDIENCE_OPTIONS,
   LEADERBOARD_BOOTSTRAP_TIMEFRAME_OPTIONS,
-  LEADERBOARD_CATEGORY_OPTIONS,
   leaderboardTimeframeSelectValue,
   legacyViewForRpcChartTimeframe,
   newYorkTodayYmd,
-  parseLeaderboardTimeframeSelectValue,
   type LeaderboardBootstrapAudience,
   type LeaderboardBootstrapCategory,
   type LeaderboardBootstrapRow,
@@ -76,8 +70,12 @@ import {
 } from "@/lib/leaderboardBootstrap"
 import {
   leaderboardCategoryLabel,
+  leaderboardListRowsAfterPodium,
+  leaderboardPinnedViewerRow,
+  leaderboardPodiumRows,
   leaderboardTableRowsFromBootstrap,
   leaderboardTableRowsFromLegacy,
+  leaderboardViewerRow,
 } from "@/lib/leaderboardPresentation"
 
 type LeaderboardProfile = {
@@ -86,18 +84,6 @@ type LeaderboardProfile = {
   name: string | null
   avatar_url: string | null
 }
-
-const LEADERBOARD_SELECT_CLASS =
-  "tt-leaderboard-select-trigger flex w-full min-w-0 cursor-pointer items-center justify-between rounded border border-white/10 bg-[#1e293b] px-4 py-2 text-left text-sm text-white"
-
-const LEADERBOARD_FILTER_SELECT_WRAPPER =
-  "w-full min-w-0"
-
-const LEADERBOARD_CATEGORY_SELECT_WRAPPER =
-  "w-full min-w-0 lg:min-w-[12.5rem] lg:flex-[1.35]"
-
-const LEADERBOARD_DATE_INPUT_CLASS =
-  "h-11 rounded-xl border border-blue-400/20 bg-[#0b2345] shadow-inner shadow-black/20 transition hover:border-blue-300/40 focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-500/30"
 
 const LEADERBOARD_EMPTY_DESCRIPTION =
   "There isn't enough leaderboard data for the selected timeframe."
@@ -141,7 +127,7 @@ function LeaderboardChartLegend({ showYou }: { showYou: boolean }) {
     (series) => showYou || series.dataKey !== "you"
   )
   return (
-    <ul className="tt-leaderboard-chart-legend flex flex-wrap justify-center gap-x-4 gap-y-1 pt-2">
+    <ul className="tt-leaderboard-chart-legend tt-leaderboard-v2-chart-legend flex flex-wrap justify-center gap-x-4 gap-y-1 pt-2">
       {items.map((series) => (
         <li
           key={series.dataKey}
@@ -211,64 +197,6 @@ function LeaderboardTooltip({
   )
 }
 
-function formatTraderLabel(userId: string): string {
-  if (userId.length <= 12) return userId
-  return `${userId.slice(0, 8)}…`
-}
-
-function getTraderDisplay(
-  profile: LeaderboardProfile | undefined,
-  userId: string
-) {
-  const displayName =
-    profile?.name?.trim() ||
-    profile?.username?.trim() ||
-    formatTraderLabel(userId)
-  const username = profile?.username?.trim() || null
-  return {
-    displayName,
-    username,
-    avatarUrl: profile?.avatar_url || null,
-  }
-}
-
-function LeaderboardTraderCell({
-  profile,
-  userId,
-  isYou,
-}: {
-  profile: LeaderboardProfile | undefined
-  userId: string
-  isYou: boolean
-}) {
-  const { displayName, username, avatarUrl } = getTraderDisplay(profile, userId)
-  const href = profilePath({ id: userId, username: profile?.username })
-
-  return (
-    <Link
-      href={href}
-      className="flex min-w-0 items-center gap-3 rounded-lg transition hover:opacity-90"
-    >
-      <ProfileAvatarImg
-        src={avatarUrl}
-        className="h-9 w-9 shrink-0 border border-white/10"
-      />
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate font-medium text-gray-100">{displayName}</p>
-          {isYou ? (
-            <span className="shrink-0 text-xs text-blue-300">(You)</span>
-          ) : null}
-          {/* Future: badges / verified / rank achievements */}
-        </div>
-        {username ? (
-          <p className="truncate text-xs text-gray-400">@{username}</p>
-        ) : null}
-      </div>
-    </Link>
-  )
-}
-
 export default function Leaderboard() {
   const { user } = useUserProfile()
   const [payload, setPayload] = useState<LeaderboardPayload | null>(null)
@@ -300,6 +228,7 @@ export default function Leaderboard() {
     Record<string, LeaderboardProfile>
   >({})
   const userId = user?.id ?? null
+  const loadGenerationRef = useRef(0)
   const usesRpcRankings = usesLeaderboardBootstrapRankings(
     pageTimeframe,
     accountTypeFilter
@@ -365,6 +294,9 @@ export default function Leaderboard() {
   ])
 
   const loadData = useCallback(async () => {
+    const generation = ++loadGenerationRef.current
+    const isStale = () => generation !== loadGenerationRef.current
+
     if (isDemoModeActive()) {
       setTradesLoading(false)
       setLeaderboardLoadError(null)
@@ -382,6 +314,7 @@ export default function Leaderboard() {
           (audience === "friends" || audience === "following") &&
           !userId
         ) {
+          if (isStale()) return
           setBootstrapRows([])
           setBootstrapNextCursor(null)
           setPayload(null)
@@ -402,6 +335,7 @@ export default function Leaderboard() {
           bootstrapPromise,
           legacyPromise,
         ])
+        if (isStale()) return
         setBootstrapRows(bootstrap.rows)
         setBootstrapNextCursor(bootstrap.nextCursor)
         setProfilesById((prev) => ({
@@ -412,11 +346,13 @@ export default function Leaderboard() {
           setPayload(null)
         }
       } else {
+        await loadLegacyPayload()
+        if (isStale()) return
         setBootstrapRows([])
         setBootstrapNextCursor(null)
-        await loadLegacyPayload()
       }
     } catch (error) {
+      if (isStale()) return
       console.error("[leaderboard] loadData error:", error)
       if (usesRpcRankings) {
         setBootstrapRows([])
@@ -430,7 +366,9 @@ export default function Leaderboard() {
           : "Couldn't load leaderboard data. Please try again."
       )
     } finally {
-      setTradesLoading(false)
+      if (!isStale()) {
+        setTradesLoading(false)
+      }
     }
   }, [
     audience,
@@ -522,15 +460,6 @@ export default function Leaderboard() {
     () => leaderboardChartPlotRows(chartData),
     [chartData]
   )
-  const todayStats = activePayload?.todayStats ?? {
-    yourTradeCount: 0,
-    yourAvgPnl: 0,
-    yourAvgRR: null,
-    globalAvgPnl: 0,
-    globalAvgRR: null,
-    globalTradeCount: 0,
-    percentileTopPct: userId ? "0.0" : "—",
-  }
   const rankedTraders = useMemo(
     () => activePayload?.rankedTraders ?? EMPTY_RANKED_TRADERS,
     [activePayload?.rankedTraders]
@@ -554,6 +483,26 @@ export default function Leaderboard() {
     return leaderboardTableRowsFromLegacy(rankedTraders)
   }, [bootstrapRows, category, rankedTraders, usesRpcRankingsEffective])
 
+  const podiumRows = useMemo(
+    () => leaderboardPodiumRows(tableRows),
+    [tableRows]
+  )
+
+  const listRows = useMemo(
+    () => leaderboardListRowsAfterPodium(tableRows),
+    [tableRows]
+  )
+
+  const viewerRow = useMemo(
+    () => leaderboardViewerRow(tableRows, userId),
+    [tableRows, userId]
+  )
+
+  const pinnedViewerRow = useMemo(
+    () => leaderboardPinnedViewerRow(tableRows, userId),
+    [tableRows, userId]
+  )
+
   const rankedTraderIds = useMemo(
     () => tableRows.map((row) => row.userId),
     [tableRows]
@@ -568,13 +517,6 @@ export default function Leaderboard() {
     if (match) return match.label
     return effectiveLegacyView
   }, [effectiveLegacyView, pageTimeframe])
-
-  const viewerBootstrapRank = useMemo(() => {
-    if (!userId || !usesRpcRankingsEffective) return null
-    const index = bootstrapRows.findIndex((row) => row.profileId === userId)
-    if (index < 0) return null
-    return index + 1
-  }, [bootstrapRows, userId, usesRpcRankingsEffective])
 
   const hasRankedRows = usesRpcRankingsEffective
     ? bootstrapRows.length > 0
@@ -683,285 +625,100 @@ export default function Leaderboard() {
     ? "Community rankings (all accounts)"
     : "Legacy window rankings (P&L, account/timeframe filters)"
 
+  const viewerProfile = userId ? profilesById[userId] : undefined
+
   if (tradesLoading) {
     return (
-      <>
-        <div className={`tt-phase3-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 px-4 py-6 md:px-8 md:py-8 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
+      <div
+        data-tt-leaderboard-v2
+        className={`tt-leaderboard-v2-page min-h-screen w-full px-3 py-4 md:px-6 md:py-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
+      >
+        <div className="tt-leaderboard-v2-inner">
           <SkeletonLeaderboardPage />
         </div>
-      </>
+      </div>
     )
   }
 
   return (
-    <>
-
-      <NativeIosPullToRefresh
-        onRefresh={async () => {
-          await loadData()
-        }}
-      >
+    <NativeIosPullToRefresh
+      onRefresh={async () => {
+        await loadData()
+      }}
+    >
       <div
+        data-tt-leaderboard-v2
         data-tt-native-surface="leaderboard"
-        className={`tt-phase3-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 px-4 py-6 md:py-8 max-md:px-3 max-md:py-3 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
+        className={`tt-leaderboard-v2-page min-h-screen w-full px-3 py-4 md:px-6 md:py-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       >
-        <div className="mx-auto min-w-0 w-full max-w-[1600px] space-y-4 md:px-6 xl:px-8 2xl:px-12">
-          <h1 className="text-2xl font-semibold text-blue-300 md:text-3xl max-md:hidden">
-            Leaderboard
-          </h1>
+        <div className="tt-leaderboard-v2-inner tt-leaderboard-v2-stack">
+          <div className="max-md:hidden">
+            <h1 className="tt-leaderboard-v2-page-title">Leaderboard</h1>
+          </div>
 
-          <div className="tt-leaderboard-filter-bar w-full min-w-0 space-y-3">
-            <div className="md:hidden">
-              <MobileWebLeaderboardFilters
-                audience={audience}
-                onAudienceChange={setAudience}
-                pageTimeframe={pageTimeframe}
-                onPageTimeframeChange={setPageTimeframe}
-                category={category}
-                onCategoryChange={setCategory}
-                accountTypeFilter={accountTypeFilter}
-                onAccountTypeFilterChange={setAccountTypeFilter}
-                usesRpcRankings={usesRpcRankings}
-              />
-            </div>
-            <div className="hidden w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-4">
-              <CustomSelect
-                value={leaderboardTimeframeSelectValue(pageTimeframe)}
-                onChange={(val) => {
-                  setPageTimeframe(parseLeaderboardTimeframeSelectValue(val))
-                }}
-                className={LEADERBOARD_FILTER_SELECT_WRAPPER}
-                triggerClassName={LEADERBOARD_SELECT_CLASS}
-                options={LEADERBOARD_BOOTSTRAP_TIMEFRAME_OPTIONS.map(
-                  (option) => ({
-                    label: option.label,
-                    value: leaderboardTimeframeSelectValue(option.timeframe),
-                  })
-                )}
-              />
-              <CustomSelect
-                value={category}
-                onChange={(val) =>
-                  setCategory(val as LeaderboardBootstrapCategory)
-                }
-                disabled={!usesRpcRankings}
-                className={LEADERBOARD_CATEGORY_SELECT_WRAPPER}
-                triggerClassName={LEADERBOARD_SELECT_CLASS}
-                options={LEADERBOARD_CATEGORY_OPTIONS.map((option) => ({
-                  label: option.label,
-                  value: option.value,
-                }))}
-              />
-              <CustomSelect
-                value={accountTypeFilter}
-                onChange={(val) =>
-                  setAccountTypeFilter(val as LeaderboardAccountTypeFilter)
-                }
-                className={`${LEADERBOARD_FILTER_SELECT_WRAPPER} sm:col-span-2 lg:col-span-1`}
-                triggerClassName={LEADERBOARD_SELECT_CLASS}
-                options={[
-                  { label: "All Accounts", value: "all" },
-                  { label: "Live", value: "live" },
-                  { label: "Funded", value: "funded" },
-                  { label: "Eval", value: "eval" },
-                ]}
-              />
-            </div>
+          <div className="max-md:hidden">
+            <LeaderboardV2Toolbar
+              pageTimeframe={pageTimeframe}
+              onPageTimeframeChange={setPageTimeframe}
+              category={category}
+              onCategoryChange={setCategory}
+              audience={audience}
+              onAudienceChange={setAudience}
+              accountTypeFilter={accountTypeFilter}
+              onAccountTypeFilterChange={setAccountTypeFilter}
+              usesRpcRankings={usesRpcRankings}
+              customRangeStart={customRangeStart}
+              customRangeEnd={customRangeEnd}
+              onCustomRangeStartChange={setCustomRangeStart}
+              onCustomRangeEndChange={setCustomRangeEnd}
+            />
+          </div>
 
-            <div
-              className="tt-leaderboard-filters hidden w-full min-w-0 flex-wrap gap-2 md:flex"
-              role="group"
-              aria-label="Audience"
-            >
-              {LEADERBOARD_AUDIENCE_OPTIONS.map((option) => {
-                const selected = audience === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    data-selected={selected ? "true" : "false"}
-                    disabled={!usesRpcRankings}
-                    onClick={() => setAudience(option.value)}
-                    className="tt-leaderboard-audience-pill rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {option.label}
-                  </button>
-                )
-              })}
-            </div>
+          <div className="md:hidden">
+            <MobileWebLeaderboardFilters
+              audience={audience}
+              onAudienceChange={setAudience}
+              pageTimeframe={pageTimeframe}
+              onPageTimeframeChange={setPageTimeframe}
+              category={category}
+              onCategoryChange={setCategory}
+              accountTypeFilter={accountTypeFilter}
+              onAccountTypeFilterChange={setAccountTypeFilter}
+              usesRpcRankings={usesRpcRankings}
+            />
           </div>
 
           {!usesRpcRankings ? (
-            <p className="text-sm text-amber-200/90">{rankingsModeLabel}</p>
-          ) : null}
-
-          {pageTimeframe.kind === "legacy" && pageTimeframe.value === "Custom" ? (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-                <span className="text-gray-400">Start Date</span>
-                <NativeDateInput
-                  value={customRangeStart}
-                  onChange={(e) => setCustomRangeStart(e.target.value)}
-                  className={LEADERBOARD_DATE_INPUT_CLASS}
-                  aria-label="Start date"
-                />
-              </label>
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-                <span className="text-gray-400">End Date</span>
-                <NativeDateInput
-                  value={customRangeEnd}
-                  onChange={(e) => setCustomRangeEnd(e.target.value)}
-                  className={LEADERBOARD_DATE_INPUT_CLASS}
-                  aria-label="End date"
-                />
-              </label>
-            </div>
+            <p className="tt-leaderboard-v2-legacy-note">{rankingsModeLabel}</p>
           ) : null}
 
           {customRangeInvalid ? (
-            <p className="text-sm text-amber-300">
+            <p className="tt-leaderboard-v2-fallback">
               Start date must be on or before end date.
             </p>
           ) : null}
 
           {timeframeFallbackMessage && !tradesLoading && !leaderboardLoadError ? (
-            <p className="text-sm text-blue-200/90">{timeframeFallbackMessage}</p>
+            <p className="tt-leaderboard-v2-fallback">{timeframeFallbackMessage}</p>
           ) : null}
 
-          {chartSidecarEligible || !usesRpcRankingsEffective ? (
-          <div className="hidden rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md md:block md:p-5">
-            {customRangeInvalid ? (
-              <EmptyState
-                title="Invalid Date Range"
-                description="Start date must be on or before end date. Adjust the range to view leaderboard data."
-                className="border-0 bg-transparent py-6"
-              />
-            ) : leaderboardLoadError ? (
-              <EmptyState
-                title="Couldn't Load Leaderboard"
-                description={leaderboardLoadError}
-                className="border-0 bg-transparent py-6"
-                action={
-                  <button
-                    type="button"
-                      onClick={() => void loadData()}
-                      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-                    >
-                      Retry
-                    </button>
-                }
-              />
-            ) : needsSignInForAudience ? (
-              <EmptyState
-                title="Sign In Required"
-                description="Friends and Following rankings require a signed-in account."
-                className="border-0 bg-transparent py-6"
-              />
-            ) : !showLeaderboardContent ? (
-              <EmptyState
-                title="No Leaderboard Data"
-                description={leaderboardEmptyDescription()}
-                className="border-0 bg-transparent py-6"
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
-                <div className="md:border-r md:border-white/10 md:pr-6">
-                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-300">
-                    Your Rank
-                  </h2>
-                  {usesRpcRankingsEffective && viewerBootstrapRank ? (
-                    <div className="space-y-0.5">
-                      <p className="text-lg font-semibold text-white">
-                        #{viewerBootstrapRank} in loaded rankings
-                      </p>
-                      <p className="text-sm text-gray-400">
-                        Load more to see deeper ranks
-                      </p>
-                    </div>
-                  ) : yourRank ? (
-                    <div className="space-y-0.5">
-                      <p className="text-lg font-semibold text-white">
-                        #{yourRank.rank} of {yourRank.totalTraders} Traders
-                      </p>
-                      <p className="text-sm text-blue-300">
-                        Top {yourRank.percentileTopPct}%
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-400">—</p>
-                  )}
-                </div>
-
-                <div className="md:border-r md:border-white/10 md:pr-6">
-                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-300">
-                    Your Stats
-                  </h2>
-                  <dl className="space-y-1 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-400">P&amp;L</dt>
-                      <dd
-                        className={`font-semibold ${yourRank ? pnlTextClassName(yourRank.totalPnl) : "text-gray-200"}`}
-                      >
-                        {yourRank
-                          ? formatSignedPnlDisplay(yourRank.totalPnl)
-                          : "—"}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-400">Trades</dt>
-                      <dd className="font-medium text-gray-100">
-                        {(yourRank?.tradeCount ?? todayStats.yourTradeCount).toLocaleString()}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-400">Avg RR</dt>
-                      <dd className="font-medium text-gray-100">
-                        {todayStats.yourAvgRR === null
-                          ? "—"
-                          : formatRR(todayStats.yourAvgRR)}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div>
-                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-blue-300">
-                    Global Stats
-                  </h2>
-                  <dl className="space-y-1 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-400">Avg P&amp;L</dt>
-                      <dd className="font-medium text-gray-100">
-                        {formatPnlCurrency(todayStats.globalAvgPnl)}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-400">Avg RR</dt>
-                      <dd className="font-medium text-gray-100">
-                        {todayStats.globalAvgRR === null
-                          ? "—"
-                          : formatRR(todayStats.globalAvgRR)}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-gray-400">Total Trades</dt>
-                      <dd className="font-medium text-gray-100">
-                        {todayStats.globalTradeCount.toLocaleString()}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </div>
-            )}
-          </div>
+          {!needsSignInForAudience && showLeaderboardContent ? (
+            <LeaderboardV2PersonalSummary
+              viewerRow={viewerRow}
+              pinnedViewerRow={pinnedViewerRow}
+              legacyYourRank={yourRank}
+              usesRpcRankings={usesRpcRankingsEffective}
+              userId={userId}
+              profileUsername={viewerProfile?.username}
+            />
           ) : null}
 
           {chartSidecarEligible ? (
-          <div className="hidden rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md md:block md:p-6">
-            <h2 className="text-lg font-semibold text-blue-300">
-              Community Leaderboard
+          <div className="tt-leaderboard-v2-panel hidden md:block">
+            <h2 className="tt-leaderboard-v2-section-title">
+              Community performance
             </h2>
-            <p className="mb-3 text-sm text-gray-400">
+            <p className="tt-leaderboard-v2-section-sub mb-3">
               Daily P&amp;L comparison (PnL · All audience · All accounts).
             </p>
 
@@ -978,8 +735,8 @@ export default function Leaderboard() {
                 className="border-0 bg-transparent py-10"
               />
             ) : (
-              <div className="tt-leaderboard-chart">
-                <ResponsiveContainer width="100%" height={360}>
+              <div className="tt-leaderboard-chart min-w-0">
+                <ResponsiveContainer width="100%" height={320}>
                   <LineChart data={chartPlotData}>
                     <CartesianGrid strokeDasharray="3 3" {...chartCartesianGridProps} />
                     <XAxis dataKey="label" {...chartAxisTick(12)} />
@@ -1058,16 +815,18 @@ export default function Leaderboard() {
           </div>
           ) : null}
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md md:p-6 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <h2 className="mb-1 text-lg font-semibold text-blue-300 max-md:hidden">
-              Top Traders — {leaderboardCategoryLabel(displayCategory)}
-            </h2>
-            <p className="mb-3 text-sm text-gray-400 max-md:hidden">
-              {timeframeLabel}
-              {usesRpcRankingsEffective
-                ? ` · ${audience === "all" ? "All traders" : audience === "friends" ? "Friends" : "Following"}`
-                : ` · ${effectiveLegacyView} legacy`}
-            </p>
+          <div className="tt-leaderboard-v2-panel max-md:border-0 max-md:bg-transparent max-md:p-0">
+            <div className="mb-2 max-md:hidden">
+              <h2 className="tt-leaderboard-v2-section-title">
+                Top Traders — {leaderboardCategoryLabel(displayCategory)}
+              </h2>
+              <p className="tt-leaderboard-v2-section-sub">
+                {timeframeLabel}
+                {usesRpcRankingsEffective
+                  ? ` · ${audience === "all" ? "All traders" : audience === "friends" ? "Friends" : "Following"}`
+                  : ` · ${effectiveLegacyView} legacy`}
+              </p>
+            </div>
 
             {needsSignInForAudience ? (
               <EmptyState
@@ -1097,7 +856,7 @@ export default function Leaderboard() {
                     <button
                       type="button"
                       onClick={() => void loadData()}
-                      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                      className="tt-leaderboard-v2-primary-btn"
                     >
                       Retry
                     </button>
@@ -1106,6 +865,22 @@ export default function Leaderboard() {
               />
             ) : (
               <>
+                <div className="max-md:hidden">
+                  <LeaderboardV2Podium
+                    podiumRows={podiumRows}
+                    profilesById={profilesById}
+                    currentUserId={userId}
+                    category={displayCategory}
+                  />
+                </div>
+                <div className="hidden overflow-x-auto md:block min-w-0">
+                  <LeaderboardV2RankingsTable
+                    rows={listRows}
+                    profilesById={profilesById}
+                    currentUserId={userId}
+                    category={displayCategory}
+                  />
+                </div>
                 <div className="md:hidden">
                   <MobileWebLeaderboardSurface
                     rows={tableRows}
@@ -1119,62 +894,13 @@ export default function Leaderboard() {
                     )}
                   />
                 </div>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full min-w-[32rem] text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-gray-400">
-                        <th className="px-3 py-2 font-medium">Rank</th>
-                        <th className="px-3 py-2 font-medium">Trader</th>
-                        <th className="px-3 py-2 font-medium text-right">
-                          {leaderboardCategoryLabel(displayCategory)}
-                        </th>
-                        <th className="px-3 py-2 font-medium text-right">
-                          Details
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {tableRows.map((row) => (
-                        <tr
-                          key={`${row.rank}-${row.userId}`}
-                          className={`border-b border-white/5 transition hover:bg-white/10 ${
-                            row.userId === userId ? "bg-white/5" : ""
-                          }`}
-                        >
-                          <td className="px-3 py-3 font-semibold text-white">
-                            #{row.rank}
-                          </td>
-                          <td className="max-w-[12rem] px-3 py-3 sm:max-w-none">
-                            <LeaderboardTraderCell
-                              profile={profilesById[row.userId]}
-                              userId={row.userId}
-                              isYou={row.userId === userId}
-                            />
-                          </td>
-                          <td
-                            className={`px-3 py-3 text-right font-semibold ${
-                              displayCategory === "pnl" && row.pnlForColor != null
-                                ? pnlTextClassName(row.pnlForColor)
-                                : "text-gray-100"
-                            }`}
-                          >
-                            {row.primaryMetric}
-                          </td>
-                          <td className="px-3 py-3 text-right text-gray-200">
-                            {row.secondaryMetric}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
                 {usesRpcRankingsEffective && bootstrapNextCursor ? (
-                  <div className="mt-4 hidden justify-center md:flex">
+                  <div className="mt-3 hidden justify-center md:flex">
                     <button
                       type="button"
                       disabled={bootstrapLoadingMore}
                       onClick={() => void loadMoreBootstrap()}
-                      className="rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10 disabled:opacity-60"
+                      className="tt-leaderboard-v2-secondary-btn disabled:opacity-60"
                     >
                       {bootstrapLoadingMore ? "Loading…" : "Load more"}
                     </button>
@@ -1185,7 +911,6 @@ export default function Leaderboard() {
           </div>
         </div>
       </div>
-      </NativeIosPullToRefresh>
-    </>
+    </NativeIosPullToRefresh>
   )
 }

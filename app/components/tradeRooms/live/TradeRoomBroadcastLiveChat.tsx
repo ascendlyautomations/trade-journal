@@ -28,6 +28,8 @@ import {
 import BroadcastChatMessageReactionBadges from "@/app/components/tradeRooms/live/BroadcastChatMessageReactionBadges.tsx"
 import BroadcastChatMessageActionSheet from "@/app/components/tradeRooms/live/BroadcastChatMessageActionSheet.tsx"
 import { useRoomMessageOpenActions } from "@/app/components/mobile/tradeRooms/roomMessageMobileActions"
+import { dmMessageBubbleShellClass } from "@/lib/messagesV2Ui"
+import { cn } from "@/app/components/ui/cn"
 
 type Props = {
   messages: BroadcastChatMessage[]
@@ -95,7 +97,7 @@ function ChatAvatar({
       displaySizePx={56}
       className="h-7 w-7 shrink-0"
       fallback={
-        <span className="flex h-full w-full items-center justify-center bg-white/10 text-xs font-semibold text-gray-300">
+        <span className="flex h-full w-full items-center justify-center bg-[color:var(--tt-surface-nested)] text-xs font-semibold text-[color:var(--tt-text-secondary)]">
           {label}
         </span>
       }
@@ -123,8 +125,8 @@ function BroadcastChatMessageBody({
   return (
     <div className="mt-0.5 space-y-1">
       {message.replyTo ? (
-        <div className="border-l-2 border-violet-400/70 pl-2 text-[10px] text-gray-500">
-          <span className="font-semibold text-violet-300/90">
+        <div className="border-l-2 border-[color:var(--tt-accent)] pl-2 text-[10px] text-[color:var(--tt-text-secondary)]">
+          <span className="font-semibold text-[color:var(--tt-accent)]">
             {message.replyTo.displayName}
           </span>
           <span className="ml-1">{message.replyTo.textPreview}</span>
@@ -133,7 +135,7 @@ function BroadcastChatMessageBody({
       {message.imageUrl ? (
         <button
           type="button"
-          className="block max-w-[160px] overflow-hidden rounded-lg border border-white/10 bg-black/20"
+          className="block max-w-[160px] overflow-hidden rounded-lg border border-[color:var(--tt-border)]"
           onClick={() => onExpandImage(message.imageUrl!)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -160,7 +162,7 @@ function BroadcastChatMessageBody({
         />
       ) : null}
       {message.text ? (
-        <p className="break-words text-gray-300">{message.text}</p>
+        <p className="break-words text-sm leading-snug">{message.text}</p>
       ) : null}
       <BroadcastChatMessageReactionBadges
         reactions={reactions}
@@ -197,10 +199,17 @@ function BroadcastChatMessageRow({
   })
   const name =
     profile?.displayName?.trim() || message.displayName?.trim() || "Member"
+  const isOutgoing = viewerUserId != null && message.userId === viewerUserId
+  const hasMedia = Boolean(message.imageUrl || message.tradeId)
 
   return (
     <li
-      className="flex gap-2 text-sm"
+      className={cn(
+        "flex w-full gap-2 text-sm",
+        isOutgoing
+          ? "tt-broadcast-chat-row--outgoing"
+          : "tt-broadcast-chat-row--incoming"
+      )}
       {...handlers}
       onContextMenu={(e) => {
         if (!canInteract) return
@@ -208,30 +217,51 @@ function BroadcastChatMessageRow({
         onOpenMenu()
       }}
     >
-      <ChatAvatar
-        profile={profile}
-        messageAvatarUrl={message.avatarUrl}
-        displayNameForInitial={name}
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span className="font-medium text-gray-200">{name}</span>
-          <span className="text-[10px] text-gray-600">
+      {!isOutgoing ? (
+        <ChatAvatar
+          profile={profile}
+          messageAvatarUrl={message.avatarUrl}
+          displayNameForInitial={name}
+        />
+      ) : null}
+      <div
+        className={cn(
+          "flex min-w-0 flex-col",
+          isOutgoing ? "items-end" : "items-start flex-1"
+        )}
+      >
+        <div className="mb-0.5 flex flex-wrap items-baseline gap-2">
+          <span className="text-xs font-medium text-[color:var(--tt-text)]">
+            {isOutgoing ? "You" : name}
+          </span>
+          <span className="text-[10px] text-[color:var(--tt-text-muted)]">
             {new Date(message.sentAt).toLocaleTimeString([], {
               hour: "numeric",
               minute: "2-digit",
             })}
           </span>
         </div>
-        <BroadcastChatMessageBody
-          message={message}
-          viewerUserId={viewerUserId}
-          reactions={reactions}
-          canReact={canInteract}
-          onExpandImage={onExpandImage}
-          onViewTrade={onViewTrade}
-          onToggleReaction={onToggleReaction}
-        />
+        <div
+          className={cn(
+            hasMedia
+              ? "max-w-[min(90%,22rem)]"
+              : dmMessageBubbleShellClass(isOutgoing, {
+                  nativeIos: false,
+                  extra: "tt-broadcast-chat-bubble",
+                }),
+            "inline-flex flex-col"
+          )}
+        >
+          <BroadcastChatMessageBody
+            message={message}
+            viewerUserId={viewerUserId}
+            reactions={reactions}
+            canReact={canInteract}
+            onExpandImage={onExpandImage}
+            onViewTrade={onViewTrade}
+            onToggleReaction={onToggleReaction}
+          />
+        </div>
       </div>
     </li>
   )
@@ -262,6 +292,7 @@ export default function TradeRoomBroadcastLiveChat({
     null
   )
   const listRef = useRef<HTMLDivElement>(null)
+  const stickToBottomRef = useRef(true)
 
   const reactionsByMessageId = useMemo(() => {
     const map = new Map<string, BroadcastChatReactionRow[]>()
@@ -329,9 +360,16 @@ export default function TradeRoomBroadcastLiveChat({
     [messages]
   )
 
-  useEffect(() => {
+  const onChatScroll = useCallback(() => {
     const el = listRef.current
     if (!el) return
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
+    stickToBottomRef.current = distance < 72
+  }, [])
+
+  useEffect(() => {
+    const el = listRef.current
+    if (!el || !stickToBottomRef.current) return
     el.scrollTop = el.scrollHeight
   }, [scrollSignature, chatMessageReactions])
 
@@ -409,19 +447,25 @@ export default function TradeRoomBroadcastLiveChat({
 
   return (
     <div
-      className={`flex min-h-0 flex-1 flex-col rounded-lg border border-white/10 bg-black/30 ${className ?? ""}`}
+      className={cn(
+        "tt-broadcast-chat flex min-h-0 flex-1 flex-col rounded-lg border",
+        className
+      )}
     >
-      <div className="border-b border-white/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <div className="tt-broadcast-chat-header px-3 py-2 text-xs font-semibold uppercase tracking-wide">
         Live chat
       </div>
       <div
         ref={listRef}
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-2"
+        onScroll={onChatScroll}
+        className="tt-broadcast-chat-scroll min-h-0 flex-1 overflow-y-auto px-3 py-2"
       >
         {messages.length === 0 ? (
-          <p className="text-xs text-gray-500">No messages yet.</p>
+          <p className="text-xs text-[color:var(--tt-text-secondary)]">
+            No messages yet.
+          </p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {messages.map((m) => (
               <BroadcastChatMessageRow
                 key={m.id}
@@ -440,12 +484,12 @@ export default function TradeRoomBroadcastLiveChat({
         )}
       </div>
       {replyTarget ? (
-        <div className="flex items-start gap-2 border-t border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-400">
-          <div className="min-w-0 flex-1 border-l-2 border-violet-400/60 pl-2">
-            <p className="font-semibold text-violet-300/90">
+        <div className="tt-broadcast-chat-composer flex items-start gap-2 bg-[color:var(--tt-surface)] px-3 py-2 text-xs text-[color:var(--tt-text-secondary)]">
+          <div className="min-w-0 flex-1 border-l-2 border-[color:var(--tt-accent)] pl-2">
+            <p className="font-semibold text-[color:var(--tt-accent)]">
               Reply to {mergedByUserId.get(replyTarget.userId)?.displayName ?? replyTarget.displayName}
             </p>
-            <p className="truncate text-gray-500">
+            <p className="truncate text-[color:var(--tt-text-muted)]">
               {replyPreviewText(
                 replyTarget.text.trim() ||
                   (replyTarget.imageUrl ? "Photo" : replyTarget.tradeId ? "Shared trade" : "")
@@ -454,16 +498,16 @@ export default function TradeRoomBroadcastLiveChat({
           </div>
           <button
             type="button"
-            className="shrink-0 text-gray-500 hover:text-white"
+            className="shrink-0 text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)]"
             onClick={() => setReplyTarget(null)}
           >
             ✕
           </button>
         </div>
       ) : null}
-      <div className="border-t border-white/10 p-2">
+      <div className="tt-broadcast-chat-composer p-2">
         {sendError ? (
-          <p className="mb-1 text-xs text-red-400">{sendError}</p>
+          <p className="mb-1 text-xs text-[color:var(--tt-danger)]">{sendError}</p>
         ) : null}
         <div className="flex gap-2">
           <input
@@ -485,13 +529,13 @@ export default function TradeRoomBroadcastLiveChat({
                   : "Sign in to chat"
             }
             maxLength={500}
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-gray-600 disabled:opacity-50"
+            className="tt-broadcast-chat-field tt-messages-v2-composer-field min-w-0 flex-1 rounded-lg px-3 py-2 text-sm disabled:opacity-50"
           />
           <button
             type="button"
             disabled={disabled || !userId || !draft.trim()}
             onClick={() => void onSend()}
-            className="shrink-0 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 disabled:opacity-50"
+            className="tt-v2-btn-primary shrink-0 px-3 py-2 text-xs font-semibold disabled:opacity-50"
           >
             Send
           </button>

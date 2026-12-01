@@ -147,6 +147,10 @@ export default function TradeFilterBar({
       ? "Timeframe"
       : selectedTimeframe
 
+  const resolvedAccountPickerLayout = isTradesVariant
+    ? "v2"
+    : accountPickerLayout
+
   function renderAccountSelect(className = "") {
     return (
       <TradeAccountPicker
@@ -161,7 +165,7 @@ export default function TradeFilterBar({
         showExternalCreateButton={false}
         hideManageAccounts={false}
         onPickerOpen={onAccountPickerOpen}
-        filterLayout={accountPickerLayout}
+        filterLayout={resolvedAccountPickerLayout}
       />
     )
   }
@@ -191,10 +195,10 @@ export default function TradeFilterBar({
             {...(tourTargetId
               ? { "data-tt-tour-target": tourTargetId }
               : {})}
-            className={`relative z-50 flex max-w-full overflow-visible rounded-xl border border-white/10 bg-white/5 backdrop-blur-md w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:px-4 md:py-3 ${
+            className={`relative z-50 flex max-w-full overflow-visible w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:px-4 md:py-3 ${
               isTradesVariant
-                ? `px-2 py-3${trailingEnd ? " md:pr-[9.5rem]" : ""}`
-                : "px-3 py-2"
+                ? `tt-trades-v2-filter-bar px-2 py-3${trailingEnd ? " md:pr-[9.5rem]" : ""}`
+                : "rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md"
             }`}
           >
             {isTradesVariant && trailingEnd ? (
@@ -223,7 +227,16 @@ export default function TradeFilterBar({
                   value={accountTypeFilter}
                   onChange={onAccountTypeChange}
                   className="md:w-auto"
-                  triggerClassName={SELECT_FILTER_TRIGGER_CLASS}
+                  triggerClassName={
+                    isTradesVariant
+                      ? "tt-trades-v2-toolbar-select tt-mobile-web-hit-y"
+                      : SELECT_FILTER_TRIGGER_CLASS
+                  }
+                  menuClassName={
+                    isTradesVariant
+                      ? "tt-trades-v2-portaled-menu fixed z-[10070] max-h-60 overflow-x-hidden overflow-y-auto rounded-lg shadow-lg"
+                      : undefined
+                  }
                   options={[...MODE_OPTIONS]}
                 />
               </div>
@@ -231,7 +244,11 @@ export default function TradeFilterBar({
                 <button
                   type="button"
                   onClick={() => setTimeframeOpen(true)}
-                  className="w-full rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 md:h-[34px] md:w-auto md:py-0"
+                  className={
+                    isTradesVariant
+                      ? "tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn w-full md:h-[34px] md:w-auto"
+                      : "w-full rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 md:h-[34px] md:w-auto md:py-0"
+                  }
                 >
                   {timeframeButtonLabel}
                 </button>

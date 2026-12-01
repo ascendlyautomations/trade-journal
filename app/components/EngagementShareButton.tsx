@@ -5,6 +5,9 @@ import type { MouseEvent } from "react"
 export const ENGAGEMENT_SHARE_BUTTON_CLASS =
   "tt-mobile-web-hit flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-gray-300 transition hover:bg-white/10 hover:text-white"
 
+export const FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS =
+  "tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
+
 type EngagementShareButtonProps = {
   onClick: (e: MouseEvent<HTMLButtonElement>) => void
   ariaLabel?: string

@@ -41,6 +41,7 @@ type MobileWebProfileHeaderProps = {
   onOpenFollowers: () => void
   onOpenFollowing: () => void
   onEditProfile: () => void
+  onShareProfile?: () => void
   onCreateStory: () => void
   onCreatePost: () => void
   onCreateReel: () => void
@@ -96,28 +97,6 @@ function compactCount(value: number): string {
   return String(value)
 }
 
-async function shareProfile(profile: ProfileHeaderData) {
-  const username = String(profile.username ?? "").trim()
-  const path = username
-    ? `/profile/${encodeURIComponent(username)}`
-    : `/profile/${encodeURIComponent(String(profile.id ?? ""))}`
-  const url = `${window.location.origin}${path}`
-  const title = profile.name || username || "TradeTraxs profile"
-  try {
-    if (navigator.share) {
-      await navigator.share({ title, url })
-      return
-    }
-  } catch {
-    return
-  }
-  try {
-    await navigator.clipboard.writeText(url)
-  } catch {
-    /* ignore */
-  }
-}
-
 const CHIP_OUTLINE =
   "inline-flex h-8 min-h-11 flex-1 items-center justify-center gap-1 rounded-[14px] border border-border bg-transparent px-2.5 text-[13px] font-semibold text-[color:var(--tt-text,#1f2328)]"
 
@@ -141,6 +120,7 @@ export default function MobileWebProfileHeader({
   onOpenFollowers,
   onOpenFollowing,
   onEditProfile,
+  onShareProfile,
   onStoryFileSelect,
   onCreateStory,
   onCreatePost,
@@ -163,8 +143,8 @@ export default function MobileWebProfileHeader({
   const showRoomRow = isOwnProfile || canShowVisitorRoomCta
 
   return (
-    <div
-      className="relative px-1 pt-1"
+    <header
+      className="tt-profile-v2-header relative px-0 py-0 sm:px-0"
       {...(isOwnProfile ? { "data-tt-tour-target": "profileIdentity" } : {})}
     >
       {isOwnProfile ? (
@@ -212,7 +192,7 @@ export default function MobileWebProfileHeader({
         <input
           id="storyUploadInput"
           type="file"
-          accept="image/*"
+          accept="image/*,video/mp4,video/quicktime,.mp4,.mov"
           className="hidden"
           onChange={onStoryFileSelect}
         />
@@ -314,7 +294,8 @@ export default function MobileWebProfileHeader({
             </button>
             <button
               type="button"
-              onClick={() => void shareProfile(profile)}
+              onClick={() => onShareProfile?.()}
+              disabled={!onShareProfile}
               className={CHIP_OUTLINE}
             >
               <Share className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
@@ -325,6 +306,7 @@ export default function MobileWebProfileHeader({
           <>
             <div className="min-w-0 flex-1">
               <FollowButton
+                variant="profileV2"
                 targetUserId={profile.id}
                 currentUserId={currentUserId}
                 targetIsPrivate={profile.is_private}
@@ -367,6 +349,6 @@ export default function MobileWebProfileHeader({
           <ChevronRight className="h-4 w-4 shrink-0 text-[color:var(--tt-text-muted,#57606a)]" aria-hidden />
         </button>
       ) : null}
-    </div>
+    </header>
   )
 }

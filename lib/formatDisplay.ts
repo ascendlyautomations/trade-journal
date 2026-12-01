@@ -79,6 +79,18 @@ export function formatSignedPnlDisplay(value: unknown, empty = "—"): string {
   return number > 0 ? `+${formatted}` : formatted
 }
 
+/** Trades list/detail cards — always show cents (e.g. +$1,031.70). */
+export function formatSignedTradeCardPnl(value: unknown, empty = "—"): string {
+  if (value === null || value === undefined) return empty
+  const number = Number(value)
+  if (!Number.isFinite(number)) return empty
+  const formatted = formatPnlCurrency(number, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  return number > 0 ? `+${formatted}` : formatted
+}
+
 /**
  * Human-readable duration from entry/exit timestamps (TradeCard / trades page).
  */

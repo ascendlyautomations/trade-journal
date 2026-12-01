@@ -8,11 +8,14 @@ import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import type { TradesPageListItem } from "@/lib/copyTradePresentation"
 import {
   buildMobileWebTradesChips,
-  sortTradeListItemsForMobileWeb,
-  tradeListItemMatchesMobileWebSearch,
   type MobileWebTradesChipId,
 } from "@/lib/mobileWebTradesPresentation"
+import { DEFAULT_TRADES_PAGE_ADVANCED_FILTERS } from "@/lib/tradesPageFilters"
 import type { TradesSortKey } from "@/lib/tradesSort"
+import type {
+  TradesPageAdvancedFilters,
+  TradesResultFilter,
+} from "@/lib/tradesPageFilters"
 import { Search, SlidersHorizontal } from "lucide-react"
 import MobileWebNetworkNotice from "@/app/components/mobile/MobileWebNetworkNotice"
 import MobileWebTradeJournalCard from "./MobileWebTradeJournalCard"
@@ -35,8 +38,12 @@ type MobileWebTradesSurfaceProps = {
   onCustomRangeApply: (start: string, end: string) => void
   selectedDate: string
   onSelectedDateChange: (value: string) => void
-  resultFilter: "all" | "wins" | "losses"
-  onResultFilterChange: Dispatch<SetStateAction<"all" | "wins" | "losses">>
+  resultFilter: TradesResultFilter
+  onResultFilterChange: Dispatch<SetStateAction<TradesResultFilter>>
+  searchQuery: string
+  onSearchQueryChange: (value: string) => void
+  advancedFilters: TradesPageAdvancedFilters
+  onAdvancedFiltersChange: (value: TradesPageAdvancedFilters) => void
   onOpenQuickInput: () => void
   showPublicOnly: boolean
   onTogglePublicOnly: () => void
@@ -87,6 +94,10 @@ export default function MobileWebTradesSurface({
   onOpenPerformanceShare,
   sortBy,
   onSortByChange,
+  searchQuery,
+  onSearchQueryChange,
+  advancedFilters,
+  onAdvancedFiltersChange,
   displayedTradeItems,
   visibleTradesLength,
   hasAnyTrades,
@@ -105,7 +116,6 @@ export default function MobileWebTradesSurface({
   onRetryLoad,
   retryingLoad = false,
 }: MobileWebTradesSurfaceProps) {
-  const [search, setSearch] = useState("")
   const [filterOpen, setFilterOpen] = useState(false)
 
   const accountLabel = accounts.find((account) => account.value === accountFilter)
@@ -114,7 +124,7 @@ export default function MobileWebTradesSurface({
   const chips = useMemo(
     () =>
       buildMobileWebTradesChips({
-        search,
+        search: searchQuery,
         accountFilter,
         accountLabel,
         accountTypeFilter,
@@ -125,6 +135,7 @@ export default function MobileWebTradesSurface({
         resultFilter,
         showPublicOnly,
         sortBy,
+        advancedFilters,
       }),
     [
       accountFilter,
@@ -132,8 +143,9 @@ export default function MobileWebTradesSurface({
       accountTypeFilter,
       customRangeEnd,
       customRangeStart,
+      advancedFilters,
       resultFilter,
-      search,
+      searchQuery,
       selectedDate,
       showPublicOnly,
       sortBy,
@@ -141,17 +153,12 @@ export default function MobileWebTradesSurface({
     ]
   )
 
-  const items = useMemo(() => {
-    const matched = displayedTradeItems.filter((item) =>
-      tradeListItemMatchesMobileWebSearch(item, search)
-    )
-    return sortTradeListItemsForMobileWeb(matched, sortBy)
-  }, [displayedTradeItems, search, sortBy])
+  const items = displayedTradeItems
 
   function removeChip(id: MobileWebTradesChipId) {
     switch (id) {
       case "search":
-        setSearch("")
+        onSearchQueryChange("")
         break
       case "account":
         onAccountChange("all")
@@ -172,6 +179,39 @@ export default function MobileWebTradesSurface({
       case "sort":
         onSortByChange("newest")
         break
+      case "session":
+        onAdvancedFiltersChange({
+          ...advancedFilters,
+          sessionFilter: "all",
+        })
+        break
+      case "symbol":
+        onAdvancedFiltersChange({ ...advancedFilters, symbolTicker: "" })
+        break
+      case "setup":
+        onAdvancedFiltersChange({ ...advancedFilters, setupStrategy: "" })
+        break
+      case "hold":
+        onAdvancedFiltersChange({ ...advancedFilters, holdDurationBucket: "" })
+        break
+      case "direction":
+        onAdvancedFiltersChange({
+          ...advancedFilters,
+          directionFilter: "any",
+        })
+        break
+      case "visibility":
+        onAdvancedFiltersChange({
+          ...advancedFilters,
+          visibilityFilter: "any",
+        })
+        break
+      case "pictures":
+        onAdvancedFiltersChange({ ...advancedFilters, pictureOnly: false })
+        break
+      case "clearAdvanced":
+        onAdvancedFiltersChange(DEFAULT_TRADES_PAGE_ADVANCED_FILTERS)
+        break
       default:
         break
     }
@@ -179,24 +219,24 @@ export default function MobileWebTradesSurface({
 
   return (
     <div className="md:hidden mt-1 space-y-2.5">
-      <label className="relative block">
+      <label className="tt-trades-v2-search-wrap block">
         <span className="sr-only">Search trades</span>
         <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+          className="tt-trades-v2-search-icon"
           strokeWidth={2}
           aria-hidden
         />
         <input
           type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          value={searchQuery}
+          onChange={(event) => onSearchQueryChange(event.target.value)}
           placeholder="Search trades…"
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="search"
-          className="h-11 w-full rounded-[14px] border border-white/10 bg-white/10 py-2.5 pl-10 pr-3 text-[15px] text-[color:var(--tt-text,#f0f3f6)] placeholder:text-[color:var(--tt-text-placeholder,#939dab)] focus:outline-none focus:ring-2 focus:ring-[#4EC4E0]/40"
+          className="tt-trades-v2-search-input min-h-11 text-[15px]"
         />
       </label>
 
@@ -280,7 +320,7 @@ export default function MobileWebTradesSurface({
         <EmptyState
           title={
             hasAnyTrades
-              ? search.trim()
+              ? searchQuery.trim()
                 ? "No trades match these filters."
                 : "No trades match these filters."
               : "No trades yet"
@@ -295,13 +335,14 @@ export default function MobileWebTradesSurface({
               <button
                 type="button"
                 onClick={() => {
-                  setSearch("")
+                  onSearchQueryChange("")
                   onAccountChange("all")
                   onAccountTypeChange("all")
                   onTimeframeChange("all")
                   onSelectedDateChange("")
                   onResultFilterChange("all")
                   onSortByChange("newest")
+                  onAdvancedFiltersChange(DEFAULT_TRADES_PAGE_ADVANCED_FILTERS)
                   if (showPublicOnly) onTogglePublicOnly()
                 }}
                 className="rounded-[14px] bg-[#0A6E8A] px-4 py-2.5 text-sm font-semibold text-white"
@@ -413,6 +454,8 @@ export default function MobileWebTradesSurface({
         onOpenPerformanceShare={onOpenPerformanceShare}
         sortBy={sortBy}
         onSortByChange={onSortByChange}
+        advancedFilters={advancedFilters}
+        onAdvancedFiltersChange={onAdvancedFiltersChange}
       />
     </div>
   )

@@ -12,7 +12,12 @@ import { usePhoneWebDialogFocus } from "@/lib/usePhoneWebDialogFocus"
 import { SELECT_FILTER_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import { DASHBOARD_TF_LABEL_FROM_VALUE } from "@/lib/dashboardTimeframeLabels"
-import { TRADES_SORT_OPTIONS, type TradesSortKey } from "@/lib/tradesSort"
+import type { TradesSortKey } from "@/lib/tradesSort"
+import type {
+  TradesPageAdvancedFilters,
+  TradesResultFilter,
+} from "@/lib/tradesPageFilters"
+import TradesAdvancedFilterFields from "@/app/components/trades/TradesAdvancedFilterFields"
 
 const MODE_OPTIONS = [
   { label: "All Modes", value: "all" },
@@ -39,8 +44,10 @@ export type MobileWebTradesFilterSheetProps = {
   onCustomRangeApply: (start: string, end: string) => void
   selectedDate: string
   onSelectedDateChange: (value: string) => void
-  resultFilter: "all" | "wins" | "losses"
-  onResultFilterChange: Dispatch<SetStateAction<"all" | "wins" | "losses">>
+  resultFilter: TradesResultFilter
+  onResultFilterChange: Dispatch<SetStateAction<TradesResultFilter>>
+  advancedFilters: TradesPageAdvancedFilters
+  onAdvancedFiltersChange: (value: TradesPageAdvancedFilters) => void
   showPublicOnly: boolean
   onTogglePublicOnly: () => void
   onOpenPerformanceShare: () => void
@@ -73,6 +80,8 @@ export default function MobileWebTradesFilterSheet({
   onOpenPerformanceShare,
   sortBy,
   onSortByChange,
+  advancedFilters,
+  onAdvancedFiltersChange,
 }: MobileWebTradesFilterSheetProps) {
   const [timeframePickerOpen, setTimeframePickerOpen] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -178,76 +187,14 @@ export default function MobileWebTradesFilterSheet({
             </button>
           </section>
 
-          <section>
-            <h3
-              id="mobile-web-trades-filter-result"
-              className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary,#a8b3c2)]"
-            >
-              Result
-            </h3>
-            <div
-              className="grid grid-cols-3 gap-2"
-              role="group"
-              aria-labelledby="mobile-web-trades-filter-result"
-            >
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "wins", label: "Wins" },
-                  { id: "losses", label: "Losses" },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => onResultFilterChange(option.id)}
-                  aria-pressed={resultFilter === option.id}
-                  className={`h-11 rounded-[14px] text-sm font-semibold transition ${
-                    resultFilter === option.id
-                      ? "bg-[#0A6E8A] text-white"
-                      : "bg-white/10 text-[color:var(--tt-text-muted,#c0cad6)]"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <h3
-              id="mobile-web-trades-filter-sort"
-              className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary,#a8b3c2)]"
-            >
-              Sort
-            </h3>
-            <div
-              className="space-y-1.5"
-              role="group"
-              aria-labelledby="mobile-web-trades-filter-sort"
-            >
-              {TRADES_SORT_OPTIONS.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => onSortByChange(option.key)}
-                  aria-pressed={sortBy === option.key}
-                  className={`flex h-11 w-full items-center justify-between rounded-[14px] px-3 text-left text-sm font-medium transition ${
-                    sortBy === option.key
-                      ? "bg-white/15 text-white"
-                      : "bg-white/5 text-[color:var(--tt-text-muted,#c0cad6)]"
-                  }`}
-                >
-                  <span>{option.label}</span>
-                  {sortBy === option.key ? (
-                    <span className="text-[#4EC4E0]" aria-hidden>
-                      ✓
-                    </span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          </section>
+          <TradesAdvancedFilterFields
+            sortBy={sortBy}
+            onSortByChange={onSortByChange}
+            resultFilter={resultFilter}
+            onResultFilterChange={onResultFilterChange}
+            advanced={advancedFilters}
+            onAdvancedChange={onAdvancedFiltersChange}
+          />
 
           <section className="space-y-2">
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary,#a8b3c2)]">

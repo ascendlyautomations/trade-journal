@@ -20,6 +20,7 @@ type FeedCommentListProps = {
   onTogglePin?: (comment: any, pinned: boolean) => void
   onRetryComment?: (comment: any) => void
   deleteMenuClassName?: string
+  feedV2?: boolean
 }
 
 function FeedCommentList({
@@ -35,6 +36,7 @@ function FeedCommentList({
   onTogglePin,
   onRetryComment,
   deleteMenuClassName,
+  feedV2 = false,
 }: FeedCommentListProps) {
   const { topLevel, repliesByRootId } = useMemo(
     () => buildCommentThreads(comments),
@@ -46,7 +48,7 @@ function FeedCommentList({
   )
 
   return (
-    <div className="space-y-2">
+    <div className={feedV2 ? "tt-feed-v2-comment-list space-y-2" : "space-y-2"}>
       {topLevel.map((comment) => {
         const rootId = String(comment.id)
         const replies = repliesByRootId.get(rootId) ?? []

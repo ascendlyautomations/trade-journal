@@ -22,6 +22,7 @@ import {
   ProfileCalendarDayTradeRow,
   ProfileCalendarTradeDetailModal,
 } from "@/app/components/profile/ProfileCalendarDayTrades"
+import { cn } from "@/app/components/ui/cn"
 type TradeLike = {
   id: string | number
   created_at: string
@@ -63,6 +64,18 @@ type CalendarProps = {
   showAccountIdentifiers?: boolean
   /** Profile calendar uses constrained day-trade cards and detail modal layout. */
   dayTradePresentation?: "legacy" | "profile"
+  /** Profile Web V2 semantic calendar (IMP-14D); only with `dayTradePresentation="profile"`. */
+  appearanceV2?: boolean
+}
+
+function profileCalDayModifiers(
+  tradeCount: number,
+  totalPnl: number
+): "win" | "loss" | "breakeven" | null {
+  if (tradeCount <= 0) return null
+  if (totalPnl > 0) return "win"
+  if (totalPnl < 0) return "loss"
+  return "breakeven"
 }
 
 function accountContextLine(
@@ -98,8 +111,10 @@ export default function Calendar({
   showControls = false,
   showAccountIdentifiers = true,
   dayTradePresentation = "legacy",
+  appearanceV2 = false,
 }: CalendarProps) {
   const profileDayTrades = dayTradePresentation === "profile"
+  const profileV2 = appearanceV2 && profileDayTrades
   void showAccountFilter
   void showControls
 
@@ -181,9 +196,23 @@ export default function Calendar({
     0
   )
 
+  const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
   return (
-    <div className="tt-web-calendar space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-      <div className="flex items-center justify-between">
+    <div
+      className={
+        profileV2
+          ? "tt-profile-v2-calendar-card"
+          : "tt-web-calendar space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+      }
+    >
+      <div
+        className={
+          profileV2
+            ? "tt-profile-v2-cal-toolbar"
+            : "flex items-center justify-between"
+        }
+      >
         <button
           type="button"
           onClick={() =>
@@ -191,11 +220,21 @@ export default function Calendar({
               new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1)
             )
           }
-          className="rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+          className={
+            profileV2
+              ? "tt-profile-v2-cal-nav-btn"
+              : "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+          }
         >
           Prev
         </button>
-        <p className="text-sm font-medium text-white">{monthLabel}</p>
+        <p
+          className={
+            profileV2 ? "tt-profile-v2-cal-period" : "text-sm font-medium text-white"
+          }
+        >
+          {monthLabel}
+        </p>
         <button
           type="button"
           onClick={() =>
@@ -203,36 +242,45 @@ export default function Calendar({
               new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1)
             )
           }
-          className="rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+          className={
+            profileV2
+              ? "tt-profile-v2-cal-nav-btn"
+              : "rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+          }
         >
           Next
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-2 text-center text-xs text-gray-400 md:hidden">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <p key={d}>{d}</p>
-        ))}
-      </div>
-      <div className="hidden grid-cols-7 gap-2 text-center text-xs text-gray-400 md:grid">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+      <div
+        className={
+          profileV2
+            ? "tt-profile-v2-cal-weekdays"
+            : "grid grid-cols-7 gap-2 text-center text-xs text-gray-400"
+        }
+      >
+        {weekdayLabels.map((d) => (
           <p key={d}>{d}</p>
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div className={profileV2 ? "space-y-3" : "space-y-2"}>
         {weeks.map((week, weekIndex) => {
           const weekTotal = getWeekTotal(week)
           return (
-            <div key={`week-${weekIndex}`}>
-              <div className="grid grid-cols-7 gap-2 md:hidden">
-                {week
-                  .map((cell, idx) => {
+            <div
+              key={`week-${weekIndex}`}
+              className={profileV2 ? "tt-profile-v2-cal-week-row" : undefined}
+            >
+              {profileV2 ? (
+                <div className="tt-profile-v2-cal-week-grid">
+                  {week.map((cell, idx) => {
                     if (!cell.date) {
                       return (
                         <div
-                          key={`empty-mobile-${weekIndex}-${idx}`}
-                          className="aspect-square w-full rounded-lg border border-white/10 bg-white/[0.02]"
+                          key={`empty-v2-${weekIndex}-${idx}`}
+                          className="tt-profile-v2-cal-day-cell tt-profile-v2-cal-day-cell--empty"
+                          aria-hidden
                         />
                       )
                     }
@@ -246,85 +294,162 @@ export default function Calendar({
                       (sum, t) => sum + (Number(t.pnl) || 0),
                       0
                     )
-                    const active = selectedDay === key
+                    const outcome = profileCalDayModifiers(
+                      dayTrades.length,
+                      totalPnl
+                    )
                     return (
                       <button
-                        key={`mobile-${key}`}
+                        key={`v2-${key}`}
                         type="button"
                         onClick={() => setSelectedDay(key)}
-                        className={`relative z-10 flex aspect-square w-full cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-1 text-center text-xs transition md:p-2 md:text-sm ${
-                          dayTrades.length === 0
-                            ? "border-white/15 bg-[#0b1220] text-gray-100"
-                            : totalPnl >= 0
-                            ? "border-green-400/40 bg-green-500/20 text-white"
-                            : "border-red-400/40 bg-red-500/20 text-white"
-                        } ${active ? "ring-2 ring-blue-400" : ""}`}
+                        className={cn(
+                          "tt-profile-v2-cal-day-cell",
+                          outcome === "win" && "tt-profile-v2-cal-day-cell--win",
+                          outcome === "loss" && "tt-profile-v2-cal-day-cell--loss",
+                          outcome === "breakeven" &&
+                            "tt-profile-v2-cal-day-cell--breakeven",
+                          selectedDay === key &&
+                            "tt-profile-v2-cal-day-cell--selected"
+                        )}
                       >
-                        <p className="w-full truncate text-center text-sm font-semibold leading-tight">
+                        <span className="tt-profile-v2-cal-day-num">
                           {cell.date.getDate()}
-                        </p>
-                        {dayTrades.length ? (
-                          <p className="mt-0.5 w-full truncate text-center text-[11px] font-medium leading-tight text-white/90">
+                        </span>
+                        {dayTrades.length > 0 ? (
+                          <span
+                            className={cn(
+                              "tt-profile-v2-cal-day-pnl",
+                              totalPnl > 0 && "tt-profile-v2-cal-day-pnl--pos",
+                              totalPnl < 0 && "tt-profile-v2-cal-day-pnl--neg"
+                            )}
+                          >
                             {formatPnlWholeDollars(totalPnl)}
-                          </p>
+                          </span>
+                        ) : null}
+                        {dayTrades.length > 0 ? (
+                          <span className="tt-profile-v2-cal-day-trades">
+                            {dayTrades.length === 1
+                              ? "1 tr"
+                              : `${dayTrades.length} tr`}
+                          </span>
                         ) : null}
                       </button>
                     )
                   })}
-              </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-7 gap-2 md:hidden">
+                    {week.map((cell, idx) => {
+                      if (!cell.date) {
+                        return (
+                          <div
+                            key={`empty-mobile-${weekIndex}-${idx}`}
+                            className="aspect-square w-full rounded-lg border border-white/10 bg-white/[0.02]"
+                          />
+                        )
+                      }
+                      const key = toDateKey(
+                        cell.date.getFullYear(),
+                        cell.date.getMonth(),
+                        cell.date.getDate()
+                      )
+                      const dayTrades = byDay[key] || []
+                      const totalPnl = dayTrades.reduce(
+                        (sum, t) => sum + (Number(t.pnl) || 0),
+                        0
+                      )
+                      const active = selectedDay === key
+                      return (
+                        <button
+                          key={`mobile-${key}`}
+                          type="button"
+                          onClick={() => setSelectedDay(key)}
+                          className={`relative z-10 flex aspect-square w-full cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-1 text-center text-xs transition md:p-2 md:text-sm ${
+                            dayTrades.length === 0
+                              ? "border-white/15 bg-[#0b1220] text-gray-100"
+                              : totalPnl >= 0
+                                ? "border-green-400/40 bg-green-500/20 text-white"
+                                : "border-red-400/40 bg-red-500/20 text-white"
+                          } ${active ? "ring-2 ring-blue-400" : ""}`}
+                        >
+                          <p className="w-full truncate text-center text-sm font-semibold leading-tight">
+                            {cell.date.getDate()}
+                          </p>
+                          {dayTrades.length ? (
+                            <p className="mt-0.5 w-full truncate text-center text-[11px] font-medium leading-tight text-white/90">
+                              {formatPnlWholeDollars(totalPnl)}
+                            </p>
+                          ) : null}
+                        </button>
+                      )
+                    })}
+                  </div>
 
-              <div className="hidden grid-cols-7 gap-2 md:grid">
-                {week.map((cell, idx) => {
-                  if (!cell.date) {
-                    return (
-                      <div
-                        key={`empty-${weekIndex}-${idx}`}
-                        className="h-14 rounded bg-transparent"
-                      />
-                    )
-                  }
-                  const key = toDateKey(
-                    cell.date.getFullYear(),
-                    cell.date.getMonth(),
-                    cell.date.getDate()
-                  )
-                  const dayTrades = byDay[key] || []
-                  const totalPnl = dayTrades.reduce(
-                    (sum, t) => sum + (Number(t.pnl) || 0),
-                    0
-                  )
-                  const active = selectedDay === key
-                  return (
-                    <button
-                      key={`desktop-${key}`}
-                      type="button"
-                      onClick={() => setSelectedDay(key)}
-                      className={`h-14 rounded p-1 text-left text-xs transition ${
-                        dayTrades.length === 0
-                          ? "bg-white/5 text-gray-400"
-                          : totalPnl >= 0
-                          ? "bg-green-500/20 text-green-200"
-                          : "bg-red-500/20 text-red-200"
-                      } ${active ? "ring-1 ring-blue-400" : ""}`}
-                    >
-                      <p>{cell.date.getDate()}</p>
-                      {dayTrades.length ? (
-                        <p className="mt-1 text-[10px] font-medium">
-                          {formatPnlWholeDollars(totalPnl)}
-                        </p>
-                      ) : null}
-                    </button>
-                  )
-                })}
-              </div>
+                  <div className="hidden grid-cols-7 gap-2 md:grid">
+                    {week.map((cell, idx) => {
+                      if (!cell.date) {
+                        return (
+                          <div
+                            key={`empty-${weekIndex}-${idx}`}
+                            className="h-14 rounded bg-transparent"
+                          />
+                        )
+                      }
+                      const key = toDateKey(
+                        cell.date.getFullYear(),
+                        cell.date.getMonth(),
+                        cell.date.getDate()
+                      )
+                      const dayTrades = byDay[key] || []
+                      const totalPnl = dayTrades.reduce(
+                        (sum, t) => sum + (Number(t.pnl) || 0),
+                        0
+                      )
+                      const active = selectedDay === key
+                      return (
+                        <button
+                          key={`desktop-${key}`}
+                          type="button"
+                          onClick={() => setSelectedDay(key)}
+                          className={`h-14 rounded p-1 text-left text-xs transition ${
+                            dayTrades.length === 0
+                              ? "bg-white/5 text-gray-400"
+                              : totalPnl >= 0
+                                ? "bg-green-500/20 text-green-200"
+                                : "bg-red-500/20 text-red-200"
+                          } ${active ? "ring-1 ring-blue-400" : ""}`}
+                        >
+                          <p>{cell.date.getDate()}</p>
+                          {dayTrades.length ? (
+                            <p className="mt-1 text-[10px] font-medium">
+                              {formatPnlWholeDollars(totalPnl)}
+                            </p>
+                          ) : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
 
               <div className="mt-1 flex justify-end pr-1">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    weekTotal >= 0
-                      ? "bg-green-500/20 text-green-400"
-                      : "bg-red-500/20 text-red-400"
-                  }`}
+                  className={
+                    profileV2
+                      ? cn(
+                          "tt-profile-v2-cal-week-total",
+                          weekTotal >= 0
+                            ? "tt-profile-v2-cal-week-total--pos"
+                            : "tt-profile-v2-cal-week-total--neg"
+                        )
+                      : `rounded-full px-3 py-1 text-xs font-semibold ${
+                          weekTotal >= 0
+                            ? "bg-green-500/20 text-green-400"
+                            : "bg-red-500/20 text-red-400"
+                        }`
+                  }
                 >
                   Week: {formatPnlWholeDollars(weekTotal)}
                 </span>
@@ -335,29 +460,70 @@ export default function Calendar({
       </div>
 
       <div
-        className={`mx-auto mt-6 w-full rounded-xl border border-white/10 bg-[#020617]/80 p-5 backdrop-blur-md ${
-          profileDayTrades ? "max-w-3xl" : "max-w-2xl"
-        }`}
+        className={
+          profileV2
+            ? "tt-profile-v2-cal-day-panel"
+            : `mx-auto mt-6 w-full rounded-xl border border-white/10 bg-[#020617]/80 p-5 backdrop-blur-md ${
+                profileDayTrades ? "max-w-3xl" : "max-w-2xl"
+              }`
+        }
       >
         {!selectedDay ? (
-          <p className="text-sm text-gray-400">Select a day to view trades.</p>
+          <p
+            className={
+              profileV2 ? "tt-profile-v2-tab-empty" : "text-sm text-gray-400"
+            }
+          >
+            Select a day to view trades.
+          </p>
         ) : tradesForDay.length === 0 ? (
-          <p className="text-sm text-gray-400">No trades on this day.</p>
+          <p
+            className={
+              profileV2 ? "tt-profile-v2-tab-empty" : "text-sm text-gray-400"
+            }
+          >
+            No trades on this day.
+          </p>
         ) : (
           <div>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2
+                className={
+                  profileV2
+                    ? "tt-profile-v2-cal-day-panel-title"
+                    : "text-lg font-semibold text-white"
+                }
+              >
                 Trades on {selectedDay}
               </h2>
-              <span className="text-sm text-gray-400">
+              <span
+                className={
+                  profileV2
+                    ? "tt-profile-v2-cal-day-panel-meta"
+                    : "text-sm text-gray-400"
+                }
+              >
                 {sortedDayTrades.length} trades
               </span>
             </div>
 
-            <div className="mb-4 text-xl font-semibold">
-              <span className={totalPnl >= 0 ? "text-green-400" : "text-red-400"}>
-                {formatPnlCurrency(totalPnl)}
-              </span>
+            <div className="mb-4">
+              {profileV2 ? (
+                <span
+                  className="tt-profile-v2-cal-day-pnl-total"
+                  data-sentiment={totalPnl >= 0 ? "positive" : "negative"}
+                >
+                  {formatPnlCurrency(totalPnl)}
+                </span>
+              ) : (
+                <span
+                  className={`text-xl font-semibold ${
+                    totalPnl >= 0 ? "text-green-400" : "text-red-400"
+                  }`}
+                >
+                  {formatPnlCurrency(totalPnl)}
+                </span>
+              )}
             </div>
 
             <div className="mt-3 space-y-3">

@@ -1,6 +1,11 @@
 "use client"
 
-import EngagementShareButton from "@/app/components/EngagementShareButton"
+import EngagementShareButton, {
+  ENGAGEMENT_SHARE_BUTTON_CLASS,
+  FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
+} from "@/app/components/EngagementShareButton"
+import { Heart, MessageCircle } from "lucide-react"
+import type { FeedEngagementSurface } from "@/lib/feedEngagementPresentation"
 import FeedCommentItem from "@/app/components/feed/FeedCommentItem"
 import EngagementCountButton from "@/app/components/EngagementCountButton"
 import ActionButton from "@/app/components/ui/ActionButton"
@@ -30,6 +35,8 @@ type PostInteractionsBaseProps = {
   onSharePost?: (post: any) => void
   stopPropagation?: boolean
   vaultContentRef?: VaultContentRef | null
+  /** Feed semantic engagement bar (optional). */
+  surface?: FeedEngagementSurface
 }
 
 const guard = (stop: boolean) =>
@@ -54,6 +61,7 @@ export function PostInteractionsEngagement({
   stopPropagation = false,
   vaultContentRef = null,
   className = "",
+  surface = "default",
 }: Omit<
   PostInteractionsBaseProps,
   | "commentsOpen"
@@ -61,19 +69,53 @@ export function PostInteractionsEngagement({
   | "commentSubmitting"
   | "onCommentChange"
   | "onSubmitComment"
-> & { className?: string }) {
+> & { className?: string; surface?: FeedEngagementSurface }) {
   const pid = String(post.id)
   const hydrationReady = useHydrationReady()
   // Prevent double-taps while syncing, but keep full opacity (pulse instead of gray-out).
   const likeDisabled = !hydrationReady || !user
+  const feedV2 = surface === "feed-v2"
+  const boxedClass = feedV2 ? "tt-feed-v2-engagement-btn" : undefined
+  const countClass = feedV2
+    ? "tt-feed-v2-engagement-count text-xs tabular-nums"
+    : "text-xs tabular-nums"
+  const rootClass = feedV2
+    ? `tt-feed-v2-engagement-row text-sm ${className}`.trim()
+    : `text-sm ${className}`.trim()
+
+  const likeIcon = feedV2 ? (
+    <Heart
+      className={`h-[18px] w-[18px] shrink-0 ${
+        likeMeta.liked
+          ? "fill-[var(--tt-negative)] text-[var(--tt-negative)]"
+          : "text-[var(--tt-text-secondary)]"
+      }`}
+      strokeWidth={1.75}
+      aria-hidden
+    />
+  ) : (
+    <span>{likeMeta.liked ? "❤️" : "🤍"}</span>
+  )
+
+  const commentIcon = feedV2 ? (
+    <MessageCircle
+      className="h-[18px] w-[18px] shrink-0 text-[var(--tt-text-secondary)]"
+      strokeWidth={1.75}
+      aria-hidden
+    />
+  ) : (
+    <span>💬</span>
+  )
 
   return (
-    <div className={`text-sm ${className}`.trim()} {...guard(stopPropagation)}>
-      <div className="flex w-full items-center gap-3">
+    <div className={rootClass} {...guard(stopPropagation)}>
+      <div className="flex w-full items-center gap-2 sm:gap-2.5">
         <EngagementCountButton
           variant="boxed"
-          icon={<span>{likeMeta.liked ? "❤️" : "🤍"}</span>}
+          boxedClassName={boxedClass}
+          icon={likeIcon}
           count={likeMeta.count}
+          countClassName={countClass}
           ariaLabel={likeMeta.liked ? "Unlike" : "Like"}
           disabled={likeDisabled || likeBusy}
           syncing={likeBusy}
@@ -84,13 +126,21 @@ export function PostInteractionsEngagement({
             onToggleLike(post)
           }}
           className={
-            likeMeta.liked ? "text-red-400 hover:text-red-300" : undefined
+            feedV2
+              ? likeMeta.liked
+                ? "tt-feed-v2-engagement-btn--liked"
+                : undefined
+              : likeMeta.liked
+                ? "text-red-400 hover:text-red-300"
+                : undefined
           }
         />
         <EngagementCountButton
           variant="boxed"
-          icon={<span>💬</span>}
+          boxedClassName={boxedClass}
+          icon={commentIcon}
           count={commentCount ?? comments.length}
+          countClassName={countClass}
           ariaLabel="View comments"
           onClick={(e) => {
             if (stopPropagation) e.stopPropagation()
@@ -100,6 +150,11 @@ export function PostInteractionsEngagement({
         {onSharePost ? (
           <EngagementShareButton
             ariaLabel="Share post"
+            className={
+              feedV2
+                ? FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS
+                : ENGAGEMENT_SHARE_BUTTON_CLASS
+            }
             onClick={(e) => {
               if (stopPropagation) e.stopPropagation()
               onSharePost(post)
@@ -109,6 +164,11 @@ export function PostInteractionsEngagement({
         <VaultEngagementTrailing
           contentRef={vaultContentRef}
           variant="boxed"
+          vaultButtonClassName={
+            feedV2
+              ? "tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
+              : undefined
+          }
         />
       </div>
     </div>

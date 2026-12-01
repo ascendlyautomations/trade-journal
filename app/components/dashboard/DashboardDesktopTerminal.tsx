@@ -5,7 +5,20 @@ import DashboardEquityCurve, {
   type EquityChartPoint,
 } from "@/app/components/dashboard/DashboardEquityCurve"
 import type { WeekdayChartPoint } from "@/app/components/dashboard/DashboardWeekdayChart"
-import type { SessionBuckets } from "@/app/components/dashboard/DashboardSessionChart"
+import DashboardWeekdayHeatmap from "@/app/components/dashboard/charts/DashboardWeekdayHeatmap"
+import DashboardHourTimeline from "@/app/components/dashboard/charts/DashboardHourTimeline"
+import type {
+  DashboardChartBarPoint,
+  WeekdayHeatmapSummary,
+} from "@/lib/analytics/dashboardChartBuckets"
+import type { TradingHoursSummary } from "@/app/(app)/dashboard/useDashboardAnalytics"
+import DashboardAnalytics from "@/app/components/dashboard/DashboardAnalytics"
+import DashboardHoldTime from "@/app/components/dashboard/DashboardHoldTime"
+import {
+  DashboardSessionV2MosaicBody,
+  type SessionBuckets,
+  type SessionPiePoint,
+} from "@/app/components/dashboard/DashboardSessionChart"
 import {
   DASHBOARD_SESSION_DISPLAY_ORDER,
   dashboardSessionDisplayName,
@@ -27,14 +40,15 @@ type StreakSummary = {
   currentStreak: number
   currentType: "win" | "loss" | "even" | null
 } | null
-type TradingHoursSummary = {
-  hourlyMap: Record<number, number>
-  hasValidTradingHoursData: boolean
-  bestHour: number | null
-  worstHour: number | null
-} | null
+export type DashboardChartDrilldownHandler = (payload: {
+  bucketLabel: string
+  futuresWeekdayCalendar?: number
+  entryHourET?: number
+}) => void
 
 export type DashboardDesktopTerminalProps = {
+  /** When `chartsOnly`, skips hero/KPI bands — used by Web V2 chart mosaic. */
+  presentation?: "full" | "chartsOnly"
   isPro: boolean
   deferredSectionsReady: boolean
   timeframeLabel: string
@@ -64,7 +78,9 @@ export type DashboardDesktopTerminalProps = {
   showSessions: boolean
   sessionBuckets: SessionBuckets
   weekdayData: WeekdayChartPoint[]
-  hourData: TradingHoursSummary
+  weekdayHeatmap: WeekdayHeatmapSummary
+  hourData: TradingHoursSummary | null
+  onChartDrilldown?: DashboardChartDrilldownHandler
   longShortPerformance: LongShortPerformance
   holdTimeStats: HoldTimeStats
   liveAccountValue?: ReactNode
@@ -73,6 +89,17 @@ export type DashboardDesktopTerminalProps = {
   showPersonalDrawdownFloor?: boolean
   /** All-time total withdrawn (live ledger + prop payouts); null while loading. */
   totalWithdrawalsAmount?: number | null
+  /** Web V2 mosaic: trade-count session pie slices. */
+  sessionPieData?: SessionPiePoint[]
+  symbolPerformanceRows?: Array<{
+    ticker: string
+    totalTrades: number
+    wins: number
+    winRate: number
+    totalPnL: number
+    avgRR: number | null
+  }>
+  hasAnyTrades?: boolean
 }
 
 function pnlClass(value: number) {
@@ -267,42 +294,8 @@ function WinLossRing({
   )
 }
 
-function SignedColumns({
-  points,
-  label,
-}: {
-  points: { key: string; label: string; value: number }[]
-  label: (point: { key: string; label: string; value: number }) => string
-}) {
-  const max = Math.max(1, ...points.map((point) => Math.abs(point.value)))
-  return (
-    <div className="flex h-36 items-stretch gap-2">
-      {points.map((point) => {
-        const height =
-          point.value === 0 ? 0 : Math.max(8, (Math.abs(point.value) / max) * 100)
-        const negative = point.value < 0
-        return (
-          <div key={point.key} className="flex min-w-0 flex-1 flex-col">
-            <div className="relative flex-1">
-              <div className="absolute inset-x-0 top-1/2 h-px bg-white/10" />
-              <div
-                className={`absolute inset-x-1 rounded-sm ${barTone(point.value)} ${
-                  negative ? "top-1/2" : "bottom-1/2"
-                }`}
-                style={{ height: `${height / 2}%` }}
-              />
-            </div>
-            <span className="mt-1 truncate text-center text-[11px] text-gray-400">
-              {label(point)}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 export default function DashboardDesktopTerminal({
+  presentation = "full",
   isPro,
   deferredSectionsReady,
   timeframeLabel,
@@ -332,7 +325,9 @@ export default function DashboardDesktopTerminal({
   showSessions,
   sessionBuckets,
   weekdayData,
+  weekdayHeatmap,
   hourData,
+  onChartDrilldown,
   longShortPerformance,
   holdTimeStats,
   liveAccountValue = null,
@@ -340,7 +335,11 @@ export default function DashboardDesktopTerminal({
   equityCurveUsesAccountBalance = false,
   showPersonalDrawdownFloor = false,
   totalWithdrawalsAmount = null,
+  sessionPieData = [],
+  symbolPerformanceRows = [],
+  hasAnyTrades = false,
 }: DashboardDesktopTerminalProps) {
+  const v2ChartsMosaic = presentation === "chartsOnly"
   const worstDayDisplay = formatDashboardWorstDayDisplay(
     periodTradingDayCount,
     worstDay,
@@ -357,11 +356,21 @@ export default function DashboardDesktopTerminal({
   const shortPnL = longShortPerformance.short?.totalPnL ?? 0
   const sideMax = Math.max(1, Math.abs(longPnL), Math.abs(shortPnL))
   const avgMax = Math.max(1, Math.abs(avgWin), Math.abs(avgLoss))
-  const hourPoints = Array.from({ length: 24 }, (_, hour) => ({
-    key: String(hour),
-    label: formatHour(hour, true),
-    value: hourData?.hourlyMap?.[hour] ?? 0,
-  }))
+  const handleWeekdaySelect = (point: DashboardChartBarPoint) => {
+    if (!onChartDrilldown || point.tradeCount === 0) return
+    onChartDrilldown({
+      bucketLabel: point.label,
+      futuresWeekdayCalendar: point.calendarWeekday,
+    })
+  }
+
+  const handleHourSelect = (point: DashboardChartBarPoint) => {
+    if (!onChartDrilldown || point.tradeCount === 0 || point.hourET == null) return
+    onChartDrilldown({
+      bucketLabel: formatHour(point.hourET),
+      entryHourET: point.hourET,
+    })
+  }
 
   const holdRows = [
     { label: "Average", seconds: holdTimeStats.avgHoldSeconds },
@@ -372,6 +381,317 @@ export default function DashboardDesktopTerminal({
     1,
     ...holdRows.map((row) => row.seconds ?? 0)
   )
+
+  const chartsBlock = (
+    <>
+      {!isPro ? (
+        <div>
+          <SectionTitle>Trading Insights</SectionTitle>
+          <div className="tt-dash-2">
+            <Panel>
+              <p className="mb-3 text-sm font-semibold text-white">Long vs. Short Performance</p>
+              <div className="space-y-4">
+                <HBar
+                  label="Long"
+                  detail={
+                    longShortPerformance.long
+                      ? `${longShortPerformance.long.winRate.toFixed(0)}% win`
+                      : "No trades"
+                  }
+                  amount={longPnL}
+                  max={sideMax}
+                  valueLabel={
+                    longShortPerformance.long ? formatCurrency(longPnL) : "—"
+                  }
+                />
+                <HBar
+                  label="Short"
+                  detail={
+                    longShortPerformance.short
+                      ? `${longShortPerformance.short.winRate.toFixed(0)}% win`
+                      : "No trades"
+                  }
+                  amount={shortPnL}
+                  max={sideMax}
+                  valueLabel={
+                    longShortPerformance.short ? formatCurrency(shortPnL) : "—"
+                  }
+                />
+              </div>
+            </Panel>
+            <Panel>
+              <p className="mb-3 text-sm font-semibold text-white">
+                Trading Session Performance
+              </p>
+              {showSessions ? (
+                v2ChartsMosaic && sessionPieData.length > 0 ? (
+                  <DashboardSessionV2MosaicBody
+                    sessionPieData={sessionPieData}
+                    sessionBuckets={sessionBuckets}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
+                      const stats = sessionBuckets[name]
+                      const pnl = stats?.totalPnL ?? 0
+                      return (
+                        <HBar
+                          key={name}
+                          label={sessionLabel(name)}
+                          detail={
+                            stats?.totalTrades
+                              ? `${stats.totalTrades} trades`
+                              : "No trades"
+                          }
+                          amount={pnl}
+                          max={sessionMax}
+                          valueLabel={stats ? formatCurrency(pnl) : "—"}
+                        />
+                      )
+                    })}
+                  </div>
+                )
+              ) : (
+                <p className="text-sm text-gray-400">
+                  Session breakdown is hidden in dashboard settings.
+                </p>
+              )}
+            </Panel>
+          </div>
+        </div>
+      ) : null}
+
+      <div>
+        <SectionTitle>Weekdays</SectionTitle>
+        <Panel>
+          <p className="mb-3 text-sm font-semibold text-white md:text-[color:var(--tt-text)]">
+            Performance by Weekday
+          </p>
+          <DashboardWeekdayHeatmap
+            points={weekdayHeatmap.points}
+            hasActivity={weekdayHeatmap.hasActivity}
+            bestLabel={weekdayHeatmap.bestLabel}
+            worstLabel={weekdayHeatmap.worstLabel}
+            showInlineValues
+            onSelectBar={onChartDrilldown ? handleWeekdaySelect : undefined}
+          />
+        </Panel>
+      </div>
+
+      {isPro ? (
+        <>
+          <div>
+            <SectionTitle>Performance Breakdown</SectionTitle>
+            <div className="tt-dash-3">
+              <Panel>
+                <p className="mb-3 text-sm font-semibold text-white">Win / Loss</p>
+                <WinLossRing
+                  winRate={winRate}
+                  winCount={winCount}
+                  lossCount={lossCount}
+                />
+              </Panel>
+              <Panel>
+                <p className="mb-3 text-sm font-semibold text-white">Long / Short</p>
+                <div className="space-y-4">
+                  <HBar
+                    label="Long"
+                    detail={
+                      longShortPerformance.long
+                        ? `${longShortPerformance.long.winRate.toFixed(0)}% win`
+                        : "No trades"
+                    }
+                    amount={longPnL}
+                    max={sideMax}
+                    valueLabel={
+                      longShortPerformance.long ? formatCurrency(longPnL) : "—"
+                    }
+                  />
+                  <HBar
+                    label="Short"
+                    detail={
+                      longShortPerformance.short
+                        ? `${longShortPerformance.short.winRate.toFixed(0)}% win`
+                        : "No trades"
+                    }
+                    amount={shortPnL}
+                    max={sideMax}
+                    valueLabel={
+                      longShortPerformance.short ? formatCurrency(shortPnL) : "—"
+                    }
+                  />
+                </div>
+              </Panel>
+              <Panel>
+                <p className="mb-3 text-sm font-semibold text-white">Average Win / Loss</p>
+                <div className="space-y-4">
+                  <HBar
+                    label="Avg Win"
+                    amount={avgWin}
+                    max={avgMax}
+                    valueLabel={formatCurrency(avgWin)}
+                  />
+                  <HBar
+                    label="Avg Loss"
+                    amount={avgLoss}
+                    max={avgMax}
+                    valueLabel={formatCurrency(avgLoss)}
+                  />
+                </div>
+              </Panel>
+            </div>
+          </div>
+
+          <div>
+            <SectionTitle>
+              {v2ChartsMosaic ? "Session & hour performance" : "When You Perform Best"}
+            </SectionTitle>
+            <div className="tt-dash-2 tt-dash-v2-equal-pair">
+              {showSessions ? (
+                <Panel
+                  className={
+                    v2ChartsMosaic
+                      ? "tt-dash-v2-session-panel flex h-full min-h-0 flex-col"
+                      : "tt-dash-span-2"
+                  }
+                >
+                  <p className="mb-2 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                    Performance by Session
+                  </p>
+                  {v2ChartsMosaic && sessionPieData.length > 0 ? (
+                    <div className="min-h-0 flex-1">
+                      <DashboardSessionV2MosaicBody
+                        sessionPieData={sessionPieData}
+                        sessionBuckets={sessionBuckets}
+                      />
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
+                        const stats = sessionBuckets[name]
+                        const pnl = stats?.totalPnL ?? 0
+                        return (
+                          <HBar
+                            key={name}
+                            label={sessionLabel(name)}
+                            detail={
+                              stats?.totalTrades
+                                ? `${stats.totalTrades} trades`
+                                : "No trades"
+                            }
+                            amount={pnl}
+                            max={sessionMax}
+                            valueLabel={stats ? formatCurrency(pnl) : "—"}
+                          />
+                        )
+                      })}
+                    </div>
+                  )}
+                </Panel>
+              ) : null}
+              {v2ChartsMosaic ? (
+                <Panel className="tt-dash-v2-hour-panel flex h-full min-h-0 flex-col">
+                  <p className="mb-2 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                    Performance by Hour
+                  </p>
+                  {hourData ? (
+                    <div className="flex min-h-0 flex-1 flex-col">
+                      <DashboardHourTimeline
+                        summary={hourData}
+                        onSelectBar={onChartDrilldown ? handleHourSelect : undefined}
+                        layout="v2-mosaic"
+                      />
+                    </div>
+                  ) : null}
+                </Panel>
+              ) : null}
+            </div>
+            {!v2ChartsMosaic ? (
+              <div>
+                <SectionTitle>Trading Hours</SectionTitle>
+                <div className="tt-dash-2">
+                  <Panel className="tt-dash-span-2">
+                    <p className="mb-2 text-sm font-semibold text-white md:text-[color:var(--tt-text)]">
+                      Performance by Hour
+                    </p>
+                    {hourData ? (
+                      <DashboardHourTimeline
+                        summary={hourData}
+                        onSelectBar={onChartDrilldown ? handleHourSelect : undefined}
+                      />
+                    ) : null}
+                  </Panel>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div>
+            <SectionTitle>Trading Behavior</SectionTitle>
+            <div className="tt-dash-2 tt-dash-v2-equal-pair">
+              <Panel
+                className={
+                  v2ChartsMosaic
+                    ? "flex h-full min-h-0 flex-col"
+                    : "tt-dash-span-2"
+                }
+              >
+                <p className="mb-3 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                  Hold Time
+                </p>
+                {v2ChartsMosaic ? (
+                  <DashboardHoldTime
+                    stats={holdTimeStats}
+                    totalTrades={totalTrades}
+                    embedded
+                  />
+                ) : holdTimeStats.hasDurationData ? (
+                  <div className="space-y-3">
+                    {holdRows.map((row) => (
+                      <HBar
+                        key={row.label}
+                        label={row.label}
+                        amount={row.seconds ?? 0}
+                        max={holdMax}
+                        valueLabel={holdLabel(row.seconds)}
+                        neutral
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-400">
+                    Hold time appears once trades include a duration.
+                  </p>
+                )}
+              </Panel>
+              {v2ChartsMosaic ? (
+                <Panel className="flex h-full min-h-0 flex-col overflow-x-auto">
+                  <p className="mb-3 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                    Symbol Performance
+                  </p>
+                  <DashboardAnalytics
+                    symbolPerformanceRows={symbolPerformanceRows}
+                    hasAnyTrades={hasAnyTrades}
+                    deferredSectionsReady={deferredSectionsReady}
+                    weekdayData={weekdayData}
+                    longShortPerformance={longShortPerformance}
+                    holdTimeStats={holdTimeStats}
+                    totalTrades={totalTrades}
+                    sections="symbol"
+                    embedded
+                  />
+                </Panel>
+              ) : null}
+            </div>
+          </div>
+        </>
+      ) : null}
+    </>
+  )
+
+  if (presentation === "chartsOnly") {
+    return <div className="tt-dash-v2-charts-mosaic-inner">{chartsBlock}</div>
+  }
 
   return (
     <div className="tt-dash-desktop-v1">
@@ -571,239 +891,7 @@ export default function DashboardDesktopTerminal({
         </div>
       ) : null}
 
-      {!isPro ? (
-        <div>
-          <SectionTitle>Trading Insights</SectionTitle>
-          <div className="tt-dash-2">
-            <Panel>
-              <p className="mb-3 text-sm font-semibold text-white">Long vs. Short Performance</p>
-              <div className="space-y-4">
-                <HBar
-                  label="Long"
-                  detail={
-                    longShortPerformance.long
-                      ? `${longShortPerformance.long.winRate.toFixed(0)}% win`
-                      : "No trades"
-                  }
-                  amount={longPnL}
-                  max={sideMax}
-                  valueLabel={
-                    longShortPerformance.long ? formatCurrency(longPnL) : "—"
-                  }
-                />
-                <HBar
-                  label="Short"
-                  detail={
-                    longShortPerformance.short
-                      ? `${longShortPerformance.short.winRate.toFixed(0)}% win`
-                      : "No trades"
-                  }
-                  amount={shortPnL}
-                  max={sideMax}
-                  valueLabel={
-                    longShortPerformance.short ? formatCurrency(shortPnL) : "—"
-                  }
-                />
-              </div>
-            </Panel>
-            <Panel>
-              <p className="mb-3 text-sm font-semibold text-white">
-                Trading Session Performance
-              </p>
-              {showSessions ? (
-                <div className="space-y-3">
-                  {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
-                    const stats = sessionBuckets[name]
-                    const pnl = stats?.totalPnL ?? 0
-                    return (
-                      <HBar
-                        key={name}
-                        label={sessionLabel(name)}
-                        detail={
-                          stats?.totalTrades
-                            ? `${stats.totalTrades} trades`
-                            : "No trades"
-                        }
-                        amount={pnl}
-                        max={sessionMax}
-                        valueLabel={stats ? formatCurrency(pnl) : "—"}
-                      />
-                    )
-                  })}
-                </div>
-              ) : (
-                <p className="text-sm text-gray-400">
-                  Session breakdown is hidden in dashboard settings.
-                </p>
-              )}
-            </Panel>
-          </div>
-        </div>
-      ) : null}
-
-      {isPro ? (
-        <>
-          <div>
-            <SectionTitle>Performance Breakdown</SectionTitle>
-            <div className="tt-dash-3">
-              <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Win / Loss</p>
-                <WinLossRing
-                  winRate={winRate}
-                  winCount={winCount}
-                  lossCount={lossCount}
-                />
-              </Panel>
-              <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Long / Short</p>
-                <div className="space-y-4">
-                  <HBar
-                    label="Long"
-                    detail={
-                      longShortPerformance.long
-                        ? `${longShortPerformance.long.winRate.toFixed(0)}% win`
-                        : "No trades"
-                    }
-                    amount={longPnL}
-                    max={sideMax}
-                    valueLabel={
-                      longShortPerformance.long ? formatCurrency(longPnL) : "—"
-                    }
-                  />
-                  <HBar
-                    label="Short"
-                    detail={
-                      longShortPerformance.short
-                        ? `${longShortPerformance.short.winRate.toFixed(0)}% win`
-                        : "No trades"
-                    }
-                    amount={shortPnL}
-                    max={sideMax}
-                    valueLabel={
-                      longShortPerformance.short ? formatCurrency(shortPnL) : "—"
-                    }
-                  />
-                </div>
-              </Panel>
-              <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Average Win / Loss</p>
-                <div className="space-y-4">
-                  <HBar
-                    label="Avg Win"
-                    amount={avgWin}
-                    max={avgMax}
-                    valueLabel={formatCurrency(avgWin)}
-                  />
-                  <HBar
-                    label="Avg Loss"
-                    amount={avgLoss}
-                    max={avgMax}
-                    valueLabel={formatCurrency(avgLoss)}
-                  />
-                </div>
-              </Panel>
-            </div>
-          </div>
-
-          <div>
-            <SectionTitle>When You Perform Best</SectionTitle>
-            <div className="tt-dash-2">
-              {showSessions ? (
-                <Panel>
-                  <p className="mb-3 text-sm font-semibold text-white">
-                    Performance by Session
-                  </p>
-                  <div className="space-y-3">
-                    {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
-                      const stats = sessionBuckets[name]
-                      const pnl = stats?.totalPnL ?? 0
-                      return (
-                        <HBar
-                          key={name}
-                          label={sessionLabel(name)}
-                          detail={
-                            stats?.totalTrades
-                              ? `${stats.totalTrades} trades`
-                              : "No trades"
-                          }
-                          amount={pnl}
-                          max={sessionMax}
-                          valueLabel={stats ? formatCurrency(pnl) : "—"}
-                        />
-                      )
-                    })}
-                  </div>
-                </Panel>
-              ) : null}
-              <Panel className={showSessions ? "" : "tt-dash-span-2"}>
-                <p className="mb-3 text-sm font-semibold text-white">
-                  Performance by Weekday
-                </p>
-                <SignedColumns
-                  points={weekdayData.map((point) => ({
-                    key: point.day,
-                    label: point.day,
-                    value: point.pnl,
-                  }))}
-                  label={(point) => point.label}
-                />
-              </Panel>
-            </div>
-          </div>
-
-          <div>
-            <SectionTitle>Trading Behavior</SectionTitle>
-            <div className="tt-dash-2">
-              <Panel>
-                <p className="mb-1 text-sm font-semibold text-white">
-                  Performance by Hour
-                </p>
-                {hourData?.hasValidTradingHoursData ? (
-                  <>
-                    <SignedColumns
-                      points={hourPoints}
-                      label={(point) =>
-                        Number(point.key) % 6 === 0 ? point.label : ""
-                      }
-                    />
-                    {hourData.bestHour != null && hourData.worstHour != null ? (
-                      <p className="mt-2 text-[11px] text-gray-400">
-                        Best {formatHour(hourData.bestHour)} · Worst{" "}
-                        {formatHour(hourData.worstHour)}
-                      </p>
-                    ) : null}
-                  </>
-                ) : (
-                  <p className="text-sm text-gray-400">
-                    Add entry and exit times to see hourly performance.
-                  </p>
-                )}
-              </Panel>
-              <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Hold Time</p>
-                {holdTimeStats.hasDurationData ? (
-                  <div className="space-y-3">
-                    {holdRows.map((row) => (
-                      <HBar
-                        key={row.label}
-                        label={row.label}
-                        amount={row.seconds ?? 0}
-                        max={holdMax}
-                        valueLabel={holdLabel(row.seconds)}
-                        neutral
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-400">
-                    Hold time appears once trades include a duration.
-                  </p>
-                )}
-              </Panel>
-            </div>
-          </div>
-        </>
-      ) : null}
+      {chartsBlock}
     </div>
   )
 }

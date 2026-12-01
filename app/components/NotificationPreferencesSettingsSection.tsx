@@ -10,6 +10,12 @@ import {
   subscribeNotificationPreferencesCache,
   updateNotificationPreference,
 } from "@/lib/notificationPreferencesCache"
+import SettingsV2Toggle from "@/app/components/settings/SettingsV2Toggle"
+import {
+  SETTINGS_V2_CARD,
+  SETTINGS_V2_GROUP_TITLE,
+  SETTINGS_V2_STACK,
+} from "@/app/components/settings/settingsV2Chrome"
 
 type ToggleItem = {
   key: NotificationPreferenceKey
@@ -226,7 +232,7 @@ export default function NotificationPreferencesSettingsSection({
   const panelShellClass =
     layout === "sidebar"
       ? "rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md md:p-5"
-      : "rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
+      : SETTINGS_V2_CARD
 
   if (loading && !preferences) {
     return (
@@ -242,14 +248,23 @@ export default function NotificationPreferencesSettingsSection({
 
   if (!preferences) return null
 
-  const masterToggle = (
-    <SettingsToggle
-      label="Enable Notifications"
-      checked={masterEnabled}
-      disabled={savingKey === "notifications_enabled"}
-      onChange={(next) => void handleToggle("notifications_enabled", next)}
-    />
-  )
+  const masterToggle =
+    layout === "sidebar" ? (
+      <SettingsToggle
+        label="Enable Notifications"
+        checked={masterEnabled}
+        disabled={savingKey === "notifications_enabled"}
+        onChange={(next) => void handleToggle("notifications_enabled", next)}
+      />
+    ) : (
+      <SettingsV2Toggle
+        label="Enable notifications"
+        description="Account-level preferences for in-app and email alerts. Browser push permission is separate from native iOS push."
+        checked={masterEnabled}
+        disabled={savingKey === "notifications_enabled"}
+        onChange={(next) => void handleToggle("notifications_enabled", next)}
+      />
+    )
 
   const categorySections = PREFERENCE_SECTIONS.map((section) => (
     <section key={section.title}>
@@ -310,17 +325,18 @@ export default function NotificationPreferencesSettingsSection({
   }
 
   return (
-    <div className="space-y-6">
+    <div
+      className={SETTINGS_V2_STACK}
+      data-testid="settings.notifications"
+    >
       <section className={panelShellClass}>{masterToggle}</section>
 
       {PREFERENCE_SECTIONS.map((section) => (
         <section key={section.title} className={panelShellClass}>
-          <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-blue-300">
-            {section.title}
-          </h3>
-          <div className="mt-2">
+          <h3 className={SETTINGS_V2_GROUP_TITLE}>{section.title}</h3>
+          <div className="tt-settings-v2-toggle-stack">
             {section.items.map((item) => (
-              <SettingsToggle
+              <SettingsV2Toggle
                 key={item.key}
                 label={item.label}
                 description={item.description}

@@ -20,18 +20,24 @@ import { validateCheckInDraft } from "@/lib/dailyCheckIn/validation"
 import { requestDailyCheckInNetworkRefresh } from "@/lib/dailyCheckIn/sessionCache"
 import { useTodayDailyCheckIn } from "@/lib/dailyCheckIn/useTodayDailyCheckIn"
 import DailyCheckInModal from "./DailyCheckInModal"
+import {
+  dashV2QuickActionCard,
+  dashV2QuickActionChevron,
+  dashV2QuickActionDesc,
+  dashV2QuickActionIconWrap,
+  dashV2QuickActionTitle,
+} from "@/app/components/dashboard/v2/dashboardV2Styles"
 
 type DailyCheckInSectionProps = {
   userId: string
 }
 
-const quickActionCardClass =
-  "tt-dash-checkin flex h-full min-h-[3.75rem] w-full min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-left backdrop-blur-md transition hover:bg-white/[0.07]"
+const quickActionCardClass = `tt-dash-checkin ${dashV2QuickActionCard}`
 
 export function DailyCheckInSectionSkeleton() {
   return (
     <div
-      className="tt-dash-checkin h-full min-h-[3.75rem] animate-pulse rounded-xl border border-white/10 bg-white/5"
+      className={`tt-dash-checkin ${dashV2QuickActionCard} animate-pulse`}
       aria-hidden
     />
   )
@@ -136,20 +142,22 @@ export default function DailyCheckInSection({
         }}
       >
         <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm ${
+          className={`${dashV2QuickActionIconWrap} ${
             isCompletedToday
-              ? "bg-emerald-500/15 text-emerald-400"
-              : "bg-blue-500/15 text-blue-300"
+              ? "border-[color:var(--tt-positive)]/35 text-[color:var(--tt-positive)]"
+              : ""
           }`}
           aria-hidden
         >
-          {isCompletedToday ? "✓" : "☀"}
+          {isCompletedToday ? (
+            <span className="text-xl font-semibold leading-none">✓</span>
+          ) : (
+            <span className="text-[22px] leading-none">☀</span>
+          )}
         </span>
         <span className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-white">
-            Daily Check-In
-          </h2>
-          <p className="line-clamp-2 text-xs text-gray-400">{subtitle}</p>
+          <h2 className={dashV2QuickActionTitle}>Daily Check-In</h2>
+          <p className={dashV2QuickActionDesc}>{subtitle}</p>
         </span>
         <QuickActionChevron />
       </button>
@@ -180,7 +188,7 @@ function QuickActionChevron() {
     <svg
       viewBox="0 0 20 20"
       aria-hidden
-      className="h-3.5 w-3.5 shrink-0 text-gray-500"
+      className={dashV2QuickActionChevron}
       fill="none"
       stroke="currentColor"
       strokeWidth="2"

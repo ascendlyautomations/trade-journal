@@ -1,0 +1,443 @@
+/**
+ * Profile Web V2 — scoped to [data-tt-profile-v2] (IMP-14B).
+ * Does not modify socialDesktopTheme.css or other surfaces.
+ */
+
+[data-tt-profile-v2].tt-profile-v2-page {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+  min-height: 100%;
+  width: 100%;
+}
+
+html[data-tt-appearance="tradetraxs-og"] [data-tt-profile-v2].tt-profile-v2-page {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 45%,
+    #065f46 100%
+  );
+}
+
+body:has([data-tt-profile-v2])
+  :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-profile-v2])) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-profile-v2])
+  :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-profile-v2])) {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 45%,
+    #065f46 100%
+  );
+}
+
+[data-tt-profile-v2] .tt-profile-v2-outer {
+  padding: 0.75rem max(0.5rem, env(safe-area-inset-left, 0px)) 1.5rem
+    max(0.5rem, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 768px) {
+  [data-tt-profile-v2] .tt-profile-v2-outer {
+    padding: 1rem 1.5rem 1.5rem;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-canvas {
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 80rem; /* ~1280px — Option C */
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-profile-v2] .tt-profile-v2-stack {
+    gap: 1rem;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab-pane {
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 80rem;
+}
+
+/* —— Header —— */
+
+[data-tt-profile-v2] .tt-profile-v2-header {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  padding: 1rem 1.125rem;
+}
+
+html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-header {
+  background-color: #ffffff;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-header-grid {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-header-main {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-identity {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-username {
+  font-size: 0.8125rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follows-you {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-social-counts {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-social-counts button {
+  color: var(--tt-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-social-counts button:hover {
+  color: var(--tt-text-accent);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-meta-line {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-bio {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-header-actions {
+    min-width: 10rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-btn-secondary {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-btn-secondary {
+  background-color: #f6f8fa;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-btn-secondary:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-btn-message {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  padding: 0.35rem 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-btn-message:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-btn-message:disabled {
+  opacity: 0.5;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-insights-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-insights-link:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-skeleton-pill {
+  display: inline-block;
+  height: 1rem;
+  width: 2rem;
+  border-radius: 0.25rem;
+  background-color: var(--tt-surface-hover);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-status-banner {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-warning-soft);
+  padding: 0.5rem 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-status-banner button {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--tt-text-accent);
+}
+
+/* —— Statistics band —— */
+
+[data-tt-profile-v2] .tt-profile-v2-stats-band {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  padding: 0.625rem 0.75rem;
+}
+
+html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-stats-band {
+  background-color: #ffffff;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stats-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.5rem 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-item {
+  flex: 1 1 auto;
+  min-width: 4.5rem;
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  [data-tt-profile-v2] .tt-profile-v2-stat-item {
+    min-width: 0;
+    padding: 0.25rem 0.75rem;
+    border-right: 1px solid var(--tt-border-subtle);
+  }
+
+  [data-tt-profile-v2] .tt-profile-v2-stat-item:last-child {
+    border-right: none;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--tt-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-value {
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-value[data-sentiment="positive"] {
+  color: var(--tt-positive);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-value[data-sentiment="negative"] {
+  color: var(--tt-negative);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-value[data-state="hidden"] {
+  color: var(--tt-text-disabled);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-stat-value[data-state="payout"] {
+  color: var(--tt-positive);
+}
+
+/* —— Tabs —— */
+
+[data-tt-profile-v2] .tt-profile-v2-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--tt-border);
+  padding-bottom: 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab {
+  flex-shrink: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tt-text-secondary);
+  cursor: pointer;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab:hover {
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
+  border-radius: var(--tt-radius-sm);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab[aria-selected="true"] {
+  border-bottom-color: var(--tt-accent);
+  color: var(--tt-text);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  [data-tt-profile-v2] .tt-profile-v2-tab {
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-error-text {
+  color: var(--tt-error);
+}
+
+/* Mobile section picker under v2 scope */
+[data-tt-profile-v2] .tt-profile-v2-mobile-tablist {
+  border-bottom: 1px solid var(--tt-border);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-mobile-tab {
+  position: relative;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-mobile-tab[aria-selected="true"] {
+  color: var(--tt-text-accent);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-mobile-tab-indicator {
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--tt-accent);
+}
+
+/* Pin / category note: pinned items render within tab content (sort), not above create row — IMP-14B */

@@ -5,15 +5,24 @@ import { memo, type MouseEvent } from "react"
 type LinkedTradeBadgeProps = {
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
   className?: string
+  feedV2?: boolean
 }
 
-function LinkedTradeBadge({ onClick, className = "" }: LinkedTradeBadgeProps) {
+function LinkedTradeBadge({
+  onClick,
+  className = "",
+  feedV2 = false,
+}: LinkedTradeBadgeProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="View linked trade"
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-500/90 px-2.5 py-1 text-[10px] font-medium leading-none text-white transition hover:bg-orange-500 sm:text-xs ${className}`.trim()}
+      className={
+        feedV2
+          ? `tt-feed-v2-linked-trade-badge ${className}`.trim()
+          : `inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-500/90 px-2.5 py-1 text-[10px] font-medium leading-none text-white transition hover:bg-orange-500 sm:text-xs ${className}`.trim()
+      }
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

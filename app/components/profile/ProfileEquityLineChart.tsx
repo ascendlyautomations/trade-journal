@@ -121,7 +121,7 @@ export default function ProfileEquityLineChart({
         <Line
           type="monotone"
           dataKey="equity"
-          stroke="#22c55e"
+          stroke="var(--tt-positive, #22c55e)"
           strokeWidth={narrow ? 2.5 : 2}
           dot={false}
         />

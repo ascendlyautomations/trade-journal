@@ -6,6 +6,7 @@ import { vaultRefFromFeedItem } from "@/lib/vault/refs"
 import LinkedTradeBadge from "./LinkedTradeBadge"
 import type { FeedLikeMeta } from "./FeedPostCard"
 import { FEED_CARD_ENGAGEMENT_ROW_CLASS } from "@/app/components/ui/detailModalEngagement"
+import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 
 type FeedReelCardActionsProps = {
@@ -19,6 +20,7 @@ type FeedReelCardActionsProps = {
   onOpenComments: () => void
   onSharePost: (post: any) => void
   onOpenLinkedTrade?: () => void
+  tradeV2?: boolean
 }
 
 function FeedReelCardActions({
@@ -32,8 +34,11 @@ function FeedReelCardActions({
   onOpenComments,
   onSharePost,
   onOpenLinkedTrade,
+  tradeV2 = false,
 }: FeedReelCardActionsProps) {
-  const phoneWeb = !useIsNativeIos()
+  const isNativeIos = useIsNativeIos()
+  const phoneWeb = !isNativeIos
+  const engagementSurface = feedEngagementSurfaceForWeb(isNativeIos)
   const handleOpenComments = useCallback(
     () => onOpenComments(),
     [onOpenComments]
@@ -41,9 +46,9 @@ function FeedReelCardActions({
 
   return (
     <div
-      className={`${FEED_CARD_ENGAGEMENT_ROW_CLASS}${
-        phoneWeb ? " max-md:px-3" : ""
-      }`}
+      className={`${
+        tradeV2 ? "tt-feed-v2-trade-engagement" : FEED_CARD_ENGAGEMENT_ROW_CLASS
+      }${phoneWeb ? " max-md:px-3" : ""}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -58,11 +63,13 @@ function FeedReelCardActions({
             onOpenComments={handleOpenComments}
             onSharePost={onSharePost}
             vaultContentRef={vaultRefFromFeedItem(post)}
+            surface={tradeV2 ? engagementSurface : "default"}
             stopPropagation
           />
         </div>
         {showLinkedTradeBadge && onOpenLinkedTrade ? (
           <LinkedTradeBadge
+            feedV2={tradeV2}
             onClick={(e) => {
               e.stopPropagation()
               onOpenLinkedTrade()

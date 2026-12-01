@@ -22,6 +22,7 @@ export type DropdownMenuItem = {
   disabled?: boolean
   onSelect?: () => void
   variant?: "default" | "danger"
+  kind?: "item" | "divider"
 }
 
 type DropdownMenuProps = {
@@ -32,8 +33,13 @@ type DropdownMenuProps = {
   stopPropagation?: boolean
   className?: string
   menuClassName?: string
+  /** Classes on the actual menu trigger `<button>` (not the label node). */
+  triggerButtonClassName?: string
   /** Names an icon-only trigger. Visible label text is left unchanged. */
   ariaLabel?: string
+  /** When set, menu open state is controlled by the parent. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 type MenuPosition = {
@@ -50,9 +56,18 @@ export default function DropdownMenu({
   stopPropagation = false,
   className = "",
   menuClassName = "",
+  triggerButtonClassName = "",
   ariaLabel,
+  open: openControlled,
+  onOpenChange,
 }: DropdownMenuProps) {
-  const [open, setOpen] = useState(false)
+  const [openUncontrolled, setOpenUncontrolled] = useState(false)
+  const isControlled = openControlled !== undefined
+  const open = isControlled ? openControlled : openUncontrolled
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setOpenUncontrolled(next)
+    onOpenChange?.(next)
+  }
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -113,7 +128,7 @@ export default function DropdownMenu({
   function handleTriggerClick(event: React.MouseEvent<HTMLButtonElement>) {
     if (stopPropagation) event.stopPropagation()
     if (disabled) return
-    setOpen((prev) => !prev)
+    setOpen(!open)
   }
 
   const menu =
@@ -128,30 +143,38 @@ export default function DropdownMenu({
           minWidth: menuPosition.minWidth,
         }}
       >
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="menuitem"
-            disabled={item.disabled}
-            onClick={(event) => {
-              event.stopPropagation()
-              if (item.disabled || !item.onSelect) return
-              item.onSelect()
-              setOpen(false)
-            }}
-            className={cn(
-              item.disabled
-                ? UI_DROPDOWN_ITEM_DISABLED
-                : item.variant === "danger"
-                  ? UI_DROPDOWN_ITEM_DANGER
-                  : UI_DROPDOWN_ITEM,
-              "disabled:opacity-100"
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
+        {items.map((item) =>
+          item.kind === "divider" ? (
+            <hr
+              key={item.id}
+              role="separator"
+              className="my-1 border-0 border-t border-[color:var(--tt-border)]"
+            />
+          ) : (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              disabled={item.disabled}
+              onClick={(event) => {
+                event.stopPropagation()
+                if (item.disabled || !item.onSelect) return
+                item.onSelect()
+                setOpen(false)
+              }}
+              className={cn(
+                item.disabled
+                  ? UI_DROPDOWN_ITEM_DISABLED
+                  : item.variant === "danger"
+                    ? UI_DROPDOWN_ITEM_DANGER
+                    : UI_DROPDOWN_ITEM,
+                "disabled:opacity-100"
+              )}
+            >
+              {item.label}
+            </button>
+          )
+        )}
       </div>
     ) : null
 
@@ -165,7 +188,10 @@ export default function DropdownMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={ariaLabel}
-        className="inline-flex items-center disabled:opacity-50"
+        className={cn(
+          "inline-flex items-center justify-center disabled:opacity-50",
+          triggerButtonClassName
+        )}
       >
         {trigger}
       </button>

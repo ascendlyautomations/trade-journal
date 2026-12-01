@@ -8,7 +8,7 @@ import {
   buildTradovateIntegrationResultUrl,
   isAllowedNativeTradovateOAuthReturn,
   tradovateCallbackUserMessage,
-} from "./tradovateOAuthCallback"
+} from "./tradovateOAuthCallback.ts"
 
 describe("tradovateOAuthCallback", () => {
   it("uses canonical www redirect URI", () => {
@@ -32,6 +32,12 @@ describe("tradovateOAuthCallback", () => {
   it("maps token exchange errors to user copy", () => {
     const msg = tradovateCallbackUserMessage({ kind: "error", reason: "token_exchange" })
     assert.match(msg, /could not finish linking/i)
+  })
+
+  it("maps success to broker integrations guidance", () => {
+    const msg = tradovateCallbackUserMessage({ kind: "success" })
+    assert.match(msg, /Broker Integrations/i)
+    assert.doesNotMatch(msg, /future update/i)
   })
 
   it("builds settings redirect URLs", () => {

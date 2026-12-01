@@ -1,22 +1,31 @@
 "use client"
 
 import { memo, useEffect, useMemo, useState, type MouseEvent } from "react"
-import DropdownMenu from "@/app/components/ui/DropdownMenu"
-import { formatShortDateTimeEST } from "@/lib/formatDate"
-import { formatMoneyUnknown, formatNumberUnknown } from "@/lib/formatDisplay"
+import TradesPageTradeCardOverflowMenu from "@/app/components/trades/TradesPageTradeCardOverflowMenu"
+import {
+  formatMoneyUnknown,
+  formatNumberUnknown,
+  formatSignedTradeCardPnl,
+} from "@/lib/formatDisplay"
 import {
   hasMobileWebTradeScreenshot,
   mobileWebJournalPointsLabel,
-  mobileWebJournalRrLabel,
   MOBILE_WEB_TRADE_THUMB_MIN_HEIGHT_PX,
   MOBILE_WEB_TRADE_THUMB_WIDTH_PX,
   mobileWebTradeThumbHeightPx,
 } from "@/lib/mobileWebTradesPresentation"
+import {
+  journalExecutionTimingLine,
+  journalMaxRrReachedLabel,
+  journalSessionLabel,
+  journalTargetedRrLabel,
+  resolveJournalTradeSide,
+} from "@/lib/tradesJournalCardPresentation"
+import { resolveTradeModeBadgeLabel } from "@/lib/tradeMode"
 import { phoneWebThumbnailSrc } from "@/lib/mobileWebMedia"
 import { tradeScreenshotPublicUrl } from "@/lib/storagePublicUrl"
 import { formatTradeAccountNameSizeLine } from "@/lib/tradeAccountDisplay"
-import { resolveTradeDurationLabel } from "@/lib/tradeTimingDisplay"
-import { Globe, Lock, MoreHorizontal } from "lucide-react"
+import { Globe, Lock } from "lucide-react"
 import type { CopyTradeWireRow } from "@/lib/copyTradePresentation"
 
 type MobileWebTradeJournalCardProps = {
@@ -39,18 +48,6 @@ const LABEL = "text-[color:var(--tt-text-tertiary,#a8b3c2)]"
 const VALUE = "text-[color:var(--tt-text,#f0f3f6)]"
 const MUTED = "text-[color:var(--tt-text-muted,#c0cad6)]"
 
-function resolveSide(trade: any): "Long" | "Short" | "Unknown" {
-  const raw = String(trade.direction ?? trade.side ?? "").trim()
-  if (/^long$/i.test(raw)) return "Long"
-  if (/^short$/i.test(raw)) return "Short"
-  const entry = Number(trade.entry_price ?? trade.entry)
-  const exit = Number(trade.exit_price ?? trade.exit)
-  if (Number.isFinite(entry) && Number.isFinite(exit) && exit !== entry) {
-    return exit > entry ? "Long" : "Short"
-  }
-  return "Unknown"
-}
-
 function MobileWebTradeJournalCard({
   trade,
   copyGroupMembers,
@@ -66,7 +63,8 @@ function MobileWebTradeJournalCard({
   marketingEntryExitTimes = false,
 }: MobileWebTradeJournalCardProps) {
   const ticker = String(trade.ticker ?? "").trim() || "—"
-  const side = resolveSide(trade)
+  const side = resolveJournalTradeSide(trade)
+  const accountBadge = resolveTradeModeBadgeLabel(trade, accountRow)
   const pnl = Number(trade.pnl)
   const pnlPositive = Number.isFinite(pnl) ? pnl >= 0 : true
   const entryPrice = trade.entry_price ?? trade.entry ?? null
@@ -90,15 +88,10 @@ function MobileWebTradeJournalCard({
     () => formatTradeAccountNameSizeLine(trade, accountRow),
     [accountRow, trade]
   )
-  const entryTimeLine =
-    formatShortDateTimeEST(trade.entry_time || trade.trade_date) || "—"
-  const exitTimeLine =
-    formatShortDateTimeEST(trade.exit_time || trade.created_at) || "—"
-  const dateLine =
-    formatShortDateTimeEST(trade.entry_time || trade.created_at || trade.trade_date) ||
-    "—"
-  const duration = resolveTradeDurationLabel(trade) ?? "—"
-  const rrLabel = mobileWebJournalRrLabel(trade.rr) ?? "—"
+  const executionLine = journalExecutionTimingLine(trade) ?? "—"
+  const targetedRr = journalTargetedRrLabel(trade)
+  const maxRr = journalMaxRrReachedLabel(trade)
+  const session = journalSessionLabel(trade)
   const pointsLabel = mobileWebJournalPointsLabel(trade) ?? "—"
   const isCopyGroup = Boolean(copyGroupMembers && copyGroupMembers.length > 1)
   const isPublic = trade.is_public === true
@@ -118,16 +111,18 @@ function MobileWebTradeJournalCard({
         selected ? "border-blue-400/80" : "border-white/10"
       }`}
     >
-      <button
-        type="button"
-        onClick={handleOpen}
-        className="flex min-h-0 w-full flex-col gap-2 text-left"
-      >
-        <div className="flex items-baseline gap-2 pr-10">
-          <div className="min-w-0 flex-1">
-            <p className={`truncate text-[17px] font-semibold leading-tight tracking-tight ${VALUE}`}>
-              {ticker}
-            </p>
+      <div className="mb-2 flex items-start gap-1">
+        <button
+          type="button"
+          onClick={handleOpen}
+          className="min-w-0 flex-1 text-left"
+        >
+          <p
+            className={`text-[17px] font-semibold leading-tight tracking-tight ${VALUE}`}
+          >
+            {ticker}
+          </p>
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <p
               className={`text-[11px] font-semibold uppercase leading-tight tracking-wide ${
                 side === "Long"
@@ -139,20 +134,50 @@ function MobileWebTradeJournalCard({
             >
               {side === "Unknown" ? "—" : side}
             </p>
+            {accountBadge && !isCopyGroup ? (
+              <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--tt-text-muted,#c0cad6)]">
+                {accountBadge}
+              </span>
+            ) : null}
           </div>
+        </button>
+        <div
+          className="flex shrink-0 items-start gap-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
           <p
-            className={`max-w-[45%] shrink-0 truncate text-right text-[17px] font-semibold leading-tight tabular-nums ${
+            className={`pt-0.5 text-right text-[17px] font-semibold leading-tight tabular-nums ${
               pnlPositive ? "text-emerald-400" : "text-red-400"
             }`}
           >
-            {formatMoneyUnknown(trade.pnl, { empty: "—" })}
+            {formatSignedTradeCardPnl(trade.pnl)}
           </p>
+          <TradesPageTradeCardOverflowMenu
+            trade={trade}
+            onOpen={handleOpen}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onSendClick={onSendClick}
+            onAnalyze={onAnalyze}
+            triggerClassName="!h-10 !w-10"
+          />
         </div>
+      </div>
 
+      <button
+        type="button"
+        onClick={handleOpen}
+        className="flex min-h-0 w-full flex-col gap-2 text-left"
+      >
         <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 space-y-1">
+            <p
+              className={`break-words text-[12px] leading-snug tabular-nums ${MUTED}`}
+            >
+              {executionLine}
+            </p>
             {isCopyGroup ? (
-              <>
+              <div>
                 <p className={`text-[12px] font-semibold leading-snug ${VALUE}`}>
                   Copy Traded
                 </p>
@@ -161,28 +186,12 @@ function MobileWebTradeJournalCard({
                     {copyModeSummary}
                   </p>
                 ) : null}
-              </>
-            ) : marketingEntryExitTimes ? (
-              <>
-                <p className={`truncate text-[12px] leading-snug ${MUTED}`}>
-                  <span className={`font-semibold ${VALUE}`}>Entry · </span>
-                  {entryTimeLine}
-                </p>
-                <p className={`truncate text-[12px] leading-snug ${MUTED}`}>
-                  <span className={`font-semibold ${VALUE}`}>Exit · </span>
-                  {exitTimeLine}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className={`truncate text-[12px] leading-snug ${MUTED}`}>
-                  {accountLine || "—"}
-                </p>
-                <p className={`truncate text-[12px] leading-snug ${MUTED}`}>
-                  {dateLine}
-                </p>
-              </>
-            )}
+              </div>
+            ) : !marketingEntryExitTimes && accountLine ? (
+              <p className={`break-words text-[12px] leading-snug ${MUTED}`}>
+                {accountLine}
+              </p>
+            ) : null}
           </div>
           {showThumb && screenshotUrl ? (
             <div
@@ -249,8 +258,15 @@ function MobileWebTradeJournalCard({
         </div>
 
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px]">
-          <JournalInlineMetric label="Duration" value={duration} />
-          <JournalInlineMetric label="R:R" value={rrLabel} />
+          {session ? (
+            <JournalInlineMetric label="Session" value={session} />
+          ) : null}
+          {targetedRr ? (
+            <JournalInlineMetric label="R:R" value={targetedRr} />
+          ) : null}
+          {maxRr ? (
+            <JournalInlineMetric label="Max R:R" value={maxRr} />
+          ) : null}
           <JournalInlineMetric label="Points" value={pointsLabel} />
           <span className={`ml-auto inline-flex shrink-0 items-center gap-0.5 ${LABEL}`}>
             {isPublic ? (
@@ -262,43 +278,6 @@ function MobileWebTradeJournalCard({
           </span>
         </div>
       </button>
-
-      <div className="absolute right-0.5 top-0.5 z-[1]">
-        <DropdownMenu
-          align="right"
-          stopPropagation
-          trigger={
-            <span className={`inline-flex h-11 w-11 items-center justify-center rounded-full ${LABEL}`}>
-              <MoreHorizontal className="h-5 w-5" strokeWidth={2} aria-hidden />
-              <span className="sr-only">Trade actions</span>
-            </span>
-          }
-          items={[
-            { id: "open", label: "Open", onSelect: handleOpen },
-            { id: "edit", label: "Edit", onSelect: () => onEdit(trade) },
-            ...(onAnalyze
-              ? [
-                  {
-                    id: "analyze",
-                    label: "Analyze",
-                    onSelect: () => onAnalyze(trade),
-                  },
-                ]
-              : []),
-            {
-              id: "share",
-              label: "Share",
-              onSelect: () => onSendClick(trade),
-            },
-            {
-              id: "delete",
-              label: "Delete",
-              variant: "danger" as const,
-              onSelect: () => onDelete(String(trade.id ?? "")),
-            },
-          ]}
-        />
-      </div>
     </article>
   )
 }

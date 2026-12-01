@@ -14,21 +14,14 @@ import MobileWebDashboardPerformanceGrid from "@/app/components/mobile/dashboard
 import MobileWebDashboardRrTarget from "@/app/components/mobile/dashboard/MobileWebDashboardRrTarget"
 import MobileWebDashboardSymbols from "@/app/components/mobile/dashboard/MobileWebDashboardSymbols"
 import MobileWebDashboardWinLoss from "@/app/components/mobile/dashboard/MobileWebDashboardWinLoss"
-import {
-  buildMobileWebDashboardPerformanceCards,
-  mobileWebDashboardHourBars,
-  mobileWebDashboardHourBarsHaveSignal,
-} from "@/lib/mobileWebDashboard"
+import { buildMobileWebDashboardPerformanceCards } from "@/lib/mobileWebDashboard"
+import type { TradingHoursSummary } from "@/app/(app)/dashboard/useDashboardAnalytics"
 import type { DashboardRrTargetAnalysis } from "@/lib/dashboardRrTargetAnalysis"
 import type { HoldTimeStats } from "@/lib/dashboardHoldTimeStats"
 import type { LongShortPerformance } from "@/lib/dashboardLongShortStats"
+import type { DashboardChartBarPoint } from "@/lib/analytics/dashboardChartBuckets"
 
-type HourData = {
-  hourlyMap: Record<number, number>
-  hasValidTradingHoursData: boolean
-  bestHour: number | null
-  worstHour: number | null
-} | null
+type HourData = TradingHoursSummary | null
 
 type DashboardMobileProTabsProps = {
   deferredSectionsReady: boolean
@@ -59,6 +52,12 @@ type DashboardMobileProTabsProps = {
   holdTimeStats: HoldTimeStats
   totalTrades: number
   insightsProps: ComponentProps<typeof DashboardInsights>
+  psychologyGuardrailsSlot?: ReactNode
+  onChartDrilldown?: (point: {
+    bucketLabel: string
+    futuresWeekdayCalendar?: number
+    entryHourET?: number
+  }) => void
 }
 
 /**
@@ -87,6 +86,8 @@ export default function DashboardMobileProTabs({
   holdTimeStats,
   totalTrades,
   insightsProps,
+  psychologyGuardrailsSlot = null,
+  onChartDrilldown,
 }: DashboardMobileProTabsProps) {
   const performanceCards = buildMobileWebDashboardPerformanceCards({
     avgWin,
@@ -96,10 +97,7 @@ export default function DashboardMobileProTabs({
     maxDrawdown,
     payoutsTotal,
   })
-  const hourBars = mobileWebDashboardHourBars(hourData?.hourlyMap)
-  const showHourTimeline =
-    Boolean(hourData?.hasValidTradingHoursData) &&
-    mobileWebDashboardHourBarsHaveSignal(hourBars)
+  const showHourTimeline = Boolean(hourData?.hasHourActivity)
 
   return (
     <div
@@ -163,9 +161,18 @@ export default function DashboardMobileProTabs({
           subtitle="Hourly P&L across the session day"
         >
           <MobileWebDashboardHourTimeline
-            hourlyMap={hourData?.hourlyMap ?? {}}
-            bestHour={hourData?.bestHour ?? null}
-            worstHour={hourData?.worstHour ?? null}
+            summary={hourData}
+            onSelectBar={
+              onChartDrilldown
+                ? (point: DashboardChartBarPoint) => {
+                    if (point.tradeCount === 0 || point.hourET == null) return
+                    onChartDrilldown({
+                      bucketLabel: point.label,
+                      entryHourET: point.hourET,
+                    })
+                  }
+                : undefined
+            }
           />
         </MobileWebDashboardChartBlock>
       ) : null}
@@ -198,6 +205,8 @@ export default function DashboardMobileProTabs({
           <div className="h-44 animate-pulse rounded-[10px] bg-[color:var(--tt-surface-nested,#1a222c)]" />
         )}
       </MobileWebDashboardChartBlock>
+
+      {psychologyGuardrailsSlot}
 
       <MobileWebDashboardInsights {...insightsProps} />
       <DashboardPsychologyInsightsSlot slot="mobile" />

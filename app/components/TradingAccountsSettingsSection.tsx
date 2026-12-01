@@ -23,13 +23,11 @@ import {
 } from "@/lib/accountLifecycle"
 import {
   assertCanCreateTradingAccount,
-  formatTradingAccountMode,
   FREE_PLAN_ACCOUNT_LIMIT,
   FREE_PLAN_ACCOUNT_LIMIT_MESSAGE,
   insertTradingAccount,
   mapTradingAccountRow,
   setTradingAccountFilterVisibility,
-  tradingAccountDisplayTitle,
   tradingAccountToFormValues,
   updateTradingAccount,
   updateTradingAccountNote,
@@ -43,6 +41,18 @@ import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
 import { knownTraxProActiveForPreflight } from "@/lib/billingEntitlement"
 import { fetchAccountPurchaseCostInput } from "@/lib/propFirmExpenses"
+import TradingAccountSettingsRow from "@/app/components/settings/TradingAccountSettingsRow"
+import {
+  SETTINGS_V2_BTN_PRIMARY,
+  SETTINGS_V2_BTN_SECONDARY,
+  SETTINGS_V2_CARD,
+  SETTINGS_V2_EMPTY,
+  SETTINGS_V2_ERROR,
+  SETTINGS_V2_GROUP_DESC,
+  SETTINGS_V2_GROUP_TITLE,
+  SETTINGS_V2_HELP,
+  SETTINGS_V2_INPUT,
+} from "@/app/components/settings/settingsV2Chrome"
 
 const ACCOUNTS_PAGE_SIZE = 5
 
@@ -68,11 +78,14 @@ type CreateAccountSavePayload = Parameters<CreateAccountModalProps["onSave"]>[0]
 type Props = {
   userId: string | undefined
   isPro: boolean
+  /** Settings Web V2 semantic surfaces (IMP-16D). */
+  presentation?: "settings-v2" | "legacy"
 }
 
 export default function TradingAccountsSettingsSection({
   userId,
   isPro,
+  presentation = "settings-v2",
 }: Props) {
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
   const { profile } = useUserProfile()
@@ -96,6 +109,8 @@ export default function TradingAccountsSettingsSection({
   const [graduateEvalAccount, setGraduateEvalAccount] =
     useState<TradingAccountListItem | null>(null)
   const [graduating, setGraduating] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const useV2 = presentation === "settings-v2"
 
   const logicalSlotCount = useMemo(
     () => countDistinctAccountSlots(accounts),
@@ -198,12 +213,15 @@ export default function TradingAccountsSettingsSection({
       }
 
       if (!cached) setLoading(true)
+      setLoadError(null)
       try {
         const rows = await ensureAccountsLoaded(supabase, userId, options)
         setAccounts(mapCachedAccountRows(rows))
       } catch (error) {
         console.error(error)
-        showPopup({ type: "error", message: handleSupabaseError(error) })
+        const message = handleSupabaseError(error)
+        setLoadError(message)
+        showPopup({ type: "error", message })
       } finally {
         setLoading(false)
       }
@@ -430,183 +448,68 @@ export default function TradingAccountsSettingsSection({
     await refreshAccounts({ force: true })
   }
 
+  const confirmedFree = freePlanSlots?.viewerIsConfirmedFree === true
+
   function renderAccountCard(
     account: TradingAccountListItem,
     options?: { nested?: boolean }
   ) {
-    const modeLabel = formatTradingAccountMode(account.mode)
-    const visibleInFilters = account.show_in_account_dropdowns
-    const confirmedFree = freePlanSlots?.viewerIsConfirmedFree === true
-    const tradeEnabled = account.can_add_trades
-    const statusLabel = !visibleInFilters
-      ? "Hidden"
-      : confirmedFree
-        ? tradeEnabled
-          ? "Active"
-          : "View Only"
-        : "Active"
-    const busy = togglingId === account.id
-    const isEditingNote = noteEditingAccount?.id === account.id
-    const noteText = account.note?.trim() ?? ""
-    const savingNote = savingNoteId === account.id
     const nested = options?.nested === true
 
     return (
-      <div
+      <TradingAccountSettingsRow
         key={account.id}
-        className={`rounded-xl border border-white/10 bg-black/20 p-4 ${
-          nested ? "ml-4 border-white/5 bg-black/10" : ""
-        }`}
-      >
-        <p className="flex flex-wrap items-baseline gap-x-1 font-medium text-white">
-          <span>{tradingAccountDisplayTitle(account)}</span>
-          {account.account_number?.trim() ? (
-            <span className="text-sm font-normal text-gray-400">
-              · ID: {account.account_number.trim()}
-            </span>
-          ) : null}
-        </p>
-        {nested ? (
-          <p className="mt-1 text-xs font-medium uppercase tracking-wide text-gray-500">
-            Completed evaluation
-          </p>
-        ) : null}
-        <dl className="mt-2 space-y-1 text-sm text-gray-400">
-          <div className="flex gap-2">
-            <dt className="shrink-0 text-gray-400">Category:</dt>
-            <dd>{account.category || "Personal"}</dd>
-          </div>
-          {modeLabel ? (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-gray-400">Mode:</dt>
-              <dd>{modeLabel}</dd>
-            </div>
-          ) : null}
-          <div className="flex gap-2">
-            <dt className="shrink-0 text-gray-400">Status:</dt>
-            <dd
-              className={
-                statusLabel === "Active"
-                  ? "text-emerald-300"
-                  : statusLabel === "View Only"
-                    ? "text-amber-200/90"
-                    : "text-red-300/90"
-              }
-            >
-              {statusLabel}
-            </dd>
-          </div>
-        </dl>
-
-        {isEditingNote ? (
-          <div className="mt-3 space-y-2 rounded-lg border border-white/10 bg-white/[0.04] p-3">
-            <input
-              value={noteEditingAccount.note ?? ""}
-              onChange={(e) =>
-                setNoteEditingAccount({
-                  ...noteEditingAccount,
-                  note: e.target.value,
-                })
-              }
-              placeholder="Note (e.g. blown, passed...)"
-              className="w-full rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white placeholder:text-gray-400"
-            />
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={savingNote}
-                onClick={() => void saveNote(noteEditingAccount)}
-                className="text-sm font-medium text-blue-400 hover:text-blue-300 disabled:opacity-50"
-              >
-                {savingNote ? "Saving…" : "Save"}
-              </button>
-              <button
-                type="button"
-                disabled={savingNote}
-                onClick={() => setNoteEditingAccount(null)}
-                className="text-sm text-gray-400 hover:text-gray-300 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {noteText ? (
-              <div className="mt-3 text-sm text-gray-400">
-                <span className="text-gray-400">Note:</span>
-                <p className="mt-1 whitespace-pre-wrap text-gray-300">
-                  {noteText}
-                </p>
-              </div>
-            ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {!nested && canUpgradeEvaluationToFunded(account) ? (
-                <button
-                  type="button"
-                  onClick={() => setGraduateEvalAccount(account)}
-                  className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/20"
-                >
-                  Upgrade to Funded
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setEditModalAccount(account)}
-                disabled={Boolean(account.graduated_to_account_id)}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => openNoteEditor(account)}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-blue-300 transition hover:bg-white/10"
-              >
-                {noteText ? "Edit Note" : "Add Note"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleToggleFilterVisibility(account)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
-                  visibleInFilters
-                    ? "bg-red-500/15 text-red-200 hover:bg-red-500/25"
-                    : "bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                }`}
-              >
-                {busy
-                  ? "Updating…"
-                  : visibleInFilters
-                    ? "Hide from filters"
-                    : "Show in filters"}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+        account={account}
+        nested={nested}
+        confirmedFree={confirmedFree}
+        togglingId={togglingId}
+        noteEditingAccount={noteEditingAccount}
+        savingNoteId={savingNoteId}
+        canUpgradeToFunded={!nested && canUpgradeEvaluationToFunded(account)}
+        onUpgradeToFunded={() => setGraduateEvalAccount(account)}
+        onEdit={() => setEditModalAccount(account)}
+        onNoteEditor={() => openNoteEditor(account)}
+        onToggleFilterVisibility={() => void handleToggleFilterVisibility(account)}
+        onNoteChange={(note) =>
+          setNoteEditingAccount((prev) =>
+            prev ? { ...prev, note } : prev
+          )
+        }
+        onSaveNote={() => noteEditingAccount && void saveNote(noteEditingAccount)}
+        onCancelNote={() => setNoteEditingAccount(null)}
+      />
     )
   }
 
+  const shellClass = useV2
+    ? SETTINGS_V2_CARD
+    : "rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
+  const titleClass = useV2 ? SETTINGS_V2_GROUP_TITLE : "text-sm font-semibold uppercase tracking-wide text-blue-300"
+  const descClass = useV2 ? SETTINGS_V2_GROUP_DESC : "mt-1 text-sm text-gray-400"
+  const searchClass = useV2 ? SETTINGS_V2_INPUT : "w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white placeholder:text-gray-400"
+  const paginationBtnClass = useV2
+    ? SETTINGS_V2_BTN_SECONDARY
+    : "rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+
   return (
     <>
-      <section className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
-          Trading Accounts
-        </h3>
-        <p className="mt-1 text-sm text-gray-400">
+      <section className={shellClass}>
+        <h3 className={titleClass}>Trading Accounts</h3>
+        <p className={descClass}>
           Choose up to 3 active accounts for new trades on Free. An evaluation
           plus its funded successor share one account slot. View-only accounts
-          keep full history; use show/hide per account for filter visibility.
+          keep full history; show/hide per account controls filter visibility —
+          not account deletion. Web does not offer trading-account delete;
+          history is preserved when hidden.
         </p>
         {!isPro && enforceFreeLimits && accounts.length > 0 ? (
-          <p className="mt-2 text-sm text-gray-300">
+          <p className={useV2 ? SETTINGS_V2_HELP : "mt-2 text-sm text-gray-300"}>
             Account slots used:{" "}
-            <span className="font-medium text-white">
+            <span className="font-medium">
               {logicalSlotCount}/{FREE_PLAN_ACCOUNT_LIMIT}
             </span>
             {accounts.length > logicalSlotCount ? (
-              <span className="text-gray-400">
+              <span>
                 {" "}
                 ({accounts.length} records including completed evaluations)
               </span>
@@ -617,18 +520,35 @@ export default function TradingAccountsSettingsSection({
         {freePlanSlots?.canReconfigureActiveAccounts ? (
           <button
             type="button"
-            className="mt-3 text-sm font-medium text-blue-300 hover:text-blue-200"
+            className="tt-settings-v2-link-action mt-3"
             onClick={() => freePlanSlots.openSelection()}
           >
             Choose accounts for new trades (up to {FREE_PLAN_ACCOUNT_LIMIT})
           </button>
         ) : null}
 
-        {loading && accounts.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-400">Loading accounts…</p>
-        ) : accounts.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-400">No accounts yet.</p>
-        ) : (
+        {loadError ? (
+          <p className={`mt-4 ${useV2 ? SETTINGS_V2_ERROR : "text-sm text-red-300"}`}>
+            {loadError}{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void refreshAccounts({ force: true })}
+            >
+              Retry
+            </button>
+          </p>
+        ) : null}
+
+        {loading && accounts.length === 0 && !loadError ? (
+          <p className={`mt-4 ${useV2 ? SETTINGS_V2_EMPTY : "text-sm text-gray-400"}`}>
+            Loading accounts…
+          </p>
+        ) : !loading && accounts.length === 0 && !loadError ? (
+          <p className={`mt-4 ${useV2 ? SETTINGS_V2_EMPTY : "text-sm text-gray-400"}`}>
+            No accounts yet.
+          </p>
+        ) : accounts.length > 0 ? (
           <>
             <label className="mt-4 block">
               <span className="sr-only">Search accounts</span>
@@ -636,13 +556,13 @@ export default function TradingAccountsSettingsSection({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search accounts..."
-                className="w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white placeholder:text-gray-400"
+                placeholder="Search accounts…"
+                className={searchClass}
               />
             </label>
 
             {filteredAccounts.length === 0 ? (
-              <p className="mt-4 text-sm text-gray-400">
+              <p className={`mt-4 ${useV2 ? SETTINGS_V2_EMPTY : "text-sm text-gray-400"}`}>
                 No accounts match your search.
               </p>
             ) : (
@@ -664,19 +584,16 @@ export default function TradingAccountsSettingsSection({
                 </div>
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-gray-400">
+                  <p className={useV2 ? SETTINGS_V2_HELP : "text-sm text-gray-400"}>
                     Showing {rangeStart}–{rangeEnd} of {filteredManagementRows.length}
-                    <span className="text-gray-400">
-                      {" "}
-                      · Page {safePage + 1} of {pageCount}
-                    </span>
+                    <span> · Page {safePage + 1} of {pageCount}</span>
                   </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setPage((p) => Math.max(0, p - 1))}
                       disabled={safePage === 0}
-                      className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                      className={paginationBtnClass}
                     >
                       Previous
                     </button>
@@ -686,7 +603,7 @@ export default function TradingAccountsSettingsSection({
                         setPage((p) => Math.min(pageCount - 1, p + 1))
                       }
                       disabled={safePage >= pageCount - 1}
-                      className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                      className={paginationBtnClass}
                     >
                       Next
                     </button>
@@ -695,7 +612,7 @@ export default function TradingAccountsSettingsSection({
               </>
             )}
           </>
-        )}
+        ) : null}
 
         <div className="mt-4">
           {canCreateMore ? (
@@ -703,12 +620,12 @@ export default function TradingAccountsSettingsSection({
               type="button"
               onClick={() => setShowCreateModal(true)}
               disabled={creating || !userId}
-              className="rounded-xl border border-blue-500/40 bg-blue-500/15 px-4 py-2.5 text-sm font-medium text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"
+              className={useV2 ? SETTINGS_V2_BTN_PRIMARY : "rounded-xl border border-blue-500/40 bg-blue-500/15 px-4 py-2.5 text-sm font-medium text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"}
             >
               + Add Account
             </button>
           ) : (
-            <p className="text-sm text-amber-200/90">
+            <p className={useV2 ? SETTINGS_V2_HELP : "text-sm text-amber-200/90"}>
               {FREE_PLAN_ACCOUNT_LIMIT_MESSAGE}
             </p>
           )}

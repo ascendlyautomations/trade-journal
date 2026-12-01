@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useCallback, useMemo } from "react"
+import { memo, useCallback, useMemo, type ReactNode } from "react"
 import AchievementCard from "@/app/components/AchievementCard"
 import { PostInteractionsEngagement } from "@/app/components/PostInteractions"
 import { profileEngagementVaultRef } from "@/lib/vault/refs"
@@ -12,18 +12,18 @@ type ProfileAchievementSocialCardProps = {
   profileUserId: string
   featured?: boolean
   showVisibility?: boolean
+  profileV2?: boolean
+  showPinBadge?: boolean
   currentUser: { id: string } | null
   likeMeta: { count: number; liked: boolean }
   likeBusy?: boolean
-  comments: any[]
+  comments: unknown[]
   onSelectPost: () => void
   onOpenComments: () => void
   onLike: () => void
   onSharePost?: () => void
-  onImageClick?: (
-    src: string,
-    achievement: Achievement
-  ) => void
+  onImageClick?: (src: string, achievement: Achievement) => void
+  ownerMenu?: ReactNode
 }
 
 function ProfileAchievementSocialCard({
@@ -32,6 +32,8 @@ function ProfileAchievementSocialCard({
   profileUserId,
   featured = false,
   showVisibility = false,
+  profileV2 = false,
+  showPinBadge = false,
   currentUser,
   likeMeta,
   likeBusy = false,
@@ -41,6 +43,7 @@ function ProfileAchievementSocialCard({
   onLike,
   onSharePost,
   onImageClick,
+  ownerMenu,
 }: ProfileAchievementSocialCardProps) {
   const postStub = useMemo(
     () => ({
@@ -67,22 +70,41 @@ function ProfileAchievementSocialCard({
     [onSelectPost]
   )
 
+  const shellClass = profileV2
+    ? "tt-profile-v2-achievement-tile cursor-pointer"
+    : "cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07]"
+
   return (
     <article
       role="button"
       tabIndex={0}
       onClick={handleArticleClick}
       onKeyDown={handleArticleKeyDown}
-      className="cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07]"
+      className={shellClass}
     >
-      <AchievementCard
-        achievement={achievement}
-        featured={featured}
-        showVisibility={showVisibility}
-        onImageClick={onImageClick}
-      />
       <div
-        className="border-t border-white/10 px-3 py-1"
+        className={
+          profileV2
+            ? "tt-profile-v2-achievement-tile-inner"
+            : undefined
+        }
+      >
+        <AchievementCard
+          achievement={achievement}
+          featured={featured}
+          showVisibility={showVisibility}
+          profileV2={profileV2}
+          showPinBadge={showPinBadge}
+          onImageClick={onImageClick}
+        />
+        {ownerMenu}
+      </div>
+      <div
+        className={
+          profileV2
+            ? "tt-profile-v2-achievement-engagement"
+            : "border-t border-white/10 px-3 py-1"
+        }
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >

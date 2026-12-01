@@ -10,15 +10,17 @@ export type DashboardSessionBucket = TradingSessionLabel
 export const DASHBOARD_SESSION_DISPLAY_ORDER: readonly DashboardSessionBucket[] =
   TRADING_SESSION_DISPLAY_ORDER
 
-export const DASHBOARD_SESSION_COLORS: Record<DashboardSessionBucket, string> =
-  {
-    "NY AM": "#34d399",
-    "NY Lunch": "#10b981",
-    "NY PM": "#059669",
-    London: "#60a5fa",
-    Asia: "#c084fc",
-    After: "#94a3b8",
-  }
+/** Recharts / SVG fills — appearance-aware CSS vars (see `web-v2-appearance.css`). */
+export const DASHBOARD_SESSION_COLORS: Record<DashboardSessionBucket, string> = {
+  "NY AM": "var(--tt-cat-session-ny-am)",
+  "NY Lunch": "var(--tt-cat-session-ny-lunch)",
+  "NY PM": "var(--tt-cat-session-ny-pm)",
+  London: "var(--tt-cat-session-london)",
+  Asia: "var(--tt-cat-session-asia)",
+  After: "var(--tt-cat-session-after)",
+}
+
+export const DASHBOARD_SESSION_COLOR_FALLBACK = "var(--tt-cat-neutral)"
 
 /** Map stored session text to dashboard analytics buckets. */
 export function normalizeSessionBucket(

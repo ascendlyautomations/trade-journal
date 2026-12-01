@@ -40,11 +40,11 @@ import ImageCropModal from "@/app/components/ImageCropModal"
 import { useImageCropUpload } from "@/lib/useImageCropUpload"
 import EmptyState from "@/app/components/ui/EmptyState"
 import MessagesTradeRoomsLink from "@/app/components/messages/MessagesTradeRoomsLink"
+import DmSendTradePickerModal from "@/app/components/messages/DmSendTradePickerModal"
 import { useParams, useRouter } from "next/navigation"
 import { followMobileWebBack } from "@/lib/mobileWebInAppHistory"
 import { realtimeChannelsToReplace } from "@/lib/messages/realtimeChannelTopic"
 import {
-  formatMoneyUnknown,
   formatRR,
   formatSignedPnlDisplay,
 } from "@/lib/formatDisplay"
@@ -94,6 +94,7 @@ import {
 import { profilePostPublicUrl } from "@/lib/storagePublicUrl"
 import { normalizeProfileUsername } from "@/lib/profileUsername"
 import { isTradeOwnedByUser } from "@/lib/tradeShareAccess"
+import { isBacktestTradeRow } from "@/lib/tradeMode"
 import ReplyComposerStrip from "@/app/components/replies/ReplyComposerStrip"
 import ReplyReferenceBlock from "@/app/components/replies/ReplyReferenceBlock"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
@@ -114,6 +115,7 @@ import {
 import { stopVoicePlayback } from "@/lib/voiceMessagePlayback"
 import {
   decodeStoryReplyContent,
+  storyReplyContextLabel,
   STORY_REPLY_MESSAGE_TYPE,
 } from "@/lib/storyReplyMessage"
 import {
@@ -166,12 +168,20 @@ import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { isDemoUserId } from "@/lib/demo/constants"
 import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
 import { getCachedTrades } from "@/lib/appDataCache"
+import { loadDmTradePickerRows } from "@/lib/dmTradePicker"
 import {
   fetchDemoConversationDetails,
   fetchDemoConversationMessages,
   resolveDemoConversationIdFromSegment,
 } from "@/lib/demo/demoMessages"
 import { queryDmMessages } from "@/lib/dmMessageSelect"
+import {
+  dmMessageBubbleShellClass,
+  dmPlaceholderBubbleClass,
+  dmShareCardShellClass,
+  dmStoryReplyBubbleShellClass,
+  dmVoiceBubbleShellClass,
+} from "@/lib/messagesV2Ui"
 import { mapProjectedRows } from "@/lib/supabaseProjectedQuery"
 import ConversationSettingsModal from "@/app/components/messages/ConversationSettingsModal"
 import SharedMediaModal from "@/app/components/messages/SharedMediaModal"
@@ -207,10 +217,7 @@ import {
 } from "@/lib/backendV2/conversationThreadBootstrapCache"
 import { readConversationThreadHeaderSeed } from "@/lib/backendV2/conversationThreadInboxSeed"
 import { mapThreadBootstrapMessagesToWire } from "@/lib/backendV2/conversationThreadContracts"
-import DmMessageReactions, {
-  MESSAGE_REACTION_BUBBLE_RESERVE_CLASS,
-  shouldReserveMessageReactionBubbleSpace,
-} from "@/app/components/messages/DmMessageReactions"
+import DmMessageReactions from "@/app/components/messages/DmMessageReactions"
 import DmMessageActionReactionRow from "@/app/components/messages/DmMessageActionReactionRow"
 import {
   DmMessageGestureSurface,
@@ -221,10 +228,15 @@ import { toggleMessageReaction } from "@/lib/messageReactionToggle"
 import { handleMessageReactionDoubleClick } from "@/lib/messageReactionDoubleTap"
 import {
   MESSAGE_REACTION_DOUBLE_TAP_EMOJI,
+  messageHasVisibleReactions,
   patchRoomMessageReactions,
   type MessageReactionEmoji,
   type MessageReactionRow,
 } from "@/lib/roomMessageReactions"
+import {
+  MESSAGE_REACTION_TIMESTAMP_COMPACT_GAP_CLASS,
+  MESSAGE_REACTION_TIMESTAMP_GAP_CLASS,
+} from "@/lib/messageReactionLayout"
 import {
   beginThreadOpenLifecycle,
   markThreadReadInFlight,
@@ -263,19 +275,33 @@ type ConversationPageAccess =
   | "unavailable"
   | "unauthenticated"
 
-function ConversationDateDivider({ label }: { label: string }) {
+function ConversationDateDivider({
+  label,
+  webV2 = false,
+}: {
+  label: string
+  webV2?: boolean
+}) {
   if (!label) return null
+  const lineClass = webV2
+    ? "bg-[color:var(--tt-border)]"
+    : "bg-white/10"
+  const labelClass = webV2
+    ? "text-[color:var(--tt-text-muted)]"
+    : "text-gray-400"
   return (
     <div
       className="my-4 flex items-center gap-3 px-1"
       role="separator"
       aria-label={label}
     >
-      <div className="h-px min-w-0 flex-1 bg-white/10" aria-hidden />
-      <span className="shrink-0 text-[11px] font-medium tracking-wide text-gray-400">
+      <div className={`h-px min-w-0 flex-1 ${lineClass}`} aria-hidden />
+      <span
+        className={`shrink-0 text-[11px] font-medium tracking-wide ${labelClass}`}
+      >
         {label}
       </span>
-      <div className="h-px min-w-0 flex-1 bg-white/10" aria-hidden />
+      <div className={`h-px min-w-0 flex-1 ${lineClass}`} aria-hidden />
     </div>
   )
 }
@@ -283,15 +309,25 @@ function ConversationDateDivider({ label }: { label: string }) {
 function DmClusterTimestamp({
   createdAt,
   isMe,
+  webV2 = false,
+  afterReactions = false,
 }: {
   createdAt: string | null | undefined
   isMe: boolean
+  webV2?: boolean
+  afterReactions?: boolean
 }) {
   const label = formatDmClusterTime(createdAt)
   if (!label) return null
+  const colorClass = webV2
+    ? "text-[color:var(--tt-text-muted)]"
+    : "text-gray-400"
+  const gapClass = afterReactions
+    ? MESSAGE_REACTION_TIMESTAMP_GAP_CLASS
+    : MESSAGE_REACTION_TIMESTAMP_COMPACT_GAP_CLASS
   return (
     <p
-      className={`mt-1 px-1 text-[11px] leading-none text-gray-400 ${
+      className={`${gapClass} px-1 text-[11px] leading-none ${colorClass} ${
         isMe ? "self-end text-right" : "self-start text-left"
       }`}
     >
@@ -314,11 +350,13 @@ function DmReplyReference({
   parentMessage,
   onJumpToParent,
   onUnavailable,
+  webV2 = false,
 }: {
   message: any
   parentMessage?: ReplyParentMessageLike | null
   onJumpToParent: (parentId: string) => boolean
   onUnavailable: () => void
+  webV2?: boolean
 }) {
   if (!message.parent_message_id) return null
   const parentId = String(parentMessage?.id ?? message.parent_message_id)
@@ -329,6 +367,7 @@ function DmReplyReference({
       targetElementId={dmMessageElementId(parentId)}
       onJumpToParent={() => onJumpToParent(parentId)}
       onUnavailable={onUnavailable}
+      webV2={webV2}
     />
   )
 }
@@ -434,20 +473,6 @@ type DmBubbleReactionProps = {
   onToggleReaction: (emoji: MessageReactionEmoji) => void
 }
 
-function dmMessageReactionReserveClass(
-  message: { message_reactions?: MessageReactionRow[] | null },
-  userId: string | undefined,
-  canReact: boolean
-) {
-  return shouldReserveMessageReactionBubbleSpace(
-    message.message_reactions,
-    userId,
-    canReact
-  )
-    ? MESSAGE_REACTION_BUBBLE_RESERVE_CLASS
-    : ""
-}
-
 function DmMessageReactionRow({
   message,
   isMe,
@@ -455,11 +480,13 @@ function DmMessageReactionRow({
   canReact,
   onToggleReaction,
   attachToBubble = false,
+  messagesV2 = false,
 }: {
   message: any
   isMe: boolean
   userId: string | undefined
   attachToBubble?: boolean
+  messagesV2?: boolean
 } & DmBubbleReactionProps) {
   if (message.deleted_for_everyone) return null
   return (
@@ -471,6 +498,7 @@ function DmMessageReactionRow({
       canReact={canReact}
       onToggle={onToggleReaction}
       attachToBubble={attachToBubble}
+      messagesV2={messagesV2}
     />
   )
 }
@@ -492,6 +520,7 @@ function TradeMessageBubble({
   onTradeLoaded,
   canReact,
   onToggleReaction,
+  webV2 = false,
 }: {
   message: any
   isMe: boolean
@@ -507,6 +536,7 @@ function TradeMessageBubble({
   parentMessage?: ReplyParentMessageLike | null
   initialTrade?: any | null
   onTradeLoaded?: (trade: any | null) => void
+  webV2?: boolean
 } & DmBubbleReactionProps) {
   if (message.deleted_for_everyone) return null
 
@@ -530,7 +560,7 @@ function TradeMessageBubble({
         }
       >
         <div
-          className={`relative group ${DM_SHARE_CARD_CLASS} overflow-visible ${dmMessageReactionReserveClass(message, userId, canReact)}`}
+          className={`relative group ${DM_SHARE_CARD_CLASS} flex flex-col overflow-visible`}
         >
           <DmMessageActionMenu
             message={message}
@@ -551,6 +581,7 @@ function TradeMessageBubble({
             viewerUserId={userId}
             onViewTrade={onViewTrade}
             layout="dm"
+            presentation="message-attachment"
             initialTrade={initialTrade}
             onTradeLoaded={onTradeLoaded}
             beforeCardContent={
@@ -559,6 +590,7 @@ function TradeMessageBubble({
                 parentMessage={parentMessage}
                 onJumpToParent={onJumpToParent}
                 onUnavailable={onReplyUnavailable}
+                webV2={webV2}
               />
             }
           />
@@ -569,6 +601,7 @@ function TradeMessageBubble({
             canReact={canReact}
             onToggleReaction={onToggleReaction}
             attachToBubble
+            messagesV2={webV2}
           />
         </div>
       </DmMessageGestureSurface>
@@ -593,6 +626,7 @@ function PostMessageBubble({
   onPostLoaded,
   canReact,
   onToggleReaction,
+  webV2 = false,
 }: {
   message: any
   isMe: boolean
@@ -608,6 +642,7 @@ function PostMessageBubble({
   parentMessage?: ReplyParentMessageLike | null
   initialPost?: any | null
   onPostLoaded?: (post: any | null) => void
+  webV2?: boolean
 } & DmBubbleReactionProps) {
   const [post, setPost] = useState<any>(initialPost ?? null)
   const [postLoading, setPostLoading] = useState(
@@ -762,9 +797,7 @@ function PostMessageBubble({
   if (postLoading) {
     return (
       <div className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-        <div className="max-w-xs rounded-lg border border-white/10 bg-white/10 p-3 text-sm text-gray-300">
-          Loading post…
-        </div>
+        <div className={dmPlaceholderBubbleClass(!webV2)}>Loading post…</div>
       </div>
     )
   }
@@ -772,7 +805,7 @@ function PostMessageBubble({
   if (!post) {
     return (
       <div className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-        <div className="max-w-xs rounded-lg border border-white/10 bg-white/10 p-3 text-sm italic text-gray-300">
+        <div className={`${dmPlaceholderBubbleClass(!webV2)} italic`}>
           {SHARED_POST_UNAVAILABLE}
         </div>
       </div>
@@ -825,7 +858,7 @@ function PostMessageBubble({
         }
       >
         <div
-          className={`relative group ${DM_SHARE_CARD_CLASS} overflow-visible ${dmMessageReactionReserveClass(message, userId, canReact)}`}
+          className={`relative group ${DM_SHARE_CARD_CLASS} flex flex-col overflow-visible`}
         >
           <DmMessageActionMenu
             message={message}
@@ -841,15 +874,22 @@ function PostMessageBubble({
             onSelectReaction={onToggleReaction}
           />
 
-          <div className="w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20">
+          <div className={dmShareCardShellClass(!webV2)}>
             <DmReplyReference
               message={message}
               parentMessage={parentMessage}
               onJumpToParent={onJumpToParent}
               onUnavailable={onReplyUnavailable}
+              webV2={webV2}
             />
             {legacyCaption ? (
-            <p className="whitespace-pre-wrap break-words border-b border-white/10 px-4 pb-3 pt-3 text-sm text-gray-300">
+            <p
+              className={`whitespace-pre-wrap break-words border-b px-4 pb-3 pt-3 text-sm ${
+                webV2
+                  ? "border-[color:var(--tt-border)] text-[color:var(--tt-text-secondary)]"
+                  : "border-white/10 text-gray-300"
+              }`}
+            >
               {legacyCaption}
             </p>
           ) : null}
@@ -860,7 +900,11 @@ function PostMessageBubble({
                 userId={String(post.user_id ?? post.profiles?.id ?? "")}
                 username={post.profiles?.username}
                 stopPropagation
-                className="text-sm font-semibold text-white hover:underline"
+                className={`text-sm font-semibold hover:underline ${
+                  webV2
+                    ? "text-[color:var(--tt-text)]"
+                    : "text-white"
+                }`}
               >
                 @{post.profiles?.username || "User"}
               </ProfileUsernameLink>
@@ -936,6 +980,7 @@ function PostMessageBubble({
             canReact={canReact}
             onToggleReaction={onToggleReaction}
             attachToBubble
+            messagesV2={webV2}
           />
         </div>
       </DmMessageGestureSurface>
@@ -959,6 +1004,7 @@ function StoryShareMessageBubble({
   onMediaLoad,
   canReact,
   onToggleReaction,
+  webV2 = false,
 }: {
   message: any
   isMe: boolean
@@ -973,6 +1019,7 @@ function StoryShareMessageBubble({
   parentMessage?: ReplyParentMessageLike | null
   onViewStory: (storyId: string) => void
   onMediaLoad?: () => void
+  webV2?: boolean
 } & DmBubbleReactionProps) {
   if (message.deleted_for_everyone) return null
 
@@ -1004,7 +1051,7 @@ function StoryShareMessageBubble({
         }
       >
         <div
-          className={`relative group ${DM_SHARE_CARD_CLASS} overflow-visible ${dmMessageReactionReserveClass(message, userId, canReact)}`}
+          className={`relative group ${DM_SHARE_CARD_CLASS} flex flex-col overflow-visible`}
         >
           <DmMessageActionMenu
             message={message}
@@ -1026,6 +1073,7 @@ function StoryShareMessageBubble({
               parentMessage={parentMessage}
               onJumpToParent={onJumpToParent}
               onUnavailable={onReplyUnavailable}
+              webV2={webV2}
             />
             <StoryShareMessageCard
               payload={payload}
@@ -1041,6 +1089,7 @@ function StoryShareMessageBubble({
             canReact={canReact}
             onToggleReaction={onToggleReaction}
             attachToBubble
+            messagesV2={webV2}
           />
         </div>
       </DmMessageGestureSurface>
@@ -1064,6 +1113,7 @@ function StoryReplyMessageBubble({
   onViewStory,
   canReact,
   onToggleReaction,
+  webV2 = false,
 }: {
   message: any
   isMe: boolean
@@ -1078,12 +1128,15 @@ function StoryReplyMessageBubble({
   parentMessage?: ReplyParentMessageLike | null
   onMediaLoad?: () => void
   onViewStory: (storyId: string) => void
+  webV2?: boolean
 } & DmBubbleReactionProps) {
   if (message.deleted_for_everyone) return null
 
   const payload = decodeStoryReplyContent(message.content)
   const replyText = payload?.text?.trim() ?? ""
-  const contextLabel = isMe ? "Replied to their story" : "Replied to your story"
+  const contextLabel = payload
+    ? storyReplyContextLabel(payload, userId ?? null)
+    : "Replied to a story"
   if (!payload?.story_id) {
     return (
       <div className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
@@ -1111,7 +1164,7 @@ function StoryReplyMessageBubble({
         }
       >
         <div
-          className={`relative group inline-block max-w-[min(100%,18rem)] overflow-visible ${dmMessageReactionReserveClass(message, userId, canReact)}`}
+          className={`relative group inline-flex max-w-[min(100%,14.5rem)] flex-col overflow-visible sm:max-w-[min(100%,16.5rem)] lg:max-w-[min(100%,20rem)]`}
         >
           <DmMessageActionMenu
             message={message}
@@ -1128,7 +1181,7 @@ function StoryReplyMessageBubble({
           />
 
           <div
-            className={`overflow-hidden rounded-2xl border border-white/10 bg-white/10 shadow-lg shadow-black/20 ${
+            className={`${dmStoryReplyBubbleShellClass(!webV2)} ${
               isMe ? "rounded-br-md" : "rounded-bl-md"
             }`}
           >
@@ -1137,6 +1190,7 @@ function StoryReplyMessageBubble({
               parentMessage={parentMessage}
               onJumpToParent={onJumpToParent}
               onUnavailable={onReplyUnavailable}
+              webV2={webV2}
             />
 
             <StoryReplyPreviewRow
@@ -1148,7 +1202,13 @@ function StoryReplyMessageBubble({
             />
 
             {replyText ? (
-              <p className="whitespace-pre-wrap break-words px-3 py-2.5 text-sm text-gray-100">
+              <p
+                className={`whitespace-pre-wrap break-words px-3 py-2.5 text-sm ${
+                  webV2
+                    ? "text-[color:var(--tt-text)]"
+                    : "text-gray-100"
+                }`}
+              >
                 {replyText}
               </p>
             ) : null}
@@ -1160,6 +1220,7 @@ function StoryReplyMessageBubble({
             canReact={canReact}
             onToggleReaction={onToggleReaction}
             attachToBubble
+            messagesV2={webV2}
           />
         </div>
       </DmMessageGestureSurface>
@@ -1286,6 +1347,8 @@ export default function DMPage() {
   const [showTradePicker, setShowTradePicker] = useState(false)
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null)
   const [trades, setTrades] = useState<any[]>([])
+  const [tradesPickerLoading, setTradesPickerLoading] = useState(false)
+  const [tradesPickerError, setTradesPickerError] = useState<string | null>(null)
   const [tradesById, setTradesById] = useState<Record<string, any>>({})
   const [postsById, setPostsById] = useState<Record<string, any>>({})
   const [messageLayoutGeneration, setMessageLayoutGeneration] = useState(0)
@@ -2146,22 +2209,53 @@ export default function DMPage() {
   useEffect(() => {
     if (!showTradePicker || !user?.id) return
 
+    let cancelled = false
+    setTradesPickerError(null)
+
+    const cached = (getCachedTrades(user.id) ?? []).filter(
+      (t) => !isBacktestTradeRow(t)
+    )
+    if (cached.length > 0) setTrades(cached)
+
     if (isDemoUserId(user.id)) {
-      setTrades(getCachedTrades(user.id) ?? [])
+      setTradesPickerLoading(false)
+      setTrades(cached)
       return
     }
 
-    const fetchTrades = async () => {
-      const { data } = await supabase
-        .from("trades")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
+    setTradesPickerLoading(true)
+    void (async () => {
+      const { rows, error, usedCacheFallback } = await loadDmTradePickerRows(
+        supabase,
+        user.id
+      )
 
-      setTrades(data || [])
+      if (cancelled) return
+      setTradesPickerLoading(false)
+      if (error) {
+        logSupabaseError("dm trade picker", error, {
+          path: "rpc_v1_trades_owner_rows",
+          userId: user.id,
+          usedCacheFallback,
+        })
+        if (rows.length > 0) {
+          setTrades(rows)
+          setTradesPickerError(
+            "Couldn't refresh trades. Showing your cached list — try again later."
+          )
+          return
+        }
+        setTradesPickerError("Couldn't load trades. Try again.")
+        setTrades([])
+        return
+      }
+      setTradesPickerError(null)
+      setTrades(rows.length > 0 ? rows : cached)
+    })()
+
+    return () => {
+      cancelled = true
     }
-
-    fetchTrades()
   }, [showTradePicker, user?.id])
 
   async function fetchConversationDeletedMessageIds(
@@ -3395,10 +3489,13 @@ export default function DMPage() {
         ? { parent_message_id: replyTargetRef.current.id }
         : {}),
     }
+    const createdAt = new Date().toISOString()
     const { data: insertedTradeMessage, error: tradeSendErr } = await supabase
       .from("messages")
       .insert(tradeSendPayload)
-      .select("id")
+      .select(
+        "id, created_at, trade_id, type, sender_id, conversation_id, parent_message_id, content"
+      )
       .single()
     if (tradeSendErr) {
       logSupabaseError("handleSendTrade insert", tradeSendErr, {
@@ -3413,6 +3510,33 @@ export default function DMPage() {
 
     if (insertedTradeMessage?.id) {
       void createDirectMessagePush(supabase, String(insertedTradeMessage.id))
+      const cacheKey = dmTradePreviewCacheKey(trade.id)
+      if (cacheKey) {
+        setTradesById((prev) => ({ ...prev, [cacheKey]: trade }))
+      }
+      setMessagesWithCache((prev) => [
+        ...prev,
+        {
+          id: insertedTradeMessage.id,
+          conversation_id: activeConversationId,
+          sender_id: user.id,
+          type: "trade",
+          trade_id: trade.id,
+          content: null,
+          image_url: null,
+          audio_url: null,
+          channel: null,
+          created_at: insertedTradeMessage.created_at ?? createdAt,
+          parent_message_id: replyTargetRef.current?.id ?? null,
+          send_status: "sent",
+          profiles: {
+            id: user.id,
+            username: dmGateProfile?.username ?? null,
+            name: dmGateProfile?.name ?? null,
+            avatar_url: dmGateProfile?.avatar_url ?? null,
+          },
+        },
+      ])
     }
 
     const lastMsg = previewFromMessage({ type: "trade" })
@@ -3745,15 +3869,6 @@ export default function DMPage() {
     if (!groupAvatarPreviewUrl) return
     return () => URL.revokeObjectURL(groupAvatarPreviewUrl)
   }, [groupAvatarPreviewUrl])
-  const lastMessage = messages[messages.length - 1]
-  const allSeen =
-    !!lastMessage &&
-    !lastMessage.is_system &&
-    Array.isArray(lastMessage.seen_by) &&
-    participants.every((p: any) =>
-      p.user_id === lastMessage.sender_id || lastMessage.seen_by.includes(p.user_id)
-    )
-
   return (
     <>
       <ImageCropModal
@@ -3797,15 +3912,18 @@ export default function DMPage() {
       <>
       <div
         data-tt-dm-thread={nativeIos ? "true" : undefined}
-        className={`flex min-h-0 w-full flex-col overflow-hidden text-white ${
+        data-tt-messages-v2
+        className={`flex min-h-0 w-full flex-col overflow-hidden ${
+          nativeIos ? "text-white" : "text-[color:var(--tt-text)]"
+        } ${
           nativeIos
             ? "h-dvh bg-[var(--tt-surface)]"
-            : "tt-mobile-web-keyboard-shell h-[var(--app-viewport-height)] px-4 pb-4 pt-2 max-md:px-0 max-md:pb-0 max-md:pt-0 xl:h-full xl:min-h-0"
+            : "tt-mobile-web-keyboard-shell h-[var(--app-viewport-height)] px-4 pb-0 pt-2 max-md:px-0 max-md:pb-0 max-md:pt-0 lg:h-full lg:min-h-0"
         }`}
       >
 
         <div
-          className={`mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col overflow-hidden xl:max-w-none ${
+          className={`mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col overflow-hidden lg:max-w-none ${
             nativeIos
               ? ""
               : "rounded-xl border border-white/10 bg-white/5 backdrop-blur-md max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:backdrop-blur-none"
@@ -3911,7 +4029,7 @@ export default function DMPage() {
                 <MoreHorizontal className="h-6 w-6" strokeWidth={2} />
               </button>
             </div>
-            <div className="hidden shrink-0 items-center justify-between border-b border-white/10 md:flex md:p-4 md:justify-start md:gap-3">
+            <div className="tt-messages-v2-thread-header hidden shrink-0 items-center justify-between border-b border-white/10 md:flex md:p-4 md:justify-start md:gap-3">
 
               <button
                 onClick={() => followMobileWebBack("/messages", router)}
@@ -3960,7 +4078,7 @@ export default function DMPage() {
               </div>
 
               <div className="ml-auto flex items-center gap-2">
-                <MessagesTradeRoomsLink className="hidden min-h-9 items-center gap-1.5 rounded-lg border border-blue-400/30 bg-blue-500/15 px-2.5 py-1.5 text-xs font-medium text-blue-200 transition hover:border-blue-400/45 hover:bg-blue-500/25 hover:text-blue-100 sm:inline-flex" />
+                <MessagesTradeRoomsLink className="tt-v2-btn-secondary hidden min-h-9 px-2.5 text-xs sm:inline-flex" />
                 <button
                   type="button"
                   aria-label="Conversation settings"
@@ -3982,7 +4100,7 @@ export default function DMPage() {
           {/* MESSAGES */}
           <div
             ref={scrollRef}
-            data-tt-dm-messages={nativeIos ? "true" : undefined}
+            data-tt-dm-messages={nativeIos ? "native" : "web-v2"}
             onScroll={handleMessagesScroll}
             className={`min-h-0 flex-1 overflow-y-auto overflow-x-visible px-2 py-3 md:p-4${
               nativeIos ? " bg-[var(--tt-surface)]" : ""
@@ -4073,12 +4191,16 @@ export default function DMPage() {
               const onToggleReaction = (emoji: MessageReactionEmoji) => {
                 void toggleDmMessageReaction(String(message.id), emoji)
               }
+              const messageHasReactions = messageHasVisibleReactions(
+                message.message_reactions,
+                user?.id
+              )
 
               if (message.type === "trade") {
                 return (
                   <Fragment key={message.id}>
                     {showDateDivider ? (
-                      <ConversationDateDivider label={dateDividerLabel} />
+                      <ConversationDateDivider label={dateDividerLabel} webV2={!nativeIos} />
                     ) : null}
                     <div className={rowClass}>
                       {showName ? (
@@ -4107,11 +4229,14 @@ export default function DMPage() {
                         }
                         canReact={messageCanReact}
                         onToggleReaction={onToggleReaction}
+                        webV2={!nativeIos}
                       />
                       {showTimestamp ? (
                         <DmClusterTimestamp
                           createdAt={message.created_at}
                           isMe={isMe}
+                          webV2={!nativeIos}
+                          afterReactions={messageHasReactions}
                         />
                       ) : null}
                     </div>
@@ -4123,7 +4248,7 @@ export default function DMPage() {
                 return (
                   <Fragment key={message.id}>
                     {showDateDivider ? (
-                      <ConversationDateDivider label={dateDividerLabel} />
+                      <ConversationDateDivider label={dateDividerLabel} webV2={!nativeIos} />
                     ) : null}
                     <div className={rowClass}>
                       {showName ? (
@@ -4145,11 +4270,14 @@ export default function DMPage() {
                         onViewStory={viewSharedStory}
                         canReact={messageCanReact}
                         onToggleReaction={onToggleReaction}
+                        webV2={!nativeIos}
                       />
                       {showTimestamp ? (
                         <DmClusterTimestamp
                           createdAt={message.created_at}
                           isMe={isMe}
+                          webV2={!nativeIos}
+                          afterReactions={messageHasReactions}
                         />
                       ) : null}
                     </div>
@@ -4164,7 +4292,7 @@ export default function DMPage() {
                 return (
                   <Fragment key={message.id}>
                     {showDateDivider ? (
-                      <ConversationDateDivider label={dateDividerLabel} />
+                      <ConversationDateDivider label={dateDividerLabel} webV2={!nativeIos} />
                     ) : null}
                     <div className={rowClass}>
                       {showName ? (
@@ -4186,11 +4314,14 @@ export default function DMPage() {
                         onMediaLoad={bumpMessageLayout}
                         canReact={messageCanReact}
                         onToggleReaction={onToggleReaction}
+                        webV2={!nativeIos}
                       />
                       {showTimestamp ? (
                         <DmClusterTimestamp
                           createdAt={message.created_at}
                           isMe={isMe}
+                          webV2={!nativeIos}
+                          afterReactions={messageHasReactions}
                         />
                       ) : null}
                     </div>
@@ -4207,7 +4338,7 @@ export default function DMPage() {
                 return (
                   <Fragment key={message.id}>
                     {showDateDivider ? (
-                      <ConversationDateDivider label={dateDividerLabel} />
+                      <ConversationDateDivider label={dateDividerLabel} webV2={!nativeIos} />
                     ) : null}
                     <div className={rowClass}>
                       {showName ? (
@@ -4235,11 +4366,14 @@ export default function DMPage() {
                         }}
                         canReact={messageCanReact}
                         onToggleReaction={onToggleReaction}
+                        webV2={!nativeIos}
                       />
                       {showTimestamp ? (
                         <DmClusterTimestamp
                           createdAt={message.created_at}
                           isMe={isMe}
+                          webV2={!nativeIos}
+                          afterReactions={messageHasReactions}
                         />
                       ) : null}
                     </div>
@@ -4254,7 +4388,7 @@ export default function DMPage() {
               return (
                 <Fragment key={message.id}>
                   {showDateDivider ? (
-                    <ConversationDateDivider label={dateDividerLabel} />
+                    <ConversationDateDivider label={dateDividerLabel} webV2={!nativeIos} />
                   ) : null}
                   <div className={rowClass}>
                     {showName ? (
@@ -4279,7 +4413,7 @@ export default function DMPage() {
                         }
                       >
                         <div
-                          className={`relative group inline-block max-w-[75%] overflow-visible xl:max-w-[32rem] ${dmMessageReactionReserveClass(message, user?.id, messageCanReact)}`}
+                          className={`relative group inline-flex max-w-[75%] flex-col overflow-visible xl:max-w-[32rem]`}
                         >
                           <DmMessageActionMenu
                             message={message}
@@ -4296,21 +4430,19 @@ export default function DMPage() {
                           />
 
                           <div
-                            className={`overflow-visible ${
+                            className={`${
                               isVoice
                                 ? ""
-                                : `p-3 rounded-xl ${
-                                    nativeIos ? "" : "max-md:rounded-[18px]"
-                                  } ${
-                                    isMe ? "bg-blue-500 text-white" : "border border-white/10 bg-white/10 text-white"
-                                  }`
-                            } ${
-                              !isVoice &&
-                              isMe &&
-                              (message.send_status === "sending" ||
-                                message.send_status === "failed")
-                                ? MICRO.softEnter
-                                : ""
+                                : dmMessageBubbleShellClass(isMe, {
+                                    nativeIos,
+                                    extra:
+                                      !isVoice &&
+                                      isMe &&
+                                      (message.send_status === "sending" ||
+                                        message.send_status === "failed")
+                                        ? MICRO.softEnter
+                                        : "",
+                                  })
                             }`.trim()}
                           >
                           <>
@@ -4319,6 +4451,7 @@ export default function DMPage() {
                                 parentMessage={parentMessage}
                                 onJumpToParent={scrollToDmMessage}
                                 onUnavailable={notifyReplyUnavailable}
+                                webV2={!nativeIos}
                               />
                               {isVoice ? (
                                 message.audio_url ? (
@@ -4327,12 +4460,11 @@ export default function DMPage() {
                                     audioUrl={message.audio_url}
                                     durationMs={message.audio_duration_ms}
                                     isOutgoing={isMe}
+                                    messagesV2={!nativeIos}
                                   />
                                 ) : (
                                   <div
-                                    className={`inline-flex min-w-[180px] items-center gap-2 rounded-xl px-3 py-2 text-xs opacity-80 ${
-                                      isMe ? "bg-blue-500 text-white" : "border border-white/10 bg-white/10 text-white"
-                                    }`}
+                                    className={`inline-flex min-w-[180px] items-center gap-2 rounded-xl px-3 py-2 text-xs opacity-80 ${dmVoiceBubbleShellClass(isMe, nativeIos)}`}
                                   >
                                     Sending voice message…
                                   </div>
@@ -4377,6 +4509,7 @@ export default function DMPage() {
                             canReact={messageCanReact}
                             onToggleReaction={onToggleReaction}
                             attachToBubble
+                            messagesV2={!nativeIos}
                           />
                         </div>
                       </DmMessageGestureSurface>
@@ -4401,6 +4534,8 @@ export default function DMPage() {
                       <DmClusterTimestamp
                         createdAt={message.created_at}
                         isMe={isMe}
+                        webV2={!nativeIos}
+                        afterReactions={messageHasReactions}
                       />
                     ) : null}
                   </div>
@@ -4489,14 +4624,11 @@ export default function DMPage() {
                 }
                 afterRow={
                   <>
-                    {allSeen ? (
-                      <p className="text-xs text-gray-400">Seen</p>
-                    ) : null}
                     {groupSettingsSuccess ? (
-                      <p className="mt-1 text-xs text-green-400">{groupSettingsSuccess}</p>
+                      <p className="text-xs text-green-400">{groupSettingsSuccess}</p>
                     ) : null}
                     {selectedFile ? (
-                      <div className="mt-1 text-xs text-gray-400">
+                      <div className="text-xs text-gray-400">
                         <span>{selectedFile.name}</span>
                       </div>
                     ) : null}
@@ -4505,8 +4637,12 @@ export default function DMPage() {
               />
             </div>
           ) : (
+            <div data-tt-dm-composer className="relative z-20 mt-auto shrink-0">
             <DmStyleComposer
               mobileWebPresentation
+              messagesV2Chrome
+              keyboardSendStyle="shift-newline"
+              textFieldClassName="tt-messages-v2-composer-field min-h-9 min-w-0 flex-1 resize-none rounded bg-[#111827] px-3 py-2 text-sm leading-normal text-white placeholder:text-gray-400 disabled:opacity-60 md:rounded-[var(--tt-radius-md)] md:border md:border-[color:var(--tt-border)] md:bg-[color:var(--tt-surface-nested)] md:text-[color:var(--tt-text)] md:placeholder:text-[color:var(--tt-text-muted)]"
               value={input}
               onChange={(v) => {
                 setInput(v)
@@ -4541,20 +4677,18 @@ export default function DMPage() {
               }
               afterRow={
                 <>
-                  {allSeen ? (
-                    <p className="text-xs text-gray-400">Seen</p>
-                  ) : null}
                   {groupSettingsSuccess ? (
-                    <p className="mt-1 text-xs text-green-400">{groupSettingsSuccess}</p>
+                    <p className="text-xs text-green-400">{groupSettingsSuccess}</p>
                   ) : null}
                   {selectedFile ? (
-                    <div className="mt-1 text-xs text-gray-400">
+                    <div className="text-xs text-[color:var(--tt-text-muted)]">
                       <span>{selectedFile.name}</span>
                     </div>
                   ) : null}
                 </>
               }
             />
+            </div>
           )}
             
         </div>
@@ -4728,58 +4862,14 @@ export default function DMPage() {
         </div>
       ) : null}
 
-      {showTradePicker ? (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 text-white backdrop-blur-sm"
-          onClick={() => setShowTradePicker(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-white/10 bg-card/90 p-6 shadow-xl backdrop-blur-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-3 text-xl font-semibold text-blue-300">
-              Send a trade
-            </h2>
-            <div className="max-h-80 space-y-2 overflow-y-auto">
-              {trades.length === 0 ? (
-                <p className="text-sm text-gray-400">
-                  No trades available to share.
-                </p>
-              ) : (
-                trades.map((trade) => (
-                  <div
-                    key={trade.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleSendTrade(trade)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault()
-                        handleSendTrade(trade)
-                      }
-                    }}
-                    className="cursor-pointer rounded-lg border border-white/10 bg-white/10 p-3 hover:bg-white/20"
-                  >
-                    <p className="font-medium text-white">
-                      {trade.ticker} • {trade.direction}
-                    </p>
-                    <p className="text-sm text-gray-400">
-                      {formatMoneyUnknown(trade.pnl, { empty: "—" })} • RR {formatRR(trade.rr)}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowTradePicker(false)}
-              className="mt-4 w-full rounded-lg bg-white/10 px-4 py-2 text-white hover:bg-white/20"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <DmSendTradePickerModal
+        open={showTradePicker}
+        onClose={() => setShowTradePicker(false)}
+        trades={trades}
+        loading={tradesPickerLoading}
+        error={tradesPickerError}
+        onSelectTrade={(trade) => void handleSendTrade(trade)}
+      />
       <ImageLightbox
         open={lightboxImageUrl != null}
         imageUrl={lightboxImageUrl}

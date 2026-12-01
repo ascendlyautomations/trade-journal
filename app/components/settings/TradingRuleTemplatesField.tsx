@@ -7,11 +7,18 @@ import {
   type TradingRuleTemplateSuggestion,
 } from "@/lib/analytics/tradingRuleTemplates"
 import type { TradingPreferenceGlobal } from "@/lib/analytics/tradingPreferences"
+import SettingsTradingRulesField from "@/app/components/settings/SettingsTradingRulesField"
+import {
+  tradingRulesChrome,
+  type TradingRulesPresentation,
+} from "@/lib/settings/tradingRulesSettingsChrome"
+import { SETTINGS_V2_CARD } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
   current: TradingPreferenceGlobal
   onApply: (patch: TradingRuleTemplateSuggestion) => void
   disabled?: boolean
+  presentation?: TradingRulesPresentation
 }
 
 const selectClass =
@@ -54,7 +61,9 @@ export default function TradingRuleTemplatesField({
   current,
   onApply,
   disabled,
+  presentation = "legacy",
 }: Props) {
+  const chrome = tradingRulesChrome(presentation)
   const [pendingId, setPendingId] = useState<TradingRuleTemplateId | null>(null)
   const pending = useMemo(
     () =>
@@ -64,41 +73,62 @@ export default function TradingRuleTemplatesField({
     [pendingId]
   )
 
+  const templateDescription =
+    "Prefill suggested values on this form only. Nothing saves until you tap Save. Applying a template replaces matching fields in your draft — confirm before continuing."
+
+  const select = (
+    <select
+      className={presentation === "settings-v2" ? chrome.input : selectClass}
+      disabled={disabled}
+      value={pendingId ?? ""}
+      onChange={(event) => {
+        const id = event.target.value as TradingRuleTemplateId | ""
+        if (!id || id === "custom") {
+          setPendingId(null)
+          return
+        }
+        setPendingId(id)
+      }}
+    >
+      <option value="">Choose a template…</option>
+      {TRADING_RULE_TEMPLATES.filter((row) => row.id !== "custom").map(
+        (template) => (
+          <option key={template.id} value={template.id}>
+            {template.label}
+          </option>
+        )
+      )}
+    </select>
+  )
+
   return (
-    <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-4">
-      <div>
-        <p className="text-sm font-semibold text-white">Rule templates</p>
-        <p className="mt-1 text-xs text-gray-400">
-          Prefill suggested values on this form only. Nothing saves until you tap
-          Save. Applying a template replaces matching fields in your draft — confirm
-          before continuing.
-        </p>
-      </div>
-      <label className="block">
-        <span className="sr-only">Rule template</span>
-        <select
-          className={selectClass}
-          disabled={disabled}
-          value={pendingId ?? ""}
-          onChange={(event) => {
-            const id = event.target.value as TradingRuleTemplateId | ""
-            if (!id || id === "custom") {
-              setPendingId(null)
-              return
-            }
-            setPendingId(id)
-          }}
+    <div
+      className={
+        presentation === "settings-v2"
+          ? `${SETTINGS_V2_CARD} space-y-3 p-4`
+          : "space-y-3 rounded-xl border border-white/10 bg-white/5 p-4"
+      }
+    >
+      {presentation === "settings-v2" ? (
+        <SettingsTradingRulesField
+          label="Rule templates"
+          description={templateDescription}
+          infoKey="ruleTemplate"
         >
-          <option value="">Choose a template…</option>
-          {TRADING_RULE_TEMPLATES.filter((row) => row.id !== "custom").map(
-            (template) => (
-              <option key={template.id} value={template.id}>
-                {template.label}
-              </option>
-            )
-          )}
-        </select>
-      </label>
+          {select}
+        </SettingsTradingRulesField>
+      ) : (
+        <>
+          <div>
+            <p className="text-sm font-semibold text-white">Rule templates</p>
+            <p className="mt-1 text-xs text-gray-400">{templateDescription}</p>
+          </div>
+          <label className="block">
+            <span className="sr-only">Rule template</span>
+            {select}
+          </label>
+        </>
+      )}
 
       {pending ? (
         <div className="space-y-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3">
@@ -114,7 +144,7 @@ export default function TradingRuleTemplatesField({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded-lg bg-blue-500/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500/30"
+              className={chrome.buttonPrimary}
               onClick={() => {
                 onApply({ ...pending.values })
                 setPendingId(null)
@@ -124,7 +154,7 @@ export default function TradingRuleTemplatesField({
             </button>
             <button
               type="button"
-              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-gray-300"
+              className={chrome.buttonSecondary}
               onClick={() => setPendingId(null)}
             >
               Cancel

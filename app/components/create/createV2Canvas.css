@@ -1,0 +1,158 @@
+/**
+ * Create ecosystem V2 ([data-tt-create-v2]).
+ * Post, Clip, Achievement, Withdrawal (+ Story shell only — editor untouched).
+ */
+
+[data-tt-create-v2] {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+[data-tt-create-v2] .tt-create-v2-page-heading {
+  font-size: var(--tt-font-title);
+  font-weight: var(--tt-weight-semibold);
+  line-height: var(--tt-leading-tight);
+  color: var(--tt-text);
+}
+
+[data-tt-create-v2] .tt-create-v2-page-subtitle {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-create-v2] .tt-create-page-panel,
+[data-tt-create-v2] .tt-create-v2-panel {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card, none);
+}
+
+[data-tt-create-v2] .tt-create-page-preview .rounded-xl {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border) !important;
+  background-color: var(--tt-surface-raised) !important;
+  box-shadow: var(--tt-shadow-card, none);
+}
+
+html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-page-panel,
+html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-v2-panel,
+html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-page-preview .rounded-xl {
+  background-color: #ffffff !important;
+  border-color: var(--tt-border-strong) !important;
+}
+
+[data-tt-create-v2] :is(.text-white, .text-gray-100, .text-gray-200, .text-blue-300):not(
+    [data-preserve-color]
+  ) {
+  color: var(--tt-text);
+}
+
+[data-tt-create-v2] :is(.text-gray-300, .text-gray-400, .text-gray-500):not([data-preserve-color]) {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-create-v2] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+    [type="hidden"]
+  ),
+[data-tt-create-v2] textarea,
+[data-tt-create-v2] select,
+[data-tt-create-v2] [role="combobox"],
+[data-tt-create-v2] .tt-create-v2-field {
+  background-color: var(--tt-surface-raised) !important;
+  border: 1px solid var(--tt-border) !important;
+  border-radius: var(--tt-radius-md);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-create-v2] input:not([type="checkbox"]):not(
+    [type="radio"]
+  ):not([type="file"]),
+html[data-tt-appearance="light"] [data-tt-create-v2] textarea,
+html[data-tt-appearance="light"] [data-tt-create-v2] select,
+html[data-tt-appearance="light"] [data-tt-create-v2] [role="combobox"],
+html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-v2-field {
+  background-color: #ffffff !important;
+  border-color: var(--tt-border-strong) !important;
+}
+
+[data-tt-create-v2] input::placeholder,
+[data-tt-create-v2] textarea::placeholder {
+  color: var(--tt-text-placeholder);
+  opacity: 1;
+}
+
+[data-tt-create-v2] .tt-create-v2-amount-prominent {
+  font-size: 1.125rem;
+  font-weight: var(--tt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tt-create-v2] .tt-create-media-picker,
+[data-tt-create-v2] .tt-create-v2-media-picker {
+  border: 1.5px dashed var(--tt-border-strong) !important;
+  border-radius: var(--tt-radius-lg);
+  background-color: var(--tt-surface-nested) !important;
+  color: var(--tt-text-muted);
+}
+
+html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-media-picker,
+html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-v2-media-picker {
+  background-color: #ffffff !important;
+}
+
+[data-tt-create-v2] .tt-create-media-picker:hover,
+[data-tt-create-v2] .tt-create-v2-media-picker:hover {
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border-strong)) !important;
+  background-color: var(--tt-surface-hover) !important;
+  color: var(--tt-text);
+}
+
+[data-tt-create-v2] .tt-create-v2-list {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+}
+
+[data-tt-create-v2] .tt-create-v2-list button:hover {
+  background-color: var(--tt-surface-hover) !important;
+}
+
+[data-tt-create-v2] :is(.bg-white\/5, .bg-black\/20, .bg-black\/30) {
+  background-color: var(--tt-surface-nested) !important;
+}
+
+[data-tt-create-v2] :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20) {
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-create-v2] .tt-mobile-web-field-error,
+[data-tt-create-v2] .text-red-300 {
+  color: var(--tt-error) !important;
+}
+
+[data-tt-create-v2] .tt-create-page-footer-link a {
+  color: var(--tt-text-accent, var(--tt-accent));
+}
+
+/* Portaled menus while a create page is mounted */
+body:has([data-tt-create-v2]) .tt-create-v2-portaled-menu,
+body:has([data-tt-create-v2]) .fixed.z-\[10070\]:not(.tt-trades-v2-portaled-menu) {
+  border: 1px solid var(--tt-border) !important;
+  background-color: var(--tt-surface-raised) !important;
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 12px 28px rgb(0 0 0 / 0.18));
+}
+
+html[data-tt-appearance="light"] body:has([data-tt-create-v2]) .tt-create-v2-portaled-menu,
+html[data-tt-appearance="light"] body:has([data-tt-create-v2]) .fixed.z-\[10070\]:not(.tt-trades-v2-portaled-menu) {
+  background-color: #ffffff !important;
+  border-color: var(--tt-border-strong) !important;
+}
+
+body:has([data-tt-create-v2]) .fixed.z-\[10070\] .text-white {
+  color: var(--tt-text) !important;
+}
+
+body:has([data-tt-create-v2]) .fixed.z-\[10070\] :is(.hover\:bg-\[\#1f2937\]:hover, .bg-\[\#1f2937\]) {
+  background-color: var(--tt-surface-hover) !important;
+}

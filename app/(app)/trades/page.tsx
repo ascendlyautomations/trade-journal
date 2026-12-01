@@ -1,8 +1,9 @@
 "use client"
 
 import "./tradesNativeTheme.css"
+import "./tradesV2Canvas.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
-import { groupTradesForTradesPageDisplay } from "@/lib/copyTradePresentation"
+import { dedupeCopyTradedTradesForMetrics } from "@/lib/copyTradePresentation"
 import { filterTradesForPerformanceSharePool } from "@/lib/performanceShare"
 import { excludeBacktestTrades } from "@/lib/tradeModeFilters"
 import { averageRrFromTrades } from "@/lib/tradeRr"
@@ -41,16 +42,27 @@ import {
 import { useProGate } from "@/lib/useProGate"
 import PlatformTradesHeader from "@/app/components/platform/PlatformTradesHeader"
 import BrokerEnrichmentInboxBanner from "@/app/components/BrokerEnrichmentInboxBanner"
-import {
-  sortTradesForDisplay,
-  type TradesSortKey,
-} from "@/lib/tradesSort"
+import type { TradesSortKey } from "@/lib/tradesSort"
 import {
   tradeMatchesDashboardSelectedDate,
   tradeMatchesDashboardTimeFilter,
 } from "@/lib/dashboardTradeDate"
-import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import { writeTradeDetail } from "@/lib/tradeDetailCache"
+import {
+  consumeDashboardChartDrilldown,
+  clearDashboardChartDrilldown,
+  type DashboardChartDrilldownSeed,
+} from "@/lib/dashboardChartDrilldownStore"
+import {
+  currentTradesChartDrilldownScope,
+  dashboardChartDrilldownScopeMatches,
+} from "@/lib/dashboardChartDrilldownScope"
+import {
+  DEFAULT_TRADES_PAGE_ADVANCED_FILTERS,
+  type TradesPageAdvancedFilters,
+  type TradesResultFilter,
+} from "@/lib/tradesPageFilters"
+import { buildTradesPageDisplayPipeline } from "@/lib/tradesPagePipeline"
 
 const QuickTradeModal = dynamic(
   () => import("../../components/QuickTradeModal"),
@@ -59,7 +71,6 @@ const QuickTradeModal = dynamic(
 
 export default function TradesPage() {
   const { user, profile: gateProfile, loading: profileLoading } = useUserProfile()
-  const nativeIos = useIsNativeIos()
   const { trades: cachedTrades, loading: tradesLoading, refresh: refreshTrades } =
     useCachedTrades(user?.id, { fullHistory: true })
   const tradesLoadErrorRaw = useTradesLoadError(user?.id)
@@ -102,7 +113,11 @@ export default function TradesPage() {
   const { presentFeature, access, proFeatureUnlocked } = useProGate(gateProfile)
   const isPro = access !== "free"
 
-  const [resultFilter, setResultFilter] = useState<"all" | "wins" | "losses">("all")
+  const [resultFilter, setResultFilter] = useState<TradesResultFilter>("all")
+  const [advancedFilters, setAdvancedFilters] = useState<TradesPageAdvancedFilters>(
+    DEFAULT_TRADES_PAGE_ADVANCED_FILTERS
+  )
+  const [searchQuery, setSearchQuery] = useState("")
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [accountFilter, setAccountFilter] = useState("all")
   const [copyGroupsRequested, setCopyGroupsRequested] = useState(false)
@@ -127,6 +142,8 @@ export default function TradesPage() {
   const [sendTradeId, setSendTradeId] = useState<string | null>(null)
   const [visibleCount, setVisibleCount] = useState(10)
   const [sortBy, setSortBy] = useState<TradesSortKey>("newest")
+  const [chartDrilldown, setChartDrilldown] =
+    useState<DashboardChartDrilldownSeed | null>(null)
   const [tradeReelsByTradeId, setTradeReelsByTradeId] = useState<
     Record<string, ReelRow>
   >({})
@@ -149,8 +166,65 @@ export default function TradesPage() {
   }, [profileLoading, user, router])
 
   useEffect(() => {
+    const seed = consumeDashboardChartDrilldown()
+    if (!seed) return
+    setChartDrilldown(seed)
+    setAccountFilter(seed.scope.accountFilter)
+    setAccountTypeFilter(seed.scope.accountTypeFilter)
+    setTimeframe(seed.scope.timeframe)
+    setSelectedDate(seed.scope.selectedDate)
+    setCustomRangeStart(seed.scope.customRangeStart)
+    setCustomRangeEnd(seed.scope.customRangeEnd)
+    setShowPublicOnly(seed.scope.showPublicOnly)
+  }, [])
+
+  const tradesScopeKey = useMemo(
+    () =>
+      currentTradesChartDrilldownScope({
+        accountFilter,
+        accountTypeFilter,
+        timeframe,
+        selectedDate,
+        customRangeStart,
+        customRangeEnd,
+        showPublicOnly,
+      }),
+    [
+      accountFilter,
+      accountTypeFilter,
+      customRangeEnd,
+      customRangeStart,
+      selectedDate,
+      showPublicOnly,
+      timeframe,
+    ]
+  )
+
+  useEffect(() => {
+    if (!chartDrilldown) return
+    if (dashboardChartDrilldownScopeMatches(chartDrilldown, tradesScopeKey)) {
+      return
+    }
+    clearDashboardChartDrilldown()
+    setChartDrilldown(null)
+  }, [chartDrilldown, tradesScopeKey])
+
+  useEffect(() => {
     setVisibleCount(10)
-  }, [timeframe, accountFilter, accountTypeFilter, resultFilter, sortBy])
+  }, [
+    timeframe,
+    accountFilter,
+    accountTypeFilter,
+    resultFilter,
+    sortBy,
+    searchQuery,
+    advancedFilters,
+    showPublicOnly,
+    selectedDate,
+    customRangeStart,
+    customRangeEnd,
+    chartDrilldown,
+  ])
 
   const replaceSearchParam = useCallback(
     (key: string, value: string | null) => {
@@ -202,6 +276,8 @@ export default function TradesPage() {
     if (!trade) return
 
     selectedTradeParamHandledRef.current = tradeId
+    clearDashboardChartDrilldown()
+    setChartDrilldown(null)
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(max-width: 767px)").matches
@@ -456,15 +532,47 @@ export default function TradesPage() {
         accountFilter,
         accountTypeFilter,
         resultFilter,
+        showPublicOnly,
         accountById,
         copyGroupAccountIds,
       }),
-    [trades, selectedDate, accountFilter, accountTypeFilter, resultFilter, accountById, copyGroupAccountIds]
+    [
+      trades,
+      selectedDate,
+      accountFilter,
+      accountTypeFilter,
+      resultFilter,
+      showPublicOnly,
+      accountById,
+      copyGroupAccountIds,
+    ]
   )
 
-  const filteredTrades = useMemo(() => {
+  const accountScopedTrades = useMemo(
+    () =>
+      filterTradesForPerformanceSharePool(trades, {
+        selectedDate,
+        accountFilter,
+        accountTypeFilter,
+        resultFilter: "all",
+        showPublicOnly,
+        accountById,
+        copyGroupAccountIds,
+      }),
+    [
+      trades,
+      selectedDate,
+      accountFilter,
+      accountTypeFilter,
+      showPublicOnly,
+      accountById,
+      copyGroupAccountIds,
+    ]
+  )
+
+  const dateScopedTrades = useMemo(() => {
     const now = new Date()
-    return tradesForPerformanceSharePool.filter((trade) => {
+    return accountScopedTrades.filter((trade) => {
       if (selectedDate?.trim()) {
         return tradeMatchesDashboardSelectedDate(trade, selectedDate)
       }
@@ -477,30 +585,45 @@ export default function TradesPage() {
       )
     })
   }, [
-    tradesForPerformanceSharePool,
+    accountScopedTrades,
     timeframe,
     selectedDate,
     customRangeStart,
     customRangeEnd,
   ])
 
-  const visibleTrades = useMemo(() => {
-    const filtered = !showPublicOnly
-      ? filteredTrades
-      : filteredTrades.filter((t) => t.is_public === true)
-    // Sort UI is native-only; keep prior list order on web.
-    if (!nativeIos) return filtered
-    return sortTradesForDisplay(filtered, sortBy)
-  }, [filteredTrades, showPublicOnly, sortBy, nativeIos])
+  const { eligibleTrades, tradeListItems } = useMemo(
+    () =>
+      buildTradesPageDisplayPipeline({
+        trades: dateScopedTrades,
+        chartDrilldown,
+        advancedFilters,
+        resultFilter,
+        searchQuery,
+        sortBy,
+        accountById,
+      }),
+    [
+      dateScopedTrades,
+      chartDrilldown,
+      advancedFilters,
+      resultFilter,
+      searchQuery,
+      sortBy,
+      accountById,
+    ]
+  )
 
   useEffect(() => {
     if (!selectedTrade?.id) return
-    const idx = visibleTrades.findIndex(
-      (row) => String(row.id) === String(selectedTrade.id)
-    )
+    const idx = tradeListItems.findIndex((item) => {
+      const row =
+        item.kind === "copyGroup" ? item.representative : item.trade
+      return String(row.id) === String(selectedTrade.id)
+    })
     if (idx < 0) return
     setVisibleCount((prev) => (idx + 1 > prev ? idx + 1 : prev))
-  }, [selectedTrade, visibleTrades])
+  }, [selectedTrade, tradeListItems])
 
   useEffect(() => {
     if (!selectedTrade?.id) return
@@ -508,20 +631,12 @@ export default function TradesPage() {
     el?.scrollIntoView({ block: "nearest", behavior: "smooth" })
   }, [selectedTrade, visibleCount])
 
-  const displayedTrades = useMemo(
-    () => visibleTrades.slice(0, visibleCount),
-    [visibleTrades, visibleCount]
-  )
-
   const displayedTradeItems = useMemo(
-    () => groupTradesForTradesPageDisplay(displayedTrades),
-    [displayedTrades]
+    () => tradeListItems.slice(0, visibleCount),
+    [tradeListItems, visibleCount]
   )
 
-  const groupedTradeItemsForPhotos = useMemo(
-    () => groupTradesForTradesPageDisplay(visibleTrades),
-    [visibleTrades]
-  )
+  const groupedTradeItemsForPhotos = tradeListItems
 
   const reelFetchTradeIds = useMemo(
     () =>
@@ -566,13 +681,17 @@ export default function TradesPage() {
   }, [reelFetchTradeIds, user?.id])
 
   const tradeStats = useMemo(() => {
-    const totalTrades = visibleTrades.length
-    const wins = visibleTrades.filter((t) => t.pnl > 0)
+    const metricRows = dedupeCopyTradedTradesForMetrics(eligibleTrades)
+    const totalTrades = metricRows.length
+    const wins = metricRows.filter((t) => Number(t.pnl) > 0)
     const winRate = totalTrades ? (wins.length / totalTrades) * 100 : 0
-    const totalPnL = visibleTrades.reduce((sum, t) => sum + (t.pnl || 0), 0)
-    const avgRR = averageRrFromTrades(visibleTrades)
+    const totalPnL = metricRows.reduce(
+      (sum, t) => sum + (Number(t.pnl) || 0),
+      0
+    )
+    const avgRR = averageRrFromTrades(metricRows)
     return { totalTrades, winRate, totalPnL, avgRR }
-  }, [visibleTrades])
+  }, [eligibleTrades])
 
   return (
     <>
@@ -583,7 +702,8 @@ export default function TradesPage() {
       >
       <div
         data-tt-native-surface="trades"
-        className="trade-page-native-theme w-full text-white px-2 pb-3 pt-0 max-md:px-2 md:pb-10"
+        data-tt-trades-v2=""
+        className="trade-page-native-theme w-full px-2 pb-3 pt-0 max-md:px-2 md:pb-10"
       >
         <PlatformTradesHeader
           accounts={accounts}
@@ -612,6 +732,26 @@ export default function TradesPage() {
 
         <div className="mx-auto w-full min-w-0 max-w-[1600px] px-1 md:px-6 xl:px-8 2xl:px-12">
           <BrokerEnrichmentInboxBanner />
+          {chartDrilldown ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-2 text-sm">
+              <span className="text-[color:var(--tt-text-secondary)]">
+                Dashboard scope · chart bucket{" "}
+                <span className="font-medium text-[color:var(--tt-text)]">
+                  {chartDrilldown.bucketLabel}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="text-[color:var(--tt-text-link)] hover:underline"
+                onClick={() => {
+                  clearDashboardChartDrilldown()
+                  setChartDrilldown(null)
+                }}
+              >
+                Clear chart filter
+              </button>
+            </div>
+          ) : null}
           <TradesPageMainContent
             loading={loading}
             accounts={accounts}
@@ -638,7 +778,11 @@ export default function TradesPage() {
             tradeStats={tradeStats}
             displayedTradeItems={displayedTradeItems}
             groupedTradeItemsForPhotos={groupedTradeItemsForPhotos}
-            visibleTradesLength={visibleTrades.length}
+            visibleTradesLength={tradeListItems.length}
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            advancedFilters={advancedFilters}
+            onAdvancedFiltersChange={setAdvancedFilters}
             hasAnyTrades={trades.length > 0}
             visibleCount={visibleCount}
             accountById={accountById}

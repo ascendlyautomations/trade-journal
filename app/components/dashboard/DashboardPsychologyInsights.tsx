@@ -73,7 +73,7 @@ export function DashboardPsychologyInsightsPlacement({
   const [ready, setReady] = useState(false)
 
   const resolveSlot = useCallback((): HTMLElement | null => {
-    const desktop = window.matchMedia("(min-width: 1200px)")
+    const desktop = window.matchMedia("(min-width: 768px)")
     const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1199px)")
     const id = desktop.matches
       ? PSYCHOLOGY_INSIGHTS_SLOT_ID.desktop
@@ -84,7 +84,7 @@ export function DashboardPsychologyInsightsPlacement({
   }, [])
 
   useLayoutEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1200px)")
+    const desktop = window.matchMedia("(min-width: 768px)")
     const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1199px)")
 
     const pick = () => {

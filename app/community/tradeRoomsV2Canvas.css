@@ -1,0 +1,568 @@
+/**
+ * Trade Rooms Web V2 — scoped under [data-tt-trade-rooms-v2].
+ * Desktop three-column workspace; semantic tokens (Light / Dark / OG).
+ */
+
+[data-tt-trade-rooms-v2].tt-trade-rooms-v2-root {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-page {
+  min-height: 0;
+}
+
+[data-tt-trade-rooms-v2] [data-tt-trade-rooms-shell] {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+@media (min-width: 768px) {
+  [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-rooms-column {
+    width: clamp(220px, 22vw, 260px);
+    min-width: 200px;
+    max-width: 280px;
+    border-right: 1px solid var(--tt-border);
+    background-color: var(--tt-surface);
+  }
+
+  [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channels-column {
+    width: clamp(180px, 16vw, 220px);
+    min-width: 168px;
+    max-width: 240px;
+    border-right: 1px solid var(--tt-border);
+    background-color: var(--tt-surface);
+  }
+
+  [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-conversation-column {
+    min-width: 0;
+    flex: 1 1 auto;
+    background-color: var(--tt-surface);
+  }
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-rooms-column,
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channels-column {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-column-header {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--tt-border);
+  padding: 0.75rem 1rem;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-column-title {
+  font-size: 0.6875rem;
+  font-weight: var(--tt-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid transparent;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  font-size: 0.875rem;
+  color: var(--tt-text);
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row--selected {
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-nested));
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row--owned {
+  font-weight: var(--tt-weight-semibold);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-unread-dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: var(--tt-accent);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channel-row {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid transparent;
+  margin-bottom: 0.25rem;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channel-row--selected {
+  border-color: color-mix(in srgb, var(--tt-accent) 40%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 10%, var(--tt-surface-nested));
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channel-row:not(.tt-trade-rooms-v2-channel-row--selected) {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channel-row-button {
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: var(--tt-weight-medium);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channel-settings {
+  flex-shrink: 0;
+  padding: 0.5rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-channel-settings:hover {
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-add-channel {
+  margin-top: 0.5rem;
+  width: 100%;
+  border-radius: var(--tt-radius-md);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: var(--tt-weight-medium);
+  color: var(--tt-accent);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-add-channel:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-workspace-header {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--tt-border);
+  padding: 0.75rem 1rem;
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-workspace-header h2 {
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-workspace-header .tt-trade-rooms-v2-member-meta {
+  font-size: 0.875rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-header-icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 !important;
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-header-icon-btn:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-header-icon-glyph {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke: currentColor;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+[data-tt-trade-rooms-v2] .tt-messages-v2-bubble-incoming {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-incoming {
+  background-color: color-mix(in srgb, var(--tt-border) 32%, #fff);
+}
+
+[data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing {
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 38%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 16%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="dark"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing,
+html[data-tt-appearance="tradetraxs-og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing {
+  background-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
+}
+
+[data-tt-trade-rooms-v2] .tt-messages-v2-bubble-incoming .text-white,
+[data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing .text-white {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-trade-rooms-v2] .tt-message-reaction-bubble-strip button,
+[data-tt-trade-rooms-v2] .tt-message-reaction-bubble-strip span[class*="rounded-full"] {
+  background-color: var(--tt-surface);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-main-section {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-main-section {
+    flex-direction: row;
+  }
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-broadcast-slot {
+  flex-shrink: 0;
+  max-height: min(40vh, 360px);
+  overflow: hidden;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-broadcast-slot:empty {
+  display: none;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-chat {
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] [data-tt-trade-rooms-composer-preview] {
+  flex-shrink: 0;
+  border-top: 1px solid var(--tt-border);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-search {
+  width: 100%;
+  height: 2.75rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-search::placeholder {
+  color: var(--tt-text-muted);
+}
+
+/* Legacy glass utility overrides inside V2 scope */
+[data-tt-trade-rooms-v2] :is(.border-white\/10, .border-white\/15) {
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-trade-rooms-v2] :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.04\]) {
+  background-color: var(--tt-surface-nested) !important;
+}
+
+[data-tt-trade-rooms-v2] :is(.text-gray-200, .text-gray-300, .text-gray-400, .text-white) {
+  color: inherit;
+}
+
+[data-tt-trade-rooms-v2] .text-gray-400 {
+  color: var(--tt-text-secondary) !important;
+}
+
+[data-tt-trade-rooms-v2] .text-gray-500 {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-primary-pane {
+  min-height: 0;
+  min-width: 0;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-composer-anchor {
+  flex-shrink: 0;
+  border-top: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-message-stack {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  [data-tt-trade-rooms-v2] [data-tt-trade-rooms-shell] {
+    border: none;
+    border-radius: 0;
+    background-color: var(--tt-surface);
+  }
+
+  [data-tt-trade-rooms-v2].tt-trade-rooms-v2-root {
+    background-color: var(--tt-surface);
+  }
+}
+
+/* Portaled overlays opened from Trade Rooms (create channel, settings, send trade — IMP-10C picker). */
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-portaled-dialog {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-general-voice {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-general-voice--active {
+  border-color: color-mix(in srgb, var(--tt-positive) 40%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 12%, var(--tt-surface-nested));
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-general-voice-title {
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-general-voice-status {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-general-voice-icon {
+  color: var(--tt-positive);
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-participant-row:hover {
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-participant--speaking {
+  outline: 1px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  border-radius: 9999px;
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-join-btn {
+  border: 1px solid color-mix(in srgb, var(--tt-positive) 50%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 14%, var(--tt-surface-nested));
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-join-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tt-positive) 22%, var(--tt-surface-nested));
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-joined-badge {
+  border: 1px solid color-mix(in srgb, var(--tt-positive) 40%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 12%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-pulse {
+  background-color: var(--tt-positive);
+  animation: tt-general-voice-pulse 1.4s ease-in-out infinite;
+}
+
+[data-tt-trade-rooms-v2] .tt-general-voice-leave-btn {
+  border: 1px solid color-mix(in srgb, var(--tt-danger) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-danger) 12%, var(--tt-surface));
+  color: var(--tt-danger);
+}
+
+@keyframes tt-general-voice-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-broadcast-bar,
+[data-tt-trade-rooms-v2] .tt-broadcast-panel-bar {
+  border-bottom-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-broadcast-idle {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-message-card {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-message-card .tt-trade-rooms-v2-message-meta {
+  color: var(--tt-text-secondary);
+}
+
+body:has([data-tt-trade-rooms-v2]) [data-tt-dm-composer] .tt-messages-v2-composer-shell {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-messages-v2-composer-action {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-messages-v2-composer-field {
+  color: var(--tt-text);
+  background-color: var(--tt-surface-nested);
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-messages-v2-composer-field::placeholder {
+  color: var(--tt-text-muted);
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-message-action-menu {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 10px 24px rgb(0 0 0 / 0.12));
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-message-action-menu button[role="menuitem"] {
+  border-radius: var(--tt-radius-sm);
+  min-height: 2.25rem;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-portaled-dialog .tt-messages-v2-send-trade-picker-dialog {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-conversation-column {
+  position: relative;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-scrim {
+  border: 0;
+  background: rgb(0 0 0 / 0.35);
+  z-index: 55;
+}
+
+@media (min-width: 768px) {
+  [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-scrim {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-drawer {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, -8px 0 24px rgb(0 0 0 / 0.12));
+}
+
+@media (min-width: 768px) {
+  [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-drawer {
+    border-left: 1px solid var(--tt-border);
+    z-index: 56;
+  }
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-header {
+  border-bottom: 1px solid var(--tt-border);
+  padding: 0.75rem 0.875rem;
+  background-color: var(--tt-surface-raised);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-scroll {
+  background-color: var(--tt-surface);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-card {
+  margin: 0.75rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-md, 12px);
+  background-color: var(--tt-surface-raised);
+  overflow: hidden;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-info-member-row:hover {
+  background-color: var(--tt-surface-nested);
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-modal-backdrop {
+  background-color: rgb(0 0 0 / 0.45);
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-modal-panel {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 16px 40px rgb(0 0 0 / 0.18));
+  padding: 1.25rem;
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-modal-panel .tt-trade-rooms-v2-modal-field {
+  width: 100%;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-modal-panel .tt-trade-rooms-v2-modal-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row-favorite {
+  color: var(--tt-accent);
+  flex-shrink: 0;
+}

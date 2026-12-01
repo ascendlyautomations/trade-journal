@@ -1,7 +1,12 @@
 "use client"
 
-import "../../socialDesktopTheme.css"
 import "../../profileDesktopDensity.css"
+import "@/app/components/profile/profileV2Canvas.css"
+import "@/app/components/profile/profileV2Galleries.css"
+import "@/app/components/profile/profileV2StatsCalendar.css"
+import "@/app/components/profile/profileV2Achievements.css"
+import "@/app/components/profile/profileV2Interactions.css"
+import { sharePublicProfile } from "@/lib/profileShare"
 import { SkeletonProfilePage } from "../../components/ui/skeletons"
 import FeedProfilePostDetailModal from "../../components/feed/FeedProfilePostDetailModal"
 import type { ChangeEvent } from "react"
@@ -130,6 +135,12 @@ import ProfileOverviewStats from "../../components/profile/ProfileOverviewStats"
 import ProfileTabs, {
   type ProfileTab,
 } from "../../components/profile/ProfileTabs"
+import {
+  ProfileV2Canvas,
+  ProfileV2Outer,
+  ProfileV2TabPane,
+  ProfileV2Workspace,
+} from "../../components/profile/ProfileV2Layout"
 import ProfileTradesTab from "../../components/profile/ProfileTradesTab"
 import { useMobileTradeDetailSwipe } from "../../components/profile/useMobileTradeDetailSwipe"
 import { useProfileTabSwipe } from "../../components/profile/useProfileTabSwipe"
@@ -153,6 +164,7 @@ import {
   type ProfileWallPostsCursor,
 } from "@/lib/profileWallPosts"
 import TradeCard from "../../components/profile/ProfileTradeCard"
+import ProfileV2TradeGalleryCard from "../../components/profile/ProfileV2TradeGalleryCard"
 import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import PostCard from "../../components/profile/ProfilePostCard"
@@ -192,6 +204,7 @@ import {
   recordStoryView,
   removeStoryFromStoriesByUser,
 } from "@/lib/activeStories"
+import { STORY_SLIDE_MS } from "@/lib/storyViewerPresentation"
 import { useActiveStories } from "@/lib/useActiveStories"
 import { readStoriesSession, writeStoriesSession } from "@/lib/storiesSessionCache"
 import {
@@ -231,6 +244,16 @@ import {
   type ProfileBootstrapPublicStatsV1,
   type ProfileStatisticsModeView,
 } from "@/lib/profilePublicStatistics"
+import {
+  fetchProfilePinnedContentRows,
+  isAchievementShowcasePinned,
+  isProfilePinLimitError,
+  pinProfileContent,
+  profilePinnedSetsFromRows,
+  sortProfileAchievementsForGallery,
+  sortProfileTradesPinnedFirst,
+  unpinProfileContent,
+} from "@/lib/profilePinnedContent"
 import {
   fetchProfilePayoutTotal,
   fetchProfilePostsCount,
@@ -528,6 +551,13 @@ function ProfilePageContent() {
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [achievementsReady, setAchievementsReady] = useState(false)
   const [achievementPostIds, setAchievementPostIds] = useState<Record<string, string>>({})
+  const [profilePinnedAchievementPositions, setProfilePinnedAchievementPositions] =
+    useState<Map<string, number>>(() => new Map())
+  const [profilePinnedContentReady, setProfilePinnedContentReady] =
+    useState(false)
+  const [pinBusyAchievementId, setPinBusyAchievementId] = useState<string | null>(
+    null
+  )
   const [selectedAchievementPostDetail, setSelectedAchievementPostDetail] =
     useState<any | null>(null)
   const [selectedTradeDetail, setSelectedTradeDetail] = useState<any | null>(null)
@@ -548,9 +578,10 @@ function ProfilePageContent() {
   const uploadingStoryRef = useRef(false)
   const { runUpload } = useUploadProgress()
   const postingStoryRef = useRef(false)
-  const STORY_SLIDE_MS = 7000
   const [profileStoryOpen, setProfileStoryOpen] = useState(false)
   const [profileStoryIndex, setProfileStoryIndex] = useState(0)
+  const [profileStoryAdvancePaused, setProfileStoryAdvancePaused] =
+    useState(false)
   const [profileStoriesLoadRequested, setProfileStoriesLoadRequested] =
     useState(false)
   const profileStoryTriggerRef = useRef<HTMLDivElement>(null)
@@ -757,7 +788,8 @@ function ProfilePageContent() {
   }, [profileStoryOpen, profileStoryIndex, profileStorySlides.length])
 
   useEffect(() => {
-    if (!profileStoryOpen || profileStorySlides.length === 0) return
+    if (!profileStoryOpen || profileStoryAdvancePaused) return
+    if (profileStorySlides.length === 0) return
     if (profileStoryIndex >= profileStorySlides.length - 1) return
 
     const timer = window.setTimeout(() => {
@@ -765,7 +797,12 @@ function ProfilePageContent() {
     }, STORY_SLIDE_MS)
 
     return () => window.clearTimeout(timer)
-  }, [profileStoryOpen, profileStoryIndex, profileStorySlides.length])
+  }, [
+    profileStoryAdvancePaused,
+    profileStoryOpen,
+    profileStoryIndex,
+    profileStorySlides.length,
+  ])
 
   useEffect(() => {
     if (!profileStoryOpen || !profileCurrentStory?.id || !profile?.id) return
@@ -806,15 +843,30 @@ function ProfilePageContent() {
 
   const openStoryEditor = useCallback(
     (file: File) => {
-      const validationError = validateStorySourceFile(file)
-      if (validationError) {
-        showPopup({ type: "error", message: validationError })
-        return
-      }
-      revokeStoryPreviewUrl(pendingStoryPreviewUrl)
-      setPendingStoryFile(file)
-      setPendingStoryPreviewUrl(createStoryPreviewUrl(file))
-      setStoryComposeOpen(true)
+      void (async () => {
+        const validationError = validateStorySourceFile(file)
+        if (validationError) {
+          showPopup({ type: "error", message: validationError })
+          return
+        }
+        const preview = createStoryPreviewUrl(file)
+        const { validateStoryVideoDurationForPreview } = await import(
+          "@/lib/storyComposeEntry"
+        )
+        const durationError = await validateStoryVideoDurationForPreview(
+          file,
+          preview
+        )
+        if (durationError) {
+          revokeStoryPreviewUrl(preview)
+          showPopup({ type: "error", message: durationError })
+          return
+        }
+        revokeStoryPreviewUrl(pendingStoryPreviewUrl)
+        setPendingStoryFile(file)
+        setPendingStoryPreviewUrl(preview)
+        setStoryComposeOpen(true)
+      })()
     },
     [pendingStoryPreviewUrl, showPopup]
   )
@@ -830,9 +882,10 @@ function ProfilePageContent() {
     [currentUserId, openStoryEditor]
   )
 
-  const handlePostStory = useCallback(async (uploadFile: File) => {
+  const handlePostStory = useCallback(
+    async (payload: import("@/lib/storyEditor/prepareStoryForPublish").StoryPublishPayload) => {
     if (
-      !uploadFile ||
+      !payload.uploadFile ||
       !currentUserId ||
       postingStoryRef.current ||
       postingStory ||
@@ -841,7 +894,6 @@ function ProfilePageContent() {
       return
     }
 
-    const storyFile = uploadFile
     uploadingStoryRef.current = true
 
     try {
@@ -852,8 +904,9 @@ function ProfilePageContent() {
           postingStoryRef.current = true
           setPostingStory(true)
 
-          const result = await publishStory(supabase, currentUserId, storyFile, {
+          const result = await publishStory(supabase, currentUserId, payload.uploadFile, {
             onProgress: report,
+            textOverlays: payload.textOverlays,
           })
 
           if (!result.ok) {
@@ -879,7 +932,8 @@ function ProfilePageContent() {
     closeStoryCompose,
     loadProfileStories,
     runUpload,
-  ])
+  ]
+  )
 
   const fetchTradesForProfile = useCallback(
     async (
@@ -1069,12 +1123,9 @@ function ProfilePageContent() {
 
   const publicTradesByDate = useMemo(
     () =>
-      allTrades
-        .filter((trade) => trade.is_public === true)
-        .sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        ),
+      sortProfileTradesPinnedFirst(
+        allTrades.filter((trade) => trade.is_public === true)
+      ),
     [allTrades]
   )
 
@@ -1111,6 +1162,9 @@ function ProfilePageContent() {
       setStatisticsReady(false)
       setStatisticsLoading(false)
       setStatisticsError(null)
+      setProfilePinnedAchievementPositions(new Map())
+      setProfilePinnedContentReady(false)
+      setPinBusyAchievementId(null)
       setLoading(false)
       return
     }
@@ -1791,6 +1845,42 @@ function ProfilePageContent() {
   ])
 
   useEffect(() => {
+    if (!profile?.id || !canViewTrades) {
+      setProfilePinnedAchievementPositions(new Map())
+      setProfilePinnedContentReady(false)
+      return
+    }
+    if (!achievementsRequested) return
+    const requestProfileId = String(profile.id)
+    let cancelled = false
+    void fetchProfilePinnedContentRows(supabase, requestProfileId).then(
+      ({ rows, error }) => {
+        if (cancelled || String(profile?.id) !== requestProfileId) return
+        if (error) {
+          console.error("profile pinned content:", error)
+          setProfilePinnedAchievementPositions(new Map())
+        } else {
+          const sets = profilePinnedSetsFromRows(rows)
+          setProfilePinnedAchievementPositions(new Map(sets.achievements))
+        }
+        setProfilePinnedContentReady(true)
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [achievementsRequested, canViewTrades, profile?.id])
+
+  const galleryAchievements = useMemo(
+    () =>
+      sortProfileAchievementsForGallery(
+        achievements,
+        profilePinnedAchievementPositions
+      ),
+    [achievements, profilePinnedAchievementPositions]
+  )
+
+  useEffect(() => {
     if (!profile?.id) {
       setFetchedOverviewPayoutTotal(undefined)
       setProfilePostsCount(undefined)
@@ -2395,6 +2485,22 @@ function ProfilePageContent() {
       setMessageBusy(false)
     }
   }
+
+  const handleShareProfile = useCallback(async () => {
+    if (!profile) return
+    const result = await sharePublicProfile(profile, {
+      onCopied: () =>
+        showPopup({ type: "success", message: "Profile link copied." }),
+      onShared: () =>
+        showPopup({ type: "success", message: "Profile shared." }),
+    })
+    if (result === "failed") {
+      showPopup({
+        type: "error",
+        message: "Could not share profile. Copy the URL from the address bar.",
+      })
+    }
+  }, [profile, showPopup])
 
   function closeFollowModals() {
     setShowFollowers(false)
@@ -3391,6 +3497,57 @@ function ProfilePageContent() {
     }
   }
 
+  async function handleToggleShowcasePinAchievement(achievement: Achievement) {
+    if (!profile?.id || !currentUserId || currentUserId !== profile.id) return
+    if (isExploreWriteBlocked(currentUserId)) {
+      requestDemoSignup("edit", currentUserId)
+      return
+    }
+    const achievementId = String(achievement.id)
+    const wasPinned = isAchievementShowcasePinned(
+      achievementId,
+      profilePinnedAchievementPositions
+    )
+    setPinBusyAchievementId(achievementId)
+    try {
+      const { error } = wasPinned
+        ? await unpinProfileContent(supabase, "achievement", achievementId)
+        : await pinProfileContent(supabase, "achievement", achievementId)
+      if (error) {
+        console.error(error)
+        if (isProfilePinLimitError(error.message, error.code)) {
+          showPopup({
+            type: "info",
+            message:
+              "You can pin up to 3 items on your profile (trades, posts, or achievements).",
+          })
+        } else {
+          showPopup({
+            type: "error",
+            message: wasPinned
+              ? "Could not unpin this achievement."
+              : "Could not pin this achievement.",
+          })
+        }
+        return
+      }
+      const profileUserId = String(profile.id)
+      const { rows, error: reloadError } = await fetchProfilePinnedContentRows(
+        supabase,
+        profileUserId
+      )
+      if (reloadError) {
+        console.error(reloadError)
+        return
+      }
+      if (String(profile.id) !== profileUserId) return
+      const sets = profilePinnedSetsFromRows(rows)
+      setProfilePinnedAchievementPositions(new Map(sets.achievements))
+    } finally {
+      setPinBusyAchievementId(null)
+    }
+  }
+
   const emptyFollowSet = useMemo(() => new Set<string>(), [])
 
   const profileFollowingIds = useMemo(() => {
@@ -4078,18 +4235,18 @@ function ProfilePageContent() {
   if (!profileId) {
     return (
       <>
-        <div className="tt-phase1-dark w-full flex items-center justify-center text-red-400">
-          Invalid profile
-        </div>
+        <ProfileV2Workspace className="flex items-center justify-center">
+          <p className="tt-profile-v2-error-text">Invalid profile</p>
+        </ProfileV2Workspace>
       </>
     )
   }
 
   if (loading && !profile) {
     return (
-      <div className="tt-phase1-dark w-full">
+      <ProfileV2Workspace>
         <SkeletonProfilePage />
-      </div>
+      </ProfileV2Workspace>
     )
   }
 
@@ -4098,7 +4255,7 @@ function ProfilePageContent() {
       return (
         <>
           <MobileWebViewport>
-            <div className="tt-phase1-dark px-3 py-10">
+            <ProfileV2Workspace className="px-3 py-10">
               <MobileWebNetworkNotice
                 variant="panel"
                 title="Couldn't load profile"
@@ -4106,22 +4263,22 @@ function ProfilePageContent() {
                 onRetry={() => void retryProfileBootstrap()}
                 retrying={bootstrapRefreshing}
               />
-            </div>
+            </ProfileV2Workspace>
           </MobileWebViewport>
           <DesktopWebViewport>
-            <div className="tt-phase1-dark mx-auto max-w-lg px-4 py-12 text-center">
-              <p className="text-sm text-gray-300">
+            <ProfileV2Workspace className="mx-auto max-w-lg px-4 py-12 text-center">
+              <p className="text-sm text-[color:var(--tt-text-secondary)]">
                 Profile is temporarily unavailable. The database may be reloading.
               </p>
               <button
                 type="button"
                 onClick={() => void retryProfileBootstrap()}
                 disabled={bootstrapRefreshing}
-                className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20 disabled:opacity-50"
+                className="tt-profile-v2-btn-secondary mt-4 disabled:opacity-50"
               >
                 {bootstrapRefreshing ? "Retrying…" : "Retry"}
               </button>
-            </div>
+            </ProfileV2Workspace>
           </DesktopWebViewport>
         </>
       )
@@ -4134,7 +4291,7 @@ function ProfilePageContent() {
     if (showFetchDebug) {
       return (
         <>
-          <div className="tt-phase1-dark mx-auto max-w-lg px-4 py-8 text-center text-red-400">
+          <ProfileV2Workspace className="mx-auto max-w-lg px-4 py-8 text-center">
             <div>Profile not found (debug)</div>
             {lastProfileFetchError ? (
               <p className="mt-3 text-left text-xs font-mono text-red-300/90 whitespace-pre-wrap break-all">
@@ -4146,17 +4303,15 @@ function ProfilePageContent() {
               in the console shows rows but this id returns nothing, suspect RLS
               or a UUID that exists only in the other project.
             </p>
-          </div>
+          </ProfileV2Workspace>
         </>
       )
     }
 
     return (
-      <>
-        <div className="tt-phase1-dark w-full flex items-center justify-center text-red-400">
-          User not found
-        </div>
-      </>
+      <ProfileV2Workspace className="flex items-center justify-center">
+        <p className="tt-profile-v2-error-text">User not found</p>
+      </ProfileV2Workspace>
     )
   }
 
@@ -4197,7 +4352,7 @@ function ProfilePageContent() {
           storyFile={pendingStoryFile}
           previewUrl={pendingStoryPreviewUrl}
           onClose={closeStoryCompose}
-          onPost={(file) => void handlePostStory(file)}
+          onPost={(payload) => void handlePostStory(payload)}
           onReplaceImage={openStoryEditor}
         />
       ) : null}
@@ -4271,10 +4426,11 @@ function ProfilePageContent() {
           onDeleteStory={
             currentUserId === profile.id ? handleDeleteProfileStory : undefined
           }
+          onAutoAdvancePausedChange={setProfileStoryAdvancePaused}
         />
       ) : null}
 
-      <div className="tt-phase1-dark w-full text-gray-100">
+      <ProfileV2Workspace>
         <NativeIosPullToRefresh
           onRefresh={async () => {
             if (!profileId) return
@@ -4284,51 +4440,45 @@ function ProfilePageContent() {
             ])
           }}
         >
-        <div className="mx-auto w-full min-w-0 max-w-[1600px] space-y-2 pt-3 pb-6 pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))] sm:space-y-4 sm:pt-4 md:px-6 xl:px-8 2xl:px-12">
-          {bootstrapTransientError || (bootstrapRefreshing && headerPreviewOnly) ? (
-            <>
-              <MobileWebViewport>
-                {bootstrapTransientError ? (
-                  <MobileWebNetworkNotice
-                    variant="inline"
-                    message="Profile data may be outdated."
-                    onRetry={() => void retryProfileBootstrap()}
-                    retrying={bootstrapRefreshing}
-                  />
-                ) : (
-                  <p
-                    role="status"
-                    className="mb-2 rounded-[14px] border border-white/10 bg-white/5 px-3 py-2 text-center text-xs text-[color:var(--tt-text-muted,#c0cad6)]"
-                  >
-                    Refreshing profile…
-                  </p>
-                )}
-              </MobileWebViewport>
+          <ProfileV2Outer>
+            <ProfileV2Canvas>
+              {bootstrapTransientError || (bootstrapRefreshing && headerPreviewOnly) ? (
+                <>
+                  <MobileWebViewport>
+                    {bootstrapTransientError ? (
+                      <MobileWebNetworkNotice
+                        variant="inline"
+                        message="Profile data may be outdated."
+                        onRetry={() => void retryProfileBootstrap()}
+                        retrying={bootstrapRefreshing}
+                      />
+                    ) : (
+                      <p role="status" className="tt-profile-v2-status-banner">
+                        Refreshing profile…
+                      </p>
+                    )}
+                  </MobileWebViewport>
+                  <DesktopWebViewport>
+                    <p role="status" className="tt-profile-v2-status-banner">
+                      {bootstrapTransientError ? (
+                        <>
+                          Profile data may be outdated.{" "}
+                          <button
+                            type="button"
+                            onClick={() => void retryProfileBootstrap()}
+                          >
+                            Retry
+                          </button>
+                        </>
+                      ) : (
+                        "Refreshing profile…"
+                      )}
+                    </p>
+                  </DesktopWebViewport>
+                </>
+              ) : null}
               <DesktopWebViewport>
-                <div
-                  role="status"
-                  className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-center text-xs text-amber-100/90"
-                >
-                  {bootstrapTransientError ? (
-                    <>
-                      Profile data may be outdated.{" "}
-                      <button
-                        type="button"
-                        onClick={() => void retryProfileBootstrap()}
-                        className="font-semibold underline underline-offset-2 hover:text-white"
-                      >
-                        Retry
-                      </button>
-                    </>
-                  ) : (
-                    "Refreshing profile…"
-                  )}
-                </div>
-              </DesktopWebViewport>
-            </>
-          ) : null}
-          <DesktopWebViewport>
-          <PlatformProfileHeader
+                <PlatformProfileHeader
             profile={profile}
             currentUserId={currentUserId}
             storyTriggerRef={profileStoryTriggerRef}
@@ -4350,6 +4500,7 @@ function ProfilePageContent() {
             onOpenFollowers={() => void openFollowersModal()}
             onOpenFollowing={() => void openFollowingModal()}
             onEditProfile={() => router.push("/settings#profile")}
+            onShareProfile={() => void handleShareProfile()}
             onCreateStory={openCreateStory}
             onCreatePost={openCreatePostModal}
             onCreateReel={openCreateReelModal}
@@ -4369,10 +4520,10 @@ function ProfilePageContent() {
                 router.push(`/community?room=${encodeURIComponent(key)}`)
               })()
             }}
-          />
-          </DesktopWebViewport>
-          <MobileWebViewport>
-          <MobileWebProfileHeader
+                />
+              </DesktopWebViewport>
+              <MobileWebViewport>
+                <MobileWebProfileHeader
             profile={profile}
             currentUserId={currentUserId}
             storyTriggerRef={profileStoryTriggerRef}
@@ -4394,6 +4545,7 @@ function ProfilePageContent() {
             onOpenFollowers={() => void openFollowersModal()}
             onOpenFollowing={() => void openFollowingModal()}
             onEditProfile={() => router.push("/settings#profile")}
+            onShareProfile={() => void handleShareProfile()}
             onCreateStory={openCreateStory}
             onCreatePost={openCreatePostModal}
             onCreateReel={openCreateReelModal}
@@ -4421,12 +4573,11 @@ function ProfilePageContent() {
             overviewWinRate={overviewWinRate}
             overviewPayoutTotal={overviewPayoutTotal}
             overviewProfitFactor={overviewProfitFactor}
-          />
-          </MobileWebViewport>
+                />
+              </MobileWebViewport>
 
-          <DesktopWebViewport>
-          <div className="min-w-0">
-          <ProfileOverviewStats
+              <DesktopWebViewport>
+                <ProfileOverviewStats
             visible={overviewStatsVisible}
             publicHeaderOnly={publicHeaderStatsOnly}
             isPrivate={profile.is_private === true}
@@ -4436,26 +4587,32 @@ function ProfilePageContent() {
             payoutTotal={overviewPayoutTotal}
             averageRr={overviewAvgRR}
             profitFactor={overviewProfitFactor}
-            streakLabel={currentStreakLabel}
-          />
-          </div>
-          </DesktopWebViewport>
+                  streakLabel={currentStreakLabel}
+                />
+              </DesktopWebViewport>
 
-          <div
-            onTouchStart={profileTabSwipe.onTouchStart}
-            onTouchEnd={profileTabSwipe.onTouchEnd}
-          >
-          <DesktopWebViewport>
-          <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
-          </DesktopWebViewport>
-          <MobileWebViewport>
-          <MobileWebProfileSectionPicker
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
-          </MobileWebViewport>
+              <div
+                onTouchStart={profileTabSwipe.onTouchStart}
+                onTouchEnd={profileTabSwipe.onTouchEnd}
+              >
+                <DesktopWebViewport>
+                  <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
+                </DesktopWebViewport>
+                <MobileWebViewport>
+                  <MobileWebProfileSectionPicker
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                  />
+                </MobileWebViewport>
+              </div>
+            </ProfileV2Canvas>
 
-          <div className="mt-2 space-y-6 sm:mt-3 md:mt-4">
+            <ProfileV2TabPane>
+              <div
+                role="tabpanel"
+                id={`profile-tabpanel-${activeTab}`}
+                aria-labelledby={`profile-tab-${activeTab}`}
+              >
             {activeTab === "trades" && (
               <ProfileTradesTab
                 trades={sortedTrades}
@@ -4466,7 +4623,7 @@ function ProfilePageContent() {
                 onLoadMore={loadMoreTrades}
                 onOpenTrade={openTradeDetailFromGrid}
                 renderTrade={(trade, index) => (
-                  <TradeCard
+                  <ProfileV2TradeGalleryCard
                     trade={trade}
                     profile={profile}
                     currentUserId={currentUserId}
@@ -4522,6 +4679,7 @@ function ProfilePageContent() {
                     <PostCard
                       post={post}
                       profile={profile}
+                      galleryV2
                       canManagePost={currentUserId === profile.id}
                       menuOpen={openMenuId === key}
                       onMenuToggle={() =>
@@ -4615,14 +4773,17 @@ function ProfilePageContent() {
             {activeTab === "achievements" && (
               <ProfileAchievementsTab
                 canView={canViewTrades}
-                ready={achievementsReady}
-                achievements={achievements}
+                ready={achievementsReady && profilePinnedContentReady}
+                achievements={galleryAchievements}
                 profileUserId={String(profile.id)}
                 currentUserId={currentUserId}
                 achievementPostIds={achievementPostIds}
                 likesByPost={likesByPost}
                 likeBusyByPost={likeBusyByPost}
                 commentsByPost={commentsByPost}
+                pinnedPositions={profilePinnedAchievementPositions}
+                isOwnProfile={isOwnProfile}
+                pinBusyAchievementId={pinBusyAchievementId}
                 onOpenDetail={setSelectedAchievementDetail}
                 onLike={(postId) => void handleAchievementLike(postId)}
                 onOpenPost={(achievement, postId, focusComments) =>
@@ -4634,15 +4795,18 @@ function ProfilePageContent() {
                 onShare={(achievement, postId) =>
                   handleShareAchievement(achievement, postId)
                 }
+                onToggleShowcasePin={
+                  isOwnProfile
+                    ? handleToggleShowcasePinAchievement
+                    : undefined
+                }
               />
             )}
-          </div>
-          </div>
-
-        </div>
+              </div>
+            </ProfileV2TabPane>
+          </ProfileV2Outer>
         </NativeIosPullToRefresh>
-
-      </div>
+      </ProfileV2Workspace>
 
       {showCreatePost && profile && currentUserId === profile.id ? (
         <CreatePostComposer
@@ -4969,6 +5133,7 @@ function ProfilePageContent() {
         profileId={profile?.id ?? ""}
         kind="followers"
         isOwnProfile={isOwnProfile}
+        presentation="profileV2"
       />
       <FollowListModal
         open={showFollowing}
@@ -4976,6 +5141,7 @@ function ProfilePageContent() {
         profileId={profile?.id ?? ""}
         kind="following"
         isOwnProfile={isOwnProfile}
+        presentation="profileV2"
       />
 
     </>
@@ -4986,9 +5152,9 @@ export default function ProfilePage() {
   return (
     <Suspense
       fallback={
-        <div className="tt-phase1-dark w-full">
+        <ProfileV2Workspace>
           <SkeletonProfilePage />
-        </div>
+        </ProfileV2Workspace>
       }
     >
       <ProfilePageContent />

@@ -81,7 +81,6 @@ import {
 } from "@/lib/tradeAccountPickerGroups"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import CustomSelect from "@/app/components/CustomSelect"
-import { SELECT_TRIGGER_COMPACT_CLASS } from "@/lib/accountDropdownStyles"
 import NativeDateInput from "@/app/components/ui/NativeDateInput"
 import NativeTimeInput from "@/app/components/ui/NativeTimeInput"
 import CsvImportUnsupportedBanner from "@/app/components/CsvImportUnsupportedBanner"
@@ -118,6 +117,10 @@ import {
   TRADE_FIELD_SECTION_TITLE_CLASS,
   TRADE_FIELD_TEXTAREA_CLASS,
   TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS,
+  TRADE_ENTRY_REQUIRED_MARK_CLASS,
+  TRADE_ENTRY_V2_ACCOUNT_TRIGGER_CLASS,
+  TRADE_ENTRY_V2_PORTAL_MENU_CLASS,
+  TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS,
 } from "@/lib/tradeFormUi"
 import {
   deleteReel,
@@ -160,6 +163,7 @@ import {
   TRADE_PSYCHOLOGY_CUSTOM_TOKEN,
   tradePsychologyPickerState,
 } from "@/lib/tradeReviewCatalog"
+import "./trade/tradeEntryV2Canvas.css"
 
 type CreateAccountSavePayload = Parameters<CreateAccountModalProps["onSave"]>[0]
 
@@ -2432,23 +2436,28 @@ export default function InputTradeForm({
 
   const tradeTimeframeOptions = TRADE_TIMEFRAME_OPTIONS
 
-  const quickInputButtonClass =
-    "shrink-0 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm font-medium text-blue-100 transition hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 md:px-4"
-
   /** Native iOS only — match heights in the existing two-row quick-action section. */
   const nativeQuickActionControlClass =
     "inline-flex h-10 items-center justify-center rounded-lg px-3 text-sm font-medium leading-none transition disabled:cursor-not-allowed disabled:opacity-60"
   const nativeAccountTriggerClass =
     "flex h-10 w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-white/10 bg-[#0f172a] px-2.5 text-left text-sm font-medium leading-none text-white transition-colors hover:bg-[#1e293b] focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+
+  const tradeEntryAccountTriggerClass = isNativeIos
+    ? nativeAccountTriggerClass
+    : TRADE_ENTRY_V2_ACCOUNT_TRIGGER_CLASS
+  const tradeEntryToolbarSecondaryClass =
+    "tt-v2-btn-secondary shrink-0 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55"
+  const tradeEntryToolbarSettingsClass =
+    "tt-v2-btn-ghost inline-flex h-[var(--tt-control-height)] w-[var(--tt-control-height)] shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)]"
   const mobileQuickTradeClass = isNativeIos
     ? `${nativeQuickActionControlClass} shrink-0 border border-blue-500/30 bg-blue-500/10 text-blue-100 hover:bg-blue-500/20`
-    : quickInputButtonClass
+    : `${tradeEntryToolbarSecondaryClass} flex-1 min-w-0`
   const mobileCsvButtonClass = isNativeIos
     ? `${nativeQuickActionControlClass} shrink-0 flex-1 bg-blue-500 text-white hover:bg-blue-600 disabled:hover:bg-blue-500`
-    : "shrink-0 flex-1 px-3 py-2 text-sm rounded-lg bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
+    : `${tradeEntryToolbarSecondaryClass} relative flex-1 min-w-0`
   const mobileSettingsButtonClass = isNativeIos
     ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1f2937]"
-    : "p-2 bg-[#1f2937] rounded-lg flex items-center justify-center"
+    : tradeEntryToolbarSettingsClass
 
   const formBody = (
     <>
@@ -2457,8 +2466,9 @@ export default function InputTradeForm({
           <div className="flex items-center gap-2">
             <TradeAccountPicker
               className="min-w-0 flex-1 md:flex-none"
-              triggerClassName={
-                isNativeIos ? nativeAccountTriggerClass : undefined
+              triggerClassName={tradeEntryAccountTriggerClass}
+              portalMenuClassName={
+                isNativeIos ? undefined : TRADE_ENTRY_V2_PORTAL_MENU_CLASS
               }
               accounts={pickerAccounts}
               isPro={isPro}
@@ -2499,7 +2509,7 @@ export default function InputTradeForm({
                 className={
                   isNativeIos
                     ? `${nativeQuickActionControlClass} shrink-0 flex-1 bg-blue-500 text-white`
-                    : "shrink-0 flex-1 px-3 py-2 text-sm rounded-lg bg-blue-500 text-white disabled:opacity-60"
+                    : `${tradeEntryToolbarSecondaryClass} flex-1 min-w-0`
                 }
               >
                 Upload CSV
@@ -2511,7 +2521,7 @@ export default function InputTradeForm({
                 className={
                   isNativeIos
                     ? `${mobileCsvButtonClass} relative`
-                    : "shrink-0 relative flex-1 px-3 py-2 text-sm rounded-lg bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
+                    : `${tradeEntryToolbarSecondaryClass} relative flex-1 min-w-0`
                 }
               >
                 Review CSV
@@ -2541,10 +2551,12 @@ export default function InputTradeForm({
           ) : null}
         </div>
 
-        <div className="hidden md:flex items-center w-full gap-3 min-w-0">
-          <div className="flex min-w-0 flex-1 items-center gap-3 flex-wrap">
+        <div className="tt-trade-entry-v2-toolbar hidden min-w-0 w-full items-center gap-2 md:flex">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <TradeAccountPicker
               className="shrink-0"
+              triggerClassName={tradeEntryAccountTriggerClass}
+              portalMenuClassName={TRADE_ENTRY_V2_PORTAL_MENU_CLASS}
               accounts={pickerAccounts}
               isPro={isPro}
               copyGroups={copyGroups}
@@ -2562,7 +2574,7 @@ export default function InputTradeForm({
               <button
                 type="button"
                 onClick={onQuickInputClick}
-                className={quickInputButtonClass}
+                className={tradeEntryToolbarSecondaryClass}
               >
                 Quick Trade
               </button>
@@ -2574,7 +2586,7 @@ export default function InputTradeForm({
                   type="button"
                   onClick={handleUploadCsvGuardClick}
                   disabled={!onUploadCsvClick || csvLoading || csvImportBlocked}
-                  className="shrink-0 px-4 py-2 text-sm rounded-lg bg-blue-500 text-white disabled:opacity-60"
+                  className={tradeEntryToolbarSecondaryClass}
                 >
                   Upload CSV
                 </button>
@@ -2600,7 +2612,7 @@ export default function InputTradeForm({
                   type="button"
                   onClick={onReviewCsvClick}
                   disabled={!onReviewCsvClick}
-                  className="shrink-0 relative px-4 py-2 text-sm rounded-lg bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
+                  className={`${tradeEntryToolbarSecondaryClass} relative`}
                 >
                   Review CSV
                   {reviewCount > 0 ? (
@@ -2617,7 +2629,7 @@ export default function InputTradeForm({
             <button
               type="button"
               onClick={() => setShowSettings(true)}
-              className="p-2 bg-[#1f2937] rounded-lg flex items-center justify-center"
+              className={tradeEntryToolbarSettingsClass}
               aria-label="Settings"
             >
               ⚙️
@@ -2647,15 +2659,73 @@ export default function InputTradeForm({
         />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-        <div className="px-4 pb-4 pt-3 rounded-xl bg-[#0b1220]/60 border border-white/5">
-          <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Trade</h3>
+      <div data-tt-trade-entry-v2 className="min-w-0">
+        <div className="tt-trade-entry-v2-primary tt-trade-entry-v2-section mb-4">
+          <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Essentials</h3>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 xl:grid-cols-4 xl:items-end">
+            <div className="min-w-0">
+              <label className={fieldLabelClass}>Symbol / Ticker</label>
+              <input
+                type="text"
+                inputMode="text"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="e.g. MNQ, ES, AAPL"
+                tabIndex={2}
+                value={ticker}
+                onChange={(e) => setTicker(e.target.value.toUpperCase())}
+                className={TRADE_FIELD_CONTROL_CLASS}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className={fieldLabelClass}>Direction</label>
+              <CustomSelect
+                tabIndex={4}
+                value={direction}
+                onChange={setDirection}
+                triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
+                options={[
+                  { label: "Long", value: "Long" },
+                  { label: "Short", value: "Short" },
+                ]}
+              />
+            </div>
+            <div className="tt-trade-entry-v2-pnl col-span-2 min-w-0 sm:col-span-1 xl:col-span-2">
+              <label className={fieldLabelClass}>P&amp;L</label>
+              <TradeFormCurrencyInput
+                value={pnl}
+                onChange={setPnl}
+                allowNegative
+                onDecimalError={setDecimalError}
+                tabIndex={1}
+                inputClassName={TRADE_FIELD_CURRENCY_CONTROL_CLASS}
+              />
+            </div>
+          </div>
+          {decimalError ? (
+            <p
+              className="tt-mobile-web-field-error mt-2 text-xs text-red-400"
+              role="alert"
+            >
+              {decimalError}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+        <div className="tt-trade-entry-v2-section">
+          <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Trade details</h3>
           <div className="space-y-2">
           {tradeMode === "copy_traded" ? (
             <div className="space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
               <div>
                 <label className={fieldLabelClass}>Source Account</label>
                 <CustomSelect
+                  menuClassName={TRADE_ENTRY_V2_PORTAL_MENU_CLASS}
+                  triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
                   value={copySourceAccountId}
                   onChange={(value) => {
                     const next = String(value ?? "")
@@ -2727,77 +2797,23 @@ export default function InputTradeForm({
           ) : null}
 
           <div>
-            <label className={fieldLabelClass}>P&amp;L</label>
-            <TradeFormCurrencyInput
-              value={pnl}
-              onChange={setPnl}
-              allowNegative
-              onDecimalError={setDecimalError}
-              tabIndex={1}
-              inputClassName={TRADE_FIELD_CURRENCY_CONTROL_CLASS}
+            <label className={fieldLabelClass}>Strategy Used</label>
+            <input
+              type="text"
+              placeholder="e.g. Breakout, Liquidity Sweep"
+              tabIndex={3}
+              value={strategy}
+              onChange={(e) => setStrategy(e.target.value)}
+              list={strategySuggestions?.length ? strategyDatalistId : undefined}
+              className={TRADE_FIELD_CONTROL_CLASS}
             />
-          </div>
-          {decimalError && (
-            <p className="tt-mobile-web-field-error text-red-400 text-xs mt-1" role="alert">
-              {decimalError}
-            </p>
-          )}
-
-          {/* Mobile: Symbol + Strategy share a row; sm+ keeps the stacked layout. */}
-          <div className="tt-mobile-web-form-stack grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-1">
-            <div>
-              <label className={fieldLabelClass}>Symbol / Ticker</label>
-              <input
-                type="text"
-                inputMode="text"
-                autoCapitalize="characters"
-                autoCorrect="off"
-                spellCheck={false}
-                autoComplete="off"
-                placeholder="e.g. MNQ, ES, AAPL"
-                tabIndex={2}
-                value={ticker}
-                onChange={(e) => setTicker(e.target.value.toUpperCase())}
-                className={TRADE_FIELD_CONTROL_CLASS}
-              />
-            </div>
-
-            <div>
-              <label className={fieldLabelClass}>Strategy Used</label>
-              <input
-                type="text"
-                placeholder="e.g. Breakout, Liquidity Sweep"
-                tabIndex={3}
-                value={strategy}
-                onChange={(e) => setStrategy(e.target.value)}
-                list={
-                  strategySuggestions?.length ? strategyDatalistId : undefined
-                }
-                className={TRADE_FIELD_CONTROL_CLASS}
-              />
-              {strategySuggestions?.length ? (
-                <datalist id={strategyDatalistId}>
-                  {strategySuggestions.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-          <div>
-            <label className={fieldLabelClass}>Direction</label>
-            <CustomSelect
-              tabIndex={4}
-              value={direction}
-              onChange={setDirection}
-              triggerClassName={SELECT_TRIGGER_COMPACT_CLASS}
-              options={[
-                { label: "Long", value: "Long" },
-                { label: "Short", value: "Short" },
-              ]}
-            />
+            {strategySuggestions?.length ? (
+              <datalist id={strategyDatalistId}>
+                {strategySuggestions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            ) : null}
           </div>
 
           <div>
@@ -2809,7 +2825,7 @@ export default function InputTradeForm({
                 setSessionManuallySet(true)
                 setSession(val)
               }}
-              triggerClassName={SELECT_TRIGGER_COMPACT_CLASS}
+              triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
               options={[
                 {
                   label: tradingSessionDisplayName(TRADING_SESSION_LABELS.nyAM),
@@ -2838,12 +2854,11 @@ export default function InputTradeForm({
               ]}
             />
           </div>
-          </div>
 
           <div className="grid grid-cols-2 gap-x-3 gap-y-2">
             <div>
               <label className={fieldLabelClass}>
-                Targeted Risk/Reward<span className="text-red-400/90"> *</span>
+                Targeted Risk/Reward<span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
               </label>
               <input
                 placeholder="e.g. 2.5"
@@ -2914,7 +2929,7 @@ export default function InputTradeForm({
                       <div>
                         <label className={fieldLabelClass}>
                           Max R:R Reached
-                          <span className="text-red-400/90"> *</span>
+                          <span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
                         </label>
                         <input
                           placeholder="e.g. 1.5"
@@ -2941,7 +2956,7 @@ export default function InputTradeForm({
                     {needsExitRr ? (
                       <div>
                         <label className={fieldLabelClass}>
-                          Exit R:R<span className="text-red-400/90"> *</span>
+                          Exit R:R<span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
                         </label>
                         <input
                           placeholder="e.g. 1.0"
@@ -2966,7 +2981,7 @@ export default function InputTradeForm({
             </div>
             <div>
               <label className={fieldLabelClass}>
-                Points Targeted<span className="text-red-400/90"> *</span>
+                Points Targeted<span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
               </label>
               <input
                 placeholder="e.g. 15.5"
@@ -3031,7 +3046,7 @@ export default function InputTradeForm({
           </div>
         </div>
 
-        <div className="px-4 pb-4 pt-3 rounded-xl bg-[#0b1220]/60 border border-white/5">
+        <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Execution</h3>
           <div className="space-y-2">
           <div className="space-y-2 mb-4">
@@ -3122,26 +3137,158 @@ export default function InputTradeForm({
             )}
           </div>
 
-          <div className="mt-0">
-            <label className={fieldLabelClass}>Public Description</label>
-            <textarea
-              tabIndex={16}
-              value={publicDescription}
-              onChange={(e) => setPublicDescription(e.target.value)}
-              placeholder="Insert public thoughts..."
-              className={TRADE_FIELD_PUBLIC_NOTES_CLASS}
-            />
           </div>
+        </div>
+        </div>
 
-          <TradePublicShareToggle
-            isPublic={isPublic}
-            onToggle={() => void handlePublicToggle()}
-          />
+        <div className="flex min-w-0 flex-col gap-4">
+        <div className="tt-trade-entry-v2-section">
+          <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Media</h3>
+          <div className="space-y-3">
+            <div>
+              <label className={fieldLabelClass}>Screenshot</label>
+              {isEditMode ? (
+                <div className="mt-2 space-y-2">
+                  {editScreenshotHasImage ? (
+                    <div
+                      className="relative max-h-48 overflow-hidden rounded-lg border border-white/10"
+                      onDrop={handleDrop}
+                      onDragOver={(e) => e.preventDefault()}
+                    >
+                      <ContentMediaPreview
+                        src={editScreenshotPreviewSrc!}
+                        preset="trade-thumb"
+                        alt="Trade screenshot preview"
+                        displayMode={screenshotDisplayMode}
+                      />
+                      {screenshotModeBusy ? (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-sm text-white">
+                          Updating…
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div
+                      tabIndex={25}
+                      onClick={handleClickUpload}
+                      onDrop={handleDrop}
+                      onDragOver={(e) => e.preventDefault()}
+                      className={`${TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS} tt-trade-entry-v2-media-upload`}
+                    >
+                      <p>Upload Screenshot</p>
+                    </div>
+                  )}
 
+                  {editScreenshotHasImage ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={screenshotModeBusy || submitting}
+                        onClick={() => applyScreenshotDisplayMode("fit")}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
+                          screenshotDisplayMode === "fit"
+                            ? "border-blue-500 bg-blue-500/20 text-white"
+                            : "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10"
+                        }`}
+                      >
+                        Fit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={screenshotModeBusy || submitting}
+                        onClick={() => applyScreenshotDisplayMode("fill")}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
+                          screenshotDisplayMode === "fill"
+                            ? "border-blue-500 bg-blue-500/20 text-white"
+                            : "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10"
+                        }`}
+                      >
+                        Fill
+                      </button>
+                      <button
+                        type="button"
+                        disabled={screenshotModeBusy || submitting}
+                        onClick={() => void handleAdjustExistingScreenshot()}
+                        className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
+                      >
+                        Adjust
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap gap-2">
+                    {editScreenshotHasImage ? (
+                      <>
+                        <button
+                          type="button"
+                          tabIndex={25}
+                          disabled={screenshotModeBusy || submitting}
+                          onClick={handleClickUpload}
+                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
+                        >
+                          Replace image
+                        </button>
+                        <button
+                          type="button"
+                          disabled={screenshotModeBusy || submitting}
+                          onClick={handleRemoveScreenshot}
+                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-white/10 disabled:opacity-40"
+                        >
+                          Remove
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="sr-only"
+                    accept="image/*"
+                    onChange={(e) => {
+                      selectTradeImage(e.target.files?.[0])
+                    }}
+                  />
+                </div>
+              ) : (
+                <div
+                  tabIndex={25}
+                  onClick={handleClickUpload}
+                  onDrop={handleDrop}
+                  onDragOver={(e) => e.preventDefault()}
+                  className={`${TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS} tt-trade-entry-v2-media-upload`}
+                >
+                  {image ? <p>{image.name}</p> : <p>Upload Screenshot</p>}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="sr-only"
+                    accept="image/*"
+                    onChange={(e) => {
+                      selectTradeImage(e.target.files?.[0])
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <TradeReelAttachment
+              variant="full"
+              disabled={submitting}
+              pendingFile={pendingReelFile}
+              onPendingFileChange={setPendingReelFile}
+              attachedReel={isEditMode ? attachedReel : null}
+              onDeleteAttached={
+                isEditMode && attachedReel
+                  ? () => requestDeleteAttachedReel(attachedReel)
+                  : undefined
+              }
+              deleteBusy={reelDeleteBusy}
+            />
           </div>
         </div>
 
-        <div className="px-4 pb-4 pt-3 rounded-xl bg-[#0b1220]/60 border border-white/5">
+        <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Psychology</h3>
           <div className="space-y-2">
           <div className="grid grid-cols-2 gap-x-3 gap-y-2">
@@ -3152,7 +3299,7 @@ export default function InputTradeForm({
               value={confidence}
               onChange={setConfidence}
               placeholder="Conviction Level"
-              triggerClassName={SELECT_TRIGGER_COMPACT_CLASS}
+              triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
               options={[
                 { label: "1 - Bad", value: "1" },
                 { label: "2", value: "2" },
@@ -3169,7 +3316,7 @@ export default function InputTradeForm({
               value={timeframe}
               onChange={setTimeframe}
               placeholder="Select timeframe"
-              triggerClassName={SELECT_TRIGGER_COMPACT_CLASS}
+              triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
               options={tradeTimeframeOptions.map((option) => ({
                 label: option,
                 value: option,
@@ -3197,7 +3344,7 @@ export default function InputTradeForm({
               value={emotion}
               onChange={setEmotion}
               placeholder="Select emotion"
-              triggerClassName={SELECT_TRIGGER_COMPACT_CLASS}
+              triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
               options={TRADE_EMOTION_OPTIONS.map((option) => ({
                 label: option,
                 value: option,
@@ -3244,7 +3391,7 @@ export default function InputTradeForm({
               value={market}
               onChange={setMarket}
               placeholder="Select market condition"
-              triggerClassName={SELECT_TRIGGER_COMPACT_CLASS}
+              triggerClassName={TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS}
               options={TRADE_MARKET_CONDITION_OPTIONS.map((option) => ({
                 label: option,
                 value: option,
@@ -3275,152 +3422,29 @@ export default function InputTradeForm({
               className={`${TRADE_FIELD_TEXTAREA_CLASS} xl:h-28`}
             />
           </div>
-
-          <div>
-            <label className={fieldLabelClass}>Screenshot</label>
-            {isEditMode ? (
-              <div className="mt-2 space-y-2">
-                {editScreenshotHasImage ? (
-                  <div
-                    className="relative overflow-hidden rounded-lg border border-white/10"
-                    onDrop={handleDrop}
-                    onDragOver={(e) => e.preventDefault()}
-                  >
-                    <ContentMediaPreview
-                      src={editScreenshotPreviewSrc!}
-                      preset="trade-thumb"
-                      alt="Trade screenshot preview"
-                      displayMode={screenshotDisplayMode}
-                    />
-                    {screenshotModeBusy ? (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-sm text-white">
-                        Updating…
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div
-                    tabIndex={25}
-                    onClick={handleClickUpload}
-                    onDrop={handleDrop}
-                    onDragOver={(e) => e.preventDefault()}
-                    className={TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS}
-                  >
-                    <p>Upload Screenshot</p>
-                  </div>
-                )}
-
-                {editScreenshotHasImage ? (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={screenshotModeBusy || submitting}
-                      onClick={() => applyScreenshotDisplayMode("fit")}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
-                        screenshotDisplayMode === "fit"
-                          ? "border-blue-500 bg-blue-500/20 text-white"
-                          : "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10"
-                      }`}
-                    >
-                      Fit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={screenshotModeBusy || submitting}
-                      onClick={() => applyScreenshotDisplayMode("fill")}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
-                        screenshotDisplayMode === "fill"
-                          ? "border-blue-500 bg-blue-500/20 text-white"
-                          : "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10"
-                      }`}
-                    >
-                      Fill
-                    </button>
-                    <button
-                      type="button"
-                      disabled={screenshotModeBusy || submitting}
-                      onClick={() => void handleAdjustExistingScreenshot()}
-                      className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
-                    >
-                      Adjust
-                    </button>
-                  </div>
-                ) : null}
-
-                <div className="flex flex-wrap gap-2">
-                  {editScreenshotHasImage ? (
-                    <>
-                      <button
-                        type="button"
-                        tabIndex={25}
-                        disabled={screenshotModeBusy || submitting}
-                        onClick={handleClickUpload}
-                        className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
-                      >
-                        Replace image
-                      </button>
-                      <button
-                        type="button"
-                        disabled={screenshotModeBusy || submitting}
-                        onClick={handleRemoveScreenshot}
-                        className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-white/10 disabled:opacity-40"
-                      >
-                        Remove
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  className="sr-only"
-                  accept="image/*"
-                  onChange={(e) => {
-                    selectTradeImage(e.target.files?.[0])
-                  }}
-                />
-              </div>
-            ) : (
-              <div
-                tabIndex={25}
-                onClick={handleClickUpload}
-                onDrop={handleDrop}
-                onDragOver={(e) => e.preventDefault()}
-                className={TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS}
-              >
-                {image ? (
-                  <p>{image.name}</p>
-                ) : (
-                  <p>Upload Screenshot</p>
-                )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  className="sr-only"
-                  accept="image/*"
-                  onChange={(e) => {
-                    selectTradeImage(e.target.files?.[0])
-                  }}
-                />
-              </div>
-            )}
-
-          <TradeReelAttachment
-            variant="full"
-            disabled={submitting}
-            pendingFile={pendingReelFile}
-            onPendingFileChange={setPendingReelFile}
-            attachedReel={isEditMode ? attachedReel : null}
-            onDeleteAttached={
-              isEditMode && attachedReel
-                ? () => requestDeleteAttachedReel(attachedReel)
-                : undefined
-            }
-            deleteBusy={reelDeleteBusy}
-          />
           </div>
           </div>
+        </div>
+
+        <div className="tt-trade-entry-v2-section">
+          <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Sharing</h3>
+          <div className="space-y-2">
+            <div>
+              <label className={fieldLabelClass}>Public Description</label>
+              <textarea
+                tabIndex={16}
+                value={publicDescription}
+                onChange={(e) => setPublicDescription(e.target.value)}
+                placeholder="Insert public thoughts..."
+                className={TRADE_FIELD_PUBLIC_NOTES_CLASS}
+              />
+            </div>
+            <TradePublicShareToggle
+              isPublic={isPublic}
+              onToggle={() => void handlePublicToggle()}
+            />
+          </div>
+        </div>
 
           <button
             type="button"
@@ -3438,7 +3462,7 @@ export default function InputTradeForm({
               }
               setCommunityPreviewOpen(true)
             }}
-            className="tt-mobile-web-form-submit w-full py-3 text-lg font-semibold rounded bg-blue-500 hover:bg-blue-600 text-white disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-blue-500"
+            className="tt-trade-entry-v2-save tt-mobile-web-form-submit w-full rounded-lg py-3 text-lg font-semibold disabled:cursor-not-allowed"
           >
             {isEditMode
               ? "Save changes"
@@ -3446,7 +3470,7 @@ export default function InputTradeForm({
                 ? "Preview Post"
                 : "Save Trade"}
           </button>
-          </div>
+        </div>
         </div>
       </div>
     </>
@@ -3679,7 +3703,7 @@ export default function InputTradeForm({
           showCloseButton={false}
           overlayClassName="z-[10050] bg-black/70 py-3 backdrop-blur-sm md:py-4"
           backdropClassName="bg-transparent"
-          panelClassName="!h-[min(92dvh,calc(100dvh-1.5rem))] !max-h-[min(92dvh,calc(100dvh-1.5rem))] !w-[min(95vw,90rem)] !max-w-[95vw] rounded-xl bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46]"
+          panelClassName="tt-scroll-modal-panel tt-trade-entry-v2-modal !h-[min(92dvh,calc(100dvh-1.5rem))] !max-h-[min(92dvh,calc(100dvh-1.5rem))] !w-[min(95vw,90rem)] !max-w-[95vw] rounded-xl"
           headerClassName="border-white/10 px-4 py-3 md:px-6 lg:px-7"
           bodyClassName="px-4 pt-3 pb-4 md:px-6 md:pt-4 md:pb-5 lg:px-7"
           header={

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./web-theme-tokens.css";
+@import "./generalVoiceV2Canvas.css";
+@import "./broadcastV2Canvas.css";
 
 /* ------------------ ROOT VARIABLES (layout — not theme colors) ------------------ */
 :root {

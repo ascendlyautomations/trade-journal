@@ -7,8 +7,14 @@ export type {
   ScorecardBuildInput,
   ScorecardCategoryId,
   ScorecardAdherenceReadout,
+  ScorecardInsight,
 } from "./types.ts"
 export {
   SCORECARD_MIN_TRADES_OVERALL,
   SCORECARD_MIN_TRADING_DAYS_OVERALL,
 } from "./types.ts"
+export {
+  scorecardBuildingProgress,
+  scorecardOverallBuildingRingProgress,
+  scorecardOverallBuildingGateChips,
+} from "./scorecardVisualSupport.ts"

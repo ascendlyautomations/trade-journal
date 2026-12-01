@@ -1,13 +1,13 @@
 "use client"
 
 import { formatDecimal, formatProfitFactor, formatRR } from "@/lib/formatDisplay"
-import { memo, type ReactNode } from "react"
+import { memo, useMemo } from "react"
 
 type ProfileOverviewStatsProps = {
   visible: boolean
   /** When true, only the four public header metrics are shown (locked private profiles). */
   publicHeaderOnly?: boolean
-  isPrivate: boolean
+  isPrivate?: boolean
   totalTrades: number
   winRate: number
   totalPnl: number
@@ -29,27 +29,17 @@ function formatMoney(value: number) {
       })}`
 }
 
-function StatCard({
-  label,
-  children,
-}: {
+type StatItem = {
+  key: string
   label: string
-  children: ReactNode
-}) {
-  return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-1.5 py-1.5 text-center sm:px-2 sm:py-2">
-      <p className="truncate text-[10px] text-gray-200 sm:text-[11px] md:text-gray-400">
-        {label}
-      </p>
-      {children}
-    </div>
-  )
+  display: string
+  sentiment?: "positive" | "negative"
+  state?: "hidden" | "payout"
 }
 
 function ProfileOverviewStats({
   visible,
   publicHeaderOnly = false,
-  isPrivate,
   totalTrades,
   winRate,
   totalPnl,
@@ -60,72 +50,106 @@ function ProfileOverviewStats({
 }: ProfileOverviewStatsProps) {
   const showSummary = visible || publicHeaderOnly
 
+  const items = useMemo(() => {
+    const list: StatItem[] = [
+      {
+        key: "trades",
+        label: "Trades",
+        display: showSummary ? String(totalTrades) : "—",
+        state: showSummary ? undefined : "hidden",
+      },
+      {
+        key: "win",
+        label: "Win %",
+        display: showSummary ? `${formatDecimal(winRate)}%` : "—",
+        state: showSummary ? undefined : "hidden",
+      },
+    ]
+
+    if (!publicHeaderOnly) {
+      list.push({
+        key: "pnl",
+        label: "Net P&L",
+        display: visible ? formatMoney(totalPnl) : "—",
+        sentiment: visible
+          ? totalPnl >= 0
+            ? "positive"
+            : "negative"
+          : undefined,
+        state: visible ? undefined : "hidden",
+      })
+    }
+
+    list.push({
+      key: "pf",
+      label: "Profit Factor",
+      display: showSummary ? formatProfitFactor(profitFactor) : "—",
+      state: showSummary ? undefined : "hidden",
+    })
+
+    if (!publicHeaderOnly) {
+      list.push({
+        key: "rr",
+        label: "Avg RR",
+        display: visible ? formatRR(averageRr) : "—",
+        state: visible ? undefined : "hidden",
+      })
+      const streakPositive = streakLabel.startsWith("W")
+      const streakNegative = streakLabel.startsWith("L")
+      list.push({
+        key: "streak",
+        label: "Streak",
+        display: streakLabel,
+        sentiment: streakPositive
+          ? "positive"
+          : streakNegative
+            ? "negative"
+            : undefined,
+      })
+    }
+
+    list.push({
+      key: "payouts",
+      label: "Payouts",
+      display:
+        payoutTotal != null ? formatMoney(payoutTotal) : "—",
+      state: payoutTotal != null ? "payout" : undefined,
+    })
+
+    return list
+  }, [
+    averageRr,
+    payoutTotal,
+    profitFactor,
+    publicHeaderOnly,
+    showSummary,
+    streakLabel,
+    totalPnl,
+    totalTrades,
+    visible,
+    winRate,
+  ])
+
   return (
-    <div
-      className={`grid w-full min-w-0 gap-1.5 sm:gap-2 ${
-        publicHeaderOnly
-          ? "grid-cols-2 sm:grid-cols-4"
-          : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
-      }`}
+    <section
+      className="tt-profile-v2-stats-band"
+      aria-label="Trading overview"
     >
-      <StatCard label="Trades">
-        <p className="truncate text-sm font-semibold tabular-nums text-white sm:text-base">
-          {showSummary ? totalTrades : "—"}
-        </p>
-      </StatCard>
-      <StatCard label="Win %">
-        <p className="truncate text-sm font-semibold tabular-nums text-white sm:text-base">
-          {showSummary ? `${formatDecimal(winRate)}%` : "—"}
-        </p>
-      </StatCard>
-      {!publicHeaderOnly ? (
-        <StatCard label="Net P&L">
-          <p
-            className={`truncate text-sm font-semibold tabular-nums sm:text-base ${
-              !visible
-                ? "text-white"
-                : totalPnl >= 0
-                  ? "text-emerald-400"
-                  : "text-red-400"
-            }`}
-          >
-            {visible ? formatMoney(totalPnl) : "—"}
-          </p>
-        </StatCard>
-      ) : null}
-      <StatCard label="Profit Factor">
-        <p className="truncate text-sm font-semibold tabular-nums text-white sm:text-base">
-          {showSummary ? formatProfitFactor(profitFactor) : "—"}
-        </p>
-      </StatCard>
-      {!publicHeaderOnly ? (
-        <>
-          <StatCard label="Avg RR">
-            <p className="truncate text-sm font-semibold tabular-nums text-white sm:text-base">
-              {visible ? formatRR(averageRr) : "—"}
-            </p>
-          </StatCard>
-          <StatCard label="Streak">
+      <ul className="tt-profile-v2-stats-list">
+        {items.map((item) => (
+          <li key={item.key} className="tt-profile-v2-stat-item">
+            <p className="tt-profile-v2-stat-label">{item.label}</p>
             <p
-              className={`truncate text-sm font-semibold tabular-nums sm:text-base ${
-                streakLabel.startsWith("W")
-                  ? "text-emerald-400"
-                  : streakLabel.startsWith("L")
-                    ? "text-red-400"
-                    : "text-white"
-              }`}
+              className="tt-profile-v2-stat-value"
+              data-sentiment={item.sentiment}
+              data-state={item.state}
             >
-              {streakLabel}
+              {item.display}
             </p>
-          </StatCard>
-        </>
-      ) : null}
-      <StatCard label="Payouts">
-        <p className="truncate text-sm font-semibold tabular-nums text-emerald-400 sm:text-base">
-          {payoutTotal != null ? formatMoney(payoutTotal) : "—"}
-        </p>
-      </StatCard>
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

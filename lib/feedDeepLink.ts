@@ -14,6 +14,8 @@ export type FeedDeepLinkTarget = {
   kind: FeedDeepLinkKind
   id: string
   openComments: boolean
+  /** Reserved for IMP-15F comment scroll/highlight; feed currently opens comments panel only. */
+  highlightCommentId?: string | null
 }
 
 /** Parse `/feed` query params into a deep-link target (content-type agnostic). */
@@ -21,19 +23,37 @@ export function parseFeedDeepLinkTarget(
   searchParams: Pick<URLSearchParams, "get">
 ): FeedDeepLinkTarget | null {
   const openComments = searchParams.get("comments") === "1"
+  const highlightCommentId =
+    openComments && searchParams.get("comment")?.trim()
+      ? searchParams.get("comment")!.trim()
+      : null
   const reel = searchParams.get("reel")?.trim()
-  if (reel) return { kind: "reel", id: reel, openComments }
+  if (reel) {
+    return { kind: "reel", id: reel, openComments, highlightCommentId }
+  }
   const achievement = searchParams.get("achievement")?.trim()
-  if (achievement) return { kind: "achievement", id: achievement, openComments }
+  if (achievement) {
+    return {
+      kind: "achievement",
+      id: achievement,
+      openComments,
+      highlightCommentId,
+    }
+  }
   const trade = searchParams.get("trade")?.trim()
-  if (trade) return { kind: "trade", id: trade, openComments }
+  if (trade) {
+    return { kind: "trade", id: trade, openComments, highlightCommentId }
+  }
   const post = searchParams.get("post")?.trim()
-  if (post) return { kind: "post", id: post, openComments }
+  if (post) {
+    return { kind: "post", id: post, openComments, highlightCommentId }
+  }
   return null
 }
 
 export function feedDeepLinkSessionKey(target: FeedDeepLinkTarget): string {
-  return `${target.kind}:${target.id}:${target.openComments ? "1" : "0"}`
+  const comment = target.highlightCommentId?.trim() ?? ""
+  return `${target.kind}:${target.id}:${target.openComments ? "1" : "0"}:${comment}`
 }
 
 const FEED_DEEP_LINK_PARAM: Record<FeedDeepLinkKind, string> = {
@@ -47,6 +67,7 @@ const FEED_DEEP_LINK_PARAM: Record<FeedDeepLinkKind, string> = {
 export function buildFeedDeepLinkHref(
   target: Pick<FeedDeepLinkTarget, "kind" | "id"> & {
     openComments?: boolean
+    highlightCommentId?: string | null
   }
 ): string {
   const id = String(target.id ?? "").trim()
@@ -55,6 +76,8 @@ export function buildFeedDeepLinkHref(
   const params = new URLSearchParams()
   params.set(FEED_DEEP_LINK_PARAM[target.kind], id)
   if (target.openComments) params.set("comments", "1")
+  const highlight = target.highlightCommentId?.trim()
+  if (highlight && target.openComments) params.set("comment", highlight)
   return `/feed?${params.toString()}`
 }
 

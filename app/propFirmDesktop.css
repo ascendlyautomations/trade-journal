@@ -1,6 +1,5 @@
 /*
- * Prop Firm Mode desktop layout only. Hidden below 1200px and on native iOS
- * so tablet, mobile, and the native shell keep the existing page.
+ * Prop Firm V2 desktop layout (md+). Hidden below 768px and on native iOS.
  */
 
 .tt-propfirm-desktop {
@@ -33,7 +32,7 @@ html:not(.tt-native-ios) .tt-propfirm-account-menu [role="option"] {
   white-space: nowrap;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 768px) {
   html:not(.tt-native-ios) .tt-propfirm-desktop {
     display: flex;
     flex-direction: column;

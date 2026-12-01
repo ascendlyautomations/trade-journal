@@ -80,10 +80,16 @@ type MobileWebRoomMessageActionSheetProps = {
   canReact: boolean
   canReply: boolean
   showEdit: boolean
+  showPin: boolean
+  showUnpin: boolean
   showDelete: boolean
   onReply: () => void
   onEdit?: () => void
+  onPin?: () => void
+  onUnpin?: () => void
   onDelete?: () => void
+  deleteLabel?: string
+  deleteNeedsConfirm?: boolean
   onSelectReaction: (emoji: MessageReactionEmoji) => void
   deleting?: boolean
 }
@@ -94,15 +100,22 @@ export function MobileWebRoomMessageActionSheet({
   canReact,
   canReply,
   showEdit,
+  showPin,
+  showUnpin,
   showDelete,
   onReply,
   onEdit,
+  onPin,
+  onUnpin,
   onDelete,
+  deleteLabel = "Delete message",
+  deleteNeedsConfirm = false,
   onSelectReaction,
   deleting = false,
 }: MobileWebRoomMessageActionSheetProps) {
   const [mounted, setMounted] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
   const sheetDismiss = useMobileWebSheetDismiss(onClose)
 
   useEffect(() => setMounted(true), [])
@@ -165,6 +178,16 @@ export function MobileWebRoomMessageActionSheet({
               Reply
             </button>
           ) : null}
+          {showPin && onPin ? (
+            <button type="button" className={row} onClick={run(onPin)}>
+              Pin message
+            </button>
+          ) : null}
+          {showUnpin && onUnpin ? (
+            <button type="button" className={row} onClick={run(onUnpin)}>
+              Unpin message
+            </button>
+          ) : null}
           {showEdit && onEdit ? (
             <button type="button" className={row} onClick={run(onEdit)}>
               Edit message
@@ -175,9 +198,16 @@ export function MobileWebRoomMessageActionSheet({
               type="button"
               className={`${row} text-red-300`}
               disabled={deleting}
-              onClick={run(onDelete)}
+              onClick={() => {
+                if (deleteNeedsConfirm) {
+                  setConfirmDeleteOpen(true)
+                  return
+                }
+                onDelete()
+                onClose()
+              }}
             >
-              Delete message
+              {deleting ? "Deleting…" : deleteLabel}
             </button>
           ) : null}
           <button type="button" className={`${row} text-[#4EC4E0]`} onClick={onClose}>
@@ -186,6 +216,48 @@ export function MobileWebRoomMessageActionSheet({
         </div>
         <div className="h-[max(0.75rem,env(safe-area-inset-bottom))]" />
       </div>
+      {confirmDeleteOpen ? (
+        <div
+          className="fixed inset-0 z-[10050] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm delete"
+          onClick={() => setConfirmDeleteOpen(false)}
+        >
+          <div className={UI_MODAL_BACKDROP} aria-hidden />
+          <div
+            className="relative w-full max-w-sm rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-5 text-[color:var(--tt-text)] shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-semibold">Delete for everyone?</h3>
+            <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
+              This message will be removed for all room members. Shared trades
+              and other content are not deleted.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                className="rounded-md px-3 py-2 text-sm text-[color:var(--tt-text-secondary)]"
+                onClick={() => setConfirmDeleteOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                className="rounded-md bg-[color:var(--tt-danger,#ef4444)] px-3 py-2 text-sm font-medium text-white"
+                onClick={() => {
+                  setConfirmDeleteOpen(false)
+                  onDelete?.()
+                  onClose()
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <UnicodeEmojiPickerOverlay
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}

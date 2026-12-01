@@ -90,13 +90,13 @@ function MobileHoldTimeCompact({ stats }: { stats: HoldTimeStats }) {
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-center">
           <p className={dashboardMobileNestedLabelClass}>Winning Hold</p>
-          <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-green-400">
+          <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[color:var(--tt-positive)]">
             {formatDuration(stats.winningAvgHoldSeconds)}
           </p>
         </div>
         <div className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-center">
           <p className={dashboardMobileNestedLabelClass}>Losing Hold</p>
-          <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-red-400">
+          <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-[color:var(--tt-negative)]">
             {formatDuration(stats.losingAvgHoldSeconds)}
           </p>
         </div>

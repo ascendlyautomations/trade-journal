@@ -7,7 +7,7 @@ import { buildTradeRoomHref } from "@/lib/notificationsDisplay"
 import { profilePath } from "@/lib/profileRoutes"
 
 const PANEL_CLASS =
-  "rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4"
+  "tt-explore-v2-panel rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4"
 
 type Props = {
   items: ExploreLiveTraderNow[]
@@ -52,7 +52,7 @@ export default function ExploreLiveTradersNowSection({
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-600"
+            className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-600"
           >
             Retry
           </button>

@@ -6,42 +6,55 @@ import {
   mapUploadBytesToPercent,
 } from "@/lib/uploadProgress/reportProgress"
 import type { UploadProgressOptions } from "@/lib/uploadProgress/types"
-import { validateImageUpload } from "@/lib/uploadValidation"
+import { validateStorySourceFile } from "@/lib/storyComposeHelpers"
+import { isStoryVideoFile } from "@/lib/storyEditor/storyMediaKind"
+import type { PersistedStoryTextOverlay } from "@/lib/storyEditor/storyOverlayPersistence"
 import { IMMUTABLE_MEDIA_CACHE_CONTROL } from "@/lib/storageCacheControl"
 import { prepareImageForUpload } from "@/lib/imagePreparation"
 import { optimizedStorageObjectPath } from "@/lib/storageOptimizedMedia"
+
+export type PublishStoryOptions = UploadProgressOptions & {
+  textOverlays?: PersistedStoryTextOverlay[]
+}
 
 export async function publishStory(
   supabase: SupabaseClient,
   userId: string,
   file: File,
-  options?: UploadProgressOptions
+  options?: PublishStoryOptions
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const report = createMonotonicReporter(options?.onProgress)
 
   if (!userId || !file) {
-    return { ok: false, message: "Missing story image" }
+    return { ok: false, message: "Missing story media" }
   }
 
   report({ percent: 8, stage: "Preparing story…" })
 
-  const validationError = validateImageUpload(file)
+  const validationError = validateStorySourceFile(file)
   if (validationError) {
     return { ok: false, message: validationError }
   }
 
-  let uploadFile: File
-  try {
-    uploadFile = await prepareImageForUpload("story", file)
-  } catch (error) {
-    return {
-      ok: false,
-      message:
-        error instanceof Error ? error.message : "Couldn't prepare that story image.",
+  const isVideo = isStoryVideoFile(file)
+  let uploadFile: File = file
+
+  if (!isVideo) {
+    try {
+      uploadFile = await prepareImageForUpload("story", file)
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          error instanceof Error ? error.message : "Couldn't prepare that story image.",
+      }
     }
   }
 
-  const fileName = optimizedStorageObjectPath(userId, "jpg")
+  const fileName = optimizedStorageObjectPath(
+    userId,
+    isVideo ? "mp4" : "jpg"
+  )
 
   report({ percent: 15, stage: "Uploading media…" })
 
@@ -54,6 +67,9 @@ export async function publishStory(
         file: uploadFile,
         upsert: true,
         cacheControl: IMMUTABLE_MEDIA_CACHE_CONTROL,
+        contentType: isVideo
+          ? uploadFile.type || "video/mp4"
+          : uploadFile.type || "image/jpeg",
         onProgress: (loaded, total) => {
           report({
             percent: mapUploadBytesToPercent(loaded, total, {
@@ -80,6 +96,9 @@ export async function publishStory(
       .upload(fileName, uploadFile, {
         upsert: true,
         cacheControl: IMMUTABLE_MEDIA_CACHE_CONTROL,
+        contentType: isVideo
+          ? uploadFile.type || "video/mp4"
+          : uploadFile.type || "image/jpeg",
       })
 
     if (uploadError) {
@@ -90,11 +109,25 @@ export async function publishStory(
 
   report({ percent: 85, stage: "Publishing story…" })
 
-  const { error: insertError } = await supabase.from("stories").insert({
-    user_id: userId,
-    image_url: fileName,
-    storage_path: fileName,
-  })
+  const overlays = options?.textOverlays?.filter(
+    (row) => row.text.trim().length > 0
+  )
+
+  const insertRow =
+    overlays && overlays.length > 0
+      ? {
+          user_id: userId,
+          image_url: fileName,
+          storage_path: fileName,
+          text_overlays: overlays,
+        }
+      : {
+          user_id: userId,
+          image_url: fileName,
+          storage_path: fileName,
+        }
+
+  const { error: insertError } = await supabase.from("stories").insert(insertRow)
 
   if (insertError) {
     console.error("[publishStory] insert failed", insertError)

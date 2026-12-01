@@ -7,6 +7,12 @@ import {
 } from "@/app/components/dashboard/dashboardMobileUi"
 import { formatCurrency } from "@/lib/formatCurrency"
 import { formatDecimal, formatRR } from "@/lib/formatDisplay"
+import {
+  CATEGORICAL_BALANCED_LABEL_CLASS,
+  CATEGORICAL_LONG_LABEL_CLASS,
+  CATEGORICAL_NEUTRAL_LABEL_CLASS,
+  CATEGORICAL_SHORT_LABEL_CLASS,
+} from "@/lib/categoricalAppearance"
 import type {
   DirectionEdge,
   LongShortPerformance,
@@ -127,12 +133,12 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
 function DirectionEdgePanel({ edge }: { edge: DirectionEdge }) {
   const verdictClass =
     edge.verdict === "long"
-      ? "text-emerald-300"
+      ? CATEGORICAL_LONG_LABEL_CLASS
       : edge.verdict === "short"
-        ? "text-sky-300"
+        ? CATEGORICAL_SHORT_LABEL_CLASS
         : edge.verdict === "balanced"
-          ? "text-gray-200"
-          : "text-gray-400"
+          ? CATEGORICAL_BALANCED_LABEL_CLASS
+          : CATEGORICAL_NEUTRAL_LABEL_CLASS
 
   return (
     <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 md:p-4">
@@ -159,13 +165,17 @@ function DirectionEdgePanel({ edge }: { edge: DirectionEdge }) {
 }
 
 function pnlClass(value: number | null | undefined) {
-  if (value == null) return "text-gray-400"
-  return value >= 0 ? "text-green-400" : "text-red-400"
+  if (value == null) return "text-[color:var(--tt-text-muted)]"
+  return value >= 0
+    ? "text-[color:var(--tt-positive)]"
+    : "text-[color:var(--tt-negative)]"
 }
 
 function pfClass(value: number | null | undefined) {
-  if (value == null) return "text-gray-400"
-  return value >= 1 ? "text-green-400" : "text-red-400"
+  if (value == null) return "text-[color:var(--tt-text-muted)]"
+  return value >= 1
+    ? "text-[color:var(--tt-positive)]"
+    : "text-[color:var(--tt-negative)]"
 }
 
 type CompareRow = {
@@ -204,15 +214,15 @@ function buildCompareRows(
       label: "Best Trade",
       long: long?.bestTrade != null ? formatCurrency(long.bestTrade) : "—",
       short: short?.bestTrade != null ? formatCurrency(short.bestTrade) : "—",
-      longClass: long?.bestTrade != null ? "text-green-400" : undefined,
-      shortClass: short?.bestTrade != null ? "text-green-400" : undefined,
+      longClass: long?.bestTrade != null ? "text-[color:var(--tt-positive)]" : undefined,
+      shortClass: short?.bestTrade != null ? "text-[color:var(--tt-positive)]" : undefined,
     },
     {
       label: "Worst Trade",
       long: long?.worstTrade != null ? formatCurrency(long.worstTrade) : "—",
       short: short?.worstTrade != null ? formatCurrency(short.worstTrade) : "—",
-      longClass: long?.worstTrade != null ? "text-red-400" : undefined,
-      shortClass: short?.worstTrade != null ? "text-red-400" : undefined,
+      longClass: long?.worstTrade != null ? "text-[color:var(--tt-negative)]" : undefined,
+      shortClass: short?.worstTrade != null ? "text-[color:var(--tt-negative)]" : undefined,
     },
     {
       label: "Win Rate",
@@ -277,13 +287,13 @@ function LongShortCompareTable({
             <th scope="col" className="py-1.5 pr-2 text-left font-normal" />
             <th
               scope="col"
-              className="px-1 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-emerald-400"
+              className={`px-1 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide ${CATEGORICAL_LONG_LABEL_CLASS}`}
             >
               Long
             </th>
             <th
               scope="col"
-              className="px-1 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide text-sky-400"
+              className={`px-1 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide ${CATEGORICAL_SHORT_LABEL_CLASS}`}
             >
               Short
             </th>
@@ -334,7 +344,7 @@ function LongShortStackedCards({
       {performance.long ? (
         <SideCard
           label="Long"
-          accentClass="text-emerald-400"
+          accentClass={CATEGORICAL_LONG_LABEL_CLASS}
           stats={performance.long}
         />
       ) : (
@@ -345,7 +355,7 @@ function LongShortStackedCards({
       {performance.short ? (
         <SideCard
           label="Short"
-          accentClass="text-sky-400"
+          accentClass={CATEGORICAL_SHORT_LABEL_CLASS}
           stats={performance.short}
         />
       ) : (

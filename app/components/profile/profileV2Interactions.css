@@ -1,0 +1,183 @@
+/**
+ * Profile Web V2 — social interactions, modals, menus (IMP-14F).
+ * Scoped to [data-tt-profile-v2] or profile-tagged portaled surfaces.
+ */
+
+/* —— Private / restricted tab states —— */
+[data-tt-profile-v2] .tt-profile-v2-private-tab-message {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-private-tab-message-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-private-tab-message-title {
+  margin-top: 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: var(--tt-weight-semibold);
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-private-tab-message-body {
+  margin-top: 0.5rem;
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text-muted);
+}
+
+/* —— Header secondary actions —— */
+[data-tt-profile-v2] .tt-profile-v2-btn-share {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0.4rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: var(--tt-weight-medium);
+  color: var(--tt-text);
+  transition: background-color 0.12s ease;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-btn-share:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+/* —— Create menu (desktop dropdown under profile) —— */
+[data-tt-profile-v2] .tt-profile-v2-create-menu {
+  overflow: hidden;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-elevated, 0 12px 40px rgb(0 0 0 / 0.18));
+}
+
+[data-tt-profile-v2] .tt-profile-v2-create-menu-header {
+  border-bottom: 1px solid var(--tt-border-subtle);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.625rem;
+  font-weight: var(--tt-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-create-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--tt-radius-md);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.8125rem;
+  font-weight: var(--tt-weight-medium);
+  color: var(--tt-text);
+  transition: background-color 0.12s ease;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-create-menu-item:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-create-menu-item:disabled {
+  cursor: not-allowed;
+  color: var(--tt-text-disabled);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-create-menu-icon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+}
+
+/* —— Follow button (profile header) —— */
+[data-tt-profile-v2] .tt-profile-v2-follow-btn {
+  flex: 1;
+  min-width: 5.5rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid transparent;
+  padding: 0.4rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: var(--tt-weight-semibold);
+  transition:
+    background-color 0.12s ease,
+    opacity 0.12s ease;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follow-btn--primary {
+  background-color: var(--tt-accent);
+  color: var(--tt-accent-foreground, #fff);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follow-btn--primary:hover {
+  filter: brightness(1.05);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follow-btn--muted {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follow-btn--muted:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follow-btn:disabled {
+  opacity: 0.65;
+}
+
+/* —— Follow / following modal (opened from profile) —— */
+.tt-profile-v2-follow-modal-backdrop {
+  background-color: color-mix(in srgb, var(--tt-overlay, #000) 55%, transparent);
+}
+
+.tt-profile-v2-follow-modal-panel {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 16px 48px rgb(0 0 0 / 0.2));
+}
+
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-row {
+  border-radius: var(--tt-radius-md);
+  padding: 0.5rem;
+  color: var(--tt-text);
+  transition: background-color 0.12s ease;
+}
+
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-empty {
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text-muted);
+}
+
+/* —— Gallery content overflow (profile tab cards) —— */
+[data-tt-profile-v2] .tt-profile-v2-overflow-menu {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-elevated, 0 8px 24px rgb(0 0 0 / 0.15));
+}
+
+[data-tt-profile-v2] .tt-profile-v2-overflow-menu button {
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-overflow-menu button:hover {
+  background-color: var(--tt-surface-hover);
+}

@@ -2,8 +2,10 @@
 
 import { memo, type ComponentType } from "react"
 import type { ProfileTab } from "@/app/components/profile/ProfileTabs"
+import { MOBILE_WEB_PROFILE_TAB_ORDER } from "@/lib/profileTabStrip"
 import {
   BarChart3,
+  Calendar,
   LayoutGrid,
   PlaySquare,
   TrendingUp,
@@ -15,17 +17,20 @@ type MobileWebProfileSectionPickerProps = {
   onTabChange: (tab: ProfileTab) => void
 }
 
-const TABS: Array<{
-  id: ProfileTab
-  label: string
-  Icon: ComponentType<{ className?: string; strokeWidth?: number }>
-}> = [
-  { id: "trades", label: "Trades", Icon: TrendingUp },
-  { id: "posts", label: "Posts", Icon: LayoutGrid },
-  { id: "reels", label: "Clips", Icon: PlaySquare },
-  { id: "stats", label: "Stats", Icon: BarChart3 },
-  { id: "achievements", label: "Achievements", Icon: Trophy },
-]
+const TAB_META: Record<
+  ProfileTab,
+  {
+    label: string
+    Icon: ComponentType<{ className?: string; strokeWidth?: number }>
+  }
+> = {
+  trades: { label: "Trades", Icon: TrendingUp },
+  reels: { label: "Clips", Icon: PlaySquare },
+  posts: { label: "Posts", Icon: LayoutGrid },
+  stats: { label: "Stats", Icon: BarChart3 },
+  calendar: { label: "Calendar", Icon: Calendar },
+  achievements: { label: "Achievements", Icon: Trophy },
+}
 
 function MobileWebProfileSectionPicker({
   activeTab,
@@ -33,11 +38,12 @@ function MobileWebProfileSectionPicker({
 }: MobileWebProfileSectionPickerProps) {
   return (
     <div
-      className="flex justify-around px-2"
+      className="tt-profile-v2-mobile-tablist flex justify-around px-2"
       role="tablist"
       aria-label="Profile sections"
     >
-      {TABS.map(({ id, label, Icon }) => {
+      {MOBILE_WEB_PROFILE_TAB_ORDER.map((id) => {
+        const { label, Icon } = TAB_META[id]
         const selected = activeTab === id
         return (
           <button
@@ -47,22 +53,15 @@ function MobileWebProfileSectionPicker({
             aria-selected={selected}
             aria-label={label}
             onClick={() => onTabChange(id)}
-            className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center text-[color:var(--tt-text,#1f2328)]"
+            className="tt-profile-v2-mobile-tab relative flex min-h-11 min-w-0 flex-1 items-center justify-center"
           >
             <Icon
-              className={`h-5 w-5 ${
-                selected
-                  ? "text-[#4EC4E0]"
-                  : "text-[color:var(--tt-text,#1f2328)]"
-              }`}
+              className="h-5 w-5"
               strokeWidth={selected ? 2.25 : 1.75}
               aria-hidden
             />
             {selected ? (
-              <span
-                className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#4EC4E0]"
-                aria-hidden
-              />
+              <span className="tt-profile-v2-mobile-tab-indicator" aria-hidden />
             ) : null}
           </button>
         )

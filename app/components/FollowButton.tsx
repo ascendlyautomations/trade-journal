@@ -30,6 +30,7 @@ type FollowButtonProps = {
   onRequestedChange?: (targetUserId: string, requested: boolean) => void
   className?: string
   stopPropagation?: boolean
+  variant?: "default" | "profileV2"
 }
 
 function stateFromSets(
@@ -61,7 +62,15 @@ export default function FollowButton({
   onRequestedChange,
   className = "",
   stopPropagation = true,
+  variant = "default",
 }: FollowButtonProps) {
+  const profileV2 = variant === "profileV2"
+  const followingClass = profileV2
+    ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--muted"
+    : FOLLOWING_BUTTON_CLASS
+  const primaryClass = profileV2
+    ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--primary"
+    : PRIMARY_BUTTON_CLASS
   const presetState = stateFromSets(targetUserId, followingIds, requestedIds)
   const [followState, setFollowState] = useState<FollowUiState>(
     presetState ?? "none"
@@ -216,7 +225,7 @@ export default function FollowButton({
         className={className}
         trigger={
           <span
-            className={`${FOLLOWING_BUTTON_CLASS} inline-flex items-center gap-1 ${
+            className={`${followingClass} inline-flex items-center gap-1 ${
               busy ? MICRO.syncPulse : ""
             }`}
           >
@@ -253,7 +262,7 @@ export default function FollowButton({
     targetIsPrivate === true
   )
   const buttonClass =
-    followState === "requested" ? FOLLOWING_BUTTON_CLASS : PRIMARY_BUTTON_CLASS
+    followState === "requested" ? followingClass : primaryClass
 
   return (
     <button

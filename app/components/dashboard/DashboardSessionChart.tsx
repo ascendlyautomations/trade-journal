@@ -13,6 +13,11 @@ import { dashboardWidgetSubtitleClass } from "@/app/components/dashboard/dashboa
 import { chartTooltipStyles } from "@/lib/chartTheme"
 import { formatCurrency } from "@/lib/formatCurrency"
 import {
+  sessionCategoricalLabelClass,
+  sessionCategoricalInactiveSwatch,
+} from "@/lib/categoricalAppearance"
+import {
+  DASHBOARD_SESSION_COLOR_FALLBACK,
   DASHBOARD_SESSION_COLORS,
   DASHBOARD_SESSION_DISPLAY_ORDER,
   dashboardSessionDisplayName,
@@ -55,13 +60,6 @@ export type DashboardSessionChartProps = {
   embedded?: boolean
 }
 
-function sessionTitleColor(name: DashboardSessionBucket) {
-  if (name === "London") return "text-blue-300"
-  if (name === "Asia") return "text-purple-300"
-  if (name.startsWith("NY")) return "text-emerald-400"
-  return "text-slate-300"
-}
-
 function sessionDisplayName(name: DashboardSessionBucket) {
   return dashboardSessionDisplayName(name)
 }
@@ -76,7 +74,7 @@ function sessionPieCells(sessionPieData: SessionPiePoint[]) {
       key={`cell-${entry.name}`}
       fill={
         DASHBOARD_SESSION_COLORS[entry.name as DashboardSessionBucket] ??
-        "#9ca3af"
+        DASHBOARD_SESSION_COLOR_FALLBACK
       }
     />
   ))
@@ -115,10 +113,12 @@ function DesktopSessionPie({
   sessionPieData,
   height,
   outerRadius,
+  innerRadius = 0,
 }: {
   sessionPieData: SessionPiePoint[]
   height: number
   outerRadius: number
+  innerRadius?: number
 }) {
   return (
     <ChartWhenSized height={height} className="w-full">
@@ -130,6 +130,7 @@ function DesktopSessionPie({
           nameKey="name"
           cx="50%"
           cy="50%"
+          innerRadius={innerRadius}
           outerRadius={outerRadius}
           label={false}
           labelLine={false}
@@ -140,6 +141,37 @@ function DesktopSessionPie({
       </PieChart>
     </ResponsiveContainer>
     </ChartWhenSized>
+  )
+}
+
+const V2_SESSION_DONUT_SIZE = 192
+const V2_SESSION_OUTER_RADIUS = 82
+const V2_SESSION_INNER_RADIUS = 50
+
+function V2SessionDonut({ sessionPieData }: { sessionPieData: SessionPiePoint[] }) {
+  return (
+    <div className="tt-dash-v2-session-donut-wrap relative">
+      <ChartWhenSized height={V2_SESSION_DONUT_SIZE} className="h-full w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={sessionPieData}
+              dataKey="value"
+              nameKey="name"
+              cx="50%"
+              cy="50%"
+              innerRadius={V2_SESSION_INNER_RADIUS}
+              outerRadius={V2_SESSION_OUTER_RADIUS}
+              label={false}
+              labelLine={false}
+            >
+              {sessionPieCells(sessionPieData)}
+            </Pie>
+            <Tooltip {...chartTooltipStyles} />
+          </PieChart>
+        </ResponsiveContainer>
+      </ChartWhenSized>
+    </div>
   )
 }
 
@@ -160,7 +192,9 @@ function SessionBreakdownCards({
             key={name}
             className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-center text-[10px] md:p-3 md:text-sm"
           >
-            <p className={`mb-1 font-semibold md:mb-2 ${sessionTitleColor(name)}`}>
+            <p
+              className={`mb-1 font-semibold md:mb-2 ${sessionCategoricalLabelClass(name)}`}
+            >
               {name}
             </p>
             <p className={READABLE_PRIMARY_CLASS}>
@@ -173,7 +207,9 @@ function SessionBreakdownCards({
             </p>
             <p
               className={`mt-0.5 text-xs font-semibold tabular-nums md:mt-1 md:text-lg ${
-                s.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+                s.totalPnL >= 0
+                  ? "text-[color:var(--tt-positive)]"
+                  : "text-[color:var(--tt-negative)]"
               }`}
             >
               {formatCurrency(s.totalPnL)}
@@ -276,7 +312,7 @@ function MobileSessionBlock({
           aria-hidden
         />
         <span
-          className={`truncate text-[11px] font-semibold ${sessionTitleColor(name)}`}
+          className={`truncate text-[11px] font-semibold ${sessionCategoricalLabelClass(name)}`}
         >
           {sessionDisplayName(name)}
         </span>
@@ -290,7 +326,9 @@ function MobileSessionBlock({
         </p>
         <p
           className={`text-[11px] font-semibold tabular-nums leading-snug ${
-            stats.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+            stats.totalPnL >= 0
+              ? "text-[color:var(--tt-positive)]"
+              : "text-[color:var(--tt-negative)]"
           }`}
         >
           {formatSignedCurrency(stats.totalPnL)} P&amp;L
@@ -383,9 +421,9 @@ function MobileSessionSplitLayout({
         valueClass={
           summary.bestSession &&
           sessionBuckets[summary.bestSession].totalPnL >= 0
-            ? "text-green-400"
+            ? "text-[color:var(--tt-positive)]"
             : summary.bestSession
-              ? "text-red-400"
+              ? "text-[color:var(--tt-negative)]"
               : undefined
         }
         swatch={
@@ -411,9 +449,9 @@ function MobileSessionSplitLayout({
         valueClass={
           summary.worstSession &&
           sessionBuckets[summary.worstSession].totalPnL >= 0
-            ? "text-green-400"
+            ? "text-[color:var(--tt-positive)]"
             : summary.worstSession
-              ? "text-red-400"
+              ? "text-[color:var(--tt-negative)]"
               : undefined
         }
         swatch={
@@ -449,14 +487,18 @@ function MobileSessionSplitLayout({
         title="Avg P&L"
         value={formatSignedCurrency(summary.avgPnL)}
         valueClass={
-          summary.avgPnL >= 0 ? "text-green-400" : "text-red-400"
+          summary.avgPnL >= 0
+            ? "text-[color:var(--tt-positive)]"
+            : "text-[color:var(--tt-negative)]"
         }
       />
       <MobileMetricUnit
         title="Total P&L"
         value={formatSignedCurrency(summary.totalPnL)}
         valueClass={
-          summary.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+          summary.totalPnL >= 0
+            ? "text-[color:var(--tt-positive)]"
+            : "text-[color:var(--tt-negative)]"
         }
       />
     </>
@@ -503,6 +545,103 @@ function MobileSessionSplitLayout({
 
       <div className="flex min-w-0 items-center justify-center self-stretch">
         <MobileFixedSessionPie sessionPieData={sessionPieData} size={120} />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Web V2 mosaic — native-style session donut (trade-count weighted) with legend.
+ */
+function SessionV2LegendRow({
+  name,
+  stats,
+  inactive = false,
+}: {
+  name: DashboardSessionBucket
+  stats: SessionBucketStats
+  inactive?: boolean
+}) {
+  const wr = winRate(stats)
+  return (
+    <div className="tt-dash-v2-session-legend-row grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+      <div className="flex min-w-0 items-start gap-2">
+        <span
+          className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+          style={{
+            backgroundColor: inactive
+              ? sessionCategoricalInactiveSwatch(name)
+              : DASHBOARD_SESSION_COLORS[name],
+          }}
+          aria-hidden
+        />
+        <div className="min-w-0">
+          <p className="tt-dash-v2-session-legend-name truncate text-[length:var(--tt-font-body)] font-[number:var(--tt-weight-semibold)]">
+            {sessionDisplayName(name)}
+          </p>
+          <p className="text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-muted)]">
+            {inactive
+              ? "No trades in range"
+              : `${formatNumber(stats.totalTrades)} trades · ${wr.toFixed(1)}% win`}
+          </p>
+        </div>
+      </div>
+      <p
+        className={`pt-0.5 text-right text-[length:var(--tt-font-body)] font-[number:var(--tt-weight-semibold)] tabular-nums ${
+          inactive
+            ? "text-[color:var(--tt-text-muted)]"
+            : stats.totalPnL >= 0
+              ? "text-[color:var(--tt-positive)]"
+              : "text-[color:var(--tt-negative)]"
+        }`}
+      >
+        {inactive ? "—" : formatSignedCurrency(stats.totalPnL)}
+      </p>
+    </div>
+  )
+}
+
+export function DashboardSessionV2MosaicBody({
+  sessionPieData,
+  sessionBuckets,
+}: {
+  sessionPieData: SessionPiePoint[]
+  sessionBuckets: SessionBuckets
+}) {
+  const activePie = sessionPieData.filter((entry) => entry.value > 0)
+  const pieSlices = activePie.length > 0 ? activePie : sessionPieData
+  const centerTrades = activePie.reduce((sum, entry) => sum + entry.value, 0)
+
+  return (
+    <div className="tt-dash-v2-session-native flex flex-col gap-3 md:flex-row md:gap-4">
+      <div className="tt-dash-v2-session-native-legend min-w-0 flex-1">
+        <div className="space-y-0">
+          {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
+            const stats = sessionBuckets[name]
+            if (!stats) return null
+            const inactive = stats.totalTrades === 0
+            return (
+              <SessionV2LegendRow
+                key={name}
+                name={name}
+                stats={stats}
+                inactive={inactive}
+              />
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="relative mx-auto shrink-0 self-center md:mx-0">
+        <V2SessionDonut sessionPieData={pieSlices} />
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--tt-text-muted)]">
+            Trades
+          </p>
+          <p className="text-lg font-[number:var(--tt-weight-semibold)] tabular-nums text-[color:var(--tt-text)]">
+            {formatNumber(centerTrades)}
+          </p>
+        </div>
       </div>
     </div>
   )

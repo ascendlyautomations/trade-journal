@@ -23,13 +23,19 @@ type AchievementCardProps = {
   mediaContext?: "card" | "feed"
   /** Compact /achievements gallery. Does not apply on Profile or Feed. */
   gallery?: boolean
+  /** Feed Web V2 — nested in social card; parent owns navigation. */
+  feedV2?: boolean
+  /** Profile Web V2 gallery — parent owns card chrome. */
+  profileV2?: boolean
+  /** Pin indicator (showcase pin or legacy is_featured ordering). */
+  showPinBadge?: boolean
   /** @deprecated Prefer onOpenDetail — opens the full achievement modal. */
   onImageClick?: (imageSrc: string, achievement: Achievement) => void
 }
 
 export default function AchievementCard({
   achievement,
-  featured = false,
+  featured: _featured = false,
   showVisibility = true,
   onOpenDetail,
   onEdit,
@@ -37,6 +43,9 @@ export default function AchievementCard({
   mediaPriority = false,
   mediaContext = "card",
   gallery = false,
+  feedV2 = false,
+  profileV2 = false,
+  showPinBadge = false,
   onImageClick,
 }: AchievementCardProps) {
   const imageSrc = achievementImagePublicUrl(achievement.image_url)
@@ -64,18 +73,27 @@ export default function AchievementCard({
     />
   ) : null
 
+  const interactive = openDetail && !feedV2 && !profileV2
+  const Root = feedV2 || profileV2 ? "div" : "article"
+
   return (
-    <article
-      className={`rounded-xl border p-4 ${gallery ? "tt-ach-card--gallery" : ""} ${tierClassName(achievement.tier ?? null)} ${
-        openDetail
-          ? "cursor-pointer transition hover:border-white/20 hover:bg-white/[0.03]"
-          : ""
-      }`}
-      role={openDetail ? "button" : undefined}
-      tabIndex={openDetail ? 0 : undefined}
-      onClick={openDetail ? () => openDetail() : undefined}
+    <Root
+      className={
+        feedV2
+          ? `tt-feed-v2-achievement-inner ${tierClassName(achievement.tier ?? null)}`
+          : profileV2
+            ? `tt-profile-v2-achievement-card-root ${tierClassName(achievement.tier ?? null)}`
+            : `rounded-xl border p-4 ${gallery ? "tt-ach-card--gallery" : ""} ${tierClassName(achievement.tier ?? null)} ${
+                interactive
+                  ? "cursor-pointer transition hover:border-white/20 hover:bg-white/[0.03]"
+                  : ""
+              }`
+      }
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={interactive ? () => openDetail() : undefined}
       onKeyDown={
-        openDetail
+        interactive
           ? (e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault()
@@ -89,19 +107,50 @@ export default function AchievementCard({
         <div className="min-w-0 flex-1">
           <AchievementPublicContentStack
             achievement={achievement}
-            titleClassName="truncate text-sm font-semibold text-white"
-            descriptionClassName="tt-ach-desc text-xs text-gray-300"
+            titleClassName={
+              feedV2
+                ? "truncate tt-feed-v2-ach-title text-sm font-semibold"
+                : profileV2
+                  ? "truncate tt-profile-v2-achievement-title"
+                  : "truncate text-sm font-semibold text-white"
+            }
+            descriptionClassName={
+              feedV2
+                ? "tt-feed-v2-ach-desc tt-ach-desc text-xs"
+                : profileV2
+                  ? "tt-profile-v2-achievement-desc tt-ach-desc text-xs"
+                  : "tt-ach-desc text-xs text-gray-300"
+            }
           />
         </div>
-        <span className="text-lg leading-none">
-          {badgeIconForKey(achievement.badge_key, achievement.achievement_type)}
-        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          {showPinBadge ? (
+            <span
+              className="tt-profile-v2-pin-badge text-[0.65rem]"
+              aria-label="Pinned"
+            >
+              📌
+            </span>
+          ) : null}
+          <span className="text-lg leading-none" aria-hidden>
+            {badgeIconForKey(achievement.badge_key, achievement.achievement_type)}
+          </span>
+        </div>
       </div>
 
-      <p className="mt-1 text-[11px] text-gray-400">
-        {featured ? "Achieved " : ""}
+      <p
+        className={
+          feedV2
+            ? "tt-feed-v2-ach-meta mt-1 text-[11px]"
+            : profileV2
+              ? "tt-profile-v2-achievement-meta mt-1"
+              : "mt-1 text-[11px] text-gray-400"
+        }
+      >
         {formatAchievementDate(achievement.achieved_at)}
-        {!featured && showVisibility ? ` • ${achievement.is_public ? "Public" : "Private"}` : ""}
+        {showVisibility && !profileV2
+          ? ` • ${achievement.is_public ? "Public" : "Private"}`
+          : null}
       </p>
 
       {imageNode ? (
@@ -120,8 +169,16 @@ export default function AchievementCard({
             {imageNode}
           </button>
         ) : (
-          <div className="mt-2">{imageNode}</div>
+          <div
+            className={
+              profileV2 ? "tt-profile-v2-achievement-media" : "mt-2"
+            }
+          >
+            {imageNode}
+          </div>
         )
+      ) : profileV2 ? (
+        <p className="tt-profile-v2-achievement-no-media">No image uploaded</p>
       ) : null}
 
       {onEdit || onDelete ? (
@@ -150,6 +207,6 @@ export default function AchievementCard({
           ) : null}
         </div>
       ) : null}
-    </article>
+    </Root>
   )
 }

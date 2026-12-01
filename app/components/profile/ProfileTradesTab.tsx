@@ -41,7 +41,7 @@ function TradesViewToggle({
 }) {
   return (
     <div role="tablist" aria-label="Trades view">
-      <div className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5 max-md:border-border max-md:bg-surface-elevated">
+      <div className="tt-profile-v2-view-toggle">
         {(["grid", "list"] as const).map((mode) => {
           const selected = value === mode
           return (
@@ -51,11 +51,7 @@ function TradesViewToggle({
               role="tab"
               aria-selected={selected}
               onClick={() => onChange(mode)}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
-                selected
-                  ? "bg-white/15 text-white max-md:bg-card max-md:text-foreground"
-                  : "text-gray-400 hover:text-gray-200 max-md:text-muted-foreground"
-              }`}
+              className="transition-colors"
             >
               {mode === "grid" ? "Grid" : "List"}
             </button>
@@ -68,9 +64,9 @@ function TradesViewToggle({
 
 function ProfileTradeGridSkeletonTile() {
   return (
-    <div className="overflow-hidden rounded-md border border-white/10 bg-white/5">
-      <div className="aspect-square animate-pulse bg-white/5" />
-      <div className="h-[40px] border-t border-white/10" />
+    <div className="tt-profile-v2-trade-grid-tile">
+      <div className="tt-profile-v2-grid-skeleton aspect-square w-full" />
+      <div className="tt-profile-v2-grid-skeleton h-10 w-full" />
     </div>
   )
 }
@@ -181,7 +177,7 @@ export default function ProfileTradesTab({
     ) : !canView ? (
       <ProfilePrivateTabMessage />
     ) : (
-      <p className="text-center text-sm text-gray-400">No public trades yet.</p>
+      <p className="tt-profile-v2-tab-empty">No public trades yet.</p>
     )
 
   const filteredEmptyMessage =
@@ -208,7 +204,7 @@ export default function ProfileTradesTab({
 
       {loading && trades.length === 0 ? (
         isMobile ? (
-          <div className="grid grid-cols-3 gap-1">
+          <div className="tt-profile-v2-trade-grid-compact">
             {Array.from({ length: PROFILE_TRADES_PAGE_SIZE_MOBILE }).map(
               (_, i) => (
                 <ProfileTradeGridSkeletonTile key={i} />
@@ -216,20 +212,18 @@ export default function ProfileTradesTab({
             )}
           </div>
         ) : (
-          <div className="tt-profile-browse-grid tt-profile-trade-grid grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 md:gap-y-8">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <SkeletonTradeCard key={i} />
+          <div className="tt-profile-v2-trades-gallery">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="tt-profile-v2-grid-skeleton h-48 w-full" />
             ))}
           </div>
         )
       ) : trades.length === 0 ? (
         emptyState
       ) : displayedTrades.length === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">
-          {filteredEmptyMessage}
-        </p>
+        <p className="tt-profile-v2-tab-empty">{filteredEmptyMessage}</p>
       ) : showMobileGrid ? (
-        <div className="grid grid-cols-3 gap-1">
+        <div className="tt-profile-v2-trade-grid-compact">
           {displayedTrades.map((trade) => (
             <div key={trade.id} id={`trade-${trade.id}`}>
               <ProfileTradeGridTile
@@ -247,9 +241,7 @@ export default function ProfileTradesTab({
       ) : (
         <div
           className={
-            isMobile
-              ? "grid grid-cols-1 gap-y-4"
-              : "tt-profile-browse-grid tt-profile-trade-grid grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 md:gap-y-8"
+            isMobile ? "grid grid-cols-1 gap-y-4" : "tt-profile-v2-trades-gallery"
           }
         >
           {displayedTrades.map((trade, index) => (
@@ -278,7 +270,7 @@ export default function ProfileTradesTab({
           type="button"
           onClick={onLoadMore}
           disabled={loading}
-          className="mt-4 w-full rounded bg-white/10 py-2 hover:bg-white/20"
+          className="tt-profile-v2-load-more"
         >
           Load More
         </button>

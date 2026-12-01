@@ -2,7 +2,8 @@
 
 import type { ChangeEvent } from "react"
 import { memo, useMemo } from "react"
-import type { StoryBarProfile } from "@/lib/activeStories"
+import type { ActiveStoryRow, StoryBarProfile } from "@/lib/activeStories"
+import { authorHasUnviewedStories } from "@/lib/storyAuthorRingState"
 import StoryAvatarRing from "./StoryAvatarRing"
 import StoryPlusBadge from "./StoryPlusBadge"
 
@@ -12,6 +13,7 @@ type FeedStoriesBarProps = {
   currentUser: StoryBarProfile | null
   currentUserHasStory: boolean
   users: StoryBarProfile[]
+  storiesByUser: Record<string, ActiveStoryRow[]>
   onStoryUpload: (e: ChangeEvent<HTMLInputElement>) => void
   onOpenStory: (userId: string) => void
 }
@@ -23,10 +25,12 @@ function openStoryUpload() {
 function MyStoryItem({
   profile,
   hasActiveStory,
+  ringHighlighted,
   onOpenStory,
 }: {
   profile: StoryBarProfile
   hasActiveStory: boolean
+  ringHighlighted: boolean
   onOpenStory: (userId: string) => void
 }) {
   function handleAvatarClick() {
@@ -49,12 +53,13 @@ function MyStoryItem({
           <StoryAvatarRing
             profile={profile}
             hasActiveStory={hasActiveStory}
+            ringHighlighted={ringHighlighted}
             sizeClassName="h-16 w-16 max-md:h-[68px] max-md:w-[68px]"
           />
         </button>
         <StoryPlusBadge onClick={openStoryUpload} />
       </div>
-      <p className="mt-1 max-w-[4.5rem] truncate text-center text-xs text-gray-200 max-md:max-w-[72px] max-md:text-[11px] max-md:text-[color:var(--tt-text,#f0f3f6)]">
+      <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-md:max-w-[72px]">
         {hasActiveStory
           ? profile.username?.trim() || "Your story"
           : "Add Story"}
@@ -67,6 +72,7 @@ function FeedStoriesBar({
   currentUser,
   currentUserHasStory,
   users,
+  storiesByUser,
   onStoryUpload,
   onOpenStory,
 }: FeedStoriesBarProps) {
@@ -83,15 +89,18 @@ function FeedStoriesBar({
       <input
         id="storyUploadInput"
         type="file"
-        accept="image/*"
+        accept="image/*,video/mp4,video/quicktime,.mp4,.mov"
         className="hidden"
         onChange={(e) => void onStoryUpload(e)}
       />
-      <div className="tt-mobile-web-hscroll mb-4 flex items-start gap-4 overflow-x-auto pb-3 max-md:mb-2 max-md:gap-4 max-md:px-1 max-md:pb-2">
+      <div className="tt-feed-v2-stories-row tt-mobile-web-hscroll mb-4 max-md:mb-2 max-md:px-1">
         {currentUser ? (
           <MyStoryItem
             profile={currentUser}
             hasActiveStory={currentUserHasStory}
+            ringHighlighted={authorHasUnviewedStories(
+              storiesByUser[currentUser.id]
+            )}
             onOpenStory={onOpenStory}
           />
         ) : null}
@@ -106,9 +115,10 @@ function FeedStoriesBar({
             <StoryAvatarRing
               profile={u}
               hasActiveStory
+              ringHighlighted={authorHasUnviewedStories(storiesByUser[u.id])}
               sizeClassName="h-16 w-16 max-md:h-[68px] max-md:w-[68px]"
             />
-            <p className="mt-1 max-w-[4.5rem] truncate text-center text-xs text-gray-200 max-md:max-w-[72px] max-md:text-[11px] max-md:text-[color:var(--tt-text,#f0f3f6)]">
+            <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-md:max-w-[72px]">
               {u.username?.trim() || "User"}
             </p>
           </button>
@@ -116,10 +126,10 @@ function FeedStoriesBar({
 
         {otherUsers.length === 0 ? (
           <div className="min-w-0 flex-1 px-2 py-1">
-            <p className="text-sm font-medium text-gray-300 max-md:text-[color:var(--tt-text,#f0f3f6)]">
+            <p className="text-sm font-medium text-[color:var(--tt-text)]">
               No Stories Yet
             </p>
-            <p className="mt-0.5 text-xs text-gray-400 max-md:text-[color:var(--tt-text-muted,#c0cad6)]">
+            <p className="mt-0.5 text-xs text-[color:var(--tt-text-muted)]">
               Stories from traders you follow will appear here.
             </p>
           </div>

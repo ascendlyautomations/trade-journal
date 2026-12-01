@@ -4,6 +4,10 @@ import { useMemo, useState } from "react"
 import { MoreVertical } from "lucide-react"
 import DropdownMenu, { type DropdownMenuItem } from "@/app/components/ui/DropdownMenu.tsx"
 import {
+  TRADE_ROOMS_V2_HEADER_ICON_ACTION_CLASS,
+  TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS,
+} from "@/app/components/tradeRooms/tradeRoomsV2Chrome"
+import {
   type BroadcastModerationClientAction,
   postBroadcastModeration,
 } from "./tradeRoomBroadcastModerationClient.ts"
@@ -237,13 +241,15 @@ export default function TradeRoomLiveParticipantModerationMenu(props: Props) {
       disabled={busy}
       ariaLabel="Participant moderation"
       stopPropagation
+      triggerButtonClassName={TRADE_ROOMS_V2_HEADER_ICON_ACTION_CLASS}
       trigger={
-        <span className="inline-flex rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-zinc-100">
-          <MoreVertical className="h-4 w-4" aria-hidden />
-        </span>
+        <MoreVertical
+          className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+          aria-hidden
+        />
       }
       items={items}
-      menuClassName="z-[1200]"
+      menuClassName="tt-trade-rooms-v2-portaled-dialog tt-trade-rooms-v2-message-action-menu z-[1200] min-w-[11rem] p-1"
     />
   )
 }

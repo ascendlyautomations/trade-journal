@@ -10,15 +10,25 @@ import {
 } from "@/lib/affiliateStripeConnect"
 import { STRIPE_CONNECT_PRIMARY_BUTTON_CLASS } from "@/lib/affiliateUi"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import {
+  SETTINGS_V2_BTN_PRIMARY,
+  SETTINGS_V2_CARD,
+  SETTINGS_V2_ERROR,
+} from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
   /** Affiliate row incl. Stripe Connect fields (null if no row yet). */
   affiliateConnect: AffiliateConnectRow | null
   /** Show this section (e.g. approved affiliate). */
   show: boolean
+  presentation?: "legacy" | "settings-v2"
 }
 
-export default function AffiliatePayoutSetupCard({ affiliateConnect, show }: Props) {
+export default function AffiliatePayoutSetupCard({
+  affiliateConnect,
+  show,
+  presentation = "legacy",
+}: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -60,8 +70,17 @@ export default function AffiliatePayoutSetupCard({ affiliateConnect, show }: Pro
     }
   }
 
+  const shell =
+    presentation === "settings-v2"
+      ? `${SETTINGS_V2_CARD} p-4`
+      : "rounded-xl border border-white/10 bg-black/20 p-4"
+  const primaryBtn =
+    presentation === "settings-v2"
+      ? `${SETTINGS_V2_BTN_PRIMARY} w-full sm:w-auto`
+      : STRIPE_CONNECT_PRIMARY_BUTTON_CLASS
+
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+    <div className={shell}>
       <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Stripe payout setup</p>
       <p className="mt-2 text-sm text-gray-300">
         Status:{" "}
@@ -90,12 +109,14 @@ export default function AffiliatePayoutSetupCard({ affiliateConnect, show }: Pro
             type="button"
             disabled={busy}
             onClick={() => void handleCompleteSetup()}
-            className={STRIPE_CONNECT_PRIMARY_BUTTON_CLASS}
+            className={primaryBtn}
           >
             {busy ? "Opening…" : "Complete payout setup"}
           </button>
           {error ? (
-            <p className="text-xs text-red-300">{error}</p>
+            <p className={presentation === "settings-v2" ? SETTINGS_V2_ERROR : "text-xs text-red-300"}>
+              {error}
+            </p>
           ) : (
             <p className="text-xs text-gray-400">
               You&apos;ll finish identity and bank details on Stripe&apos;s secure page.

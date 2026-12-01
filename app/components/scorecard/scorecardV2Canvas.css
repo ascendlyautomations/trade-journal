@@ -1,0 +1,338 @@
+/**
+ * Trading Scorecard V2 ([data-tt-scorecard-v2]).
+ * Neutralizes legacy glass utilities; aligns cards and typography with Web V2 tokens.
+ */
+
+[data-tt-scorecard-v2].tt-scorecard-v2-page {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+  min-height: 100%;
+  padding-bottom: 3rem;
+  padding-top: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-scorecard-v2].tt-scorecard-v2-page {
+    padding-top: 1.5rem;
+  }
+}
+
+body:has([data-tt-scorecard-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-scorecard-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-section-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-section-gap {
+    gap: 1.25rem;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-card {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  padding: 1rem 1.25rem;
+  backdrop-filter: none;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-card--featured {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card,
+html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--featured {
+  background-color: #ffffff;
+  border-color: var(--tt-border);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-stat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 4.5rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-stat-value {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-stat-label {
+  font-size: 0.6875rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-detail-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-adherence-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-adherence-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+  flex-shrink: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-accent);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-link:hover {
+  text-decoration: underline;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-dash-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 480px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-dash-row,
+  [data-tt-dashboard-v2] .tt-scorecard-v2-dash-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.25rem;
+  }
+}
+
+[data-tt-scorecard-v2] :is(.text-white, .text-gray-100) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-scorecard-v2] :is(.text-gray-300, .text-gray-400, .text-gray-500) {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-scorecard-v2] :is(.bg-white\/5, .bg-white\/10) {
+  background-color: var(--tt-surface-nested) !important;
+  border-color: var(--tt-border-subtle) !important;
+}
+
+[data-tt-scorecard-v2] .text-blue-400,
+[data-tt-dashboard-v2] .tt-scorecard-v2-link-accent {
+  color: var(--tt-accent) !important;
+}
+
+[data-tt-scorecard-v2] {
+  --tt-scorecard-ring-building: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-page-stack {
+    gap: 1.25rem;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-hero-split {
+    grid-template-columns: 2fr 3fr;
+    gap: 1rem;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-score-card {
+  min-height: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-toolbar {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--tt-shadow-card);
+}
+
+html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-scope-toolbar {
+  background-color: #ffffff;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-controls {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-scope-controls {
+    grid-template-columns: minmax(10rem, 1.4fr) minmax(7rem, 0.7fr) minmax(9rem, 0.9fr);
+    align-items: center;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-meta {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-select-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tt-control-height);
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0 0.625rem;
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-select-trigger {
+  background-color: #ffffff;
+}
+
+body:has([data-tt-scorecard-v2]) .tt-scorecard-v2-portaled-menu {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-gate-chip {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--tt-border);
+  color: var(--tt-text-muted);
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-gate-chip--met {
+  border-color: color-mix(in srgb, var(--tt-positive) 40%, var(--tt-border));
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-psych-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 5.5rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-psych-card {
+  background-color: #ffffff;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-psych-card:hover {
+  border-color: var(--tt-accent);
+  background-color: var(--tt-surface-hover, var(--tt-surface-nested));
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-psych-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: var(--tt-radius-md);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-accent);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel :is(.text-white, .text-gray-100) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel :is(.text-gray-300, .text-gray-400, .text-gray-500) {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .text-emerald-400 {
+  color: var(--tt-positive) !important;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .text-red-400 {
+  color: var(--tt-negative) !important;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .text-blue-300,
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .text-blue-400 {
+  color: var(--tt-accent) !important;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel :is(.bg-white\/5, .bg-white\/10, .bg-black\/20) {
+  background-color: var(--tt-surface-nested) !important;
+  border-color: var(--tt-border-subtle) !important;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .rounded-xl.border {
+  border-color: var(--tt-border-subtle) !important;
+  background-color: transparent !important;
+  box-shadow: none;
+  padding: 0;
+}

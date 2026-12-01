@@ -196,31 +196,8 @@ export default function Navbar() {
     setActiveMenu(null)
     setMoreSubmenu(null)
     setAccountMenuOpen(false)
-    if (isGuestExploreViewer(user)) {
-      clearSignupFlow()
-      await exitGuestExplore()
-      router.replace("/")
-      return
-    }
-    disableDemoMode()
-    clearSignupFlow()
-    try {
-      const { unregisterNativeIosPush, setNativeIosBadgeCount } = await import(
-        "@/lib/nativeIosPush"
-      )
-      await unregisterNativeIosPush({ allDevices: false })
-      await setNativeIosBadgeCount(0)
-    } catch {
-      /* ignore — web / plugin unavailable */
-    }
-    try {
-      await supabase.auth.signOut()
-    } catch (err) {
-      console.error("Sign out failed:", err)
-    }
-    // replace avoids keeping authenticated pages in history; PublicNavbar must
-    // paint immediately for logged-out marketing routes (see shouldShowMarketingNavbar).
-    router.replace("/")
+    const { webAppSignOut } = await import("@/lib/webAppSignOut")
+    await webAppSignOut(router, user)
   }, [router, user])
 
   useEffect(() => {

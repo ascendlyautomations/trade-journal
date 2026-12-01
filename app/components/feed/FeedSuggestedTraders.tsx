@@ -21,6 +21,7 @@ type FeedSuggestedTradersProps = {
   viewerId: string
   followingIds: readonly string[]
   onFollowingChange: (targetUserId: string, following: boolean) => void
+  discoveryActive?: boolean
 }
 
 function traderContext(profile: SuggestedTrader): string | null {
@@ -34,17 +35,18 @@ export default function FeedSuggestedTraders({
   viewerId,
   followingIds,
   onFollowingChange,
+  discoveryActive = false,
 }: FeedSuggestedTradersProps) {
   const [pool, setPool] = useState<SuggestedTrader[] | null>(null)
   const [blockedIds, setBlockedIds] = useState<string[]>([])
 
   useEffect(() => {
+    if (!discoveryActive) return
     let cancelled = false
     let started = false
-    const desktop = window.matchMedia("(min-width: 1280px)")
 
     const load = () => {
-      if (cancelled || started || isNativeIos() || !desktop.matches) return
+      if (cancelled || started || isNativeIos() || !discoveryActive) return
       started = true
       scheduleDeferredWork(() => {
         if (cancelled) return
@@ -57,12 +59,10 @@ export default function FeedSuggestedTraders({
     }
 
     load()
-    desktop.addEventListener("change", load)
     return () => {
       cancelled = true
-      desktop.removeEventListener("change", load)
     }
-  }, [viewerId])
+  }, [viewerId, discoveryActive])
 
   const followingSet = useMemo(() => new Set(followingIds), [followingIds])
 
@@ -81,14 +81,14 @@ export default function FeedSuggestedTraders({
   return (
     <section
       aria-label="Suggested Traders"
-      className="rounded-xl border border-white/10 bg-white/5 p-3"
+      className="tt-feed-v2-rail-panel"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white">Suggested Traders</h2>
+        <h2 className="tt-feed-v2-rail-title">Suggested Traders</h2>
         <Link
           href="/explore"
           prefetch={false}
-          className="shrink-0 text-xs font-medium text-blue-300 hover:text-blue-200"
+          className="tt-feed-v2-rail-link shrink-0"
         >
           See All
         </Link>
@@ -120,26 +120,27 @@ export default function FeedSuggestedTraders({
             })
 
             return (
-              <li key={profile.id} className="flex items-center gap-2.5">
+              <li key={profile.id}>
+                <div className="tt-feed-v2-rail-row">
                 <Link href={href} prefetch={false} className="shrink-0">
                   <ProfileAvatarImg
                     src={profile.avatar_url}
-                    className="h-9 w-9 border border-white/10"
+                    className="tt-feed-v2-rail-avatar h-9 w-9"
                   />
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href={href} prefetch={false} className="block min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">
+                    <p className="tt-feed-v2-rail-primary truncate">
                       {displayName}
                     </p>
                     {username ? (
-                      <p className="truncate text-xs text-gray-300">
+                      <p className="tt-feed-v2-rail-secondary truncate">
                         @{username}
                       </p>
                     ) : null}
                   </Link>
                   {context ? (
-                    <p className="truncate text-xs text-gray-400">{context}</p>
+                    <p className="tt-feed-v2-rail-tertiary truncate">{context}</p>
                   ) : null}
                 </div>
                 <FollowButton
@@ -149,6 +150,7 @@ export default function FeedSuggestedTraders({
                   followingIds={followingSet}
                   onFollowingChange={onFollowingChange}
                 />
+                </div>
               </li>
             )
           })}

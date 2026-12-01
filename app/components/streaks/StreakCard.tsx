@@ -6,6 +6,7 @@ type StreakCardProps = {
   description: string
   stats: StreakStats
   loading?: boolean
+  variant?: "default" | "primary"
 }
 
 export default function StreakCard({
@@ -14,6 +15,7 @@ export default function StreakCard({
   description,
   stats,
   loading = false,
+  variant = "default",
 }: StreakCardProps) {
   const progressPct = Math.round(stats.progressRatio * 100)
   const nextLabel =
@@ -22,62 +24,63 @@ export default function StreakCard({
       : `${stats.current}`
 
   return (
-    <article className="flex h-full flex-col rounded-xl border border-white/10 bg-white/[0.06] p-5 shadow-lg shadow-black/20 md:p-6">
-      <div className="mb-5">
-        <h3 className="text-lg font-semibold text-white">
-          {icon} {title}
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-gray-400">{description}</p>
+    <article
+      className={`tt-streak-card${variant === "primary" ? " tt-streak-card--primary" : ""}`}
+    >
+      <div className="mb-4">
+        <h2 className="tt-streak-card-title">
+          <span aria-hidden>{icon}</span> {title}
+        </h2>
+        <p className="tt-streak-card-desc">{description}</p>
       </div>
 
       {loading ? (
-        <div className="flex flex-1 flex-col gap-4 animate-pulse">
-          <div className="h-16 rounded-lg bg-white/10" />
-          <div className="h-3 rounded-full bg-white/10" />
+        <div className="tt-streak-card-skeleton flex-1">
+          <div className="tt-streak-card-skeleton-bar" />
+          <div className="tt-streak-card-skeleton-line" />
         </div>
       ) : (
-        <div className="mt-auto space-y-5">
-          <div className="grid grid-cols-3 gap-3 text-center sm:gap-4">
+        <div className="mt-auto space-y-4">
+          <div className="grid grid-cols-3 gap-2 text-center sm:gap-3">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
-                Current
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-white">
-                {stats.current}
-              </p>
-              <p className="text-xs text-gray-400">{stats.unitLabel}</p>
+              <p className="tt-streak-card-stat-label">Current</p>
+              <p className="tt-streak-card-stat-value">{stats.current}</p>
+              <p className="tt-streak-card-stat-unit">{stats.unitLabel}</p>
             </div>
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
-                Longest
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-300">
+              <p className="tt-streak-card-stat-label">Longest</p>
+              <p className="tt-streak-card-stat-value tt-streak-card-stat-value--longest">
                 {stats.longest}
               </p>
-              <p className="text-xs text-gray-400">{stats.unitLabel}</p>
+              <p className="tt-streak-card-stat-unit">{stats.unitLabel}</p>
             </div>
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
-                Next Goal
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-blue-300">
+              <p className="tt-streak-card-stat-label">Next goal</p>
+              <p className="tt-streak-card-stat-value tt-streak-card-stat-value--goal">
                 {stats.nextMilestone ?? "—"}
               </p>
-              <p className="text-xs text-gray-400">
+              <p className="tt-streak-card-stat-unit">
                 {stats.nextMilestone != null ? stats.unitLabel : "Maxed"}
               </p>
             </div>
           </div>
 
           <div>
-            <div className="mb-2 flex items-center justify-between text-xs text-gray-400">
+            <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--tt-text-secondary)]">
               <span>Progress</span>
-              <span className="font-medium tabular-nums text-gray-300">{nextLabel}</span>
+              <span className="font-medium tabular-nums text-[var(--tt-text)]">
+                {nextLabel}
+              </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+            <div className="tt-streak-card-progress-track">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-[width] duration-500"
+                className="tt-streak-card-progress-fill"
                 style={{ width: `${progressPct}%` }}
+                role="progressbar"
+                aria-valuenow={progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Progress toward next milestone for ${title}`}
               />
             </div>
           </div>

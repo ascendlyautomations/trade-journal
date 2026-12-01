@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ConnectionState } from "livekit-client"
 import { Mic, MicOff, Radio } from "lucide-react"
+import { SafeProfileAvatar } from "@/app/components/SafeProfileAvatar.tsx"
+import { supabase } from "@/lib/supabaseClient.ts"
 import TradeRoomObsPrivateSetupContent from "./TradeRoomObsPrivateSetupContent.tsx"
 import MobileWebObsBroadcastSetupSheet from "@/app/components/mobile/tradeRooms/MobileWebObsBroadcastSetupSheet.tsx"
 import { usePhoneWebTouchTarget } from "@/lib/usePhoneWebTouchTarget"
@@ -155,6 +157,11 @@ export default function TradeRoomBroadcastPanel({
   const videoRef = useRef<HTMLVideoElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [goLiveOpen, setGoLiveOpen] = useState(false)
+  const [hostProfile, setHostProfile] = useState<{
+    avatar_url: string | null
+    username: string | null
+    name: string | null
+  } | null>(null)
 
   const bindStreamVideoRef = useCallback(
     (el: HTMLVideoElement | null) => {
@@ -471,6 +478,36 @@ export default function TradeRoomBroadcastPanel({
       ? broadcast.localViewerCount
       : (broadcast.status.viewerCount ?? 0)
 
+  useEffect(() => {
+    const hostId = broadcast.status.broadcasterUserId?.trim()
+    if (!publicLive || !hostId) {
+      setHostProfile(null)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("avatar_url, username, name")
+        .eq("id", hostId)
+        .maybeSingle()
+      if (!cancelled) {
+        setHostProfile(
+          data
+            ? {
+                avatar_url: data.avatar_url ?? null,
+                username: data.username ?? null,
+                name: data.name ?? null,
+              }
+            : null
+        )
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [publicLive, broadcast.status.broadcasterUserId])
+
   const liveHeadline = formatLiveBroadcastHeadline({
     broadcasterDisplayName: broadcast.status.broadcasterDisplayName,
     streamTitle: broadcast.status.streamTitle,
@@ -531,45 +568,71 @@ export default function TradeRoomBroadcastPanel({
         busy={broadcast.isBusy}
       />
 
-      <div className="shrink-0 border-b border-white/10 bg-black/40 px-3 py-2 md:px-4">
+      <div className="tt-trade-rooms-v2-broadcast-bar tt-broadcast-panel-bar shrink-0 px-3 py-2 md:px-4">
         <div className="flex flex-wrap items-center gap-2">
           {obsHostPrivatePrepChrome ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-violet-200">
+            <span className="tt-broadcast-prep-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wide">
               Preparing OBS
             </span>
           ) : publicLive ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-red-300">
+            <span className="tt-broadcast-live-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wide">
               <Radio className="h-3.5 w-3.5" aria-hidden />
               Live
             </span>
           ) : null}
+          {publicLive && hostProfile ? (
+            <SafeProfileAvatar
+              src={hostProfile.avatar_url}
+              alt=""
+              className="h-8 w-8 shrink-0 rounded-full object-cover"
+              displaySizePx={64}
+              fallback={
+                <span className="flex h-full w-full items-center justify-center bg-[color:var(--tt-surface-nested)] text-xs font-semibold">
+                  {(hostProfile.username ?? hostProfile.name ?? "H")
+                    .charAt(0)
+                    .toUpperCase()}
+                </span>
+              }
+            />
+          ) : null}
           {obsHostPrivatePrepChrome ? (
-            <span className="truncate text-sm text-gray-200">
+            <span className="truncate text-sm text-[color:var(--tt-text)]">
               Private setup — viewers won&apos;t see this until you tap{" "}
-              <span className="font-semibold text-white">Go live</span>
+              <span className="font-semibold">Go live to room</span>
             </span>
           ) : publicLive ? (
-            <span className="truncate text-sm text-gray-200">
+            <span className="truncate text-sm text-[color:var(--tt-text)]">
               {liveHeadline}
+              {hostProfile?.username ? (
+                <span className="text-[color:var(--tt-text-secondary)]">
+                  {" "}
+                  · @{hostProfile.username}
+                </span>
+              ) : null}
               {viewerCount != null ? (
-                <span className="text-gray-500"> · {viewerCount} watching</span>
+                <span className="text-[color:var(--tt-text-secondary)]">
+                  {" "}
+                  · {viewerCount} watching
+                </span>
               ) : null}
             </span>
           ) : (
-            <span className="text-sm text-gray-400">No live stream</span>
+            <span className="tt-trade-rooms-v2-broadcast-idle text-sm">
+              No live stream
+            </span>
           )}
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {ownerLiveElsewhere ? (
               <>
-                <span className="text-xs text-amber-200">
+                <span className="text-xs text-[color:var(--tt-accent)]">
                   Already live in another tab or device
                 </span>
                 <button
                   type="button"
                   disabled={broadcast.isBusy || !accessToken}
                   onClick={() => void onStopLive()}
-                  className="rounded-lg border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-200 hover:bg-red-500/10"
+                  className="tt-v2-btn-destructive px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
                   End stream
                 </button>
@@ -587,7 +650,7 @@ export default function TradeRoomBroadcastPanel({
                   publicLive,
                 })}
                 onClick={() => setGoLiveOpen(true)}
-                className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+                className="tt-v2-btn-primary px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
               >
                 Go Live
               </button>
@@ -599,7 +662,7 @@ export default function TradeRoomBroadcastPanel({
                     type="button"
                     disabled={broadcast.isBusy}
                     onClick={() => void toggleTradeRoomBroadcastMicMuted()}
-                    className="rounded-lg border border-white/15 p-1.5 text-gray-200 hover:bg-white/5"
+                    className="tt-v2-btn-secondary p-1.5"
                     aria-label={
                       broadcast.broadcasterMicMuted ? "Unmute mic" : "Mute mic"
                     }
@@ -615,7 +678,7 @@ export default function TradeRoomBroadcastPanel({
                   type="button"
                   disabled={broadcast.isBusy}
                   onClick={() => void onStopLive()}
-                  className="rounded-lg border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-200 hover:bg-red-500/10"
+                  className="tt-v2-btn-destructive px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
                   {obsPreparingHost ? "Cancel setup" : "Stop stream"}
                 </button>
@@ -634,7 +697,7 @@ export default function TradeRoomBroadcastPanel({
                         ? "Start streaming in OBS and wait for preview"
                         : undefined
                     }
-                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                    className="tt-v2-btn-primary px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                   >
                     Go live to room
                   </button>
@@ -645,7 +708,7 @@ export default function TradeRoomBroadcastPanel({
               <button
                 type="button"
                 onClick={onManageStream}
-                className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
+                className="tt-v2-btn-primary px-3 py-1.5 text-xs font-semibold"
               >
                 Manage stream
               </button>
@@ -656,7 +719,7 @@ export default function TradeRoomBroadcastPanel({
                   type="button"
                   disabled={broadcast.isBusy || !accessToken}
                   onClick={onWatchStream}
-                  className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
+                  className="tt-broadcast-watch-btn rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
                 >
                   {broadcast.isWatching
                     ? broadcast.studioPresentation === "studio"
@@ -669,7 +732,7 @@ export default function TradeRoomBroadcastPanel({
                     type="button"
                     disabled={broadcast.isBusy}
                     onClick={() => void onLeaveStream()}
-                    className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-gray-200 hover:bg-white/5 disabled:opacity-50"
+                    className="tt-v2-btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Leave stream
                   </button>
@@ -741,7 +804,7 @@ export default function TradeRoomBroadcastPanel({
         ) : null}
 
         {broadcast.isPublishing ? (
-          <p className="mt-2 text-xs text-emerald-300/90">
+          <p className="mt-2 text-xs text-[color:var(--tt-text-secondary)]">
             {broadcast.status.videoSource === "obs" ? (
               obsPreparingHost ? (
                 <>
@@ -774,7 +837,7 @@ export default function TradeRoomBroadcastPanel({
             <button
               type="button"
               onClick={() => setObsSetupSheetOpen(true)}
-              className="w-full rounded-xl border border-violet-400/35 bg-violet-950/30 px-4 py-3 text-left text-sm font-semibold text-violet-100 hover:bg-violet-950/50"
+              className="tt-broadcast-obs-setup-card w-full px-4 py-3 text-left text-sm font-semibold hover:bg-[color:var(--tt-surface-nested)]"
             >
               OBS setup — RTMP &amp; stream key
             </button>

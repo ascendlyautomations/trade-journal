@@ -1,3 +1,4 @@
+import "@/app/components/import/importV2Canvas.css"
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { IMPORT_PAGE_METADATA } from "@/lib/seoAppPages"

@@ -9,6 +9,7 @@ type PsychologySummarySectionProps = {
   showCoachLink?: boolean
   /** Analytics page shows actions only. Written reports keep the fuller summary. */
   recommendationsOnly?: boolean
+  variant?: "legacy" | "v2"
 }
 
 export default function PsychologySummarySection({
@@ -16,15 +17,20 @@ export default function PsychologySummarySection({
   coachHref = "/psychology/coach",
   showCoachLink = true,
   recommendationsOnly = false,
+  variant = "legacy",
 }: PsychologySummarySectionProps) {
   if (recommendationsOnly && summary.recommendations.length === 0) return null
 
+  const shellClass =
+    variant === "v2"
+      ? "tt-psych-v2-card"
+      : "rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
+  const titleClass =
+    variant === "v2" ? "tt-psych-v2-section-title text-base" : "text-lg font-bold text-white"
+
   return (
-    <section
-      className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
-      data-testid="psychologyCoach.summary"
-    >
-      <h2 className="text-lg font-bold text-white">
+    <section className={shellClass} data-testid="psychologyCoach.summary">
+      <h2 className={titleClass}>
         {recommendationsOnly ? "Recommendations" : summary.title}
       </h2>
       {!recommendationsOnly && summary.overview ? (

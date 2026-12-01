@@ -13,6 +13,8 @@ export type ReelThumbnailPreviewProps = {
   /** Defaults to max-w-[280px] — use a smaller width on compact trade cards. */
   maxWidthClass?: string
   showDuration?: boolean
+  /** Feed V2 semantic chrome under [data-tt-feed-v2]. */
+  feedV2?: boolean
 }
 
 function ReelThumbnailPreview({
@@ -22,8 +24,10 @@ function ReelThumbnailPreview({
   maxWidthClass = "max-w-[280px]",
   priority = false,
   showDuration = true,
+  feedV2 = false,
 }: ReelThumbnailPreviewProps) {
   const interactive = onClick != null
+  const widthClass = maxWidthClass ?? (feedV2 ? "max-w-full" : "max-w-[280px]")
 
   return (
     <button
@@ -33,9 +37,15 @@ function ReelThumbnailPreview({
         onClick?.()
       }}
       disabled={!interactive}
-      className={`relative mx-auto block w-full overflow-hidden rounded-xl border border-white/10 bg-black/40 ${maxWidthClass} ${
+      className={`relative mx-auto block w-full overflow-hidden rounded-xl ${
+        feedV2
+          ? "tt-feed-v2-reel-thumb border border-transparent bg-[var(--tt-media-backdrop,#0a0a0a)]"
+          : `border border-white/10 bg-black/40`
+      } ${widthClass} ${
         interactive
-          ? "cursor-pointer transition hover:border-violet-400/30"
+          ? feedV2
+            ? "cursor-pointer transition hover:opacity-[0.98]"
+            : "cursor-pointer transition hover:border-violet-400/30"
           : "cursor-default"
       } ${className}`}
       aria-label={interactive ? "Watch linked clip" : undefined}

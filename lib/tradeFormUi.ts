@@ -56,3 +56,16 @@ export const QUICK_TRADE_INPUT_CLASS = `h-12 w-full rounded-lg border border-whi
 /** Quick Trade labels — Prop Firm label contrast with slight weight. */
 export const QUICK_TRADE_LABEL_CLASS = `block text-xs font-medium ${READABLE_LABEL_CLASS}`
 
+/** Required-field asterisk on trade entry forms. */
+export const TRADE_ENTRY_REQUIRED_MARK_CLASS = "tt-trade-entry-required font-semibold"
+
+/** Trade entry toolbar account trigger (paired with `tradeEntryV2Canvas.css`). */
+export const TRADE_ENTRY_V2_ACCOUNT_TRIGGER_CLASS =
+  "tt-trade-entry-v2-account-trigger flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-2.5 text-left text-sm font-medium text-[color:var(--tt-text)] transition-colors hover:bg-[color:var(--tt-surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tt-ring)] md:min-w-[20rem] md:w-[20rem] md:shrink-0"
+
+/** Trade entry compact CustomSelect trigger. */
+export const TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS =
+  "tt-trade-entry-v2-select-trigger flex w-full min-w-0 cursor-pointer items-center justify-between rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-2 text-left text-sm text-[color:var(--tt-text)] transition-colors hover:bg-[color:var(--tt-surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tt-ring)] lg:p-2.5"
+
+export const TRADE_ENTRY_V2_PORTAL_MENU_CLASS = "tt-trade-entry-v2-portaled-menu"
+

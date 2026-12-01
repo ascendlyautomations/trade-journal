@@ -77,12 +77,9 @@ export default function ProfilePostsTab({
   return (
     <div className="mt-1 w-full pb-8 sm:mt-4">
       {!ready ? (
-        <div className="tt-profile-browse-grid tt-profile-post-grid grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="tt-profile-v2-posts-gallery">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-56 animate-pulse rounded-xl border border-white/10 bg-white/5"
-            />
+            <div key={i} className="tt-profile-v2-grid-skeleton h-44 w-full" />
           ))}
         </div>
       ) : posts.length === 0 ? (
@@ -104,10 +101,10 @@ export default function ProfilePostsTab({
         ) : !canView ? (
           <ProfilePrivateTabMessage />
         ) : (
-          <p className="text-center text-sm text-gray-400">No posts yet.</p>
+          <p className="tt-profile-v2-tab-empty">No posts yet.</p>
         )
       ) : (
-        <div className="tt-profile-browse-grid tt-profile-post-grid grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 md:gap-y-8">
+        <div className="tt-profile-v2-posts-gallery">
           {posts.map((post) => (
             <div key={post.id} id={`post-${post.id}`}>
               {renderPost(post)}
@@ -125,7 +122,7 @@ export default function ProfilePostsTab({
           type="button"
           onClick={onLoadMore}
           disabled={loadingMore}
-          className="mt-4 w-full rounded bg-white/10 py-2 hover:bg-white/20"
+          className="tt-profile-v2-load-more"
         >
           Load More
         </button>

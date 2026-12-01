@@ -17,6 +17,18 @@ import type { TradovateListenerSnapshot } from "@/lib/integrations/tradovate/tra
 import { queueBrokerEnrichment } from "@/lib/brokerEnrichment/queueBrokerEnrichment"
 import { invalidateBrokerEnrichmentPendingCount } from "@/lib/brokerEnrichment/brokerEnrichmentPendingCount"
 import { useCallback, useEffect, useState } from "react"
+import BrokerLinkExistingModal from "@/app/components/settings/broker/BrokerLinkExistingModal"
+import { maskBrokerIdentifier } from "@/lib/integrations/rithmic/rithmicSyncLogger"
+import { filterAccountsForTradeEntry } from "@/lib/freePlanAccountSlots"
+import { tradingAccountDisplayTitle } from "@/lib/tradingAccounts"
+import {
+  SETTINGS_V2_BTN_DESTRUCTIVE,
+  SETTINGS_V2_BTN_PRIMARY,
+  SETTINGS_V2_BTN_SECONDARY,
+  SETTINGS_V2_EMPTY,
+  SETTINGS_V2_ERROR,
+  SETTINGS_V2_HELP,
+} from "@/app/components/settings/settingsV2Chrome"
 
 type TradovateConnection = {
   id: string
@@ -52,9 +64,12 @@ type ConnectionAccountsPayload = {
 
 export default function TradovateIntegrationSettingsSection({
   userId,
+  presentation = "legacy",
 }: {
   userId: string | undefined
+  presentation?: "settings-v2" | "legacy"
 }) {
+  const useV2 = presentation === "settings-v2"
   const [connections, setConnections] = useState<TradovateConnection[]>([])
   const [accountsByConnection, setAccountsByConnection] = useState<
     Record<string, ConnectionAccountsPayload>
@@ -73,6 +88,12 @@ export default function TradovateIntegrationSettingsSection({
   const [creatingAndLinking, setCreatingAndLinking] = useState(false)
   const [syncingMappingId, setSyncingMappingId] = useState<string | null>(null)
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null)
+  const [expandedConnections, setExpandedConnections] = useState<Record<string, boolean>>(
+    {}
+  )
+  const [disconnectTargetId, setDisconnectTargetId] = useState<string | null>(null)
+  const [linkAccountsLoading, setLinkAccountsLoading] = useState(false)
+  const [linkAccountsError, setLinkAccountsError] = useState<string | null>(null)
 
   const loadConnectionAccounts = useCallback(
     async (connectionId: string, refresh?: boolean) => {
@@ -137,7 +158,9 @@ export default function TradovateIntegrationSettingsSection({
     }
   }
 
-  async function handleDisconnect(connectionId: string) {
+  async function confirmDisconnect() {
+    if (!disconnectTargetId) return
+    const connectionId = disconnectTargetId
     setBusy(true)
     setError(null)
     try {
@@ -150,6 +173,7 @@ export default function TradovateIntegrationSettingsSection({
         { method: "POST", headers }
       )
       if (!res.ok) throw new Error("Could not disconnect this Tradovate connection.")
+      setDisconnectTargetId(null)
       await loadConnections()
     } catch (err) {
       setError(toUserFacingErrorMessage(err, "Could not disconnect Tradovate."))
@@ -184,10 +208,43 @@ export default function TradovateIntegrationSettingsSection({
     setLinkTarget({ connectionId, account })
     setLinkMode(account.tradetraxsAccountId ? "link" : "create")
     setSelectedAccountId(account.tradetraxsAccountId ?? "")
-    if (userId) {
-      const { accounts } = await loadTradingAccounts(supabase, userId)
-      setOwnedAccounts(accounts.map((a) => ({ id: a.id, name: a.name })))
+    setLinkAccountsError(null)
+    if (!userId) {
+      setOwnedAccounts([])
+      return
     }
+    setLinkAccountsLoading(true)
+    setOwnedAccounts([])
+    try {
+      const { accounts, error } = await loadTradingAccounts(supabase, userId)
+      if (error) {
+        throw error
+      }
+      const eligible = filterAccountsForTradeEntry(accounts)
+      setOwnedAccounts(
+        eligible.map((a) => ({
+          id: a.id,
+          name: tradingAccountDisplayTitle(a),
+        }))
+      )
+    } catch (err) {
+      setLinkAccountsError(
+        toUserFacingErrorMessage(err, "Could not load eligible trading accounts.")
+      )
+    } finally {
+      setLinkAccountsLoading(false)
+    }
+  }
+
+  function toggleConnectionExpanded(connectionId: string) {
+    setExpandedConnections((prev) => ({
+      ...prev,
+      [connectionId]: !prev[connectionId],
+    }))
+  }
+
+  function connectionIsExpanded(connectionId: string): boolean {
+    return expandedConnections[connectionId] === true
   }
 
   async function handleSyncTrades(connectionId: string, account: BrokerAccount) {
@@ -404,42 +461,51 @@ export default function TradovateIntegrationSettingsSection({
 
   const connectionCount = connections.length
   const hasConnections = connectionCount > 0
+  const connectLabel = hasConnections
+    ? "Connect Another Login"
+    : "Connect Tradovate"
+  const connectButtonClass = useV2
+    ? SETTINGS_V2_BTN_SECONDARY
+    : "rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
+
+  const Root = useV2 ? "div" : "section"
+  const rootClass = useV2
+    ? "tt-settings-v2-broker-provider"
+    : "rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
+    <Root className={rootClass}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
-            Broker integrations
-          </h3>
-          <p className="mt-1 text-sm font-medium text-white">
-            Tradovate
-            {hasConnections ? (
-              <span className="ml-2 text-sm font-normal text-gray-400">
-                {connectionCount} connection{connectionCount === 1 ? "" : "s"}
-              </span>
-            ) : null}
+        {!useV2 ? (
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
+              Broker integrations
+            </h3>
+            <p className="mt-1 text-sm font-medium text-white">Tradovate</p>
+          </div>
+        ) : (
+          <p className={SETTINGS_V2_HELP}>
+            {hasConnections
+              ? `${connectionCount} connected login${connectionCount === 1 ? "" : "s"}`
+              : "No Tradovate logins connected"}
           </p>
-          {!hasConnections && !loading ? (
-            <p className="mt-2 text-sm text-gray-400">
-              Connect your Tradovate accounts to automatically sync trading data.
-            </p>
-          ) : null}
-        </div>
+        )}
         {!loading ? (
           <ActionButton
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
+            className={connectButtonClass}
             disabled={busy || !userId}
             onClick={() => void handleConnect()}
           >
-            {hasConnections ? "+ Connect Another Tradovate Account" : "Connect Tradovate"}
+            {connectLabel}
           </ActionButton>
         ) : null}
       </div>
 
       {loading ? (
-        <p className="mt-4 text-sm text-gray-400">Loading connections…</p>
+        <p className={useV2 ? SETTINGS_V2_EMPTY : "mt-4 text-sm text-gray-400"}>
+          Loading connections…
+        </p>
       ) : (
         <div className="mt-4 space-y-4">
           {connections.map((connection) => {
@@ -447,132 +513,166 @@ export default function TradovateIntegrationSettingsSection({
             const brokerAccounts = payload?.accounts ?? []
             const accountsState = payload?.state
             const isConnected = connection.connected
+            const expanded = useV2 ? connectionIsExpanded(connection.id) : true
+            const accountRowClass = useV2
+              ? "tt-settings-v2-account-row"
+              : "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2"
+            const refreshClass = useV2 ? SETTINGS_V2_BTN_SECONDARY : "rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
+            const importClass = useV2
+              ? `w-full sm:w-auto ${SETTINGS_V2_BTN_PRIMARY}`
+              : "rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200"
+            const manageClass = useV2
+              ? SETTINGS_V2_BTN_SECONDARY
+              : "rounded-lg border border-blue-400/40 bg-blue-500/10 px-3 py-1.5 text-xs text-blue-200"
 
             return (
-              <div
+              <article
                 key={connection.id}
-                className="rounded-xl border border-white/10 bg-black/20 p-4"
+                className={useV2 ? "tt-settings-v2-broker-login-card" : "rounded-xl border border-white/10 bg-black/20 p-4"}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium text-white">{connection.label}</p>
-                    {isConnected ? (
-                      <p className="mt-1 text-sm text-emerald-300">Connected ✓</p>
-                    ) : connection.status === "reconnect_required" ? (
-                      <p className="mt-1 text-sm text-amber-300">Reconnect required</p>
-                    ) : (
-                      <p className="mt-1 text-sm text-gray-400">{connection.status}</p>
-                    )}
-                    {connection.api_environment ? (
-                      <p className="mt-1 text-xs text-gray-500">
-                        Environment: {connection.api_environment}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {connection.status === "reconnect_required" ? (
-                      <ActionButton
-                        type="button"
-                        className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100"
-                        disabled={busy}
-                        onClick={() => void handleConnect(connection.id)}
-                      >
-                        Reconnect
-                      </ActionButton>
-                    ) : null}
-                    {isConnected ? (
-                      <ActionButton
-                        type="button"
-                        className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
-                        disabled={busy || refreshingId === connection.id}
-                        syncing={refreshingId === connection.id}
-                        syncingLabel="Refreshing…"
-                        onClick={() => void handleRefreshAccounts(connection.id)}
-                      >
-                        Refresh Accounts
-                      </ActionButton>
-                    ) : null}
-                    <ActionButton
-                      type="button"
-                      className="rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
-                      disabled={busy}
-                      onClick={() => void handleDisconnect(connection.id)}
-                    >
-                      Disconnect
-                    </ActionButton>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  className={useV2 ? "tt-settings-v2-broker-card-trigger" : "hidden"}
+                  aria-expanded={expanded}
+                  onClick={() => toggleConnectionExpanded(connection.id)}
+                >
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="tt-settings-v2-list-row-title block">
+                      {connection.label}
+                    </span>
+                    <span className="tt-settings-v2-list-row-sub block">
+                      {isConnected
+                        ? `${brokerAccounts.length} broker account${brokerAccounts.length === 1 ? "" : "s"}`
+                        : connection.status}
+                    </span>
+                  </span>
+                  <span className="tt-settings-v2-broker-chevron" aria-hidden>
+                    {expanded ? "▴" : "▾"}
+                  </span>
+                </button>
 
-                {isConnected ? (
-                  <div className="mt-4 border-t border-white/10 pt-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
-                      Broker accounts
-                    </p>
-                    {accountsState === "reconnect_required" ? (
-                      <p className="mt-2 text-sm text-amber-200">
-                        Authorization expired for this connection. Reconnect to continue.
-                      </p>
-                    ) : !payload ? (
-                      <p className="mt-2 text-sm text-gray-400">Loading accounts…</p>
-                    ) : brokerAccounts.length === 0 ? (
-                      <p className="mt-2 text-sm text-gray-400">
-                        No accounts returned. Try Refresh Accounts.
-                      </p>
-                    ) : (
-                      <ul className="mt-2 space-y-2">
-                        {brokerAccounts.map((row) => {
-                          const label =
-                            row.externalAccountName?.trim() ||
-                            `Account ${row.externalAccountId}`
-                          const linked = Boolean(row.tradetraxsAccountId)
-                          return (
-                            <li
-                              key={row.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2"
-                            >
-                              <div>
-                                <p className="text-sm text-white">{label}</p>
-                                {linked ? (
-                                  <>
-                                    <p className="text-xs text-emerald-300">
-                                      Linked → {row.tradetraxsAccountName ?? "Trading account"}
-                                    </p>
-                                    <p className="text-xs text-gray-500">
-                                      {formatLastSynced(row.lastSyncSuccessAt)}
-                                    </p>
-                                  </>
-                                ) : (
-                                  <p className="text-xs text-gray-400">Not linked</p>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                {linked ? (
-                                  <ActionButton
-                                    type="button"
-                                    className="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200"
-                                    disabled={busy || syncingMappingId === row.id}
-                                    onClick={() => void handleSyncTrades(connection.id, row)}
-                                  >
-                                    {syncingMappingId === row.id ? "Importing…" : "Import new trades"}
-                                  </ActionButton>
-                                ) : null}
-                                <ActionButton
-                                  type="button"
-                                  className="rounded-lg border border-blue-400/40 bg-blue-500/10 px-3 py-1.5 text-xs text-blue-200"
-                                  disabled={busy}
-                                  onClick={() => void openLinkModal(connection.id, row)}
-                                >
-                                  {linked ? "Manage" : "Link Account"}
-                                </ActionButton>
-                              </div>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    )}
+                {!useV2 ? (
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-medium text-white">{connection.label}</p>
+                      {isConnected ? (
+                        <p className="mt-1 text-sm text-emerald-300">Connected</p>
+                      ) : (
+                        <p className="mt-1 text-sm text-gray-400">{connection.status}</p>
+                      )}
+                    </div>
                   </div>
                 ) : null}
-              </div>
+
+                {(!useV2 || expanded) ? (
+                  <>
+                    <div className={`flex flex-wrap gap-2${useV2 ? " mt-3" : " mt-4"}`}>
+                      {connection.status === "reconnect_required" ? (
+                        <ActionButton
+                          type="button"
+                          className={SETTINGS_V2_BTN_SECONDARY}
+                          disabled={busy}
+                          onClick={() => void handleConnect(connection.id)}
+                        >
+                          Reconnect
+                        </ActionButton>
+                      ) : null}
+                      {isConnected ? (
+                        <ActionButton
+                          type="button"
+                          className={refreshClass}
+                          disabled={busy || refreshingId === connection.id}
+                          syncing={refreshingId === connection.id}
+                          syncingLabel="Refreshing…"
+                          onClick={() => void handleRefreshAccounts(connection.id)}
+                        >
+                          Refresh Accounts
+                        </ActionButton>
+                      ) : null}
+                      <ActionButton
+                        type="button"
+                        className={useV2 ? SETTINGS_V2_BTN_DESTRUCTIVE : "rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"}
+                        disabled={busy}
+                        onClick={() => setDisconnectTargetId(connection.id)}
+                      >
+                        Disconnect
+                      </ActionButton>
+                    </div>
+
+                    {isConnected ? (
+                      <div className="mt-4 border-t border-[color:var(--tt-border)] pt-3">
+                        {accountsState === "reconnect_required" ? (
+                          <p className={useV2 ? SETTINGS_V2_ERROR : "mt-2 text-sm text-amber-200"}>
+                            Authorization expired for this connection. Reconnect to continue.
+                          </p>
+                        ) : !payload ? (
+                          <p className={useV2 ? SETTINGS_V2_EMPTY : "mt-2 text-sm text-gray-400"}>
+                            Loading accounts…
+                          </p>
+                        ) : brokerAccounts.length === 0 ? (
+                          <p className={useV2 ? SETTINGS_V2_EMPTY : "mt-2 text-sm text-gray-400"}>
+                            No accounts discovered yet. Try Refresh Accounts.
+                          </p>
+                        ) : (
+                          <ul className="mt-2 space-y-2">
+                            {brokerAccounts.map((row) => {
+                              const label =
+                                row.externalAccountName?.trim() ||
+                                `Account ${maskBrokerIdentifier(row.externalAccountId)}`
+                              const linked = Boolean(row.tradetraxsAccountId)
+                              return (
+                                <li key={row.id} className={accountRowClass}>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="tt-settings-v2-list-row-title">{label}</p>
+                                    <p className="tt-settings-v2-list-row-sub">
+                                      Ref {maskBrokerIdentifier(row.externalAccountId)}
+                                    </p>
+                                    {linked ? (
+                                      <>
+                                        <p className="tt-settings-v2-list-row-sub">
+                                          Linked →{" "}
+                                          {row.tradetraxsAccountName ?? "Trading account"}
+                                        </p>
+                                        <p className="tt-settings-v2-list-row-sub">
+                                          {formatLastSynced(row.lastSyncSuccessAt)}
+                                        </p>
+                                      </>
+                                    ) : (
+                                      <p className="tt-settings-v2-list-row-sub">Not linked</p>
+                                    )}
+                                  </div>
+                                  <div className="mt-2 flex w-full flex-col gap-2 sm:mt-0 sm:w-auto sm:flex-row">
+                                    {linked ? (
+                                      <ActionButton
+                                        type="button"
+                                        className={importClass}
+                                        disabled={busy || syncingMappingId === row.id}
+                                        syncing={syncingMappingId === row.id}
+                                        syncingLabel="Importing…"
+                                        onClick={() => void handleSyncTrades(connection.id, row)}
+                                      >
+                                        Import Trades
+                                      </ActionButton>
+                                    ) : null}
+                                    <ActionButton
+                                      type="button"
+                                      className={manageClass}
+                                      disabled={busy}
+                                      onClick={() => void openLinkModal(connection.id, row)}
+                                    >
+                                      {linked ? "Manage link" : "Link Account"}
+                                    </ActionButton>
+                                  </div>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+              </article>
             )
           })}
         </div>
@@ -608,62 +708,104 @@ export default function TradovateIntegrationSettingsSection({
       ) : null}
 
       {linkTarget && linkMode === "link" ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f172a] p-5 shadow-xl">
-            <h4 className="text-sm font-semibold text-white">Link Tradovate account</h4>
-            <p className="mt-1 text-sm text-gray-400">{brokerDisplayName}</p>
-            <div className="mt-4 flex gap-2">
+        useV2 ? (
+          <BrokerLinkExistingModal
+            brokerLabel="Tradovate"
+            brokerAccountLabel={brokerDisplayName}
+            accounts={ownedAccounts}
+            loading={linkAccountsLoading}
+            loadError={linkAccountsError}
+            selectedAccountId={selectedAccountId}
+            onSelectAccountId={setSelectedAccountId}
+            busy={busy}
+            onSwitchToCreate={() => setLinkMode("create")}
+            onClose={() => setLinkTarget(null)}
+            onConfirm={() => void submitLinkExisting()}
+          />
+        ) : (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f172a] p-5 shadow-xl">
+              <h4 className="text-sm font-semibold text-white">Link Tradovate account</h4>
+              <p className="mt-1 text-sm text-gray-400">{brokerDisplayName}</p>
               <button
                 type="button"
-                className="rounded-lg bg-white/10 px-3 py-1.5 text-xs text-gray-300"
+                className="mt-4 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-gray-300"
                 onClick={() => setLinkMode("create")}
               >
                 Create new trading account
               </button>
+              <select
+                className="mt-4 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white"
+                value={selectedAccountId}
+                onChange={(e) => setSelectedAccountId(e.target.value)}
+              >
+                <option value="">Select trading account…</option>
+                {ownedAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+              <div className="mt-5 flex justify-end gap-2">
+                <ActionButton
+                  type="button"
+                  className="rounded-lg px-3 py-2 text-sm text-gray-300"
+                  disabled={busy}
+                  onClick={() => setLinkTarget(null)}
+                >
+                  Cancel
+                </ActionButton>
+                <ActionButton
+                  type="button"
+                  className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white"
+                  disabled={busy || !selectedAccountId}
+                  syncing={busy}
+                  syncingLabel="Linking…"
+                  onClick={() => void submitLinkExisting()}
+                >
+                  Link account
+                </ActionButton>
+              </div>
+            </div>
+          </div>
+        )
+      ) : null}
+
+      {disconnectTargetId ? (
+        <div className="tt-settings-v2-modal-overlay" role="dialog" aria-modal="true">
+          <div className="tt-settings-v2-modal-panel">
+            <h4 className="tt-settings-v2-list-row-title">Disconnect Tradovate?</h4>
+            <p className={SETTINGS_V2_HELP}>
+              This removes the broker connection and account mappings for this login.
+              TradeTraxs journal accounts and trades already imported stay in your journal.
+            </p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
-                className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs text-white"
-              >
-                Link existing
-              </button>
-            </div>
-            <select
-              className="mt-4 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white"
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-            >
-              <option value="">Select trading account…</option>
-              {ownedAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-            <div className="mt-5 flex justify-end gap-2">
-              <ActionButton
-                type="button"
-                className="rounded-lg px-3 py-2 text-sm text-gray-300"
+                className={SETTINGS_V2_BTN_SECONDARY}
                 disabled={busy}
-                onClick={() => setLinkTarget(null)}
+                onClick={() => setDisconnectTargetId(null)}
               >
                 Cancel
-              </ActionButton>
+              </button>
               <ActionButton
                 type="button"
-                className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white"
-                disabled={busy || !selectedAccountId}
+                className={SETTINGS_V2_BTN_DESTRUCTIVE}
+                disabled={busy}
                 syncing={busy}
-                syncingLabel="Linking…"
-                onClick={() => void submitLinkExisting()}
+                syncingLabel="Disconnecting…"
+                onClick={() => void confirmDisconnect()}
               >
-                Link account
+                Disconnect
               </ActionButton>
             </div>
           </div>
         </div>
       ) : null}
 
-      {error ? <p className="mt-3 text-sm text-red-300">{error}</p> : null}
-    </section>
+      {error ? (
+        <p className={`mt-3 ${useV2 ? SETTINGS_V2_ERROR : "text-sm text-red-300"}`}>{error}</p>
+      ) : null}
+    </Root>
   )
 }

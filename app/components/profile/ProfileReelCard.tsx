@@ -9,18 +9,33 @@ import { formatRelativeTime } from "@/lib/formatRelativeTime"
 type ProfileReelCardProps = {
   reel: ReelRow
   onOpen: () => void
+  galleryV2?: boolean
 }
 
-export default function ProfileReelCard({ reel, onOpen }: ProfileReelCardProps) {
+export default function ProfileReelCard({
+  reel,
+  onOpen,
+  galleryV2 = false,
+}: ProfileReelCardProps) {
   const caption = resolveReelCaption(reel)
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="group w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 text-left transition hover:border-emerald-400/30 hover:bg-white/[0.07]"
+      className={
+        galleryV2
+          ? "tt-profile-v2-reel-tile group"
+          : "group w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 text-left transition hover:border-emerald-400/30 hover:bg-white/[0.07]"
+      }
     >
-      <div className="relative aspect-[9/16] w-full overflow-hidden bg-black/40">
+      <div
+        className={
+          galleryV2
+            ? "tt-profile-v2-reel-thumb"
+            : "relative aspect-[9/16] w-full overflow-hidden bg-black/40"
+        }
+      >
         <ReelIdlePoster
           thumbnailUrl={reel.thumbnail_url}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
@@ -38,13 +53,39 @@ export default function ProfileReelCard({ reel, onOpen }: ProfileReelCardProps) 
         ) : null}
       </div>
 
-      <div className="tt-profile-reel-meta space-y-1.5 p-3">
+      <div
+        className={
+          galleryV2
+            ? "space-y-0.5 px-0.5 pb-1"
+            : "tt-profile-reel-meta space-y-1.5 p-3"
+        }
+      >
         {caption ? (
-          <p className="line-clamp-2 text-sm text-gray-100">{caption}</p>
+          <p
+            className={
+              galleryV2
+                ? "tt-profile-v2-reel-caption line-clamp-2"
+                : "line-clamp-2 text-sm text-gray-100"
+            }
+          >
+            {caption}
+          </p>
         ) : (
-          <p className="text-sm italic text-gray-400">No caption</p>
+          <p
+            className={
+              galleryV2
+                ? "tt-profile-v2-reel-caption italic opacity-70"
+                : "text-sm italic text-gray-400"
+            }
+          >
+            No caption
+          </p>
         )}
-        <p className="text-[11px] text-gray-400">
+        <p
+          className={
+            galleryV2 ? "tt-profile-v2-reel-meta-time" : "text-[11px] text-gray-400"
+          }
+        >
           {formatRelativeTime(reel.created_at)}
         </p>
       </div>

@@ -1,6 +1,11 @@
 import { describe, it, beforeEach } from "node:test"
 import { BackendV2RpcError } from "./rpcClient.ts"
-import { isPropFirmRpcExecutionError, isPropFirmRpcUnavailable, isPropFirmTransientError, } from "./propFirmRpcCompat.ts"
+import {
+  isPropFirmLegacyFallbackError,
+  isPropFirmRpcExecutionError,
+  isPropFirmRpcUnavailable,
+  isPropFirmTransientError,
+} from "./propFirmRpcCompat.ts"
 import { clearPropFirmBootstrapCache, readPropFirmBootstrapCache, } from "./propFirmBootstrapCache.ts"
 import { decodePropFirmBootstrapV1 } from "./propFirmBootstrapContracts.ts"
 import assert from "node:assert/strict"
@@ -39,6 +44,18 @@ describe("propFirmRpcCompat — classifier regression", () => {
       "rpc_v1_prop_firm_bootstrap"
     )
     assert.equal(isPropFirmRpcUnavailable(err), true)
+  })
+
+  it("permission denied on trades triggers execution fallback (legacy path)", () => {
+    const err = new BackendV2RpcError(
+      "42501",
+      "permission denied for table trades",
+      "rpc_v1_prop_firm_bootstrap"
+    )
+    assert.equal(isPropFirmRpcExecutionError(err), true)
+    assert.equal(isPropFirmRpcUnavailable(err), false)
+    assert.equal(isPropFirmLegacyFallbackError(err), true)
+    assert.equal(isPropFirmTransientError(err), false)
   })
 
   it("5xx remains transient, not unavailable", () => {
@@ -125,7 +142,7 @@ describe("propFirmRpcCompat — page wiring", () => {
       path.join(__dirname, "../../app/(app)/analytics/propfirm/page.tsx"),
       "utf8"
     )
-    assert.match(src, /isPropFirmRpcUnavailable\(err\)/)
+    assert.match(src, /isPropFirmLegacyFallbackError\(err\)/)
     assert.match(src, /setPropFirmUseLegacy\(true\)/)
     assert.match(src, /setAccountsLoadError/)
     assert.match(src, /\[prop-firm-v2\] bootstrap failed/)

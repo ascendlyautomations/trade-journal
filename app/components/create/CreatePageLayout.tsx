@@ -3,9 +3,7 @@
 import type { ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
-import Button from "@/app/components/ui/Button"
 import { ChevronLeft } from "lucide-react"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
 
 export type CreatePageLayoutProps = {
   title: string
@@ -60,56 +58,55 @@ export default function CreatePageLayout({
 
   const primaryButtonLabel = primaryBusy ? "Working…" : primaryLabel
 
+  const shellMaxWidth = preview ? "max-w-[1600px]" : "max-w-3xl"
+
   return (
     <div
+      data-tt-create-v2
       data-tt-create-page
       data-tt-create-flow
-      className={`tt-add-trade tt-phase4-dark flex min-h-[calc(100dvh-var(--app-header-offset))] flex-col bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
+      className="flex min-h-[calc(100dvh-var(--app-header-offset))] flex-col"
     >
-      <div className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-1 flex-col max-md:max-w-none max-md:px-0 md:px-6 md:pb-[max(1.5rem,var(--safe-area-bottom))] md:pt-4 xl:px-8 2xl:px-12 sm:pt-6">
+      <div
+        className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col max-md:max-w-none max-md:px-0 md:px-6 md:pb-[max(1.5rem,var(--safe-area-bottom))] md:pt-4 xl:px-8 2xl:px-12 sm:pt-6 ${shellMaxWidth}`}
+      >
         {/* Desktop / tablet header */}
-        <header className="hidden shrink-0 flex-col gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-start sm:justify-between md:flex md:gap-4 md:pb-4">
+        <header className="hidden shrink-0 flex-col gap-4 border-b border-[color:var(--tt-border)] pb-4 sm:flex-row sm:items-start sm:justify-between md:flex md:gap-4 md:pb-4">
           <div className="flex min-w-0 items-start gap-2">
             <button
               type="button"
               onClick={handleBack}
-              className="mt-0.5 inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-gray-200 transition hover:bg-white/10"
+              className="tt-v2-btn-secondary mt-0.5 inline-flex h-[var(--tt-control-height)] min-w-[var(--tt-control-height)] shrink-0 items-center justify-center gap-1 px-2.5"
               aria-label="Go back"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
               <span className="hidden sm:inline">Back</span>
             </button>
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                {title}
-              </h1>
+              <h1 className="tt-create-v2-page-heading">{title}</h1>
               {subtitle ? (
-                <p className="mt-1 text-sm text-gray-300">{subtitle}</p>
+                <p className="tt-create-v2-page-subtitle mt-1 text-sm">{subtitle}</p>
               ) : null}
             </div>
           </div>
 
           <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:items-center">
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              size="md"
               onClick={handleSecondary}
               disabled={primaryBusy}
-              className="h-10"
+              className="tt-v2-btn-secondary h-[var(--tt-control-height)] min-w-[5.5rem] px-4 text-sm font-medium disabled:opacity-50"
             >
               {secondaryLabel}
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="primary"
-              size="md"
               onClick={onPrimary}
               disabled={primaryDisabled || primaryBusy}
-              className="h-10 min-w-[7rem]"
+              className="tt-v2-btn-primary h-[var(--tt-control-height)] min-w-[7rem] px-4 text-sm font-semibold disabled:opacity-55"
             >
               {primaryButtonLabel}
-            </Button>
+            </button>
           </div>
         </header>
 
@@ -120,13 +117,13 @@ export default function CreatePageLayout({
               : "tt-create-mobile-scroll mt-6 flex-1 md:mt-6 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
           }
         >
-          <div className="tt-create-page-panel min-w-0 rounded-xl border border-white/10 bg-white/5 p-4 shadow-lg shadow-black/20 sm:p-6">
+          <div className="tt-create-page-panel tt-create-v2-panel min-w-0 p-4 sm:p-6">
             {children}
           </div>
           {preview ? (
             <aside className="tt-create-page-preview lg:sticky lg:top-[calc(var(--app-header-offset)+1rem)]">
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4 sm:p-5">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              <div className="rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 sm:p-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]">
                   Preview
                 </p>
                 {preview}
@@ -135,11 +132,11 @@ export default function CreatePageLayout({
           ) : null}
         </div>
 
-        <p className="tt-create-page-footer-link mt-6 hidden text-center text-xs text-gray-500 md:block">
+        <p className="tt-create-page-footer-link mt-6 hidden text-center text-xs text-[color:var(--tt-text-muted)] md:block">
           Need full trade journaling?{" "}
           <IntentPrefetchLink
             href="/app"
-            className="text-blue-300 underline-offset-2 hover:underline"
+            className="underline-offset-2 hover:underline"
           >
             Add Trade
           </IntentPrefetchLink>
@@ -152,16 +149,14 @@ export default function CreatePageLayout({
         role="group"
         aria-label={`${primaryLabel} actions`}
       >
-        <Button
+        <button
           type="button"
-          variant="primary"
-          size="md"
           onClick={onPrimary}
           disabled={primaryDisabled || primaryBusy}
-          className="h-11 w-full rounded-[14px] text-base font-semibold"
+          className="tt-v2-btn-primary h-11 w-full rounded-[14px] text-base font-semibold disabled:opacity-55"
         >
           {primaryButtonLabel}
-        </Button>
+        </button>
       </div>
     </div>
   )

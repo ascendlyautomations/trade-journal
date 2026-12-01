@@ -1,3 +1,5 @@
+import { sanitizeInboxLastMessagePreview } from "./conversationListPreview.ts"
+
 export const STORY_SHARE_MESSAGE_TYPE = "story_share" as const
 
 export type StorySharePayload = {
@@ -70,14 +72,8 @@ export function storySharePreviewText(
 
 /** Web Messages inbox row — `conversations.last_message` may store raw JSON. */
 export function sanitizeConversationListPreview(
-  lastMessage: string | null | undefined
+  lastMessage: string | null | undefined,
+  messageType?: string | null
 ): string {
-  const trimmed = lastMessage?.trim()
-  if (!trimmed) return lastMessage ?? ""
-  if (trimmed === "Message deleted") return ""
-  const payload = decodeStoryShareContent(trimmed)
-  if (!payload) return trimmed
-  const username = payload.story_owner_username?.trim()
-  if (username) return `Shared @${username}'s story`
-  return "Shared a story"
+  return sanitizeInboxLastMessagePreview(lastMessage, messageType)
 }

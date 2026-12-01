@@ -1,5 +1,9 @@
 import { profilePath } from "./profileRoutes"
-import { buildFeedDeepLinkHref } from "./feedDeepLink"
+import {
+  resolveActivityEngagementHref,
+  resolveNotificationEngagementHref,
+  storyIdFromEngagementGroupKey,
+} from "./activityNotificationNavigation"
 import {
   buildTradeRoomJoinRequestHref,
   parseTradeRoomJoinRequestContent,
@@ -213,7 +217,7 @@ export function senderDisplayName(
 
 export type EngagementTarget = "post" | "trade" | "achievement" | "reel" | "story"
 
-function engagementContentPostId(
+export function engagementContentPostId(
   postId?: string | null,
   profilePostId?: string | null,
   achievementPostId?: string | null,
@@ -1106,52 +1110,6 @@ export function buildTradeRoomHref(
   return `/community?${params.toString()}`
 }
 
-function feedContentHref(opts: {
-  postId?: string | null
-  tradeId?: string | null
-  achievementPostId?: string | null
-  reelId?: string | null
-  openComments?: boolean
-}): string {
-  const reelId = opts.reelId?.trim()
-  if (reelId) {
-    return buildFeedDeepLinkHref({
-      kind: "reel",
-      id: reelId,
-      openComments: opts.openComments,
-    })
-  }
-
-  const achievementPostId = opts.achievementPostId?.trim()
-  if (achievementPostId) {
-    return buildFeedDeepLinkHref({
-      kind: "achievement",
-      id: achievementPostId,
-      openComments: opts.openComments,
-    })
-  }
-
-  const postId = opts.postId?.trim()
-  if (postId) {
-    return buildFeedDeepLinkHref({
-      kind: "post",
-      id: postId,
-      openComments: opts.openComments,
-    })
-  }
-
-  const tradeId = opts.tradeId?.trim()
-  if (tradeId) {
-    return buildFeedDeepLinkHref({
-      kind: "trade",
-      id: tradeId,
-      openComments: opts.openComments,
-    })
-  }
-
-  return "/feed"
-}
-
 export function getGroupedNotificationHref(
   card: GroupedNotificationCard,
   owner: { id: string; username?: string | null },
@@ -1166,7 +1124,9 @@ export function getGroupedNotificationHref(
   }
 
   if (card.kind === "like_group") {
-    return feedContentHref({
+    return resolveActivityEngagementHref({
+      storyId: card.story_id,
+      storyOwnerUserId: owner.id,
       postId: engagementContentPostId(
         card.post_id,
         card.profile_post_id,
@@ -1175,6 +1135,7 @@ export function getGroupedNotificationHref(
       tradeId: card.trade_id,
       achievementPostId: card.achievement_post_id,
       reelId: card.reel_id,
+      commentId: card.comment_id,
       openComments: Boolean(card.comment_id),
     })
   }
@@ -1185,13 +1146,20 @@ export function getGroupedNotificationHref(
       card.profile_post_id,
       card.achievement_post_id
     )
-    return feedContentHref({
+    const storyId = storyIdFromEngagementGroupKey(card.key)
+    return resolveActivityEngagementHref({
+      storyId,
+      storyOwnerUserId: owner.id,
       postId,
       tradeId: card.trade_id,
       achievementPostId: card.achievement_post_id,
       reelId: card.reel_id,
       openComments: Boolean(
-        postId || card.achievement_post_id || card.reel_id || card.trade_id
+        storyId ||
+          postId ||
+          card.achievement_post_id ||
+          card.reel_id ||
+          card.trade_id
       ),
     })
   }
@@ -1281,7 +1249,9 @@ export function getNotificationHref(
   sendersById: Record<string, SenderProfile> = {}
 ): string {
   if (item.kind === "like_group") {
-    return feedContentHref({
+    return resolveActivityEngagementHref({
+      storyId: item.story_id,
+      storyOwnerUserId: owner.id,
       postId: engagementContentPostId(
         item.post_id,
         item.profile_post_id,
@@ -1290,25 +1260,18 @@ export function getNotificationHref(
       tradeId: item.trade_id,
       achievementPostId: item.achievement_post_id,
       reelId: item.reel_id,
+      commentId: item.comment_id,
+      openComments: Boolean(item.comment_id),
     })
   }
 
   const n = item.notification
   if (n.type === "comment") {
-    const postId = engagementContentPostId(
-      n.post_id,
-      n.profile_post_id,
-      n.achievement_post_id
-    )
-    return feedContentHref({
-      postId,
-      tradeId: n.trade_id,
-      achievementPostId: n.achievement_post_id,
-      reelId: n.reel_id,
-      openComments: Boolean(
-        postId || n.achievement_post_id || n.reel_id || n.trade_id
-      ),
-    })
+    return resolveNotificationEngagementHref(n, owner)
+  }
+
+  if (n.type === "like") {
+    return resolveNotificationEngagementHref(n, owner)
   }
 
   if (n.type === "room_join") {

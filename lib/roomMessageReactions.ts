@@ -13,7 +13,10 @@ export const MESSAGE_REACTIONS = ROOM_MESSAGE_REACTIONS
 /** Double-tap adds/removes this reaction (not thumbs-up). */
 export const MESSAGE_REACTION_DOUBLE_TAP_EMOJI = MESSAGE_REACTION_QUICK_PICKS[0]
 
-/** Tail padding so bubble-attached reaction chips do not shift timestamps. */
+/**
+ * @deprecated Use in-flow `MessageReactionBubbleStrip` (negative top margin) instead of tail padding.
+ * Kept for legacy paths that still absolutely position chips.
+ */
 export const MESSAGE_REACTION_BUBBLE_RESERVE_CLASS = "pb-5"
 
 export type RoomMessageReactionEmoji = string
@@ -64,13 +67,16 @@ export function aggregateRoomMessageReactions(
 
 export function shouldReserveMessageReactionBubbleSpace(
   reactions: RoomMessageReactionRow[] | null | undefined,
-  viewerUserId: string | null | undefined,
-  canReact: boolean
+  viewerUserId: string | null | undefined
 ): boolean {
-  if (!canReact) {
-    return aggregateRoomMessageReactions(reactions, viewerUserId).length > 0
-  }
-  return true
+  return messageHasVisibleReactions(reactions, viewerUserId)
+}
+
+export function messageHasVisibleReactions(
+  reactions: RoomMessageReactionRow[] | null | undefined,
+  viewerUserId: string | null | undefined
+): boolean {
+  return aggregateRoomMessageReactions(reactions, viewerUserId).length > 0
 }
 
 export function patchRoomMessageReactions(

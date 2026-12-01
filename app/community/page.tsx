@@ -19,8 +19,6 @@ const TradeRoomsDiscoverView = dynamic(
   () => import("../components/TradeRoomsDiscoverView"),
   { ssr: false, loading: () => null }
 )
-import CreateFirstTradeRoomCard from "../components/CreateFirstTradeRoomCard"
-import ExploreMoreTradeRoomsCard from "../components/ExploreMoreTradeRoomsCard"
 import EmptyState from "../components/ui/EmptyState"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import { discoverableFromBroadcastStatusPayload } from "@/lib/livekit/tradeRoomBroadcastDiscoverable.ts"
@@ -35,7 +33,6 @@ import {
 import DmStyleComposer, {
   type VoiceSendPayload,
 } from "../components/DmStyleComposer"
-import RoomMessageContent from "@/app/components/messages/RoomMessageContent"
 import { supabase } from "../../lib/supabaseClient"
 import { stableIdKey } from "@/lib/realtimeFilters"
 import { prepareImageForUpload } from "@/lib/imagePreparation"
@@ -135,7 +132,6 @@ import { attemptTradeRoomJoin, roomRequiresJoinApproval } from "@/lib/tradeRoomJ
 import { fetchTradeRoomInviteLookup } from "@/lib/tradeRoomInviteLookup"
 import RoomNotificationSettingsSheet from "@/app/components/RoomNotificationSettingsSheet"
 import ReplyComposerStrip from "@/app/components/replies/ReplyComposerStrip"
-import ReplyReferenceBlock from "@/app/components/replies/ReplyReferenceBlock"
 import {
   buildReplyTargetFromMessage,
   indexCommentsById,
@@ -167,13 +163,8 @@ import { isBetaAnnouncementsSection } from "@/lib/betaHub"
 import { subscribeCommunityRoomLiveChannel } from "@/lib/communityRoomLiveChannel"
 import { subscribeCommunityRoomUnreadRealtime } from "@/lib/communityRoomUnread"
 import { toggleMessageReaction } from "@/lib/messageReactionToggle"
-import { handleMessageReactionDoubleClick } from "@/lib/messageReactionDoubleTap"
 import {
-  aggregateRoomMessageReactions,
-  MESSAGE_REACTION_BUBBLE_RESERVE_CLASS,
-  MESSAGE_REACTION_DOUBLE_TAP_EMOJI,
   patchRoomMessageReactions,
-  shouldReserveMessageReactionBubbleSpace,
   type RoomMessageReactionEmoji,
   type RoomMessageReactionRow,
 } from "@/lib/roomMessageReactions"
@@ -181,15 +172,13 @@ import {
   canDeleteRoomMessage,
   canEditRoomMessage,
 } from "@/lib/roomModeration"
-import {
-  MobileWebRoomMessageActionSheet,
-  TradeRoomMessageGestureSurface,
-} from "@/app/components/mobile/tradeRooms/roomMessageMobileActions"
+import { MobileWebRoomMessageActionSheet } from "@/app/components/mobile/tradeRooms/roomMessageMobileActions"
 import { usePhoneWebTouchTarget } from "@/lib/usePhoneWebTouchTarget"
-import RoomMessageActionsMenu from "../components/RoomMessageActionsMenu"
-import RoomMessageFooter from "../components/RoomMessageFooter"
+import {
+  listRoomMessageMenuActions,
+  roomMessageDeleteNeedsConfirm,
+} from "@/lib/roomMessageMenuPermissions"
 import { MICRO } from "@/lib/microInteractions"
-import ShareRoomMenu from "../components/ShareRoomMenu"
 import { getSharedTradeViewHref } from "@/lib/sharedContentNavigation"
 import {
   ProfileAvatarLink,
@@ -227,10 +216,37 @@ import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import { useSupabaseApiAccessToken } from "@/lib/useSupabaseApiAccessToken"
 import { isAuthenticatedMemberUser } from "@/lib/supabaseBearerFetch"
 import { setTradeRoomMobileSessionChromeEmbedded } from "@/lib/tradeRoomMobileSessionChrome"
-import MobileWebTradeRoomsHome from "@/app/components/mobile/tradeRooms/MobileWebTradeRoomsHome"
 import MobileWebRoomConversationHeader from "@/app/components/mobile/tradeRooms/MobileWebRoomConversationHeader"
 import MobileWebRoomChannelStrip from "@/app/components/mobile/tradeRooms/MobileWebRoomChannelStrip"
 import TradeRoomConversationSessionChrome from "@/app/components/mobile/tradeRooms/TradeRoomConversationSessionChrome"
+import TradeRoomsV2Workspace from "@/app/components/tradeRooms/TradeRoomsV2Workspace"
+import TradeRoomInfoDrawer, {
+  type RoomInfoMemberRow,
+  type RoomInfoOwnerProfile,
+} from "@/app/components/tradeRooms/TradeRoomInfoDrawer"
+import TradeRoomV2ModalShell from "@/app/components/tradeRooms/TradeRoomV2ModalShell"
+import TradeRoomMemberRowMenu from "@/app/components/tradeRooms/TradeRoomMemberRowMenu"
+import { sortMemberRoomsWithFavorites } from "@/lib/tradeRoomFavoriteOrdering"
+import { setTradeRoomFavorited } from "@/lib/tradeRoomFavorites"
+import TradeRoomsSidebar from "@/app/components/tradeRooms/TradeRoomsSidebar"
+import TradeRoomChannelsSidebar from "@/app/components/tradeRooms/TradeRoomChannelsSidebar"
+import TradeRoomWorkspaceHeader, {
+  resolveTradeRoomHeaderImageSrc,
+} from "@/app/components/tradeRooms/TradeRoomWorkspaceHeader"
+import TradeRoomV2ConversationMessage from "@/app/components/tradeRooms/TradeRoomV2ConversationMessage"
+import {
+  TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS,
+  TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS,
+} from "@/app/components/tradeRooms/tradeRoomsV2Chrome"
+import TradeRoomConversationOverflowMenu from "@/app/components/tradeRooms/TradeRoomConversationOverflowMenu"
+import DmSendTradePickerModal, {
+  type DmSendTradePickerTrade,
+} from "@/app/components/messages/DmSendTradePickerModal"
+import { loadDmTradePickerRows } from "@/lib/dmTradePicker"
+import { getCachedTrades } from "@/lib/appDataCache"
+import { isBacktestTradeRow } from "@/lib/tradeMode"
+import { logSupabaseError } from "@/lib/logSupabaseError"
+import { Bell, BellOff, Info } from "lucide-react"
 import { nativeIosAppStoreURL } from "@/lib/nativeIosAppStore"
 import { tradeRoomSharePath, tradeRoomShareUrl } from "@/lib/tradeRoomShareUrl"
 import { tradeRoomMemberCanShareMedia } from "@/lib/tradeRoomMediaPermissions"
@@ -243,14 +259,6 @@ const memberRoomsRequestByUser = new Map<
   string,
   Promise<MemberRoomsFetchResult>
 >()
-
-/** Shared sizing for owner room header actions (desktop main header). */
-const ROOM_OWNER_HEADER_ACTION_CLASS =
-  "inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-xs leading-none text-gray-200 backdrop-blur-sm transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400/50"
-
-/** Shared sizing for compact mobile sidebar header icon actions. */
-const ROOM_MOBILE_HEADER_ICON_CLASS =
-  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-base leading-none text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400/50"
 
 type RoomMessage = {
   id: string
@@ -286,18 +294,6 @@ type RoomMessage = {
 
 const ROOM_MESSAGE_PAGE_SIZE = 25
 const ROOM_MESSAGE_REALTIME_SELECT = ROOM_MESSAGE_SELECT_SHAPE
-
-function roomMessageReactionReserveClass(
-  reactions: RoomMessageReactionRow[] | null | undefined,
-  viewerUserId: string | undefined,
-  canReact: boolean,
-  nativeIos: boolean
-) {
-  if (!nativeIos || !canReact) return ""
-  return shouldReserveMessageReactionBubbleSpace(reactions, viewerUserId, true)
-    ? MESSAGE_REACTION_BUBBLE_RESERVE_CLASS
-    : ""
-}
 
 type RoomMemberManage = {
   user_id: string
@@ -482,7 +478,13 @@ function CommunityContent() {
   const [draft, setDraft] = useState("")
   const [typingUsers, setTypingUsers] = useState<string[]>([])
   const [selectTrade, setSelectTrade] = useState(false)
-  const [userTrades, setUserTrades] = useState<any[]>([])
+  const [tradesPickerLoading, setTradesPickerLoading] = useState(false)
+  const [tradesPickerError, setTradesPickerError] = useState<string | null>(
+    null
+  )
+  const [tradesPickerRows, setTradesPickerRows] = useState<DmSendTradePickerTrade[]>(
+    []
+  )
   const [mobileRoomsOpen, setMobileRoomsOpen] = useState(false)
   const [mobileRoomQuery, setMobileRoomQuery] = useState("")
   const [mobileSectionsOpen, setMobileSectionsOpen] = useState(false)
@@ -523,6 +525,17 @@ function CommunityContent() {
   )
   const [viewerJoinStatus, setViewerJoinStatus] = useState<string | null>(null)
   const [showManageMembers, setShowManageMembers] = useState(false)
+  const [showRoomInfoDrawer, setShowRoomInfoDrawer] = useState(false)
+  const [favoriteRoomIds, setFavoriteRoomIds] = useState<Set<string>>(
+    () => new Set()
+  )
+  const [favoriteToggleBusy, setFavoriteToggleBusy] = useState(false)
+  const [roomInfoOwner, setRoomInfoOwner] = useState<RoomInfoOwnerProfile | null>(
+    null
+  )
+  const [loadingRoomInfoOwner, setLoadingRoomInfoOwner] = useState(false)
+  const [roomInfoMembers, setRoomInfoMembers] = useState<RoomInfoMemberRow[]>([])
+  const [loadingRoomInfoMembers, setLoadingRoomInfoMembers] = useState(false)
   const [memberSearchQuery, setMemberSearchQuery] = useState("")
   const [manageMembers, setManageMembers] = useState<RoomMemberManage[]>([])
   const [bannedUsers, setBannedUsers] = useState<RoomBanManage[]>([])
@@ -1013,6 +1026,37 @@ function CommunityContent() {
     [router]
   )
 
+  /** Desktop sidebar: update selection + URL without stacking history on every click. */
+  const selectTradeRoom = useCallback(
+    (room: Room) => {
+      setSelectedRoomId(room.id)
+      setMobileRoomsOpen(false)
+      const target = String(room.slug ?? room.id)
+      if (typeof window !== "undefined") {
+        const current = new URL(window.location.href).searchParams.get("room")
+        const decoded = current ? decodeURIComponent(current) : null
+        if (
+          decoded === target ||
+          decoded === room.id ||
+          current === target ||
+          current === room.id
+        ) {
+          return
+        }
+      }
+      const href = `/community?room=${encodeURIComponent(target)}`
+      if (mobileWebTradeRooms) {
+        void import("@/lib/nativeHaptics").then(({ hapticLight }) => {
+          hapticLight("open-trade-room")
+        })
+        router.push(href)
+      } else {
+        router.replace(href, { scroll: false })
+      }
+    },
+    [router, mobileWebTradeRooms]
+  )
+
   const backToMobileWebTradeRoomsHome = useCallback(() => {
     setMobileRoomsOpen(false)
     setMobileSectionsOpen(false)
@@ -1093,6 +1137,9 @@ function CommunityContent() {
           (fetch.rooms.length === 0 && fetch.membershipRowCount > 0))
       const next = keepPrevious ? previous : fetch.rooms
       setRooms(next)
+      if (!keepPrevious) {
+        setFavoriteRoomIds(new Set(fetch.favoritedRoomIds ?? []))
+      }
       setMemberRoomsLoadError(
         fetch.failed || fetch.incomplete
           ? fetch.errorMessage ?? "Could not load your Trade Rooms."
@@ -1594,19 +1641,31 @@ function CommunityContent() {
 
   useEffect(() => {
     if (shouldSkipLegacyRoomDataEffects()) return
-    if (!selectedRoomId || !isOwner || needsJoin) {
+    if (!selectedRoomId || needsJoin) {
       setActiveMembers(0)
       setLeftMembers(0)
       return
     }
 
     void loadMemberStats(selectedRoomId)
-  }, [selectedRoomId, isOwner, needsJoin])
+  }, [selectedRoomId, needsJoin])
 
   useEffect(() => {
     if (!showManageMembers || !selectedRoomId || !canModerateRoom) return
     void loadManageMembers(selectedRoomId)
   }, [showManageMembers, selectedRoomId, canModerateRoom])
+
+  useEffect(() => {
+    if (!showRoomInfoDrawer || !selectedRoomId || needsJoin) {
+      if (!showRoomInfoDrawer) {
+        setRoomInfoMembers([])
+        setRoomInfoOwner(null)
+      }
+      return
+    }
+    void loadRoomInfoOwner(selectedRoom?.owner_user_id)
+    void loadRoomInfoMembersDisplay(selectedRoomId)
+  }, [showRoomInfoDrawer, selectedRoomId, needsJoin, selectedRoom?.owner_user_id])
 
   function applySectionFiltersToQuery(
     q: any,
@@ -2368,6 +2427,9 @@ function CommunityContent() {
         position: index,
         room_id: roomId,
       }))
+      if (selectedRoomIdRef.current !== roomId) {
+        return { list: [], activeSectionId: null as string | null }
+      }
       setSections(list)
       if (list.length > 0) {
         const resolved =
@@ -2401,6 +2463,9 @@ function CommunityContent() {
     const list = (data || []).filter(
       (section) => !isVoiceLiveSection(section.live_kind)
     )
+    if (selectedRoomIdRef.current !== roomId) {
+      return { list: [], activeSectionId: null as string | null }
+    }
     setSections(list)
 
     if (list.length > 0) {
@@ -2729,6 +2794,60 @@ function CommunityContent() {
     setLeftMembers((total || 0) - (active || 0))
   }
 
+  async function loadRoomInfoOwner(ownerUserId: string | null | undefined) {
+    if (!ownerUserId) {
+      setRoomInfoOwner(null)
+      return
+    }
+    if (isDemoUserId(userIdRef.current ?? "")) {
+      setRoomInfoOwner({ id: ownerUserId, username: "owner", name: "Owner" })
+      return
+    }
+    setLoadingRoomInfoOwner(true)
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, name, avatar_url")
+      .eq("id", ownerUserId)
+      .maybeSingle()
+    if (error) {
+      console.error("loadRoomInfoOwner:", error)
+      setRoomInfoOwner(null)
+    } else {
+      setRoomInfoOwner((data as RoomInfoOwnerProfile | null) ?? null)
+    }
+    setLoadingRoomInfoOwner(false)
+  }
+
+  async function loadRoomInfoMembersDisplay(roomId: string) {
+    if (isDemoUserId(userIdRef.current ?? "")) {
+      setRoomInfoMembers([])
+      return
+    }
+    setLoadingRoomInfoMembers(true)
+    const { data, error } = await supabase
+      .from("room_members")
+      .select(
+        `
+        user_id,
+        profiles (
+          id,
+          username,
+          name,
+          avatar_url
+        )
+      `
+      )
+      .eq("room_id", roomId)
+      .is("left_at", null)
+    if (error) {
+      console.error("loadRoomInfoMembersDisplay:", error)
+      setRoomInfoMembers([])
+    } else {
+      setRoomInfoMembers((data ?? []) as RoomInfoMemberRow[])
+    }
+    setLoadingRoomInfoMembers(false)
+  }
+
   async function loadManageMembers(roomId: string) {
     if (isDemoUserId(userIdRef.current ?? "")) {
       setManageMembers([])
@@ -3016,20 +3135,33 @@ function CommunityContent() {
     setMemberActionConfirm(null)
   }
 
+  function memberDisplayLabel(userId: string): string {
+    const member = manageMembers.find((m) => m.user_id === userId)
+    const username = member?.profiles?.username?.trim()
+    const name = member?.profiles?.name?.trim()
+    if (username) return `@${username}`
+    if (name) return name
+    return "this member"
+  }
+
   function memberActionConfirmCopy(confirm: MemberActionConfirm): string {
     if (confirm.kind === "remove") {
-      return "Remove this member from the room?"
+      return `Remove ${memberDisplayLabel(confirm.userId)} from the room?`
     }
     if (confirm.kind === "ban") {
-      return "Ban this member from the room? They will not be able to rejoin until unbanned."
+      return `Ban ${memberDisplayLabel(confirm.userId)} from the room? They will not be able to rejoin until unbanned.`
     }
     if (confirm.kind === "promoteModerator") {
-      return "Make this member a moderator? They can ban, remove, and delete messages from regular members."
+      return `Make ${memberDisplayLabel(confirm.userId)} a moderator? They can ban, remove, and delete messages from regular members.`
     }
     if (confirm.kind === "demoteModerator") {
-      return "Remove moderator status from this member?"
+      return `Remove moderator status from ${memberDisplayLabel(confirm.userId)}?`
     }
-    return "Allow this user to join the room again?"
+    const ban = bannedUsers.find((row) => row.id === confirm.banId)
+    const bannedLabel = ban?.profiles?.username?.trim()
+      ? `@${ban.profiles.username.trim()}`
+      : ban?.profiles?.name?.trim() ?? "this user"
+    return `Allow ${bannedLabel} to join the room again?`
   }
 
   async function joinRoom(roomId: string) {
@@ -3140,6 +3272,11 @@ function CommunityContent() {
     const prevActiveMembers = activeMembers
     const prevLeftMembers = leftMembers
 
+    setFavoriteRoomIds((prev) => {
+      const next = new Set(prev)
+      next.delete(leftRoomId)
+      return next
+    })
     setRooms((prev) => {
       const next = removeMemberRoomFromList(prev, leftRoomId)
       writeRoomSession(authUser.id, { rooms: next })
@@ -3207,7 +3344,12 @@ function CommunityContent() {
     setShowCreateWizard(false)
     const next = room as Room
     setRooms((prev) => {
-      const merged = upsertMemberRoomInList(prev, next)
+      const merged = upsertMemberRoomInList(
+        prev,
+        next,
+        user?.id ?? "",
+        favoriteRoomIds
+      )
       if (user?.id) {
         writeRoomSession(user.id, { rooms: merged })
       }
@@ -3226,6 +3368,60 @@ function CommunityContent() {
       (rooms.find((r) => r.id === selectedRoomId) as TradeRoomRow | undefined)
     if (detail) setManageRoomDetail(detail)
     setShowManageRoom(true)
+  }
+
+  function openTradeRoomInfo() {
+    if (!selectedRoom || needsJoin) return
+    setShowRoomInfoDrawer(true)
+  }
+
+  async function handleToggleRoomFavorite() {
+    const authUser = user
+    if (!authUser?.id || !selectedRoomId || favoriteToggleBusy || needsJoin) {
+      return
+    }
+
+    const roomId = selectedRoomId
+    const nextFavorited = !favoriteRoomIds.has(roomId)
+    const prevFavorites = favoriteRoomIds
+    const prevRooms = rooms
+
+    const optimisticFavorites = new Set(prevFavorites)
+    if (nextFavorited) optimisticFavorites.add(roomId)
+    else optimisticFavorites.delete(roomId)
+
+    setFavoriteToggleBusy(true)
+    setFavoriteRoomIds(optimisticFavorites)
+    const reordered = sortMemberRoomsWithFavorites(
+      prevRooms,
+      authUser.id,
+      optimisticFavorites
+    )
+    setRooms(reordered)
+    writeRoomSession(authUser.id, { rooms: reordered })
+
+    const result = await setTradeRoomFavorited(
+      supabase,
+      roomId,
+      authUser.id,
+      nextFavorited
+    )
+    setFavoriteToggleBusy(false)
+
+    if (!result.ok) {
+      setFavoriteRoomIds(prevFavorites)
+      const restored = sortMemberRoomsWithFavorites(
+        prevRooms,
+        authUser.id,
+        prevFavorites
+      )
+      setRooms(restored)
+      writeRoomSession(authUser.id, { rooms: restored })
+      showPopup({
+        type: "error",
+        message: result.error ?? "Could not update favorite.",
+      })
+    }
   }
 
   async function handleRoomImageUpload(file: File) {
@@ -3528,6 +3724,13 @@ function CommunityContent() {
     let cancelled = false
     const loadGen = ++roomLoadGenRef.current
     roomBootstrapEffectsSkipRef.current = null
+    setSections([])
+    setSelectedSectionId(null)
+    setMessages([])
+    setPinnedMessages([])
+    setHasOlderMessages(false)
+    setLoadingMessages(true)
+    setRoomMessagesLoadError(null)
 
     ;(async () => {
       const uid = userIdRef.current
@@ -3618,6 +3821,7 @@ function CommunityContent() {
       const cachedSession = uid ? readRoomSession(uid) : null
       const cachedSections = cachedSession?.sectionsByRoom[selectedRoomId]
       if (cachedSections) {
+        if (cancelled || loadGen !== roomLoadGenRef.current) return
         const cachedActiveSectionId =
           preferredSectionId &&
           cachedSections.list.some((section) => section.id === preferredSectionId)
@@ -3634,12 +3838,14 @@ function CommunityContent() {
           cachedSession?.messagesByKey[cacheKey] ??
           messagesByRoomRef.current[cacheKey]
         if (cachedMsgs) {
+          if (cancelled || loadGen !== roomLoadGenRef.current) return
           setPinnedMessages(cachedMsgs.pinned)
           setMessages(cachedMsgs.main)
           setHasOlderMessages(cachedMsgs.hasOlder ?? false)
           setLoadingMessages(false)
           return
         }
+        if (cancelled || loadGen !== roomLoadGenRef.current) return
         await fetchRoomMessages(
           selectedRoomId,
           cachedSections.list,
@@ -4376,25 +4582,70 @@ function CommunityContent() {
   useEffect(() => {
     if (!selectTrade || !user?.id) return
 
-    const loadTrades = async () => {
-      const { data, error } = await supabase
-        .from("trades")
-        .select("id, image_url, pnl, rr, ticker, direction, created_at")
-        .eq("user_id", user.id)
-        .eq("is_public", true)
-        .order("created_at", { ascending: false })
-        .limit(30)
+    let cancelled = false
+    setTradesPickerError(null)
 
-      if (error) {
-        console.error("trades fetch:", error)
-        setUserTrades([])
-        return
-      }
-
-      setUserTrades(data || [])
+    const cached = (getCachedTrades(user.id) ?? []).filter(
+      (t) => !isBacktestTradeRow(t)
+    )
+    if (cached.length > 0) {
+      setTradesPickerRows(
+        cached.map((t) => ({
+          id: String(t.id),
+          ticker: t.ticker ?? null,
+          direction: t.direction ?? null,
+          pnl: t.pnl,
+          rr: t.rr,
+        }))
+      )
     }
 
-    void loadTrades()
+    if (isDemoUserId(user.id)) {
+      setTradesPickerLoading(false)
+      setTradesPickerRows(
+        cached.map((t) => ({
+          id: String(t.id),
+          ticker: t.ticker ?? null,
+          direction: t.direction ?? null,
+          pnl: t.pnl,
+          rr: t.rr,
+        }))
+      )
+      return
+    }
+
+    setTradesPickerLoading(true)
+    void (async () => {
+      const { rows, error, usedCacheFallback } = await loadDmTradePickerRows(
+        supabase,
+        user.id
+      )
+
+      if (cancelled) return
+      setTradesPickerLoading(false)
+      if (error) {
+        logSupabaseError("room trade picker", error, {
+          path: "rpc_v1_trades_owner_rows",
+          userId: user.id,
+          usedCacheFallback,
+        })
+        if (rows.length > 0) {
+          setTradesPickerRows(rows as DmSendTradePickerTrade[])
+          setTradesPickerError(
+            "Couldn't refresh trades. Showing your cached list — try again later."
+          )
+          return
+        }
+        setTradesPickerError("Couldn't load trades. Try again.")
+        setTradesPickerRows([])
+        return
+      }
+      setTradesPickerRows(rows as DmSendTradePickerTrade[])
+    })()
+
+    return () => {
+      cancelled = true
+    }
   }, [selectTrade, user?.id])
 
   async function sendTradeMessage(trade: any) {
@@ -4484,336 +4735,57 @@ function CommunityContent() {
           void handleToggleChannelNotification(sectionId, enabled)
         }
       />
-      <div
-        data-tt-native-surface="community"
-        data-tt-trade-rooms
-          className={`tt-community tt-mobile-web-keyboard-shell flex h-[var(--app-viewport-height)] min-h-0 flex-col overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] py-2 text-white ${MOBILE_WEB_NEUTRAL_PAGE_BG} max-md:px-0 max-md:py-0 max-md:text-[color:var(--tt-text,#f0f3f6)]`}
-      >
-        <div className="mx-auto flex h-full min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 md:px-6 xl:px-8 2xl:px-12 max-md:max-w-none max-md:px-0">
-        <div
-          data-tt-trade-rooms-shell
-          className="flex h-full min-h-0 w-full flex-col overflow-visible rounded-2xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md md:flex-row md:overflow-hidden max-md:rounded-none max-md:border-0 max-md:bg-[var(--tt-surface)] max-md:shadow-none max-md:backdrop-blur-none"
-        >
-          <aside
-            data-tt-trade-rooms-aside
-            className={`shrink-0 border-b border-white/10 bg-white/[0.04] backdrop-blur-md md:flex md:min-h-0 md:w-72 md:flex-col md:border-b-0 md:border-r${
-              mobileWebInRoomConversation
-                ? " max-md:hidden"
-                : mobileWebRoomsHome
-                  ? " max-md:flex max-md:min-h-0 max-md:w-full max-md:flex-1 max-md:flex-col max-md:border-b-0 max-md:bg-transparent max-md:backdrop-blur-none"
-                  : !nativeIos && (roomParam?.trim() || showCreateDiscoverView)
-                    ? " max-md:hidden"
-                    : !nativeIos
-                      ? " max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:border-b-0"
-                      : ""
-            }`}
-          >
-            {mobileWebRoomsHome ? (
-              <MobileWebTradeRoomsHome
-                rooms={phoneWebRoomList}
-                loading={loadingRooms}
-                loadError={memberRoomsLoadError}
-                searchQuery={mobileRoomQuery}
-                onSearchChange={setMobileRoomQuery}
-                userId={user?.id ?? null}
-                showCreateFirstRoomCard={showCreateFirstRoomCard}
-                needsJoin={needsJoin}
-                onSelectRoom={openMobileWebTradeRoom}
-                onRetryLoad={() => {
-                  if (!user?.id) return
-                  void refreshSidebarMemberRooms(user.id)
-                }}
-                onExploreCreate={navigateToCreateDiscover}
-                onRefresh={async () => {
-                  if (!user?.id) return
-                  await refreshSidebarMemberRooms(user.id)
-                }}
-              />
-            ) : null}
-            {!mobileWebRoomsHome ? (
-            <>
-            <div
-              data-tt-trade-rooms-controls
-              data-tt-tour-target="feedTradeRooms"
-              className="border-b border-white/10 px-3 py-1.5 md:px-4 md:py-3"
-            >
-              <h1 className="sr-only">Trade Rooms</h1>
-              <p className="hidden text-lg font-semibold text-blue-300 md:block" aria-hidden>
-                {rooms.length > 0 ? "My Trade Rooms" : "Trade Rooms"}
-              </p>
-              <div className={`flex items-center gap-1 md:hidden${
-                !nativeIos && !roomParam?.trim() ? " hidden" : ""
-              }`}>
-                <button
-                  type="button"
-                  className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-white/5"
-                  onClick={() => setMobileRoomsOpen((o) => !o)}
-                  aria-expanded={mobileRoomsOpen}
-                  aria-controls="trade-rooms-list"
-                >
-                  <svg
-                    className={`h-4 w-4 shrink-0 text-gray-300 transition-transform duration-200 ${
-                      mobileRoomsOpen ? "rotate-180" : ""
-                    }`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M6 9l6 6 6-6" />
-                  </svg>
-                  <span className="truncate text-sm font-semibold text-white">
-                    {showCreateDiscoverView
-                      ? "Create & Explore"
-                      : selectedRoom?.name ||
-                        inviteTargetRoom?.name ||
-                        "Select room"}
-                  </span>
-                </button>
-                {selectedRoomId && !needsJoin ? (
-                  <button
-                    type="button"
-                    onClick={() => void openRoomNotificationSettings()}
-                    aria-label="Notification settings"
-                    title={
-                      roomBellEnabled
-                        ? "Notifications enabled"
-                        : "Notifications muted"
-                    }
-                    className={`${ROOM_MOBILE_HEADER_ICON_CLASS} shrink-0`}
-                  >
-                    <span aria-hidden>{roomBellEnabled ? "🔔" : "🔕"}</span>
-                  </button>
-                ) : null}
-                {isOwner && selectedRoomId && !needsJoin ? (
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      aria-label="Room settings"
-                      onClick={() => void openManageRoomPanel()}
-                      className={ROOM_MOBILE_HEADER_ICON_CLASS}
-                    >
-                      <span aria-hidden>⚙️</span>
-                    </button>
-                    <ShareRoomMenu
-                      room={selectedRoom!}
-                      inviteLink={inviteLink}
-                      user={
-                        user?.id
-                          ? { id: user.id, username: profile?.username }
-                          : null
-                      }
-                      onCopyLink={() =>
-                        showPopup(feedbackPresets.roomLinkCopied())
-                      }
-                      triggerClassName={ROOM_MOBILE_HEADER_ICON_CLASS}
-                      iconClassName="h-4 w-4 text-blue-300"
-                    />
-                  </div>
-                ) : null}
-                {!isOwner && selectedRoomId && !needsJoin ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleLeaveRoom()}
-                    className="shrink-0 rounded-md px-2 py-1.5 text-xs text-red-400 hover:bg-red-500/10"
-                  >
-                    Leave
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            <div
-              id="trade-rooms-list"
-              className={`grid min-h-0 grid-rows-[1fr] overflow-hidden md:min-h-0 md:flex-1 max-md:transition-[grid-template-rows] max-md:duration-200 max-md:ease-out ${
-                mobileRoomsOpen ? "max-md:grid-rows-[1fr]" : "max-md:grid-rows-[0fr]"
-              }${
-                !nativeIos
-                  ? " max-md:min-h-0 max-md:flex-1"
-                  : ""
-              }`}
-            >
-              <div className="min-h-0 overflow-hidden">
-                <div
-                  className={`max-h-[min(50svh,280px)] overflow-y-auto p-2 md:max-h-none${
-                    !nativeIos ? " max-md:max-h-none max-md:h-full" : ""
-                  }`}
-                >
-                  {!nativeIos ? (
-                    <div className="mb-2 px-1 md:hidden">
-                      <input
-                        type="search"
-                        value={mobileRoomQuery}
-                        onChange={(event) =>
-                          setMobileRoomQuery(event.target.value)
-                        }
-                        placeholder="Search rooms"
-                        aria-label="Search rooms"
-                        className="h-11 w-full rounded-[10px] border border-white/10 bg-white/5 px-3 text-sm text-white placeholder:text-white/40"
-                      />
-                    </div>
-                  ) : null}
-                  {loadingRooms ? (
-                    <div className="space-y-1 px-1">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2">
-                          <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-white/10" />
-                          <div className="h-4 flex-1 max-w-[140px] animate-pulse rounded bg-white/10" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : memberRoomsLoadError && rooms.length === 0 ? (
-                    <div className="space-y-2 px-2 py-3">
-                      <p className="text-sm text-red-300/90">{memberRoomsLoadError}</p>
-                      <button
-                        type="button"
-                        className="text-sm font-medium text-blue-300 hover:text-blue-200"
-                        onClick={() => {
-                          if (!user?.id) return
-                          void refreshSidebarMemberRooms(user.id)
-                        }}
-                      >
-                        Retry loading rooms
-                      </button>
-                    </div>
-                  ) : rooms.length === 0 && !showCreateFirstRoomCard ? (
-                    <p className="px-2 py-3 text-sm text-gray-400">No rooms found.</p>
-                  ) : (
-                    <>
-                      {memberRoomsLoadError && rooms.length > 0 ? (
-                        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-100/90">
-                          <span className="min-w-0 truncate">{memberRoomsLoadError}</span>
-                          <button
-                            type="button"
-                            className="shrink-0 font-medium text-amber-200 hover:text-white"
-                            onClick={() => {
-                              if (!user?.id) return
-                              void refreshSidebarMemberRooms(user.id)
-                            }}
-                          >
-                            Retry
-                          </button>
-                        </div>
-                      ) : null}
-                      {showCreateFirstRoomCard ? (
-                        <CreateFirstTradeRoomCard
-                          onClick={navigateToCreateDiscover}
-                          disabled={creatingRoom}
-                          selected={
-                            showCreateDiscoverView && showCreateFirstRoomCard
-                          }
-                        />
-                      ) : null}
-                      {phoneWebRoomList.length === 0 &&
-                      rooms.length > 0 &&
-                      mobileRoomQuery.trim() ? (
-                        <p className="px-2 py-2 text-sm text-gray-400">
-                          No rooms match your search.
-                        </p>
-                      ) : null}
-                      {phoneWebRoomList.map((room) => {
-                      const selected =
-                        room.id === selectedRoomId && !showCreateDiscoverView
-                      const isOwnRoom =
-                        user?.id != null && room.owner_user_id === user.id
-                      const itemClass =
-                        `mb-1 flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition max-md:mb-2 max-md:min-h-[72px] max-md:rounded-[14px] max-md:px-3 max-md:py-3 ` +
-                        (isOwnRoom
-                          ? selected
-                            ? `border border-blue-400/40 bg-blue-500/25 font-semibold text-blue-100`
-                            : `border border-blue-400/30 bg-blue-500/10 font-semibold text-blue-300 hover:bg-blue-500/15`
-                          : selected
-                            ? `bg-blue-500/25 text-blue-100`
-                            : `text-gray-200 hover:bg-white/10 max-md:bg-white/[0.04]`)
-                      const sidebarAvatarSrc =
-                        [room.image_url, room.avatar_url]
-                          .map((v) =>
-                            v != null && String(v).trim() !== ""
-                              ? resolveStoredRoomImageUrl(String(v).trim())
-                              : null
-                          )
-                          .find((value): value is string => Boolean(value)) ||
-                        "/default-avatar.png"
-                      return (
-                        <button
-                          key={room.id}
-                          type="button"
-                          onClick={() => {
-                            void import("@/lib/nativeHaptics").then(
-                              ({ hapticLight }) => {
-                                hapticLight("open-trade-room")
-                              }
-                            )
-                            setSelectedRoomId(room.id)
-                            setMobileRoomsOpen(false)
-                            const target = String(room.slug ?? room.id)
-                            router.push(
-                              `/community?room=${encodeURIComponent(target)}`
-                            )
-                          }}
-                          className={itemClass}
-                        >
-                          <StorageImage
-                            src={sidebarAvatarSrc}
-                            preset="room-list-thumb"
-                            fallbackToOriginal={false}
-                            alt="room avatar"
-                            intrinsicWidth={32}
-                            intrinsicHeight={32}
-                            className="h-8 w-8 shrink-0 rounded-full object-cover max-md:h-[52px] max-md:w-[52px]"
-                          />
-                          <div className="flex min-w-0 flex-1 items-center max-md:hidden">
-                            <span className="min-w-0 flex-1 truncate">
-                              {room.name || "Room"}
-                            </span>
-                            {unreadByRoomId[room.id] ? (
-                              <span
-                                className="ml-2 h-2 w-2 shrink-0 rounded-full bg-blue-400"
-                                aria-label="Unread messages"
-                              />
-                            ) : null}
-                          </div>
-                          <div className="hidden min-w-0 flex-1 flex-col md:hidden max-md:flex">
-                            <div className="flex items-center gap-2">
-                              <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-white">
-                                {room.name || "Room"}
-                              </span>
-                              {unreadByRoomId[room.id] ? (
-                                <span className="rounded-full bg-blue-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                                  New
-                                </span>
-                              ) : null}
-                            </div>
-                            <span className="mt-0.5 truncate text-[13px] text-white/55">
-                              {room.is_private ? "Private" : "Public"}
-                              {isOwnRoom ? " · Owner" : ""}
-                            </span>
-                          </div>
-                        </button>
-                      )
-                    })}
-                      {!loadingRooms && !needsJoin ? (
-                        <ExploreMoreTradeRoomsCard
-                          onClick={navigateToCreateDiscover}
-                          selected={
-                            showCreateDiscoverView && !showCreateFirstRoomCard
-                          }
-                          className="mb-1"
-                        />
-                      ) : null}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-            </>
-            ) : null}
-          </aside>
+      <TradeRoomsV2Workspace className="tt-community py-2 max-md:py-0">
+          <TradeRoomsSidebar
+            mobileWebRoomsHome={mobileWebRoomsHome}
+            nativeIos={nativeIos}
+            roomParam={roomParam}
+            showCreateDiscoverView={showCreateDiscoverView}
+            mobileWebInRoomConversation={mobileWebInRoomConversation}
+            phoneWebRoomList={phoneWebRoomList}
+            loadingRooms={loadingRooms}
+            memberRoomsLoadError={memberRoomsLoadError}
+            mobileRoomQuery={mobileRoomQuery}
+            onMobileRoomQueryChange={setMobileRoomQuery}
+            userId={user?.id ?? null}
+            showCreateFirstRoomCard={showCreateFirstRoomCard}
+            needsJoin={needsJoin}
+            onSelectRoomMobile={openMobileWebTradeRoom}
+            onRetryLoadRooms={() => {
+              if (!user?.id) return
+              void refreshSidebarMemberRooms(user.id)
+            }}
+            onExploreCreate={navigateToCreateDiscover}
+            onRefreshRooms={async () => {
+              if (!user?.id) return
+              await refreshSidebarMemberRooms(user.id)
+            }}
+            rooms={rooms}
+            selectedRoomId={selectedRoomId}
+            unreadByRoomId={unreadByRoomId}
+            showCreateFirstRoomCardInList={showCreateFirstRoomCard}
+            creatingRoom={creatingRoom}
+            onNavigateCreateDiscover={navigateToCreateDiscover}
+            onSelectRoom={selectTradeRoom}
+            mobileRoomsOpen={mobileRoomsOpen}
+            onToggleMobileRoomsOpen={() => setMobileRoomsOpen((o) => !o)}
+            selectedRoom={selectedRoom}
+            inviteTargetRoom={inviteTargetRoom}
+            roomBellEnabled={roomBellEnabled}
+            onOpenNotifications={() => void openRoomNotificationSettings()}
+            isOwner={isOwner}
+            onOpenManageRoom={() => void openManageRoomPanel()}
+            inviteLink={inviteLink}
+            user={
+              user?.id ? { id: user.id, username: profile?.username } : null
+            }
+            onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+            onLeaveRoom={() => void handleLeaveRoom()}
+            favoriteRoomIds={favoriteRoomIds}
+          />
 
           <section
-            className={`flex min-h-0 w-full min-w-0 flex-1 flex-col${
+            className={`tt-trade-rooms-v2-primary-pane flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden${
               mobileWebRoomsHome
                 ? " max-md:hidden"
                 : !nativeIos && !roomParam?.trim() && !showCreateDiscoverView
@@ -4842,7 +4814,28 @@ function CommunityContent() {
               />
             ) : (
             <>
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="tt-trade-rooms-v2-main-section">
+            {!needsJoin ? (
+              <TradeRoomChannelsSidebar
+                showsGeneralVoice={showsGeneralVoice}
+                selectedRoomId={selectedRoomId}
+                roomName={selectedRoom?.name ?? null}
+                liveKitAccessToken={liveKitAccessToken}
+                needsJoin={needsJoin}
+                fetchLiveKitVoiceToken={fetchLiveKitVoiceToken}
+                sections={sections}
+                selectedSectionId={selectedSectionId}
+                onSelectSection={(sectionId) => {
+                  if (selectedRoomId) {
+                    void loadRoomSectionViaBootstrap(selectedRoomId, sectionId)
+                  }
+                }}
+                isOwner={isOwner}
+                onOpenChannelSettings={openChannelSettings}
+                onAddChannel={() => setShowCreateSectionModal(true)}
+              />
+            ) : null}
+            <div className="tt-trade-rooms-v2-conversation-column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             {mobileWebInRoomConversation ? (
               <div className="md:hidden">
                 <MobileWebRoomConversationHeader
@@ -4920,27 +4913,45 @@ function CommunityContent() {
                 ) : null}
               </div>
               {selectedRoomId && !needsJoin ? (
-                <button
-                  type="button"
-                  onClick={() => void openRoomNotificationSettings()}
-                  aria-label="Notification settings"
-                  className={`${ROOM_MOBILE_HEADER_ICON_CLASS} shrink-0`}
-                >
-                  <span aria-hidden>{roomBellEnabled ? "🔔" : "🔕"}</span>
-                </button>
-              ) : null}
-              {isOwner && selectedRoomId && !needsJoin ? (
                 <>
-                <button
-                  type="button"
-                  aria-label="Room settings"
-                  onClick={() => void openManageRoomPanel()}
-                  className={ROOM_MOBILE_HEADER_ICON_CLASS}
-                >
-                  <span aria-hidden>⚙️</span>
-                </button>
-                {selectedRoom && inviteLink ? (
-                  <ShareRoomMenu
+                  <button
+                    type="button"
+                    onClick={() => void openRoomNotificationSettings()}
+                    aria-label={
+                      roomBellEnabled
+                        ? "Notifications enabled"
+                        : "Notifications muted"
+                    }
+                    className={`${TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS} shrink-0 ${
+                      roomBellEnabled
+                        ? "text-[color:var(--tt-accent)]"
+                        : "text-[color:var(--tt-text-muted)]"
+                    }`}
+                  >
+                    {roomBellEnabled ? (
+                      <Bell
+                        className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+                        aria-hidden
+                      />
+                    ) : (
+                      <BellOff
+                        className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+                        aria-hidden
+                      />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openTradeRoomInfo}
+                    aria-label="Room information"
+                    className={`${TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS} shrink-0`}
+                  >
+                    <Info
+                      className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+                      aria-hidden
+                    />
+                  </button>
+                  <TradeRoomConversationOverflowMenu
                     room={selectedRoom}
                     inviteLink={inviteLink}
                     user={
@@ -4948,139 +4959,116 @@ function CommunityContent() {
                         ? { id: user.id, username: profile?.username }
                         : null
                     }
+                    isOwner={isOwner}
+                    canModerateRoom={canModerateRoom}
                     onCopyLink={() =>
                       showPopup(feedbackPresets.roomLinkCopied())
                     }
-                    triggerClassName={ROOM_MOBILE_HEADER_ICON_CLASS}
-                    iconClassName="h-4 w-4 text-blue-300"
+                    onOpenNotifications={() => void openRoomNotificationSettings()}
+                    onOpenManageRoom={() => void openManageRoomPanel()}
+                    onOpenModeration={() => {
+                      setMemberSearchQuery("")
+                      setShowManageMembers(true)
+                    }}
+                    needsJoin={needsJoin}
+                    isRoomFavorited={
+                      selectedRoomId
+                        ? favoriteRoomIds.has(selectedRoomId)
+                        : false
+                    }
+                    onToggleFavorite={() => void handleToggleRoomFavorite()}
+                    onLeaveRoom={() => void handleLeaveRoom()}
                   />
-                ) : null}
                 </>
-              ) : null}
-              {!isOwner && selectedRoomId && !needsJoin ? (
-                <button
-                  type="button"
-                  onClick={() => void handleLeaveRoom()}
-                  className="shrink-0 rounded-md px-2 py-1.5 text-xs text-red-400 hover:bg-red-500/10"
-                >
-                  Leave
-                </button>
               ) : null}
             </div>
             )}
-            <div className="hidden border-b border-white/10 px-4 py-3 md:block">
-              <div className="flex items-center gap-3">
-                <StorageImage
-                  src={
-                    resolveStoredRoomImageUrl(
-                      roomImage ??
-                        selectedRoom?.image_url ??
-                        inviteTargetRoom?.image_url
-                    ) || "/default-avatar.png"
-                  }
-                  preset="room-thumb"
-                  localTransformWidth={96}
-                  fallbackToOriginal={false}
-                  priority
-                  intrinsicWidth={48}
-                  intrinsicHeight={48}
-                  alt="Room Avatar"
-                  className="h-12 w-12 shrink-0 rounded-full object-cover"
-                />
+            <TradeRoomWorkspaceHeader
+              roomImageSrc={resolveTradeRoomHeaderImageSrc({
+                roomImage,
+                selectedRoomImage: selectedRoom?.image_url,
+                inviteTargetImage: inviteTargetRoom?.image_url,
+              })}
+              roomName={
+                selectedRoom?.name ??
+                inviteTargetRoom?.name ??
+                "Select a room"
+              }
+              selectedRoomId={selectedRoomId}
+              needsJoin={needsJoin}
+              roomBellEnabled={roomBellEnabled}
+              onOpenNotifications={() => void openRoomNotificationSettings()}
+              onOpenRoomInfo={openTradeRoomInfo}
+              isOwner={isOwner}
+              canModerateRoom={canModerateRoom}
+              onOpenModeration={() => {
+                setMemberSearchQuery("")
+                setShowManageMembers(true)
+              }}
+              onLeaveRoom={() => void handleLeaveRoom()}
+              onOpenManageRoom={() => void openManageRoomPanel()}
+              selectedRoom={selectedRoom}
+              inviteLink={inviteLink}
+              user={
+                user?.id ? { id: user.id, username: profile?.username } : null
+              }
+              onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+              activeMembers={activeMembers}
+              leftMembers={leftMembers}
+              isRoomFavorited={
+                selectedRoomId ? favoriteRoomIds.has(selectedRoomId) : false
+              }
+              onToggleFavorite={() => void handleToggleRoomFavorite()}
+            />
 
-                <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate text-lg font-semibold text-white">
-                      {selectedRoom?.name ??
-                        inviteTargetRoom?.name ??
-                        "Select a room"}
-                    </h2>
-
-                    {selectedRoomId && !needsJoin ? (
-                      <button
-                        type="button"
-                        onClick={() => void openRoomNotificationSettings()}
-                        aria-label="Notification settings"
-                        title={
-                          roomBellEnabled
-                            ? "Notifications enabled"
-                            : "Notifications muted"
-                        }
-                        className={`${ROOM_OWNER_HEADER_ACTION_CLASS} gap-1.5 px-2.5`}
-                      >
-                        <span className="text-base leading-none" aria-hidden>
-                          {roomBellEnabled ? "🔔" : "🔕"}
-                        </span>
-                        <span className="hidden sm:inline">
-                          {roomBellEnabled
-                            ? "Notifications Enabled"
-                            : "Notifications Muted"}
-                        </span>
-                      </button>
-                    ) : null}
-
-                    {!isOwner && canModerateRoom && selectedRoomId && !needsJoin ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMemberSearchQuery("")
-                          setShowManageMembers(true)
-                        }}
-                        className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-gray-200 hover:bg-white/10"
-                      >
-                        Moderate
-                      </button>
-                    ) : null}
-
-                    {!isOwner && selectedRoomId && !needsJoin ? (
-                      <button
-                        type="button"
-                        onClick={() => void handleLeaveRoom()}
-                        className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-1 text-xs text-red-300 hover:bg-red-500/20"
-                      >
-                        Leave Room
-                      </button>
-                    ) : null}
-
-                    {isOwner && selectedRoomId && !needsJoin ? (
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button
-                          type="button"
-                          aria-label="Room settings"
-                          onClick={() => void openManageRoomPanel()}
-                          className={`${ROOM_OWNER_HEADER_ACTION_CLASS} w-8`}
-                        >
-                          <span className="text-base leading-none" aria-hidden>
-                            ⚙️
-                          </span>
-                        </button>
-                        <ShareRoomMenu
-                          room={selectedRoom!}
-                          inviteLink={inviteLink}
-                          user={
-                            user?.id
-                              ? { id: user.id, username: profile?.username }
-                              : null
-                          }
-                          onCopyLink={() =>
-                            showPopup(feedbackPresets.roomLinkCopied())
-                          }
-                          triggerClassName={`${ROOM_OWNER_HEADER_ACTION_CLASS} w-8`}
-                          iconClassName="h-4 w-4 text-blue-300"
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {isOwner && selectedRoomId && !needsJoin ? (
-                    <p className="text-sm text-gray-400">
-                      {activeMembers} members • {leftMembers} left
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-            </div>
+            <TradeRoomInfoDrawer
+              open={showRoomInfoDrawer}
+              onClose={() => setShowRoomInfoDrawer(false)}
+              room={selectedRoom}
+              roomImageSrc={resolveTradeRoomHeaderImageSrc({
+                roomImage,
+                selectedRoomImage: selectedRoom?.image_url,
+                inviteTargetImage: inviteTargetRoom?.image_url,
+              })}
+              needsJoin={needsJoin}
+              activeMembers={activeMembers}
+              isOwner={isOwner}
+              isFavorited={
+                selectedRoomId ? favoriteRoomIds.has(selectedRoomId) : false
+              }
+              favoriteBusy={favoriteToggleBusy}
+              onToggleFavorite={() => void handleToggleRoomFavorite()}
+              roomBellEnabled={roomBellEnabled}
+              onOpenNotifications={() => {
+                void openRoomNotificationSettings()
+              }}
+              onOpenManageRoom={() => {
+                setShowRoomInfoDrawer(false)
+                void openManageRoomPanel()
+              }}
+              onOpenManageMembers={() => {
+                setMemberSearchQuery("")
+                setShowManageMembers(true)
+                setShowRoomInfoDrawer(false)
+              }}
+              onLeaveRoom={() => {
+                setShowRoomInfoDrawer(false)
+                void handleLeaveRoom()
+              }}
+              inviteLink={inviteLink}
+              onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+              user={
+                user?.id ? { id: user.id, username: profile?.username } : null
+              }
+              ownerProfile={roomInfoOwner}
+              loadingOwner={loadingRoomInfoOwner}
+              members={roomInfoMembers}
+              loadingMembers={loadingRoomInfoMembers}
+              ownerUserId={selectedRoom?.owner_user_id ?? null}
+              memberTagIdsByUser={tagIdsForMember}
+              roomMemberTags={roomMemberTags}
+              canModerateRoom={canModerateRoom}
+            />
 
             {needsJoin && inviteTargetRoom ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
@@ -5139,74 +5127,9 @@ function CommunityContent() {
               </div>
             ) : (
               <>
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
-              {sections.length > 0 || showsGeneralVoice ? (
-                <div className="hidden max-h-none w-48 shrink-0 flex-col border-r border-white/10 p-2 md:flex">
-                  <div className="flex max-h-none flex-col gap-0 overflow-y-auto">
-                    {showsGeneralVoice && selectedRoomId ? (
-                      <TradeRoomGeneralVoiceSidebarRow
-                        roomId={selectedRoomId}
-                        roomName={selectedRoom?.name ?? null}
-                        accessToken={liveKitAccessToken}
-                        disabled={needsJoin}
-                        fetchToken={fetchLiveKitVoiceToken}
-                      />
-                    ) : null}
-                    {sections.map((section) => (
-                      <div
-                        key={section.id}
-                        className={`flex min-w-0 items-stretch rounded-lg border ${
-                          selectedSectionId === section.id
-                            ? "border-blue-400/30 bg-blue-500/20 text-blue-300"
-                            : "border-transparent text-gray-400 hover:bg-white/5"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (selectedRoomId) {
-                              void loadRoomSectionViaBootstrap(
-                                selectedRoomId,
-                                section.id
-                              )
-                            }
-                          }}
-                          className="min-w-0 flex-1 px-3 py-2 text-left hover:bg-white/5"
-                        >
-                          <span className="block truncate font-medium text-sm">
-                            {section.name}
-                          </span>
-                        </button>
-                        {isOwner ? (
-                          <button
-                            type="button"
-                            aria-label="Channel settings"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              openChannelSettings(section)
-                            }}
-                            className="shrink-0 px-2 py-2 text-xs text-gray-400 hover:text-white"
-                          >
-                            ✏️
-                          </button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
-                  {isOwner && sections.length < TRADE_ROOM_VALIDATION.maxChannels ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateSectionModal(true)}
-                      className="mt-2 w-full rounded-md px-3 py-2 text-left text-sm text-green-400 hover:bg-white/5"
-                    >
-                      + Add Channel
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 {tradeRoomConversationActive && selectedRoomId ? (
+                  <div className="tt-trade-rooms-v2-broadcast-slot">
                   <TradeRoomBroadcastPanel
                     roomId={selectedRoomId}
                     canGoLive={canGoLiveInRoom}
@@ -5217,6 +5140,7 @@ function CommunityContent() {
                     canModerateStream={canModerateRoom}
                     canActOnTarget={canActOnMember}
                   />
+                  </div>
                 ) : null}
                 {mobileWebInRoomConversation && selectedRoomId && !needsJoin ? (
                   <div className="md:hidden">
@@ -5336,7 +5260,7 @@ function CommunityContent() {
                   </div>
                 ) : null}
 
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              <div className="tt-trade-rooms-v2-message-stack min-h-0 min-w-0 flex-1 overflow-hidden">
               <NativeIosPullToRefresh
                 scrollRef={messagesScrollRef}
                 className="tt-trade-rooms-chat min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 max-md:px-3"
@@ -5404,160 +5328,51 @@ function CommunityContent() {
                         const parentTargetId = String(
                           parentMessage?.id ?? msg.parent_message_id
                         )
-                        const messageCanReact =
-                          Boolean(user?.id) &&
-                          !needsJoin &&
-                          msg.send_status !== "sending" &&
-                          msg.send_status !== "failed"
                         return (
-                          <TradeRoomMessageGestureSurface
+                          <TradeRoomV2ConversationMessage
                             key={msg.id}
-                            messageId={msg.id}
-                            domId={roomMessageElementId(msg.id)}
-                            setActiveMenuId={setActiveMessageMenuId}
-                            disabled={
-                              needsJoin ||
-                              !user?.id ||
-                              msg.send_status === "sending" ||
-                              msg.send_status === "failed"
+                            msg={msg}
+                            viewerUserId={user?.id}
+                            needsJoin={needsJoin}
+                            isOwner={isOwner}
+                            isRoomModerator={isRoomModerator}
+                            roomOwnerUserId={selectedRoom?.owner_user_id}
+                            showPinnedBadge
+                            parentMessage={parentMessage}
+                            parentTargetId={parentTargetId}
+                            tagIdsForMember={tagIdsForMember}
+                            roomMemberTags={roomMemberTags}
+                            activeMessageMenuId={activeMessageMenuId}
+                            setActiveMessageMenuId={setActiveMessageMenuId}
+                            editingMessageId={editingMessageId}
+                            editingMessageContent={editingMessageContent}
+                            setEditingMessageContent={setEditingMessageContent}
+                            onSaveEdit={(id) => void handleSaveEditMessage(id)}
+                            onCancelEdit={cancelEditMessage}
+                            onViewTrade={viewSharedTrade}
+                            onViewStory={viewSharedStory}
+                            onNavigate={(href) => router.push(href)}
+                            setLightboxImageUrl={setLightboxImageUrl}
+                            onRetryFailed={() => void retryFailedRoomMessage(msg)}
+                            onTogglePin={(id, pinned) =>
+                              void handleTogglePin(id, pinned)
                             }
-                            className={`group relative rounded-xl border border-white/10 bg-white/5 p-3 max-md:rounded-[18px] max-md:border-0 max-md:px-3 max-md:py-2 ${
-                              user?.id && msg.user_id === user.id
-                                ? "max-md:ml-10 max-md:bg-blue-500/25"
-                                : "max-md:mr-8 max-md:bg-white/10"
-                            } ${roomMessageReactionReserveClass(
-                              msg.room_message_reactions,
-                              user?.id,
-                              messageCanReact,
-                              nativeIos
-                            )}`}
-                            onDoubleClick={(e) =>
-                              handleMessageReactionDoubleClick(
-                                e,
-                                Boolean(user?.id) &&
-                                  !needsJoin &&
-                                  msg.send_status !== "sending" &&
-                                  msg.send_status !== "failed",
-                                () =>
-                                  void toggleRoomMessageReaction(
-                                    msg.id,
-                                    MESSAGE_REACTION_DOUBLE_TAP_EMOJI
-                                  )
-                              )
+                            onStartEdit={() => startEditMessage(msg)}
+                            onDelete={() => void handleDeleteMessage(msg.id)}
+                            deletingMessageId={deletingMessageId}
+                            onReply={() => startReplyToMessage(msg)}
+                            onToggleReaction={(id, reaction) =>
+                              void toggleRoomMessageReaction(id, reaction)
                             }
-                          >
-                            <div className="mb-1 flex flex-wrap items-center gap-2">
-                              <ProfileAvatarLink
-                                userId={msg.user_id}
-                                username={msg.profiles?.username}
-                                src={msg.profiles?.avatar_url}
-                                imgClassName="h-6 w-6 shrink-0 rounded-full"
-                              />
-                              <ProfileUsernameLink
-                                userId={msg.user_id}
-                                username={msg.profiles?.username}
-                                className="text-sm font-semibold"
-                              />
-                              <span className="text-xs text-gray-400">
-                                {formatRelativeTime(msg.created_at)}
-                              </span>
-                              {isOwner ? (
-                                <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-gray-400">
-                                  Pinned
-                                </span>
-                              ) : (
-                                <span
-                                  className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-300"
-                                  aria-label="Pinned message"
-                                >
-                                  <span aria-hidden className="text-[11px] leading-none">
-                                    📌
-                                  </span>
-                                  Pinned
-                                </span>
-                              )}
-                              {isOwner ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void handleTogglePin(msg.id, msg.pinned)
-                                  }
-                                  className="ml-0.5 text-xs text-yellow-400"
-                                  aria-label="Unpin message"
-                                >
-                                  📌
-                                </button>
-                              ) : null}
-                              <RoomMessageActionsMenu
-                                message={msg}
-                                viewerUserId={user?.id}
-                                isRoomOwner={isOwner}
-                                isRoomModerator={isRoomModerator}
-                                roomOwnerUserId={selectedRoom?.owner_user_id}
-                                senderTagIds={tagIdsForMember(msg.user_id)}
-                                roomMemberTags={roomMemberTags}
-                                activeMenuId={activeMessageMenuId}
-                                setActiveMenuId={setActiveMessageMenuId}
-                                onEdit={() => startEditMessage(msg)}
-                                onDelete={() => void handleDeleteMessage(msg.id)}
-                                deleting={deletingMessageId === msg.id}
-                              />
-                            </div>
-                            {msg.parent_message_id ? (
-                              <ReplyReferenceBlock
-                                parentMessageId={msg.parent_message_id}
-                                parentMessage={parentMessage}
-                                targetElementId={roomMessageElementId(
-                                  parentTargetId
-                                )}
-                                onJumpToParent={() =>
-                                  scrollToRoomMessage(parentTargetId)
-                                }
-                                onUnavailable={() =>
-                                  showPopup({
-                                    type: "info",
-                                    message: "Original message unavailable",
-                                  })
-                                }
-                              />
-                            ) : null}
-                            <RoomMessageContent
-                              msg={msg}
-                              viewerUserId={user?.id}
-                              nativeIos={nativeIos}
-                              editingMessageId={editingMessageId}
-                              editingMessageContent={editingMessageContent}
-                              setEditingMessageContent={setEditingMessageContent}
-                              onSaveEdit={(id) => void handleSaveEditMessage(id)}
-                              onCancelEdit={cancelEditMessage}
-                              onViewTrade={viewSharedTrade}
-                              onViewStory={viewSharedStory}
-                              onNavigate={(href) => router.push(href)}
-                              setLightboxImageUrl={setLightboxImageUrl}
-                              onRetryFailed={() => void retryFailedRoomMessage(msg)}
-                            />
-                            {!needsJoin ||
-                            aggregateRoomMessageReactions(
-                              msg.room_message_reactions,
-                              user?.id
-                            ).length > 0 ? (
-                              <RoomMessageFooter
-                                messageId={msg.id}
-                                reactions={msg.room_message_reactions}
-                                viewerUserId={user?.id}
-                                readOnly={needsJoin}
-                                attachToBubble={nativeIos && messageCanReact}
-                                onReply={
-                                  needsJoin
-                                    ? undefined
-                                    : () => startReplyToMessage(msg)
-                                }
-                                onToggle={(id, reaction) =>
-                                  void toggleRoomMessageReaction(id, reaction)
-                                }
-                              />
-                            ) : null}
-                          </TradeRoomMessageGestureSurface>
+                            scrollToRoomMessage={scrollToRoomMessage}
+                            onReplyUnavailable={() =>
+                              showPopup({
+                                type: "info",
+                                message: "Original message unavailable",
+                              })
+                            }
+                            nativeIos={nativeIos}
+                          />
                         )
                       })}
                     </div>
@@ -5569,117 +5384,21 @@ function CommunityContent() {
                     const parentTargetId = String(
                       parentMessage?.id ?? msg.parent_message_id
                     )
-                    const messageCanReact =
-                      Boolean(user?.id) &&
-                      !needsJoin &&
-                      msg.send_status !== "sending" &&
-                      msg.send_status !== "failed"
                     return (
-                    <TradeRoomMessageGestureSurface
-                      key={msg.id}
-                      messageId={msg.id}
-                      domId={roomMessageElementId(msg.id)}
-                      setActiveMenuId={setActiveMessageMenuId}
-                      disabled={
-                        needsJoin ||
-                        !user?.id ||
-                        msg.send_status === "sending" ||
-                        msg.send_status === "failed"
-                      }
-                      className={`group relative rounded-xl border border-white/10 bg-white/5 p-3 max-md:rounded-[18px] max-md:border-0 max-md:px-3 max-md:py-2 ${
-                        user?.id && msg.user_id === user.id
-                          ? "max-md:ml-10 max-md:bg-blue-500/25"
-                          : "max-md:mr-8 max-md:bg-white/10"
-                      } ${
-                        msg.send_status === "sending" || msg.send_status === "failed"
-                          ? MICRO.softEnter
-                          : ""
-                      } ${roomMessageReactionReserveClass(
-                        msg.room_message_reactions,
-                        user?.id,
-                        messageCanReact,
-                        nativeIos
-                      )}`.trim()}
-                      onDoubleClick={(e) =>
-                        handleMessageReactionDoubleClick(
-                          e,
-                          Boolean(user?.id) &&
-                            !needsJoin &&
-                            msg.send_status !== "sending" &&
-                            msg.send_status !== "failed",
-                          () =>
-                            void toggleRoomMessageReaction(
-                              msg.id,
-                              MESSAGE_REACTION_DOUBLE_TAP_EMOJI
-                            )
-                        )
-                      }
-                    >
-                      <div className="mb-1 flex flex-wrap items-center gap-2">
-                        <ProfileAvatarLink
-                          userId={msg.user_id}
-                          username={msg.profiles?.username}
-                          src={msg.profiles?.avatar_url}
-                          imgClassName="h-6 w-6 shrink-0 rounded-full"
-                        />
-                        <ProfileUsernameLink
-                          userId={msg.user_id}
-                          username={msg.profiles?.username}
-                          className="text-sm font-semibold"
-                        />
-                        <span className="text-xs text-gray-400">
-                          {formatRelativeTime(msg.created_at)}
-                        </span>
-                        {isOwner ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleTogglePin(msg.id, msg.pinned)
-                            }
-                            className={`text-xs ml-2 ${
-                              msg.pinned ? "text-yellow-400" : "text-gray-400"
-                            }`}
-                          >
-                            📌
-                          </button>
-                        ) : null}
-                        <RoomMessageActionsMenu
-                          message={msg}
-                          viewerUserId={user?.id}
-                          isRoomOwner={isOwner}
-                          isRoomModerator={isRoomModerator}
-                          roomOwnerUserId={selectedRoom?.owner_user_id}
-                          senderTagIds={tagIdsForMember(msg.user_id)}
-                          roomMemberTags={roomMemberTags}
-                          activeMenuId={activeMessageMenuId}
-                          setActiveMenuId={setActiveMessageMenuId}
-                          onEdit={() => startEditMessage(msg)}
-                          onDelete={() => void handleDeleteMessage(msg.id)}
-                          deleting={deletingMessageId === msg.id}
-                        />
-                      </div>
-
-                      {msg.parent_message_id ? (
-                        <ReplyReferenceBlock
-                          parentMessageId={msg.parent_message_id}
-                          parentMessage={parentMessage}
-                          targetElementId={roomMessageElementId(parentTargetId)}
-                          onJumpToParent={() =>
-                            scrollToRoomMessage(parentTargetId)
-                          }
-                          onUnavailable={() =>
-                            showPopup({
-                              type: "info",
-                              message: "Original message unavailable",
-                            })
-                          }
-                        />
-                      ) : null}
-
-                      <RoomMessageContent
+                      <TradeRoomV2ConversationMessage
+                        key={msg.id}
                         msg={msg}
                         viewerUserId={user?.id}
-                        nativeIos={nativeIos}
+                        needsJoin={needsJoin}
+                        isOwner={isOwner}
+                        isRoomModerator={isRoomModerator}
+                        roomOwnerUserId={selectedRoom?.owner_user_id}
+                        parentMessage={parentMessage}
+                        parentTargetId={parentTargetId}
+                        tagIdsForMember={tagIdsForMember}
+                        roomMemberTags={roomMemberTags}
+                        activeMessageMenuId={activeMessageMenuId}
+                        setActiveMessageMenuId={setActiveMessageMenuId}
                         editingMessageId={editingMessageId}
                         editingMessageContent={editingMessageContent}
                         setEditingMessageContent={setEditingMessageContent}
@@ -5690,32 +5409,27 @@ function CommunityContent() {
                         onNavigate={(href) => router.push(href)}
                         setLightboxImageUrl={setLightboxImageUrl}
                         onRetryFailed={() => void retryFailedRoomMessage(msg)}
+                        onTogglePin={(id, pinned) =>
+                          void handleTogglePin(id, pinned)
+                        }
+                        onStartEdit={() => startEditMessage(msg)}
+                        onDelete={() => void handleDeleteMessage(msg.id)}
+                        deletingMessageId={deletingMessageId}
+                        onReply={() => startReplyToMessage(msg)}
+                        onToggleReaction={(id, reaction) =>
+                          void toggleRoomMessageReaction(id, reaction)
+                        }
+                        scrollToRoomMessage={scrollToRoomMessage}
+                        onReplyUnavailable={() =>
+                          showPopup({
+                            type: "info",
+                            message: "Original message unavailable",
+                          })
+                        }
+                        nativeIos={nativeIos}
                       />
-                      {!needsJoin ||
-                      aggregateRoomMessageReactions(
-                        msg.room_message_reactions,
-                        user?.id
-                      ).length > 0 ? (
-                        <RoomMessageFooter
-                          messageId={msg.id}
-                          reactions={msg.room_message_reactions}
-                          viewerUserId={user?.id}
-                          readOnly={needsJoin}
-                          attachToBubble={nativeIos && messageCanReact}
-                          onReply={
-                            needsJoin ? undefined : () => startReplyToMessage(msg)
-                          }
-                          onToggle={(id, reaction) =>
-                            void toggleRoomMessageReaction(id, reaction)
-                          }
-                          disabled={
-                            msg.send_status === "sending" ||
-                            msg.send_status === "failed"
-                          }
-                        />
-                      ) : null}
-                    </TradeRoomMessageGestureSurface>
-                  )})}
+                    )
+                  })}
                 </div>
                   ) : null}
                 </>
@@ -5763,8 +5477,14 @@ function CommunityContent() {
                       </div>
                     </div>
                   ) : null}
-                  <div className="max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+                  <div
+                    data-tt-dm-composer
+                    className="tt-trade-rooms-v2-composer-anchor max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+                  >
                   <DmStyleComposer
+                    messagesV2Chrome={!nativeIos}
+                    keyboardSendStyle="shift-newline"
+                    textFieldClassName="tt-messages-v2-composer-field min-h-9 min-w-0 flex-1 resize-none rounded px-3 py-2 text-sm leading-normal disabled:opacity-60 md:rounded-[var(--tt-radius-md)] md:border md:border-[color:var(--tt-border)] md:bg-[color:var(--tt-surface-nested)] md:text-[color:var(--tt-text)] md:placeholder:text-[color:var(--tt-text-muted)]"
                     value={draft}
                     onChange={(v) => {
                       setDraft(v)
@@ -5824,129 +5544,109 @@ function CommunityContent() {
                   </>
                 )}
               </div>
-            </div>
-          </div>
+              </div>
         </>
       )}
+            </div>
             </div>
             </>
             )}
           </section>
-        </div>
-        </div>
+      </TradeRoomsV2Workspace>
 
-      {showCreateSectionModal ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => setShowCreateSectionModal(false)}
-          role="presentation"
-        >
-          <div
-            className="w-[350px] rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-6 text-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
+      <TradeRoomV2ModalShell
+        open={showCreateSectionModal}
+        onClose={() => setShowCreateSectionModal(false)}
+        ariaLabel="Create channel"
+        panelClassName="w-[350px]"
+      >
+        <h2 className="tt-trade-rooms-v2-modal-title mb-3">Create Channel</h2>
+
+        <input
+          type="text"
+          value={newSectionName}
+          onChange={(e) => setNewSectionName(e.target.value)}
+          className="tt-trade-rooms-v2-modal-field mb-3"
+          placeholder="Channel name"
+        />
+
+        <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={newSectionAllowChat}
+            onChange={(e) => setNewSectionAllowChat(e.target.checked)}
+          />
+          Open discussion
+        </label>
+
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setShowCreateSectionModal(false)}
+            className="text-sm text-[color:var(--tt-text-secondary)]"
           >
-            <h2 className="mb-3 text-lg font-semibold text-blue-300">Create Channel</h2>
+            Cancel
+          </button>
 
-            <input
-              type="text"
-              value={newSectionName}
-              onChange={(e) => setNewSectionName(e.target.value)}
-              className="mb-3 w-full rounded-lg border border-white/10 bg-white/5 focus:outline-none focus:ring-2 focus:ring-blue-400/40 px-3 py-2 text-sm text-white placeholder:text-gray-400"
-              placeholder="Channel name"
-            />
-
-            <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-gray-300">
-              <input
-                type="checkbox"
-                className="rounded border-white/20 bg-white/5"
-                checked={newSectionAllowChat}
-                onChange={(e) => setNewSectionAllowChat(e.target.checked)}
-              />
-              Open discussion
-            </label>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowCreateSectionModal(false)}
-                className="text-sm text-gray-400 hover:text-white"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleCreateSection()}
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm text-white hover:bg-blue-600 disabled:hover:bg-blue-500"
-              >
-                Create
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {editingSection ? (
-        <div
-          className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => {
-            if (deletingSectionId) return
-            setEditingSection(null)
-          }}
-          role="presentation"
-        >
-          <div
-            className="w-full max-w-[400px] max-h-[min(90dvh,calc(100dvh-2rem))] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-6 text-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
+          <button
+            type="button"
+            onClick={() => void handleCreateSection()}
+            className="tt-v2-btn-primary px-4 py-2 text-sm"
           >
-            <h2 className="mb-3 text-lg font-semibold text-blue-300">Channel Settings</h2>
-
-            <div className="border-t border-white/10 pt-4">
-              <p className="mb-1 text-sm font-medium text-gray-300">
-                Channel Name
-              </p>
-              <input
-                type="text"
-                value={editSectionName}
-                onChange={(e) => setEditSectionName(e.target.value)}
-                className="mb-3 w-full rounded-lg border border-white/10 bg-white/5 focus:outline-none focus:ring-2 focus:ring-blue-400/40 px-3 py-2 text-sm text-white placeholder:text-gray-400"
-                placeholder="Channel name"
-              />
-
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-300">
-                <input
-                  type="checkbox"
-                  className="rounded border-white/20 bg-white/5"
-                  checked={editAllowChat}
-                  onChange={(e) => setEditAllowChat(e.target.checked)}
-                />
-                Members can chat
-              </label>
-            </div>
-
-            <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
-              <button
-                type="button"
-                onClick={() => void handleSaveSectionEdit()}
-                className="w-full rounded-lg bg-blue-500 px-4 py-2 text-sm text-white hover:bg-blue-600 disabled:hover:bg-blue-500"
-              >
-                Save Changes
-              </button>
-
-              {sections.length > 1 ? (
-                <button
-                  type="button"
-                  disabled={deletingSectionId != null}
-                  onClick={() => requestDeleteFromChannelSettings()}
-                  className="w-full rounded bg-red-500/10 px-4 py-2 text-sm text-red-400 hover:bg-red-500/20 disabled:opacity-50"
-                >
-                  Delete Channel
-                </button>
-              ) : null}
-            </div>
-          </div>
+            Create
+          </button>
         </div>
-      ) : null}
+      </TradeRoomV2ModalShell>
+
+      <TradeRoomV2ModalShell
+        open={editingSection != null}
+        closeDisabled={deletingSectionId != null}
+        onClose={() => setEditingSection(null)}
+        ariaLabel="Channel settings"
+      >
+        <h2 className="tt-trade-rooms-v2-modal-title mb-3">Channel Settings</h2>
+
+        <div className="border-t border-[color:var(--tt-border)] pt-4">
+        <p className="mb-1 text-sm font-medium">Channel Name</p>
+        <input
+          type="text"
+          value={editSectionName}
+          onChange={(e) => setEditSectionName(e.target.value)}
+          className="tt-trade-rooms-v2-modal-field mb-3"
+          placeholder="Channel name"
+        />
+
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={editAllowChat}
+            onChange={(e) => setEditAllowChat(e.target.checked)}
+          />
+          Members can chat
+        </label>
+        </div>
+
+        <div className="mt-4 space-y-2 border-t border-[color:var(--tt-border)] pt-4">
+          <button
+            type="button"
+            onClick={() => void handleSaveSectionEdit()}
+            className="tt-v2-btn-primary w-full px-4 py-2 text-sm"
+          >
+            Save Changes
+          </button>
+
+          {sections.length > 1 ? (
+            <button
+              type="button"
+              disabled={deletingSectionId != null}
+              onClick={() => requestDeleteFromChannelSettings()}
+              className="tt-v2-btn-destructive w-full px-4 py-2 text-sm disabled:opacity-50"
+            >
+              Delete Channel
+            </button>
+          ) : null}
+        </div>
+      </TradeRoomV2ModalShell>
 
       {showInviteModal ? (
         <div
@@ -5991,25 +5691,23 @@ function CommunityContent() {
       ) : null}
 
       {showManageMembers && canModerateRoom && selectedRoomId ? (
-        <div
-          className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => {
-            if (memberActionBusy || memberActionConfirm) return
+        <TradeRoomV2ModalShell
+          open
+          closeDisabled={memberActionBusy || memberActionConfirm != null}
+          onClose={() => {
+            setMemberActionConfirm(null)
             setShowManageMembers(false)
           }}
-          role="presentation"
+          ariaLabel="Manage members"
+          panelClassName="relative"
         >
-          <div
-            className="relative flex w-full max-w-[400px] max-h-[min(85svh,560px)] flex-col rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-6 text-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-3 shrink-0 text-lg font-semibold text-blue-300">Manage Members</h2>
+            <h2 className="tt-trade-rooms-v2-modal-title mb-3 shrink-0">Manage Members</h2>
 
             <input
               type="text"
               value={memberSearchQuery}
               onChange={(e) => setMemberSearchQuery(e.target.value)}
-              className="mb-3 w-full shrink-0 rounded-lg border border-white/10 bg-white/5 focus:outline-none focus:ring-2 focus:ring-blue-400/40 px-3 py-2 text-sm text-white placeholder:text-gray-400"
+              className="tt-trade-rooms-v2-modal-field mb-3 shrink-0"
               placeholder="Search members"
             />
 
@@ -6068,7 +5766,7 @@ function CommunityContent() {
                         return (
                           <div
                             key={member.user_id}
-                            className="rounded-xl border border-white/10 bg-white/5 p-2"
+                            className="tt-trade-rooms-v2-room-info-member-row rounded-xl border border-[color:var(--tt-border)] p-2"
                           >
                             <div className="flex items-center gap-3">
                               <ProfileAvatarLink
@@ -6081,10 +5779,10 @@ function CommunityContent() {
                                 <ProfileUsernameLink
                                   userId={member.user_id}
                                   username={username}
-                                  className="block truncate text-sm font-medium text-white"
+                                  className="block truncate text-sm font-medium"
                                 />
                                 {displayName ? (
-                                  <p className="truncate text-xs text-gray-400">
+                                  <p className="truncate text-xs text-[color:var(--tt-text-secondary)]">
                                     {displayName}
                                   </p>
                                 ) : null}
@@ -6099,78 +5797,57 @@ function CommunityContent() {
                                   You
                                 </span>
                               ) : showsModerationActions || canManageModeratorStatus ? (
-                                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-                                  {canManageModeratorStatus && roomModeratorPresetTag ? (
-                                    <button
-                                      type="button"
-                                      disabled={memberActionBusy}
-                                      onClick={() =>
-                                        setMemberActionConfirm({
-                                          kind: targetIsModerator
-                                            ? "demoteModerator"
-                                            : "promoteModerator",
-                                          userId: member.user_id,
-                                        })
-                                      }
-                                      className="inline-flex items-center gap-1 rounded bg-blue-500/10 px-2 py-1 text-xs text-blue-300 hover:bg-blue-500/20 disabled:opacity-50"
-                                    >
-                                      {isSettingModerator ? (
-                                        <>
-                                          <ActionSpinner className="border-blue-300" />
-                                          Saving...
-                                        </>
-                                      ) : targetIsModerator ? (
-                                        "Remove Mod"
-                                      ) : (
-                                        "Make Mod"
-                                      )}
-                                    </button>
-                                  ) : null}
-                                  {showsModerationActions ? (
-                                    <>
-                                      <button
-                                        type="button"
-                                        disabled={memberActionBusy}
-                                        onClick={() =>
-                                          setMemberActionConfirm({
-                                            kind: "ban",
-                                            userId: member.user_id,
-                                          })
-                                        }
-                                        className="inline-flex items-center gap-1 rounded bg-orange-500/10 px-2 py-1 text-xs text-orange-400 hover:bg-orange-500/20 disabled:opacity-50"
-                                      >
-                                        {isBanning ? (
-                                          <>
-                                            <ActionSpinner className="border-orange-400" />
-                                            Banning...
-                                          </>
-                                        ) : (
-                                          "Ban"
-                                        )}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        disabled={memberActionBusy}
-                                        onClick={() =>
-                                          setMemberActionConfirm({
-                                            kind: "remove",
-                                            userId: member.user_id,
-                                          })
-                                        }
-                                        className="inline-flex items-center gap-1 rounded bg-red-500/10 px-2 py-1 text-xs text-red-400 hover:bg-red-500/20 disabled:opacity-50"
-                                      >
-                                        {isRemoving ? (
-                                          <>
-                                            <ActionSpinner className="border-red-400" />
-                                            Removing...
-                                          </>
-                                        ) : (
-                                          "Remove"
-                                        )}
-                                      </button>
-                                    </>
-                                  ) : null}
-                                </div>
+                                <TradeRoomMemberRowMenu
+                                  disabled={memberActionBusy}
+                                  ariaLabel={`Member actions for ${username ?? "member"}`}
+                                  items={[
+                                    ...(canManageModeratorStatus &&
+                                    roomModeratorPresetTag
+                                      ? [
+                                          {
+                                            id: "moderator",
+                                            label: targetIsModerator
+                                              ? "Remove Moderator"
+                                              : "Make Moderator",
+                                            disabled: isSettingModerator,
+                                            onSelect: () =>
+                                              setMemberActionConfirm({
+                                                kind: targetIsModerator
+                                                  ? "demoteModerator"
+                                                  : "promoteModerator",
+                                                userId: member.user_id,
+                                              }),
+                                          },
+                                        ]
+                                      : []),
+                                    ...(showsModerationActions
+                                      ? [
+                                          {
+                                            id: "ban",
+                                            label: "Ban Member",
+                                            variant: "danger" as const,
+                                            disabled: isBanning,
+                                            onSelect: () =>
+                                              setMemberActionConfirm({
+                                                kind: "ban",
+                                                userId: member.user_id,
+                                              }),
+                                          },
+                                          {
+                                            id: "remove",
+                                            label: "Remove Member",
+                                            variant: "danger" as const,
+                                            disabled: isRemoving,
+                                            onSelect: () =>
+                                              setMemberActionConfirm({
+                                                kind: "remove",
+                                                userId: member.user_id,
+                                              }),
+                                          },
+                                        ]
+                                      : []),
+                                  ]}
+                                />
                               ) : null}
                             </div>
                             {canModerateRoom && assignableTags.length > 0 ? (
@@ -6284,8 +5961,11 @@ function CommunityContent() {
               <button
                 type="button"
                 disabled={memberActionBusy || memberActionConfirm != null}
-                onClick={() => setShowManageMembers(false)}
-                className="text-sm text-gray-400 hover:text-white disabled:opacity-50"
+                onClick={() => {
+                  setMemberActionConfirm(null)
+                  setShowManageMembers(false)
+                }}
+                className="text-sm text-[color:var(--tt-text-secondary)] disabled:opacity-50"
               >
                 Close
               </button>
@@ -6345,8 +6025,7 @@ function CommunityContent() {
                 </div>
               </div>
             ) : null}
-          </div>
-        </div>
+        </TradeRoomV2ModalShell>
       ) : null}
 
       {showRoomSettings && isOwner && selectedRoomId ? (
@@ -6535,43 +6214,17 @@ function CommunityContent() {
         </div>
       ) : null}
 
-      {selectTrade ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-          onClick={() => setSelectTrade(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-4 text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-3 text-lg font-semibold text-blue-300">Send Trade</h3>
-            <div className="max-h-80 space-y-2 overflow-y-auto">
-              {userTrades.length === 0 ? (
-                <p className="text-sm text-gray-400">
-                  No public trades available to share.
-                </p>
-              ) : (
-                userTrades.map((trade) => (
-                  <button
-                    key={trade.id}
-                    type="button"
-                    onClick={() => void sendTradeMessage(trade)}
-                    className="w-full rounded-lg bg-white/5 p-3 text-left hover:bg-white/10"
-                  >
-                    <p className="text-sm font-medium text-white">
-                      {trade.ticker || "Trade"} {trade.direction ? `• ${trade.direction}` : ""}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      PnL {formatMoneyUnknown(trade.pnl, { empty: "—" })} • RR {formatRR(trade.rr)}
-                    </p>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
-      </div>
+      <DmSendTradePickerModal
+        open={selectTrade}
+        onClose={() => setSelectTrade(false)}
+        trades={tradesPickerRows}
+        loading={tradesPickerLoading}
+        error={tradesPickerError}
+        onSelectTrade={(trade) => {
+          setSelectTrade(false)
+          void sendTradeMessage(trade)
+        }}
+      />
       {user?.id ? (
         <TradeRoomCreateWizard
           open={showCreateWizard}
@@ -6643,6 +6296,22 @@ function CommunityContent() {
         onClose={() => setLightboxImageUrl(null)}
       />
       {phoneWeb && mobileRoomActionMessage ? (
+        (() => {
+          const mobileSheetActions = listRoomMessageMenuActions(
+            mobileRoomActionMessage,
+            {
+              viewerUserId: user?.id,
+              isRoomOwner: isOwner,
+              isRoomModerator,
+              roomOwnerUserId: selectedRoom?.owner_user_id,
+              senderTagIds: tagIdsForMember(mobileRoomActionMessage.user_id),
+              roomMemberTags,
+            }
+          )
+          const ownMobile =
+            Boolean(user?.id) &&
+            mobileRoomActionMessage.user_id === user.id
+          return (
         <MobileWebRoomMessageActionSheet
           open={activeMessageMenuId === mobileRoomActionMessage.id}
           onClose={() => setActiveMessageMenuId(null)}
@@ -6653,22 +6322,37 @@ function CommunityContent() {
             mobileRoomActionMessage.send_status !== "failed"
           }
           canReply={!needsJoin && Boolean(user?.id)}
-          showEdit={canEditRoomMessage(user?.id, mobileRoomActionMessage)}
-          showDelete={canDeleteRoomMessage(user?.id, mobileRoomActionMessage, {
-            isRoomOwner: isOwner,
-            isRoomModerator,
-            roomOwnerUserId: selectedRoom?.owner_user_id,
-            senderTagIds: tagIdsForMember(mobileRoomActionMessage.user_id),
-            tags: roomMemberTags,
-          })}
+          showEdit={mobileSheetActions.includes("edit")}
+          showPin={mobileSheetActions.includes("pin")}
+          showUnpin={mobileSheetActions.includes("unpin")}
+          showDelete={mobileSheetActions.includes("delete-everyone")}
+          deleteLabel={ownMobile ? "Delete Message" : "Delete for Everyone"}
+          deleteNeedsConfirm={roomMessageDeleteNeedsConfirm(
+            user?.id,
+            mobileRoomActionMessage
+          )}
           onReply={() => startReplyToMessage(mobileRoomActionMessage)}
           onEdit={() => startEditMessage(mobileRoomActionMessage)}
+          onPin={() =>
+            void handleTogglePin(
+              mobileRoomActionMessage.id,
+              mobileRoomActionMessage.pinned
+            )
+          }
+          onUnpin={() =>
+            void handleTogglePin(
+              mobileRoomActionMessage.id,
+              mobileRoomActionMessage.pinned
+            )
+          }
           onDelete={() => void handleDeleteMessage(mobileRoomActionMessage.id)}
           deleting={deletingMessageId === mobileRoomActionMessage.id}
           onSelectReaction={(emoji) =>
             void toggleRoomMessageReaction(mobileRoomActionMessage.id, emoji)
           }
         />
+          )
+        })()
       ) : null}
       <TradeRoomBroadcastViewerRemovalOverlay />
     </>

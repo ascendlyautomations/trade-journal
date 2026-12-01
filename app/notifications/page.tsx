@@ -1,25 +1,26 @@
 "use client"
 
-import "../socialDesktopTheme.css"
+import "@/app/components/activity/activityV2Canvas.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import Link from "next/link"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import {
-  ProfileAvatarLink,
-  ProfileUsernameLink,
-} from "@/app/components/ProfileLink"
-import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
+import ActivityV2Workspace from "@/app/components/activity/ActivityV2Workspace"
+import ActivityV2Header from "@/app/components/activity/ActivityV2Header"
+import ActivityV2Filters from "@/app/components/activity/ActivityV2Filters"
+import ActivityV2DateSection from "@/app/components/activity/ActivityV2DateSection"
+import ActivityV2NotificationRow from "@/app/components/activity/ActivityV2NotificationRow"
+import ActivityV2EmptyState from "@/app/components/activity/ActivityV2EmptyState"
+import ActivityV2LoadingState from "@/app/components/activity/ActivityV2LoadingState"
+import ActivityV2PreferencesPanel from "@/app/components/activity/ActivityV2PreferencesPanel"
+import ActivityV2JoinRequestModal from "@/app/components/activity/ActivityV2JoinRequestModal"
+import { activityV2EmptyCopy } from "@/lib/activityV2Presentation"
+import { useActivityPreferencesRailEligible } from "@/lib/useActivityPreferencesRailEligible"
 import { supabase } from "../../lib/supabaseClient"
 import FollowRequestsPanel from "../components/FollowRequestsPanel"
-import NotificationPreferencesSettingsSection from "../components/NotificationPreferencesSettingsSection"
-import EmptyState from "../components/ui/EmptyState"
-import { SkeletonNotificationsPage } from "../components/ui/skeletons"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import Modal from "../components/ui/Modal"
 import { clearAllNotifications, dismissNotifications } from "@/lib/followNotifications"
-import { formatSocialTimestamp } from "@/lib/formatRelativeTime"
 import { NOTIFICATION_INBOX_TYPES } from "@/lib/notificationEngagementTypes"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
@@ -33,24 +34,8 @@ import {
   getDemoUnreadNotificationCount,
 } from "@/lib/demo/demoNotifications"
 import {
-  affiliateNotificationBody,
-  affiliateNotificationTitle,
-  tradingReportNotificationBody,
-  tradingReportNotificationTitle,
   buildGroupedNotificationCards,
-  commentPreview,
   filterGroupedCardsByTab,
-  formatCommentGroupTitle,
-  formatFollowGroupMessage,
-  formatFollowRequestAcceptedMessage,
-  formatFollowRequestGroupMessage,
-  formatLikeGroupMessage,
-  formatRoomJoinMessage,
-  formatTradeRoomJoinAcceptedMessage,
-  formatTradeRoomJoinDeclinedMessage,
-  formatTradeRoomJoinRequestMessage,
-  formatRoomMessageGroupSubtitle,
-  formatRoomMessageGroupTitle,
   getGroupedNotificationHref,
   groupCardsByTimeSection,
   groupedCardCreatedAt,
@@ -58,8 +43,6 @@ import {
   groupedCardNotificationIds,
   NOTIFICATION_TIME_SECTION_LABELS,
   NOTIFICATION_TIME_SECTION_ORDER,
-  parseRoomJoinContent,
-  senderDisplayName,
   type GroupedNotificationCard,
   type NotificationCenterTab,
   type NotificationRecord,
@@ -70,7 +53,6 @@ import {
   readNotificationsSession,
   writeNotificationsSession,
 } from "@/lib/notificationsSessionCache"
-import MobileWebActivityRow from "@/app/components/mobile/activity/MobileWebActivityRow"
 import { MOBILE_WEB_SOCIAL_PAGE_SHELL } from "@/lib/mobileWebPageSurface"
 
 const NOTIFICATIONS_TABLE = "notifications"
@@ -91,15 +73,7 @@ function sortNotificationsDesc(rows: NotificationRecord[]): NotificationRecord[]
   )
 }
 
-const PAGE_SHELL_CLASS = `tt-phase1-dark w-full text-white px-2 pb-3 pt-0 md:pb-10 max-md:px-0 ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`
-
-const PAGE_CONTAINER_CLASS =
-  "relative z-0 mx-auto mt-2.5 w-full min-w-0 max-w-[1600px] px-1 md:px-6 xl:px-8 2xl:px-12 max-md:mt-0 max-md:px-0"
-
-const PAGE_WORKSPACE_CLASS =
-  "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] lg:items-start xl:gap-8"
-
-const PAGE_MAIN_CLASS = "flex min-w-0 flex-col gap-3 md:gap-4 max-md:gap-2"
+const PAGE_SHELL_CLASS = `tt-activity-v2-page w-full min-w-0 px-0 pb-3 pt-0 md:pb-6 max-md:px-0 ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`
 
 const TABS: { id: NotificationCenterTab; label: string }[] = [
   { id: "all", label: "All" },
@@ -162,384 +136,6 @@ function cardStableKey(card: GroupedNotificationCard): string {
   }
 }
 
-function GroupedNotificationCardView({
-  card,
-  sendersById,
-  expanded,
-  onToggleExpand,
-  unread,
-  timestamp,
-  dismissing,
-  onNavigate,
-  onDismiss,
-}: {
-  card: GroupedNotificationCard
-  sendersById: Record<string, SenderProfile>
-  expanded: boolean
-  onToggleExpand: () => void
-  unread: boolean
-  timestamp: string
-  dismissing: boolean
-  onNavigate: () => void
-  onDismiss: () => void
-}) {
-  let title = "New activity"
-  let expandable = false
-  let expandedContent: ReactNode = null
-  let avatarUrl: string | null | undefined
-
-  if (card.kind === "like_group") {
-    const names = card.senderIds
-      .slice(0, 2)
-      .map((id) => senderDisplayName(sendersById[id]))
-    title = formatLikeGroupMessage(
-      names,
-      card.totalLikes,
-      card.post_id,
-      card.trade_id,
-      card.profile_post_id,
-      card.achievement_post_id,
-      card.reel_id,
-      card.comment_id,
-      card.story_id
-    )
-  } else if (card.kind === "comment_group") {
-    expandable = true
-    title = formatCommentGroupTitle(
-      card.totalComments,
-      card.post_id,
-      card.trade_id,
-      card.profile_post_id,
-      card.achievement_post_id,
-      card.reel_id
-    )
-    expandedContent = (
-      <ul className="mt-2 space-y-2 border-t border-white/10 pt-2">
-        {card.comments.map((entry) => {
-          const sender = entry.senderId
-            ? sendersById[entry.senderId]
-            : undefined
-          const name = senderDisplayName(sender)
-          const preview = commentPreview(
-            entry.content,
-            card.post_id,
-            card.trade_id
-          )
-          return (
-            <li key={entry.id} className="text-xs text-gray-300">
-              {entry.senderId ? (
-                <ProfileUsernameLink
-                  userId={entry.senderId}
-                  username={sender?.username}
-                  className="font-medium text-gray-200"
-                >
-                  {name}
-                </ProfileUsernameLink>
-              ) : (
-                <span className="font-medium text-gray-200">{name}</span>
-              )}
-              <span className="text-gray-400">: </span>
-              {preview}
-            </li>
-          )
-        })}
-      </ul>
-    )
-  } else if (card.kind === "follow_group") {
-    expandable = true
-    const names = card.senderIds
-      .slice(0, 2)
-      .map((id) => senderDisplayName(sendersById[id]))
-    title = formatFollowGroupMessage(names, card.totalFollows)
-    expandedContent = (
-      <ul className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
-        {card.senderIds.map((id) => {
-          const sender = sendersById[id]
-          return (
-            <li
-              key={id}
-              className="flex items-center gap-2 text-xs text-gray-200"
-            >
-              <ProfileAvatarLink
-                userId={id}
-                username={sender?.username}
-                src={sender?.avatar_url}
-                stopPropagation
-                imgClassName="h-6 w-6 rounded-full object-cover ring-1 ring-white/10"
-              />
-              <ProfileUsernameLink
-                userId={id}
-                username={sender?.username}
-                className="text-xs text-gray-200"
-              >
-                {senderDisplayName(sender)}
-              </ProfileUsernameLink>
-            </li>
-          )
-        })}
-      </ul>
-    )
-  } else if (card.kind === "follow_request_group") {
-    expandable = true
-    const names = card.senderIds
-      .slice(0, 2)
-      .map((id) => senderDisplayName(sendersById[id]))
-    title = formatFollowRequestGroupMessage(names, card.totalRequests)
-    expandedContent = (
-      <ul className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
-        {card.senderIds.map((id) => {
-          const sender = sendersById[id]
-          return (
-            <li
-              key={id}
-              className="flex items-center gap-2 text-xs text-gray-200"
-            >
-              <ProfileAvatarLink
-                userId={id}
-                username={sender?.username}
-                src={sender?.avatar_url}
-                stopPropagation
-                imgClassName="h-6 w-6 rounded-full object-cover ring-1 ring-white/10"
-              />
-              <ProfileUsernameLink
-                userId={id}
-                username={sender?.username}
-                className="text-xs text-gray-200"
-              >
-                {senderDisplayName(sender)}
-              </ProfileUsernameLink>
-            </li>
-          )
-        })}
-      </ul>
-    )
-  } else if (card.kind === "follow_request_accepted") {
-    const sender = card.notification.sender_id
-      ? sendersById[card.notification.sender_id]
-      : undefined
-    title = formatFollowRequestAcceptedMessage(senderDisplayName(sender))
-    avatarUrl = sender?.avatar_url
-  } else if (card.kind === "room_join") {
-    const sender = card.notification.sender_id
-      ? sendersById[card.notification.sender_id]
-      : undefined
-    const joinMeta = parseRoomJoinContent(card.notification.content)
-    title = formatRoomJoinMessage(
-      senderDisplayName(sender),
-      joinMeta.room_name
-    )
-    avatarUrl = sender?.avatar_url
-  } else if (card.kind === "trade_room_join_request") {
-    const sender = card.notification.sender_id
-      ? sendersById[card.notification.sender_id]
-      : undefined
-    const meta = parseTradeRoomJoinRequestContent(card.notification.content)
-    title = formatTradeRoomJoinRequestMessage(
-      senderDisplayName(sender),
-      meta?.room_name
-    )
-    avatarUrl = sender?.avatar_url
-  } else if (card.kind === "trade_room_join_accepted") {
-    const meta = parseTradeRoomJoinRequestContent(card.notification.content)
-    title = formatTradeRoomJoinAcceptedMessage(meta?.room_name)
-  } else if (card.kind === "trade_room_join_declined") {
-    const meta = parseTradeRoomJoinRequestContent(card.notification.content)
-    title = formatTradeRoomJoinDeclinedMessage(meta?.room_name)
-  } else if (card.kind === "room_message_group") {
-    expandable = card.messages.length > 0
-    title = formatRoomMessageGroupTitle(card)
-    expandedContent = (
-      <ul className="mt-2 space-y-2 border-t border-white/10 pt-2">
-        {card.messages.map((entry) => {
-          const sender = entry.senderId ? sendersById[entry.senderId] : undefined
-          const name = senderDisplayName(sender)
-          return (
-            <li key={entry.id} className="text-xs text-gray-300">
-              {entry.senderId ? (
-                <ProfileUsernameLink
-                  userId={entry.senderId}
-                  username={sender?.username}
-                  className="font-medium text-gray-200"
-                >
-                  {name}
-                </ProfileUsernameLink>
-              ) : (
-                <span className="font-medium text-gray-200">{name}</span>
-              )}
-              <span className="text-gray-400">: </span>
-              {entry.preview ?? "New message"}
-            </li>
-          )
-        })}
-      </ul>
-    )
-  } else if (card.kind === "affiliate_notification") {
-    title = affiliateNotificationTitle(card.notification)
-    const sender = card.notification.sender_id
-      ? sendersById[card.notification.sender_id]
-      : undefined
-    avatarUrl = sender?.avatar_url
-  } else if (card.kind === "trading_report_notification") {
-    title = tradingReportNotificationTitle(card.notification)
-  }
-
-  const subtitle =
-    card.kind === "affiliate_notification"
-      ? affiliateNotificationBody(card.notification)
-      : card.kind === "trading_report_notification"
-        ? tradingReportNotificationBody(card.notification)
-      : card.kind === "room_message_group"
-        ? formatRoomMessageGroupSubtitle(card.totalMessages, {
-            isMention: card.isMention,
-          })
-        : null
-
-  return (
-    <>
-    <div className="md:hidden">
-      <MobileWebActivityRow
-        title={title}
-        subtitle={subtitle}
-        timestamp={formatSocialTimestamp(timestamp)}
-        unread={unread}
-        avatarUrl={avatarUrl}
-        onNavigate={onNavigate}
-        onDismiss={onDismiss}
-        dismissing={dismissing}
-        expandedContent={
-          expandable && expanded ? expandedContent : null
-        }
-      />
-    </div>
-    <div
-      className={`hidden rounded-xl border p-3 transition md:block ${
-        unread
-          ? "border-blue-400/40 bg-white/10 ring-1 ring-blue-400/30"
-          : "border-white/10 bg-white/5"
-      }`}
-    >
-      <div className="flex items-start gap-2 sm:gap-3">
-        {avatarUrl != null &&
-        (card.kind === "room_join" ||
-          card.kind === "trade_room_join_request" ||
-          card.kind === "follow_request_accepted" ||
-          card.kind === "affiliate_notification") &&
-        card.notification.sender_id ? (
-          <div className="relative shrink-0">
-            <ProfileAvatarLink
-              userId={card.notification.sender_id}
-              username={
-                card.notification.sender_id
-                  ? sendersById[card.notification.sender_id]?.username
-                  : null
-              }
-              src={avatarUrl}
-              stopPropagation
-              imgClassName="h-9 w-9 rounded-full object-cover ring-2 ring-white/10"
-            />
-            {unread ? (
-              <span
-                className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0f172a] bg-blue-400"
-                aria-hidden
-              />
-            ) : null}
-          </div>
-        ) : avatarUrl != null ? (
-          <div className="relative shrink-0">
-            <ProfileAvatarImg
-              src={avatarUrl}
-              className="h-9 w-9 ring-2 ring-white/10"
-            />
-            {unread ? (
-              <span
-                className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0f172a] bg-blue-400"
-                aria-hidden
-              />
-            ) : null}
-          </div>
-        ) : unread ? (
-          <span
-            className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-400"
-            aria-hidden
-          />
-        ) : (
-          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-transparent" />
-        )}
-
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-start gap-1">
-            <button
-              type="button"
-              onClick={onNavigate}
-              className="min-w-0 flex-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50"
-            >
-              <p
-                className={`text-sm ${unread ? "font-semibold text-white" : "text-gray-200"}`}
-              >
-                {title}
-              </p>
-              {subtitle ? (
-                <p className="mt-0.5 text-xs text-gray-400">{subtitle}</p>
-              ) : null}
-              <p className="mt-1 text-[11px] tabular-nums text-gray-400">
-                {formatSocialTimestamp(timestamp)}
-              </p>
-            </button>
-            {expandable ? (
-              <button
-                type="button"
-                onClick={onToggleExpand}
-                className="shrink-0 rounded-md p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-white"
-                aria-expanded={expanded}
-                aria-label={expanded ? "Collapse" : "Expand"}
-              >
-                <span
-                  className={`inline-block text-xs transition-transform ${
-                    expanded ? "rotate-180" : ""
-                  }`}
-                >
-                  ▼
-                </span>
-              </button>
-            ) : null}
-          </div>
-
-          {expandable && expanded ? expandedContent : null}
-
-          {expandable ? (
-            <button
-              type="button"
-              onClick={onNavigate}
-              className="text-xs font-medium text-blue-300 hover:text-blue-200"
-            >
-              View
-              {card.kind === "follow_group"
-                ? " followers"
-                : card.kind === "follow_request_group"
-                  ? " profile"
-                  : ""}{" "}
-              →
-            </button>
-          ) : null}
-        </div>
-
-        <button
-          type="button"
-          disabled={dismissing}
-          onClick={(e) => {
-            e.stopPropagation()
-            onDismiss()
-          }}
-          className="shrink-0 rounded-md p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
-          aria-label="Dismiss notification"
-        >
-          ✕
-        </button>
-      </div>
-    </div>
-    </>
-  )
-}
 
 export default function NotificationsPage() {
   const router = useRouter()
@@ -569,6 +165,8 @@ export default function NotificationsPage() {
   const markedJoinRequestRef = useRef<string | null>(null)
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set())
   const paintedFromCacheRef = useRef(false)
+  const activityColumnRef = useRef<HTMLDivElement>(null)
+  const prefsRailEligible = useActivityPreferencesRailEligible(activityColumnRef)
 
   useEffect(() => {
     if (!profileLoading && !user && !isDemoModeActive()) {
@@ -812,6 +410,8 @@ export default function NotificationsPage() {
 
   async function respondToJoinRequest(action: "approve" | "decline") {
     if (!joinRequestId || joinAction) return
+    if (joinRequestStatus !== "pending" || !openJoinRequest) return
+    const requestIdAtSubmit = joinRequestId
     if (isExploreWriteBlocked()) {
       requestDemoSignup("save")
       return
@@ -824,10 +424,13 @@ export default function NotificationsPage() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestId: joinRequestId }),
+        body: JSON.stringify({ requestId: requestIdAtSubmit }),
       })
       const body = (await response.json().catch(() => ({}))) as {
         error?: string
+      }
+      if (searchParams.get("joinRequest")?.trim() !== requestIdAtSubmit) {
+        return
       }
       if (!response.ok) {
         setJoinError(
@@ -841,7 +444,9 @@ export default function NotificationsPage() {
       await fetchNotifications()
       window.dispatchEvent(new CustomEvent("tj-unread-notifications-refresh"))
     } catch {
-      setJoinError("Could not update this join request.")
+      if (searchParams.get("joinRequest")?.trim() === requestIdAtSubmit) {
+        setJoinError("Could not update this join request.")
+      }
     } finally {
       setJoinAction(null)
     }
@@ -1041,7 +646,7 @@ export default function NotificationsPage() {
         key={key}
         id={isOpenJoinRequest ? "join-request-target" : undefined}
       >
-      <GroupedNotificationCardView
+      <ActivityV2NotificationRow
         card={card}
         sendersById={sendersById}
         expanded={expandedKeys.has(key)}
@@ -1077,45 +682,31 @@ export default function NotificationsPage() {
 
   const showPreferencesPanel = Boolean(userId) && !isNativeIos
 
-  function renderPreferencesPanel() {
-    if (!showPreferencesPanel) return null
-    return (
-      <NotificationPreferencesSettingsSection
-        userId={userId ?? undefined}
-        layout="sidebar"
-      />
-    )
-  }
+  const emptyCopy = activityV2EmptyCopy({
+    activeTab,
+    loadError,
+    tabLabel: TABS.find((t) => t.id === activeTab)?.label ?? activeTab,
+  })
 
   if ((profileLoading && !profile) || (loading && notifications.length === 0)) {
     return (
-      <>
-        <div className={PAGE_SHELL_CLASS}>
-          <div className={PAGE_CONTAINER_CLASS}>
-            <div className={PAGE_WORKSPACE_CLASS}>
-              <div className={PAGE_MAIN_CLASS}>
-                <SkeletonNotificationsPage />
-              </div>
-              {showPreferencesPanel ? (
-                <div
-                  className="hidden rounded-xl border border-white/10 bg-white/5 p-5 lg:block"
-                  aria-hidden
-                >
-                  <div className="h-6 w-40 animate-pulse rounded bg-white/10" />
-                  <div className="mt-4 space-y-3">
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="h-10 animate-pulse rounded-lg bg-white/10"
-                      />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </>
+      <div
+        data-tt-activity-v2
+        className={PAGE_SHELL_CLASS}
+      >
+        <ActivityV2Workspace
+          columnRef={activityColumnRef}
+          isNativeIos={isNativeIos}
+          prefsEligible={prefsRailEligible}
+          prefs={
+            showPreferencesPanel && userId && prefsRailEligible ? (
+              <ActivityV2PreferencesPanel userId={userId} />
+            ) : null
+          }
+        >
+          <ActivityV2LoadingState />
+        </ActivityV2Workspace>
+      </div>
     )
   }
 
@@ -1127,53 +718,48 @@ export default function NotificationsPage() {
           await fetchNotifications()
         }}
       >
-      <div className={PAGE_SHELL_CLASS}>
-        <div className={PAGE_CONTAINER_CLASS}>
-          <div className={PAGE_WORKSPACE_CLASS}>
-            <div className={PAGE_MAIN_CLASS}>
-          <div className="max-md:hidden">
-            <p className="text-md font-semibold uppercase tracking-wide text-blue-300">
-              Activity
-            </p>
-            
-            <p className="mt-1 text-sm text-gray-400">
-              Grouped likes, comments, follows, and trade room activity.
-            </p>
-          </div>
-
-          <div className="tt-mobile-web-hscroll -mx-1 overflow-x-auto px-1 scrollbar-thin max-md:mx-0 max-md:px-3">
-            <div
-              className="flex min-w-max gap-2 border-b border-white/10 pb-2 max-md:gap-1.5"
-              role="tablist"
-              aria-label="Notification categories"
-            >
-              {TABS.map((tab) => {
-                const count = tabCounts[tab.id]
-                const selected = activeTab === tab.id
-                return (
+      <div data-tt-activity-v2 className={PAGE_SHELL_CLASS}>
+        <ActivityV2Workspace
+          columnRef={activityColumnRef}
+          isNativeIos={isNativeIos}
+          prefsEligible={prefsRailEligible}
+          prefs={
+            showPreferencesPanel && userId && prefsRailEligible ? (
+              <ActivityV2PreferencesPanel userId={userId} />
+            ) : null
+          }
+        >
+          <ActivityV2Header
+            actions={
+              hasAnyItems ? (
+                <>
+                  {unreadCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => void markAllAsRead()}
+                      className="tt-activity-v2-btn max-md:min-h-11"
+                    >
+                      Mark all as read
+                    </button>
+                  ) : null}
                   <button
-                    key={tab.id}
                     type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`tt-mobile-web-hit-y shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                      selected
-                        ? "bg-blue-500/25 text-white ring-1 ring-blue-400/40"
-                        : "bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white"
-                    }`}
+                    onClick={() => setShowClearConfirm(true)}
+                    className="tt-activity-v2-btn tt-activity-v2-btn--danger max-md:min-h-11"
                   >
-                    {tab.label}
-                    {count > 0 ? (
-                      <span className="ml-1.5 tabular-nums text-xs opacity-70">
-                        {count}
-                      </span>
-                    ) : null}
+                    Clear all
                   </button>
-                )
-              })}
-            </div>
-          </div>
+                </>
+              ) : null
+            }
+          />
+
+          <ActivityV2Filters
+            tabs={TABS}
+            activeTab={activeTab}
+            tabCounts={tabCounts}
+            onSelect={setActiveTab}
+          />
 
           {showFollowRequestsPanel && userId ? (
             <FollowRequestsPanel
@@ -1183,139 +769,50 @@ export default function NotificationsPage() {
             />
           ) : null}
 
-          {hasAnyItems ? (
-            <div className="flex flex-wrap gap-2 max-md:px-3">
-              {unreadCount > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => void markAllAsRead()}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200 transition hover:bg-white/10 max-md:min-h-11 max-md:rounded-[14px]"
-                >
-                  Mark all as read
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setShowClearConfirm(true)}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200 transition hover:bg-white/10 max-md:min-h-11 max-md:rounded-[14px]"
-              >
-                Clear all notifications
-              </button>
-            </div>
-          ) : null}
-
           {!hasAnyItems ? (
-            <EmptyState
-              title={
-                activeTab === "all"
-                  ? "No notifications yet"
-                  : `No ${activeTab} notifications`
+            <ActivityV2EmptyState
+              title={emptyCopy.title}
+              description={emptyCopy.description}
+              showFeedLink={activeTab === "all" && !loadError}
+              onRetry={
+                loadError
+                  ? () => {
+                      void fetchNotifications()
+                    }
+                  : undefined
               }
-              description={
-                loadError ??
-                (activeTab === "all"
-                  ? "When someone likes or comments on your posts or trades, follows you, or joins your trade room, it will show up here."
-                  : `Nothing in ${TABS.find((t) => t.id === activeTab)?.label ?? activeTab} right now.`)
-              }
-              action={
-                activeTab === "all" ? (
-                  <Link
-                    href="/feed"
-                    className="text-sm font-medium text-blue-300 hover:text-blue-200"
-                  >
-                    Browse the feed →
-                  </Link>
-                ) : undefined
-              }
-              className="py-10"
             />
           ) : (
             <>
               {NOTIFICATION_TIME_SECTION_ORDER.map((section) =>
                 sections[section].length > 0 ? (
-                  <section key={section} className="space-y-2 max-md:space-y-0">
-                    <h2 className="text-sm font-semibold text-blue-300 max-md:px-3 max-md:pt-3 max-md:text-[13px] max-md:font-semibold max-md:text-[color:var(--tt-text-muted,#c0cad6)]">
-                      {NOTIFICATION_TIME_SECTION_LABELS[section]}
-                    </h2>
-                    <div className="space-y-2 max-md:space-y-0 max-md:divide-y max-md:divide-white/10">
-                      {sections[section].map((card) => renderCard(card))}
-                    </div>
-                  </section>
+                  <ActivityV2DateSection
+                    key={section}
+                    label={NOTIFICATION_TIME_SECTION_LABELS[section]}
+                  >
+                    {sections[section].map((card) => renderCard(card))}
+                  </ActivityV2DateSection>
                 ) : null
               )}
             </>
           )}
-            </div>
-            {renderPreferencesPanel()}
-          </div>
-        </div>
+        </ActivityV2Workspace>
       </div>
       </NativeIosPullToRefresh>
 
-      <Modal
+      <ActivityV2JoinRequestModal
         open={Boolean(joinRequestId)}
         onClose={closeJoinRequest}
-        title="Trade room request"
-        size="sm"
-        closeDisabled={Boolean(joinAction)}
-        footer={
-          joinRequestStatus === "pending" && openJoinRequest ? (
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                disabled={Boolean(joinAction)}
-                onClick={() => void respondToJoinRequest("decline")}
-                className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
-              >
-                {joinAction === "decline" ? "Declining…" : "Decline"}
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(joinAction)}
-                onClick={() => void respondToJoinRequest("approve")}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-500 disabled:opacity-50"
-              >
-                {joinAction === "approve" ? "Approving…" : "Approve"}
-              </button>
-            </div>
-          ) : (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={closeJoinRequest}
-                className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-200 transition hover:bg-white/10"
-              >
-                Close
-              </button>
-            </div>
-          )
-        }
-      >
-        {loading && !openJoinRequest ? (
-          <p className="text-sm text-gray-300">Loading this request…</p>
-        ) : openJoinRequest ? (
-          <div className="space-y-2 text-sm text-gray-300">
-            <p>
-              {formatTradeRoomJoinRequestMessage(
-                senderDisplayName(joinRequestSender),
-                joinRequestMeta?.room_name
-              )}
-            </p>
-            <p className="text-gray-400">
-              {joinRequestStatus === "approved"
-                ? "Approved"
-                : joinRequestStatus === "rejected"
-                  ? "Declined"
-                  : "Waiting for your decision"}
-            </p>
-            {joinError ? <p className="text-red-300">{joinError}</p> : null}
-          </div>
-        ) : (
-          <p className="text-sm text-gray-300">
-            This join request is no longer in your notifications.
-          </p>
-        )}
-      </Modal>
+        loading={loading}
+        hasRequest={Boolean(openJoinRequest)}
+        status={joinRequestStatus}
+        sender={joinRequestSender}
+        roomName={joinRequestMeta?.room_name}
+        joinError={joinError}
+        joinAction={joinAction}
+        onApprove={() => void respondToJoinRequest("approve")}
+        onDecline={() => void respondToJoinRequest("decline")}
+      />
 
       <Modal
         open={showClearConfirm}

@@ -24,6 +24,8 @@ type ProfileCreateMenuProps = {
   /** Header action button vs empty-state text link */
   variant?: "button" | "link"
   className?: string
+  /** Profile Web V2 semantic menu surfaces */
+  profileV2?: boolean
 }
 
 function StoryIcon({ className }: { className?: string }) {
@@ -62,10 +64,12 @@ function MenuOptionsList({
   items,
   onItemAction,
   touch = false,
+  profileV2 = false,
 }: {
   items: CreateMenuEntry[]
   onItemAction: (item: CreateMenuEntry) => void
   touch?: boolean
+  profileV2?: boolean
 }) {
   return (
     <ul className="p-1.5" role="menu">
@@ -76,15 +80,25 @@ function MenuOptionsList({
             role="menuitem"
             disabled={item.disabled}
             onClick={() => onItemAction(item)}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-              touch ? "min-h-11" : ""
-            } ${
-              item.disabled
-                ? "cursor-not-allowed text-gray-400"
-                : "text-gray-100 hover:bg-emerald-500/15 hover:text-emerald-100"
-            }`}
+            className={
+              profileV2
+                ? `tt-profile-v2-create-menu-item ${touch ? "min-h-11" : ""}`
+                : `flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
+                    touch ? "min-h-11" : ""
+                  } ${
+                    item.disabled
+                      ? "cursor-not-allowed text-gray-400"
+                      : "text-gray-100 hover:bg-emerald-500/15 hover:text-emerald-100"
+                  }`
+            }
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-base">
+            <span
+              className={
+                profileV2
+                  ? "tt-profile-v2-create-menu-icon"
+                  : "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-base"
+              }
+            >
               {item.icon}
             </span>
             <span className="min-w-0 flex-1 font-medium">{item.label}</span>
@@ -107,6 +121,7 @@ export default function ProfileCreateMenu({
   onCreateQuickTrade,
   variant = "button",
   className,
+  profileV2 = false,
 }: ProfileCreateMenuProps) {
   const [open, setOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
@@ -267,6 +282,7 @@ export default function ProfileCreateMenu({
               items={menuItems}
               onItemAction={handleItemAction}
               touch
+              profileV2={profileV2}
             />
             <div className="border-t border-white/10 p-3">
               <button
@@ -297,14 +313,32 @@ export default function ProfileCreateMenu({
         <div
           role="menu"
           aria-label="Create content"
-          className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#0b1f3a] shadow-xl shadow-black/40"
+          className={
+            profileV2
+              ? "tt-profile-v2-create-menu absolute right-0 top-full z-50 mt-2 w-56"
+              : "absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#0b1f3a] shadow-xl shadow-black/40"
+          }
         >
-          <div className="border-b border-white/10 px-3 py-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <div
+            className={
+              profileV2
+                ? "tt-profile-v2-create-menu-header"
+                : "border-b border-white/10 px-3 py-2"
+            }
+          >
+            <p
+              className={
+                profileV2 ? "" : "text-xs font-semibold uppercase tracking-wide text-gray-400"
+              }
+            >
               Create
             </p>
           </div>
-          <MenuOptionsList items={menuItems} onItemAction={handleItemAction} />
+          <MenuOptionsList
+            items={menuItems}
+            onItemAction={handleItemAction}
+            profileV2={profileV2}
+          />
         </div>
       ) : null}
 

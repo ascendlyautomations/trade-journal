@@ -1,0 +1,317 @@
+/**
+ * Backtesting Web V2 ([data-tt-backtest-v2]).
+ * Semantic surfaces, bounded charts, legacy glass neutralization.
+ */
+
+[data-tt-backtest-v2].tt-backtest-v2-page {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+}
+
+body:has([data-tt-backtest-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-backtest-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-inner {
+  width: 100%;
+  min-width: 0;
+  padding-block: 0.75rem 1.5rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-backtest-v2] .tt-backtest-v2-inner {
+    padding-block: 0.875rem 2rem;
+  }
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-backtest-v2] .tt-backtest-v2-stack {
+    gap: 1.125rem;
+  }
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-lede {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--tt-text-muted);
+  margin: 0;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-card {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card, none);
+  backdrop-filter: none;
+}
+
+html[data-tt-appearance="light"] [data-tt-backtest-v2] .tt-backtest-v2-card {
+  background-color: #ffffff;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-section-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+  margin: 0 0 0.5rem;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-positive {
+  color: var(--tt-positive);
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-negative {
+  color: var(--tt-negative);
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-muted {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-overview-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-backtest-v2] .tt-backtest-v2-overview-split {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 1rem;
+  }
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-equity-plot {
+  width: 100%;
+  min-width: 0;
+  height: 220px;
+  max-height: 280px;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  [data-tt-backtest-v2] .tt-backtest-v2-equity-plot {
+    height: 260px;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-backtest-v2] .tt-backtest-v2-equity-plot {
+    height: 280px;
+  }
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-equity-plot .recharts-responsive-container {
+  height: 100% !important;
+  max-height: 100%;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  [data-tt-backtest-v2] .tt-backtest-v2-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-kpi-tile {
+  padding: 0.625rem 0.75rem;
+  min-width: 0;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-surface) 96%, var(--tt-text));
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-kpi-label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-kpi-value {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+  word-break: break-word;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: var(--tt-radius-md);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: var(--tt-accent, #2563eb);
+  transition: filter 0.15s ease;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  transition: background-color 0.15s ease;
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-btn-secondary:hover {
+  background-color: var(--tt-surface-hover, color-mix(in srgb, var(--tt-surface) 90%, var(--tt-text)));
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: transparent;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-backtest-v2] .tt-backtest-v2-filter-field-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+  margin-bottom: 0.25rem;
+}
+
+/* Scoped filter controls (paired with .tt-backtest-lab) */
+[data-tt-backtest-v2].tt-backtest-lab {
+  --tt-bl-control-h: 2.5rem;
+  --tt-bl-control-radius: var(--tt-radius-md, 0.5rem);
+  --tt-bl-control-border: var(--tt-border);
+  --tt-bl-control-bg: var(--tt-surface);
+  --tt-bl-control-text: var(--tt-text);
+  --tt-bl-control-muted: var(--tt-text-muted);
+  --tt-bl-card-border: var(--tt-border);
+  --tt-bl-card-bg: var(--tt-surface);
+  --tt-bl-tab-track: color-mix(in srgb, var(--tt-surface) 88%, var(--tt-text));
+  --tt-bl-tab-inactive: var(--tt-text-muted);
+  --tt-bl-tab-active-bg: color-mix(in srgb, var(--tt-accent, #38bdf8) 14%, var(--tt-surface));
+  --tt-bl-tab-active-border: color-mix(in srgb, var(--tt-accent, #38bdf8) 45%, transparent);
+  --tt-bl-tab-active-text: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-backtest-v2].tt-backtest-lab {
+  --tt-bl-control-bg: #ffffff;
+  --tt-bl-card-bg: #ffffff;
+}
+
+[data-tt-backtest-v2] .backtest-lab-section-card,
+[data-tt-backtest-v2] .backtest-lab-stat-tile {
+  backdrop-filter: none;
+}
+
+[data-tt-backtest-v2] .backtest-lab-section-card {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+html[data-tt-appearance="light"] [data-tt-backtest-v2] .backtest-lab-section-card {
+  background-color: #ffffff;
+}
+
+/* Neutralize legacy utility colors inside V2 scope */
+[data-tt-backtest-v2] .text-emerald-300,
+[data-tt-backtest-v2] .text-emerald-400 {
+  color: var(--tt-positive) !important;
+}
+
+[data-tt-backtest-v2] .text-red-400 {
+  color: var(--tt-negative) !important;
+}
+
+[data-tt-backtest-v2] :is(.text-white, .text-gray-100) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-backtest-v2] :is(.text-gray-200, .text-gray-300, .text-gray-400) {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-backtest-v2] .text-blue-300 {
+  color: var(--tt-accent, var(--tt-text)) !important;
+}
+
+/* Portaled CustomSelect menus */
+body:has([data-tt-backtest-v2]) .backtest-lab-select-menu {
+  background-color: var(--tt-surface);
+  border-color: var(--tt-border);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] body:has([data-tt-backtest-v2]) .backtest-lab-select-menu {
+  background-color: #ffffff;
+}
+
+body:has([data-tt-backtest-v2]) .backtest-lab-select-menu button {
+  color: var(--tt-text);
+}
+
+body:has([data-tt-backtest-v2]) .backtest-lab-select-menu button:hover,
+body:has([data-tt-backtest-v2]) .backtest-lab-select-menu button:focus-visible {
+  background-color: var(--tt-surface-hover, color-mix(in srgb, var(--tt-surface) 92%, var(--tt-text)));
+}

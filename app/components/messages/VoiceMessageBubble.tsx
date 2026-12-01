@@ -11,12 +11,15 @@ import {
   subscribeVoicePlayback,
   toggleVoicePlayback,
 } from "@/lib/voiceMessagePlayback"
+import { dmVoiceBubbleShellClass } from "@/lib/messagesV2Ui"
 
 type VoiceMessageBubbleProps = {
   messageId: string
   audioUrl: string
   durationMs?: number | null
   isOutgoing?: boolean
+  /** Web Messages V2 semantic bubbles (not native iOS). */
+  messagesV2?: boolean
 }
 
 export default function VoiceMessageBubble({
@@ -24,6 +27,7 @@ export default function VoiceMessageBubble({
   audioUrl,
   durationMs,
   isOutgoing = false,
+  messagesV2 = false,
 }: VoiceMessageBubbleProps) {
   const [, tick] = useState(0)
   const snapshot = getVoicePlaybackSnapshot()
@@ -42,11 +46,17 @@ export default function VoiceMessageBubble({
 
   useEffect(() => subscribeVoicePlayback(() => tick((value) => value + 1)), [])
 
-  const bubbleClass = isOutgoing
-    ? "bg-blue-500 text-white"
-    : "border border-white/10 bg-white/10 text-white"
-  const barActiveClass = isOutgoing ? "bg-white" : "bg-blue-400"
-  const barIdleClass = isOutgoing ? "bg-white/35" : "bg-blue-400/30"
+  const bubbleClass = dmVoiceBubbleShellClass(isOutgoing, !messagesV2)
+  const barActiveClass = messagesV2
+    ? "bg-[color:var(--tt-accent)]"
+    : isOutgoing
+      ? "bg-white"
+      : "bg-blue-400"
+  const barIdleClass = messagesV2
+    ? "tt-messages-v2-voice-bar-idle"
+    : isOutgoing
+      ? "bg-white/35"
+      : "bg-blue-400/30"
 
   return (
     <div

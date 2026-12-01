@@ -24,7 +24,7 @@ export type TradeSharePoolOptions = {
   selectedDate: string
   accountFilter: string
   accountTypeFilter: string
-  resultFilter?: "all" | "wins" | "losses"
+  resultFilter?: "all" | "wins" | "losses" | "breakeven"
   /** Matches dashboard “Public Trades” narrowing */
   showPublicOnly?: boolean
   accountById?: Record<
@@ -73,6 +73,7 @@ export function filterTradesForPerformanceSharePool(
 
     if (resultFilter === "wins" && !(Number(trade.pnl) > 0)) return false
     if (resultFilter === "losses" && !(Number(trade.pnl) < 0)) return false
+    if (resultFilter === "breakeven" && Number(trade.pnl) !== 0) return false
 
     if (
       !tradeMatchesAccountFilter(

@@ -5,7 +5,6 @@ import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { supabase } from "@/lib/supabaseClient"
 import { sendStoryReply } from "@/lib/sendStoryReply"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
-import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 
 type StoryReplyInputProps = {
@@ -13,6 +12,10 @@ type StoryReplyInputProps = {
   storyOwnerId: string
   storyOwnerUsername?: string | null
   story: { id: string; image_url: string }
+  isStoryLiked?: boolean
+  isTogglingStoryLike?: boolean
+  onToggleStoryLike?: () => void
+  onComposingChange?: (composing: boolean) => void
   onSent?: () => void
   onError?: (message: string) => void
 }
@@ -35,6 +38,10 @@ function StoryReplyInput({
   storyOwnerId,
   storyOwnerUsername,
   story,
+  isStoryLiked = false,
+  isTogglingStoryLike = false,
+  onToggleStoryLike,
+  onComposingChange,
   onSent,
   onError,
 }: StoryReplyInputProps) {
@@ -95,10 +102,33 @@ function StoryReplyInput({
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-2">
+        {onToggleStoryLike ? (
+          <button
+            type="button"
+            aria-label={isStoryLiked ? "Unlike story" : "Like story"}
+            onClick={() => onToggleStoryLike()}
+            disabled={isTogglingStoryLike}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/10 disabled:opacity-50"
+          >
+            <svg
+              className={`h-[18px] w-[18px] ${
+                isStoryLiked ? "fill-red-500 text-red-500" : "fill-none text-white"
+              }`}
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" />
+            </svg>
+          </button>
+        ) : null}
         <input
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onFocus={() => onComposingChange?.(true)}
+          onBlur={() => onComposingChange?.(false)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault()

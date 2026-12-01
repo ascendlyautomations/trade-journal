@@ -40,7 +40,7 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
 
   return (
     <div
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 text-[10px] font-semibold text-gray-200"
+        className="tt-feed-v2-rail-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--tt-surface-hover)] text-[10px] font-semibold text-[color:var(--tt-text-muted)]"
       aria-hidden
     >
       {roomDisplayInitials(room.name)}
@@ -48,16 +48,22 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
   )
 }
 
-export default function FeedPopularRooms() {
+type FeedPopularRoomsProps = {
+  discoveryActive?: boolean
+}
+
+export default function FeedPopularRooms({
+  discoveryActive = false,
+}: FeedPopularRoomsProps) {
   const [rooms, setRooms] = useState<PopularTradeRoom[] | null>(null)
 
   useEffect(() => {
+    if (!discoveryActive) return
     let cancelled = false
     let started = false
-    const desktop = window.matchMedia("(min-width: 1280px)")
 
     const load = () => {
-      if (cancelled || started || isNativeIos() || !desktop.matches) return
+      if (cancelled || started || isNativeIos() || !discoveryActive) return
       started = true
       scheduleDeferredWork(() => {
         if (cancelled) return
@@ -71,28 +77,24 @@ export default function FeedPopularRooms() {
     }
 
     load()
-    desktop.addEventListener("change", load)
     return () => {
       cancelled = true
-      desktop.removeEventListener("change", load)
     }
-  }, [])
+  }, [discoveryActive])
 
   if (rooms && rooms.length === 0) return null
 
   return (
     <section
       aria-label="Popular Trade Rooms"
-      className="rounded-xl border border-white/10 bg-white/5 p-3"
+      className="tt-feed-v2-rail-panel"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-white">
-          Popular Trade Rooms
-        </h2>
+        <h2 className="tt-feed-v2-rail-title">Popular Trade Rooms</h2>
         <Link
           href="/community"
           prefetch={false}
-          className="shrink-0 text-xs font-medium text-blue-300 hover:text-blue-200"
+          className="tt-feed-v2-rail-link shrink-0"
         >
           See All
         </Link>
@@ -117,14 +119,14 @@ export default function FeedPopularRooms() {
               <Link
                 href={roomHref(room)}
                 prefetch={false}
-                className="flex min-w-0 items-center gap-2.5 rounded-lg transition hover:bg-white/5"
+                className="tt-feed-v2-rail-row min-w-0"
               >
                 <RoomAvatar room={room} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-white">
+                  <span className="tt-feed-v2-rail-primary block truncate">
                     {room.name}
                   </span>
-                  <span className="block truncate text-xs text-gray-400">
+                  <span className="tt-feed-v2-rail-secondary block truncate">
                     {room.memberCount.toLocaleString()} member
                     {room.memberCount === 1 ? "" : "s"}
                   </span>

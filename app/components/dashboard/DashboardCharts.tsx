@@ -5,8 +5,11 @@ import { memo, type ComponentProps, type ReactNode } from "react"
 import DashboardMobileProTabs from "./DashboardMobileProTabs"
 import DashboardStatsGrid from "./DashboardStatsGrid"
 import type { WeekdayChartPoint } from "./DashboardWeekdayChart"
+import type { WeekdayHeatmapSummary } from "@/lib/analytics/dashboardChartBuckets"
+import type { DashboardChartDrilldownHandler } from "./DashboardDesktopTerminal"
 import MobileWebDashboardSessions from "@/app/components/mobile/dashboard/MobileWebDashboardSessions"
 import MobileWebDashboardWeekdays from "@/app/components/mobile/dashboard/MobileWebDashboardWeekdays"
+import MobileWebDashboardChartBlock from "@/app/components/mobile/dashboard/MobileWebDashboardChartBlock"
 import { lastEquityPointValue } from "@/lib/mobileWebDashboard"
 import type { DashboardRrTargetAnalysis } from "@/lib/dashboardRrTargetAnalysis"
 
@@ -67,6 +70,8 @@ type DashboardChartsProps = Omit<
   deferredSectionsReady: boolean
   equityData: ComponentProps<typeof DashboardEquityCurve>["data"]
   weekdayData: WeekdayChartPoint[]
+  weekdayHeatmap: WeekdayHeatmapSummary
+  onChartDrilldown?: DashboardChartDrilldownHandler
   sessionPieData: ComponentProps<typeof DashboardSessionChart>["sessionPieData"]
   sessionBuckets: ComponentProps<typeof DashboardSessionChart>["sessionBuckets"]
   maxDrawdown: ComponentProps<typeof DashboardMaxDrawdown>["maxDrawdown"]
@@ -103,6 +108,8 @@ function DashboardCharts({
   deferredSectionsReady,
   equityData,
   weekdayData,
+  weekdayHeatmap,
+  onChartDrilldown,
   sessionPieData,
   sessionBuckets,
   maxDrawdown,
@@ -144,7 +151,18 @@ function DashboardCharts({
   onOpenEquityDrawdownSettings,
 }: DashboardChartsProps) {
   const weekdayChart = deferredSectionsReady ? (
-    <MobileWebDashboardWeekdays data={weekdayData} totalTrades={totalTrades} />
+    <MobileWebDashboardWeekdays
+      heatmap={weekdayHeatmap}
+      onSelectBar={
+        onChartDrilldown
+          ? (point) =>
+              onChartDrilldown({
+                bucketLabel: point.label,
+                futuresWeekdayCalendar: point.calendarWeekday,
+              })
+          : undefined
+      }
+    />
   ) : (
     <ChartSkeleton className="h-48" />
   )
@@ -271,6 +289,17 @@ function DashboardCharts({
         ) : null}
       </div>
 
+      {!isPro ? (
+        <div className="md:hidden">
+          <MobileWebDashboardChartBlock
+            title="Weekdays"
+            subtitle="P&L across the trading week"
+          >
+            {weekdayChart}
+          </MobileWebDashboardChartBlock>
+        </div>
+      ) : null}
+
       {isPro && mobileProTabs ? (
         <DashboardMobileProTabs
           {...mobileProTabs}
@@ -278,6 +307,7 @@ function DashboardCharts({
           weekdaySlot={weekdayChart}
           sessionsSlot={sessionChartMobile}
           showSessions={showSessions}
+          onChartDrilldown={onChartDrilldown}
           hourData={hourData}
           maxDrawdown={maxDrawdown}
           avgWin={avgWin}

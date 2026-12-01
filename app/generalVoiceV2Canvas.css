@@ -1,0 +1,43 @@
+/* General Voice persistent chrome — uses semantic tokens on all routes. */
+
+.tt-general-voice-bar {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+.tt-general-voice-bar-minimized {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+.tt-general-voice-bar-icon-btn {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-sm, 8px);
+  color: var(--tt-text-secondary);
+}
+
+.tt-general-voice-bar-icon-btn:hover {
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+.tt-general-voice-leave-btn {
+  border: 1px solid color-mix(in srgb, var(--tt-danger) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-danger) 12%, var(--tt-surface));
+  color: var(--tt-danger);
+}
+
+.tt-general-voice-participant-row:hover {
+  background-color: var(--tt-surface-nested);
+}
+
+.tt-general-voice-participant--speaking {
+  outline: 1px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  border-radius: 9999px;
+}

@@ -39,6 +39,7 @@ import { presentTradeRoomBroadcastStudio } from "@/lib/livekit/client/tradeRoomB
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import TradeRoomBroadcastDurationChrome from "./TradeRoomBroadcastDurationChrome.tsx"
+import TradeRoomObsPhaseStatus from "./TradeRoomObsPhaseStatus.tsx"
 
 type Props = {
   accessToken: string | null
@@ -245,14 +246,17 @@ export default function TradeRoomBroadcastGlobalChrome({
       <TradeRoomBroadcastShareScreenControls />
       <TradeRoomBroadcastScreenOverlayControls />
       {statusBanner ? (
-        <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+        <p className="rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-2 text-sm text-[color:var(--tt-accent)]">
           {statusBanner}
         </p>
       ) : null}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-white/60">
+      {broadcast.status.videoSource === "obs" ? (
+        <TradeRoomObsPhaseStatus className="mb-1" />
+      ) : null}
+      <div className="tt-broadcast-host-controls-bar flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs">
           <span>{connLabel}</span>
-          <span className="inline-flex items-center gap-1 text-amber-300">
+          <span className="inline-flex items-center gap-1 text-[color:var(--tt-accent)]">
             <Hand size={14} />
             {broadcast.raisedHandIdentities.length} raised
           </span>
@@ -262,7 +266,7 @@ export default function TradeRoomBroadcastGlobalChrome({
             <button
               type="button"
               disabled={broadcast.isBusy}
-              className="rounded-lg border border-white/15 px-3 py-2 text-sm"
+              className="tt-v2-btn-secondary px-3 py-2 text-sm disabled:opacity-50"
               onClick={() => void retryTradeRoomBroadcasterCapture()}
             >
               Retry
@@ -270,30 +274,36 @@ export default function TradeRoomBroadcastGlobalChrome({
           ) : null}
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm"
+            className="tt-v2-btn-secondary inline-flex items-center gap-2 px-3 py-2 text-sm"
             onClick={() => void toggleTradeRoomBroadcastMicMuted()}
+            title="Browser moderation microphone — does not mute OBS program audio"
           >
             {broadcast.broadcasterMicMuted ? <MicOff size={16} /> : <Mic size={16} />}
-            {broadcast.broadcasterMicMuted ? "Mic off" : "Mic on"}
+            {broadcast.broadcasterMicMuted ? "Host mic off" : "Host mic on"}
           </button>
           <button
             type="button"
             disabled={broadcast.isBusy}
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-500 disabled:opacity-60"
+            className="tt-v2-btn-destructive inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold disabled:opacity-50"
             onClick={() => setConfirmEnd(true)}
           >
-            End stream
+            End broadcast
           </button>
         </div>
       </div>
     </div>
   )
 
+  const obsHostPrivatePrep =
+    broadcast.isPublishing &&
+    broadcast.status.videoSource === "obs" &&
+    broadcast.status.publicLive !== true
+
   if (broadcast.studioPresentation === "mini") {
     if (mobilePersistentBar) return null
     return (
       <div
-        className={`${miniPanelPosition} w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-xl border border-red-500/25 bg-zinc-950 shadow-2xl`}
+        className={`tt-broadcast-host-mini ${miniPanelPosition} w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-xl border shadow-2xl`}
       >
         <div className="relative aspect-video bg-black">
           <video
@@ -304,9 +314,17 @@ export default function TradeRoomBroadcastGlobalChrome({
             muted
             playsInline
           />
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-            <Radio className="h-3 w-3" aria-hidden />
-            LIVE
+          <span
+            className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+              obsHostPrivatePrep
+                ? "tt-broadcast-prep-pill"
+                : "bg-[color:var(--tt-danger)] text-white"
+            }`}
+          >
+            {!obsHostPrivatePrep ? (
+              <Radio className="h-3 w-3" aria-hidden />
+            ) : null}
+            {obsHostPrivatePrep ? "PREP" : "LIVE"}
           </span>
           <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white/90">
             {broadcast.localViewerCount} watching
@@ -317,18 +335,20 @@ export default function TradeRoomBroadcastGlobalChrome({
             </div>
           ) : null}
         </div>
-        <div className="border-t border-white/10 bg-zinc-950/95 px-2 py-2">
+        <div className="border-t border-[color:var(--tt-border)] px-2 py-2">
           <TradeRoomBroadcastShareScreenControls compact className="mb-2 border-0 bg-transparent p-0" />
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 bg-zinc-950/95 px-2 py-2">
-          <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-white/90">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[color:var(--tt-border)] px-2 py-2">
+          <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-[color:var(--tt-text)]">
             {streamTitle}
           </p>
-          <span className="text-[10px] text-white/50">{connLabel}</span>
-          <span className="text-[10px] text-white/50">{elapsedDisplay}</span>
+          <span className="text-[10px] text-[color:var(--tt-text-muted)]">{connLabel}</span>
+          <span className="text-[10px] text-[color:var(--tt-text-muted)]">
+            {elapsedDisplay}
+          </span>
           <button
             type="button"
-            className="rounded-md bg-emerald-700 px-2 py-1 text-xs font-semibold text-white"
+            className="tt-v2-btn-primary px-2 py-1 text-xs font-semibold"
             onClick={() => presentTradeRoomBroadcastStudio()}
           >
             Expand
@@ -337,7 +357,7 @@ export default function TradeRoomBroadcastGlobalChrome({
             <button
               type="button"
               disabled={broadcast.isBusy}
-              className="rounded-md border border-white/15 px-2 py-1 text-xs text-white"
+              className="tt-v2-btn-secondary px-2 py-1 text-xs disabled:opacity-50"
               onClick={() => void retryTradeRoomBroadcasterCapture()}
             >
               Retry
@@ -345,8 +365,8 @@ export default function TradeRoomBroadcastGlobalChrome({
           ) : null}
           <button
             type="button"
-            className="rounded-md p-1 text-white/80"
-            aria-label={broadcast.broadcasterMicMuted ? "Unmute" : "Mute"}
+            className="tt-v2-btn-secondary p-1"
+            aria-label={broadcast.broadcasterMicMuted ? "Unmute host mic" : "Mute host mic"}
             onClick={() => void toggleTradeRoomBroadcastMicMuted()}
           >
             {broadcast.broadcasterMicMuted ? <MicOff size={16} /> : <Mic size={16} />}
@@ -354,26 +374,28 @@ export default function TradeRoomBroadcastGlobalChrome({
           <button
             type="button"
             disabled={broadcast.isBusy}
-            className="ml-auto rounded-md bg-red-600 px-2 py-1 text-xs font-semibold text-white disabled:opacity-60"
+            className="tt-v2-btn-destructive ml-auto px-2 py-1 text-xs font-semibold disabled:opacity-50"
             onClick={() => setConfirmEnd(true)}
           >
-            End stream
+            End
           </button>
         </div>
         {confirmEnd ? (
-          <div className="border-t border-white/10 bg-zinc-900 p-2 text-xs text-white">
-            End stream for everyone?
+          <div className="tt-broadcast-host-end-confirm border-t p-2 text-xs">
+            End broadcast for everyone? Stops the server session and revokes streaming
+            credentials.
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
-                className="rounded bg-red-600 px-2 py-1"
+                disabled={broadcast.isBusy}
+                className="tt-v2-btn-destructive px-2 py-1 disabled:opacity-50"
                 onClick={() => void endStream()}
               >
-                End stream
+                End broadcast
               </button>
               <button
                 type="button"
-                className="rounded bg-zinc-700 px-2 py-1"
+                className="tt-v2-btn-secondary px-2 py-1"
                 onClick={() => setConfirmEnd(false)}
               >
                 Cancel
@@ -391,16 +413,28 @@ export default function TradeRoomBroadcastGlobalChrome({
       title={broadcast.roomTitle ?? "Trade Room"}
       headerMeta={
         <>
-          <span className="rounded bg-red-600 px-1.5 py-0.5 font-bold text-white">LIVE</span>
+          {obsHostPrivatePrep ? (
+            <span className="tt-broadcast-prep-pill rounded-full px-2 py-0.5 text-xs font-bold">
+              PREPARING
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded bg-[color:var(--tt-danger)] px-1.5 py-0.5 text-xs font-bold text-white">
+              <Radio className="h-3 w-3" aria-hidden />
+              LIVE
+            </span>
+          )}
           <span>{elapsedDisplay}</span>
-          <span>{broadcast.localViewerCount} watching</span>
-          <span className="text-white/50">{connLabel}</span>
+          <span>
+            {broadcast.localViewerCount} watching
+            {obsHostPrivatePrep ? " (private)" : ""}
+          </span>
+          <span className="text-[color:var(--tt-text-muted)]">{connLabel}</span>
         </>
       }
       headerActions={
         <button
           type="button"
-          className="rounded-lg border border-white/15 p-2"
+          className="tt-v2-btn-secondary tt-trade-rooms-v2-header-icon-btn"
           aria-label="Minimize studio"
           onClick={() => setTradeRoomBroadcastStudioPresentation("mini")}
         >
@@ -443,15 +477,18 @@ export default function TradeRoomBroadcastGlobalChrome({
       confirmDialog={
         confirmEnd ? (
           <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-4">
-            <div className="max-w-sm rounded-xl bg-zinc-900 p-4">
-              <h2 className="text-lg font-semibold">End stream?</h2>
-              <p className="mt-2 text-sm text-white/70">
-                Ends the server session even if LiveKit is disconnected.
+            <div className="tt-broadcast-host-end-confirm max-w-sm rounded-xl p-4 shadow-xl">
+              <h2 className="text-lg font-semibold text-[color:var(--tt-text)]">
+                End broadcast?
+              </h2>
+              <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
+                Ends the server session for everyone, revokes OBS/streaming credentials,
+                and updates live discovery — even if LiveKit is disconnected.
               </p>
               <div className="mt-4 flex justify-end gap-2">
                 <button
                   type="button"
-                  className="rounded-lg px-3 py-2 text-sm"
+                  className="tt-v2-btn-secondary px-3 py-2 text-sm"
                   onClick={() => setConfirmEnd(false)}
                 >
                   Cancel
@@ -459,10 +496,10 @@ export default function TradeRoomBroadcastGlobalChrome({
                 <button
                   type="button"
                   disabled={broadcast.isBusy}
-                  className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold disabled:opacity-60"
+                  className="tt-v2-btn-destructive px-3 py-2 text-sm font-semibold disabled:opacity-50"
                   onClick={() => void endStream()}
                 >
-                  End stream
+                  {broadcast.isBusy ? "Ending…" : "End broadcast"}
                 </button>
               </div>
             </div>

@@ -1,0 +1,34 @@
+{
+  "configurations" : [
+    {
+      "id" : "F4E8A201-6B3C-4F5A-9D10-8C2E1A004D01",
+      "name" : "Marketing Demo",
+      "options" : {
+        "maximumTestExecutionTimeAllowance" : 3600
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:TradeTraxs.xcodeproj",
+      "identifier" : "C73441A73025511900D1FF5B",
+      "name" : "TradeTraxsUITests"
+    },
+    "testExecutionOrdering" : "alphabetical"
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "selectedTests" : [
+        "MarketingDemoUITests"
+      ],
+      "target" : {
+        "containerPath" : "container:TradeTraxs.xcodeproj",
+        "identifier" : "C73441A73025511900D1FF5B",
+        "name" : "TradeTraxsUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

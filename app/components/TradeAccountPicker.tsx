@@ -19,10 +19,12 @@ import {
 import { ACCOUNT_VIEW_ONLY_BADGE } from "@/lib/freePlanAccountSlots"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import {
+  COPY_TRADING_ALL_FILTER_KEY,
   copyGroupFilterValue,
   findCopyGroupByFilterValue,
   findCopyGroupById,
   isCopyGroupFilterValue,
+  isCopyTradingAllFilterValue,
   MANAGE_COPY_GROUPS_SETTINGS_HREF,
 } from "@/lib/tradeAccountSelection"
 import {
@@ -40,6 +42,8 @@ import {
   ACCOUNT_DROPDOWN_ROW_TEXT_CLASS,
   ACCOUNT_DROPDOWN_SUBMISSION_WRAPPER_CLASS,
   ACCOUNT_DROPDOWN_TRIGGER_CLASS,
+  ACCOUNT_DROPDOWN_V2_FILTER_TRIGGER_CLASS,
+  ACCOUNT_DROPDOWN_V2_FILTER_WRAPPER_CLASS,
 } from "@/lib/accountDropdownStyles"
 import { cn } from "@/app/components/ui/cn"
 import {
@@ -140,6 +144,8 @@ type TradeAccountPickerProps = {
   className?: string
   triggerId?: string
   triggerClassName?: string
+  /** Extra classes on the body-portaled account menu (e.g. trade-entry V2 tokens). */
+  portalMenuClassName?: string
   /** Enables Copy Trading navigation when true. */
   isPro?: boolean
   copyGroups?: CopyTradingGroup[]
@@ -160,7 +166,7 @@ type TradeAccountPickerProps = {
   /** Lazy-load hook for copy trading groups when the menu opens. */
   onPickerOpen?: () => void
   /** Dashboard filter bar — wider desktop trigger. */
-  filterLayout?: "default" | "dashboard"
+  filterLayout?: "default" | "dashboard" | "v2"
   /** Restrict visible accounts (Backtest Lab entry). */
   accountScope?: TradeAccountPickerScope
   /** Account rows shown before "View More Accounts" (headers excluded). */
@@ -282,6 +288,7 @@ export default function TradeAccountPicker({
   className = "",
   triggerId,
   triggerClassName,
+  portalMenuClassName,
   isPro = false,
   copyGroups = [],
   selectedAccount = null,
@@ -313,9 +320,11 @@ export default function TradeAccountPicker({
   const resolvedTriggerClassName =
     triggerClassName ??
     (isFilterMode
-      ? filterLayout === "dashboard"
-        ? ACCOUNT_DROPDOWN_DASHBOARD_FILTER_TRIGGER_CLASS
-        : ACCOUNT_DROPDOWN_FILTER_TRIGGER_CLASS
+      ? filterLayout === "v2"
+        ? ACCOUNT_DROPDOWN_V2_FILTER_TRIGGER_CLASS
+        : filterLayout === "dashboard"
+          ? ACCOUNT_DROPDOWN_DASHBOARD_FILTER_TRIGGER_CLASS
+          : ACCOUNT_DROPDOWN_FILTER_TRIGGER_CLASS
       : ACCOUNT_DROPDOWN_TRIGGER_CLASS)
 
   const [open, setOpen] = useState(false)
@@ -375,6 +384,9 @@ export default function TradeAccountPicker({
     if (isFilterMode) {
       if (!filterValue || filterValue === "all") {
         return { kind: "text" as const, text: filterPlaceholder }
+      }
+      if (isCopyTradingAllFilterValue(filterValue)) {
+        return { kind: "text" as const, text: "All Copy Trading Accounts" }
       }
       if (selectedCopyGroup) {
         return { kind: "text" as const, text: selectedCopyGroup.name }
@@ -690,6 +702,19 @@ export default function TradeAccountPicker({
 
       <DropdownDivider />
 
+      {isFilterMode ? (
+        <ItemRow
+          onClick={() => {
+            onFilterChange?.(COPY_TRADING_ALL_FILTER_KEY)
+            closeMenu()
+          }}
+        >
+          All Copy Trading Accounts
+        </ItemRow>
+      ) : null}
+
+      {isFilterMode && copyGroups.length > 0 ? <DropdownDivider /> : null}
+
       <div className="max-h-60 overflow-y-auto overscroll-contain">
         {copyGroups.length === 0 ? (
           <div className="px-3 py-2 text-sm text-gray-400">
@@ -730,9 +755,11 @@ export default function TradeAccountPicker({
     <div
       className={cn(
         isFilterMode
-          ? filterLayout === "dashboard"
-            ? ACCOUNT_DROPDOWN_DASHBOARD_FILTER_WRAPPER_CLASS
-            : ACCOUNT_DROPDOWN_FILTER_WRAPPER_CLASS
+          ? filterLayout === "v2"
+            ? ACCOUNT_DROPDOWN_V2_FILTER_WRAPPER_CLASS
+            : filterLayout === "dashboard"
+              ? ACCOUNT_DROPDOWN_DASHBOARD_FILTER_WRAPPER_CLASS
+              : ACCOUNT_DROPDOWN_FILTER_WRAPPER_CLASS
           : "flex min-w-0 flex-col gap-2 sm:flex-row sm:items-stretch",
         !isFilterMode && ACCOUNT_DROPDOWN_SUBMISSION_WRAPPER_CLASS,
         className
@@ -781,6 +808,10 @@ export default function TradeAccountPicker({
                 ref={menuRef}
                 className={cn(
                   ACCOUNT_DROPDOWN_PORTAL_MENU_CLASS,
+                  portalMenuClassName,
+                  isFilterMode &&
+                    filterLayout === "v2" &&
+                    "tt-trades-v2-portaled-menu",
                   // Pin footer actions (Add Account) — do not clip the whole panel.
                   "max-h-none overflow-hidden p-0 max-md:w-max max-md:min-w-full max-md:max-w-[calc(100vw-1.5rem)]"
                 )}

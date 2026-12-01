@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react"
 import {
   COMPARATIVE_MIN_PER_SIDE,
-  easternHour,
   knownPnl,
   qualifiedExtreme,
 } from "@/lib/analytics/knownPnl"
@@ -51,6 +50,15 @@ import {
   tradeMatchesDashboardSelectedDate,
   tradeMatchesDashboardTimeFilter,
 } from "@/lib/dashboardTradeDate"
+import {
+  aggregateHourHeatmap,
+  aggregateWeekdayHeatmap,
+  tradingHoursSummaryAdapter,
+  weekdayLineSeriesFromHeatmap,
+  type TradingHoursChartSummary,
+  type TradingHoursHeatmapSummary,
+  type WeekdayHeatmapSummary,
+} from "@/lib/analytics/dashboardChartBuckets"
 import { formatDashboardEquityCurvePointDate } from "@/lib/dashboardLiveAccountValue"
 import {
   DASHBOARD_SESSION_DISPLAY_ORDER,
@@ -385,70 +393,8 @@ function calculateStreaks(trades: DashboardTradeRow[]) {
   }
 }
 
-export type TradingHoursSummary = {
-  hourlyMap: Record<number, number>
-  hasValidTradingHoursData: boolean
-  bestHour: number | null
-  worstHour: number | null
-}
-
-/** Hour from entry/exit time: full datetime, or HH:MM / HH:MM:SS. */
-function parseHourFromEntryOrExit(timeSource: unknown): number | null {
-  if (timeSource == null || timeSource === "") return null
-  const raw = String(timeSource).trim()
-  if (!raw) return null
-
-  const date = new Date(raw)
-  if (!Number.isNaN(date.getTime())) {
-    return easternHour(date)
-  }
-
-  const m = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/)
-  if (!m) return null
-  const h = parseInt(m[1], 10)
-  if (!Number.isFinite(h) || h < 0 || h > 23) return null
-  return h
-}
-
-function analyzeTradingHours(trades: DashboardTradeRow[]): TradingHoursSummary | null {
-  if (!trades || trades.length === 0) return null
-
-  const hourlyMap: Record<number, number> = {}
-
-  trades.forEach((trade) => {
-    const timeSource = resolveDashboardTradeTimeSource(trade)
-    if (!timeSource) return
-
-    const hour = parseHourFromEntryOrExit(timeSource)
-    if (hour === null) return
-
-    const pnl = knownPnl(trade.pnl)
-    if (pnl == null) return
-    hourlyMap[hour] = (hourlyMap[hour] || 0) + pnl
-  })
-
-  const hasValidTradingHoursData = Object.keys(hourlyMap).length > 1
-
-  let bestHour: number | null = null
-  let worstHour: number | null = null
-
-  if (hasValidTradingHoursData) {
-    const rows = Object.entries(hourlyMap).map(([h, pnl]) => ({
-      hour: Number(h),
-      pnl,
-    }))
-    rows.sort((a, b) => b.pnl - a.pnl)
-    bestHour = rows[0].hour
-    worstHour = rows[rows.length - 1].hour
-  }
-
-  return {
-    hourlyMap,
-    hasValidTradingHoursData,
-    bestHour,
-    worstHour,
-  }
-}
+export type { TradingHoursHeatmapSummary, WeekdayHeatmapSummary }
+export type TradingHoursSummary = TradingHoursChartSummary
 
 export type DashboardSymbolPerformanceRow = {
   ticker: string
@@ -534,6 +480,7 @@ export type DashboardAnalyticsResult = {
   expectancyData: DashboardExpectancyData | null
   streakData: DashboardStreakData | null
   hourData: TradingHoursSummary | null
+  weekdayHeatmap: WeekdayHeatmapSummary
   weekdayData: { day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri"; pnl: number }[]
   sessionPieData: { name: DashboardSessionBucket; value: number }[]
   insightBestSymbol: string | null
@@ -781,41 +728,11 @@ export function useDashboardAnalytics({
       value: sessionBuckets[name].totalTrades,
     }))
 
-    const weekdayMap: Record<"Mon" | "Tue" | "Wed" | "Thu" | "Fri", number> = {
-      Mon: 0,
-      Tue: 0,
-      Wed: 0,
-      Thu: 0,
-      Fri: 0
-    }
-
-    const tradingLongToShort: Record<
-      string,
-      keyof typeof weekdayMap
-    > = {
-      Monday: "Mon",
-      Tuesday: "Tue",
-      Wednesday: "Wed",
-      Thursday: "Thu",
-      Friday: "Fri",
-    }
-
-    filteredTrades.forEach((t) => {
-      const resolved = resolveDashboardTradeTimeSource(t)
-      if (!resolved) return
-      const longDay = getTradingWeekday(resolved)
-      if (!longDay) return
-      const short = tradingLongToShort[longDay]
-      if (!short) return
-      const pnl = knownPnl(t.pnl)
-      if (pnl == null) return
-      weekdayMap[short] += pnl
-    })
-
-    const weekdayData = (["Mon", "Tue", "Wed", "Thu", "Fri"] as const).map((day) => ({
-      day,
-      pnl: weekdayMap[day]
-    }))
+    const weekdayHeatmap = aggregateWeekdayHeatmap(filteredTrades)
+    const weekdayData = weekdayLineSeriesFromHeatmap(weekdayHeatmap) as {
+      day: "Mon" | "Tue" | "Wed" | "Thu" | "Fri"
+      pnl: number
+    }[]
 
     const weekdayInsightStats: Record<string, { pnl: number; trades: number }> = {}
     filteredTrades.forEach((trade) => {
@@ -874,7 +791,9 @@ export function useDashboardAnalytics({
     const maxDrawdown = computeMaxDrawdown(filteredTrades)
     const streakData = calculateStreaks(chronologicalTrades)
     const expectancyData = calculateExpectancy(filteredTrades)
-    const hourData = analyzeTradingHours(filteredTrades)
+    const hourData = tradingHoursSummaryAdapter(
+      filteredTrades.length > 0 ? aggregateHourHeatmap(filteredTrades) : null
+    )
     const equityDrawdownChartData = chronologicalTrades.reduce<
       DashboardEquityPoint[]
     >((points, trade, index) => {
@@ -995,6 +914,7 @@ export function useDashboardAnalytics({
       expectancyData,
       streakData,
       hourData,
+      weekdayHeatmap,
       weekdayData,
       sessionPieData,
       insightBestSymbol,

@@ -21,6 +21,7 @@ type EditorApi = ReturnType<typeof useStoryEditorState>
 type StoryEditorCanvasProps = {
   imageUrl: string
   imageNaturalSize: { width: number; height: number } | null
+  isVideo?: boolean
   editor: EditorApi
   className?: string
   onAddText: () => void
@@ -30,6 +31,7 @@ type StoryEditorCanvasProps = {
 export default function StoryEditorCanvas({
   imageUrl,
   imageNaturalSize,
+  isVideo = false,
   editor,
   className = "",
   onAddText,
@@ -204,7 +206,28 @@ export default function StoryEditorCanvas({
           onWheelCapture={onImageWheelEnd}
           aria-hidden={!imageManipEnabled}
         >
-          {imageRect ? (
+          {isVideo ? (
+            <video
+              src={imageUrl}
+              muted
+              playsInline
+              autoPlay
+              loop
+              className={`pointer-events-none absolute max-w-none select-none ${
+                imageRect ? "" : "inset-0 h-full w-full object-cover"
+              }`}
+              style={
+                imageRect
+                  ? {
+                      width: imageRect.width,
+                      height: imageRect.height,
+                      left: imageRect.x,
+                      top: imageRect.y,
+                    }
+                  : undefined
+              }
+            />
+          ) : imageRect ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={imageUrl}

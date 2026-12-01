@@ -33,12 +33,17 @@ export function chartAxisTick(fontSize: number) {
 /** Shared dark tooltip chrome for Recharts Tooltip. */
 export const chartTooltipStyles = {
   contentStyle: {
-    backgroundColor: READABLE_CHART_TOOLTIP_BG,
-    border: READABLE_CHART_TOOLTIP_BORDER,
+    backgroundColor: "var(--tt-chart-tooltip-bg, var(--tt-surface))",
+    border: "1px solid var(--tt-chart-tooltip-border, var(--tt-border))",
     borderRadius: "8px",
+    color: "var(--tt-chart-tooltip-text, var(--tt-text))",
   },
-  labelStyle: { color: READABLE_CHART_TOOLTIP_LABEL },
-  itemStyle: { color: READABLE_CHART_TOOLTIP_ITEM },
+  labelStyle: {
+    color: "var(--tt-text-muted, var(--chart-tooltip-label))",
+  },
+  itemStyle: {
+    color: "var(--tt-chart-tooltip-text, var(--tt-text))",
+  },
 } as const
 
 export const chartCartesianGridProps = {

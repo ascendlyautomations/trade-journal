@@ -4,37 +4,14 @@ import { computeMaxDrawdown } from "@/lib/dashboardMaxDrawdown"
 import { computeHoldTimeStats } from "@/lib/dashboardHoldTimeStats"
 import { computeLongShortPerformance } from "@/lib/dashboardLongShortStats"
 import { getDashboardTradingDayKey } from "@/lib/dashboardTradeDate"
+import {
+  aggregateHourHeatmap,
+  aggregateWeekdayHeatmap,
+  tradingHoursSummaryAdapter,
+} from "@/lib/analytics/dashboardChartBuckets"
 import { computeDemoDashboardStats } from "@/lib/demo/computeDemoDashboard"
 import { DEMO_TRADES } from "@/lib/demo/fixtures"
 import { averageMaxRrReachedFromTrades } from "@/lib/tradeRr"
-
-function tradingHoursFromHourlyMap(hourlyMap: Record<number, number>) {
-  let hasValidTradingHoursData = false
-  let bestHour: number | null = null
-  let worstHour: number | null = null
-  let bestPnl = -Infinity
-  let worstPnl = Infinity
-
-  for (const [hourKey, pnl] of Object.entries(hourlyMap)) {
-    hasValidTradingHoursData = true
-    const hour = Number(hourKey)
-    if (pnl > bestPnl) {
-      bestPnl = pnl
-      bestHour = hour
-    }
-    if (pnl < worstPnl) {
-      worstPnl = pnl
-      worstHour = hour
-    }
-  }
-
-  return {
-    hourlyMap,
-    hasValidTradingHoursData,
-    bestHour,
-    worstHour,
-  }
-}
 
 /** Demo props for {@link DashboardDesktopTerminal} on the marketing homepage. */
 export function getLandingMarketingDesktopTerminalProps(): DashboardDesktopTerminalProps {
@@ -84,7 +61,8 @@ export function getLandingMarketingDesktopTerminalProps(): DashboardDesktopTermi
     showSessions: true,
     sessionBuckets,
     weekdayData: weekdayChart,
-    hourData: tradingHoursFromHourlyMap(stats.hourlyMap),
+    weekdayHeatmap: aggregateWeekdayHeatmap(trades),
+    hourData: tradingHoursSummaryAdapter(aggregateHourHeatmap(trades)),
     longShortPerformance: computeLongShortPerformance(trades),
     holdTimeStats: computeHoldTimeStats(trades),
     liveAccountValue: null,

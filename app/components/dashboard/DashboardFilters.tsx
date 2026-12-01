@@ -14,6 +14,8 @@ import { usePlatformPresentation } from "@/app/components/platform/usePlatformPr
 import NativeIosDashboardActionBar from "@/app/components/platform/native/NativeIosDashboardActionBar"
 import NativeIosDashboardFilterSheet from "@/app/components/platform/native/NativeIosDashboardFilterSheet"
 import MobileWebDashboardTools from "@/app/components/mobile/dashboard/MobileWebDashboardTools"
+import DashboardV2FilterBar from "./v2/DashboardV2FilterBar"
+import { writeDashboardDestinationAccountFilterSeed } from "@/lib/dashboardDestinationAccountFilterSeed"
 
 export type DashboardFiltersProps = {
   isPro: boolean
@@ -201,6 +203,46 @@ export default function DashboardFilters({
 
   return (
     <div>
+      <div className="hidden md:block">
+        <DashboardV2FilterBar
+          isPro={isPro}
+          accounts={accounts}
+          accountFilter={accountFilter}
+          onAccountChange={onAccountChange}
+          accountTypeFilter={accountTypeFilter}
+          onAccountTypeChange={onAccountTypeChange}
+          timeframe={timeframe}
+          onTimeframeChange={onTimeframeChange}
+          customRangeStart={customRangeStart}
+          customRangeEnd={customRangeEnd}
+          onCustomRangeApply={onCustomRangeApply}
+          selectedDate={selectedDate}
+          onSelectedDateChange={onSelectedDateChange}
+          showPublicOnly={showPublicOnly}
+          onTogglePublicOnly={onTogglePublicOnly}
+          onOpenPerformanceShare={onOpenPerformanceShare}
+          onOpenQuickInput={onOpenQuickInput}
+          onOpenTradingReport={onOpenTradingReport}
+          showTradingReportButton={showTradingReportButton}
+          showControls={showControls}
+          onToggleShowControls={onToggleShowControls}
+          gearDraft={gearDraft}
+          setGearDraft={setGearDraft}
+          ddInputFocused={ddInputFocused}
+          setDdInputFocused={setDdInputFocused}
+          savingGearSettings={savingGearSettings}
+          hasUser={hasUser}
+          onSaveGear={onSaveGear}
+          onCancelGear={onCancelGear}
+          showShareControls={showShareControls}
+          performanceShareDisabled={performanceShareDisabled}
+          tradingReportDisabled={tradingReportDisabled}
+          showPropFirmLink={showPropFirmLink}
+          copyGroups={copyGroups}
+          onRequestCopyGroups={onRequestCopyGroups}
+        />
+      </div>
+      <div className="md:hidden">
       <TradeFilterBar
         className={DASHBOARD_MOBILE_FILTER_MARGIN_CLASS}
         mobileThreeRowLayout
@@ -236,6 +278,9 @@ export default function DashboardFilters({
               href="/calendar"
               data-tt-tour-target="dashboardCalendar"
               className="tt-dash-desktop-only h-[34px] shrink-0 rounded-md bg-white/10 px-3 text-sm text-white hover:bg-white/20"
+              onClick={() =>
+                writeDashboardDestinationAccountFilterSeed(accountFilter)
+              }
             >
               Calendar
             </Link>
@@ -306,6 +351,7 @@ export default function DashboardFilters({
           </Link>
         </div>
       ) : null}
+      </div>
     </div>
   )
 }

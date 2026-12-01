@@ -491,11 +491,43 @@ function InsightIcon({ tone }: { tone: InsightCard["tone"] }) {
   return <Lightbulb className="h-3.5 w-3.5 text-blue-300" aria-hidden />
 }
 
-export default function DashboardDesktopLower(props: DashboardDesktopLowerProps) {
+export type DashboardDesktopLowerPresentation = "full" | "v2Journal"
+
+export default function DashboardDesktopLower(
+  props: DashboardDesktopLowerProps & {
+    presentation?: DashboardDesktopLowerPresentation
+  }
+) {
   const cards = buildInsightCards(props)
+  const v2Journal = props.presentation === "v2Journal"
+
+  if (v2Journal) {
+    return (
+      <div className="tt-dash-desktop-lower hidden md:block">
+        <section>
+          <h2 className="tt-v2-section-label">Journal &amp; reports</h2>
+          <div className="tt-dash-journal mt-2">
+            <DashboardRecentTrades
+              presentation="journal"
+              trades={props.recentTrades}
+              hasAnyTrades={props.hasAnyTrades}
+              onSelectTrade={props.onSelectTrade}
+              viewAllHref="/trades"
+            />
+            <ReportsPanel
+              userId={props.userId}
+              trades={props.reportTrades}
+              onOpenPeriod={props.onOpenReportPeriod}
+              onOpenPsychology={props.onOpenPsychologyReport}
+            />
+          </div>
+        </section>
+      </div>
+    )
+  }
 
   return (
-    <div className="tt-dash-desktop-v1">
+    <div className="tt-dash-desktop-v1 tt-dash-desktop-lower hidden md:block">
       <section>
         <h2 className="tt-dash-section-title">Deeper Analytics</h2>
         <p className="tt-dash-section-subtitle mb-3">

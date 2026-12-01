@@ -36,10 +36,37 @@ export function decodeStoryReplyContent(
 
 export function storyReplyPreviewText(
   content: string | null | undefined,
-  fallback = "Replied to your story"
+  fallback = "Replied to a story"
 ): string {
   const payload = decodeStoryReplyContent(content)
   const text = payload?.text?.trim()
-  if (text) return text
+  if (text) return `Replied to a story: ${text}`
   return fallback
+}
+
+/** Detect story-reply JSON even when `type` is `text` (native/web legacy). */
+export function isStoryReplyContent(
+  content: string | null | undefined,
+  type?: string | null
+): boolean {
+  const normalized = type?.trim().toLowerCase()
+  if (normalized === STORY_REPLY_MESSAGE_TYPE) return true
+  if (normalized && normalized !== "text") return false
+  return decodeStoryReplyContent(content) != null
+}
+
+/** Owner-aware context line (mirrors native StoryReplyMessageSupport labels). */
+export function storyReplyContextLabel(
+  payload: StoryReplyPayload,
+  viewerUserId: string | null | undefined
+): string {
+  const ownerId = payload.story_owner_id
+  const username = payload.story_owner_username?.trim()
+  if (viewerUserId && ownerId && viewerUserId === ownerId) {
+    return "Replied to your story"
+  }
+  if (username) {
+    return `Replied to @${username}'s story`
+  }
+  return "Replied to their story"
 }

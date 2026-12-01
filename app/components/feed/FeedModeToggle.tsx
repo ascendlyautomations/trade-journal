@@ -46,7 +46,7 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
           aria-controls={menuId}
           aria-label="Feed scope"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[15px] font-semibold tracking-tight text-white"
+          className="tt-feed-v2-scope-mobile-trigger inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[15px] font-semibold tracking-tight"
         >
           <span>{MODE_LABEL[mode]}</span>
           <ChevronDown
@@ -60,7 +60,7 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
             id={menuId}
             role="listbox"
             aria-label="Feed scope"
-            className="absolute left-0 top-full z-50 mt-1 min-w-[10rem] overflow-hidden rounded-xl border border-white/15 bg-chrome py-1"
+            className="tt-feed-v2-scope-mobile-menu absolute left-0 top-full z-50 mt-1 min-w-[10rem] overflow-hidden py-1"
           >
             {(["following", "global"] as const).map((value) => {
               const selected = mode === value
@@ -68,11 +68,8 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
                 <li key={value} role="option" aria-selected={selected}>
                   <button
                     type="button"
-                    className={`flex min-h-11 w-full items-center px-3 text-left text-sm font-medium ${
-                      selected
-                        ? "bg-white/15 text-white"
-                        : "text-[color:var(--tt-text-muted,#c0cad6)]"
-                    }`}
+                    data-selected={selected ? "true" : "false"}
+                    className="tt-feed-v2-scope-mobile-option flex min-h-11 w-full items-center px-3 text-left text-sm font-medium"
                     onClick={() => {
                       if (!selected) onModeChange(value)
                       setOpen(false)
@@ -87,28 +84,22 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
         ) : null}
       </div>
 
-      <div className="hidden justify-center md:flex">
-        <div className="flex gap-1 sm:gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
+      <div className="tt-feed-v2-scope hidden justify-center md:flex">
+        <div className="tt-feed-v2-scope-track flex gap-1 sm:gap-0.5">
           <button
             type="button"
+            data-selected={mode === "following" ? "true" : "false"}
             onClick={() => onModeChange("following")}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              mode === "following"
-                ? "bg-blue-500 text-white shadow-sm"
-                : "text-gray-400 hover:text-gray-200"
-            }`}
+            className="tt-feed-v2-scope-btn"
           >
             Following
           </button>
 
           <button
             type="button"
+            data-selected={mode === "global" ? "true" : "false"}
             onClick={() => onModeChange("global")}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              mode === "global"
-                ? "bg-blue-500 text-white shadow-sm"
-                : "text-gray-400 hover:text-gray-200"
-            }`}
+            className="tt-feed-v2-scope-btn"
           >
             Global
           </button>

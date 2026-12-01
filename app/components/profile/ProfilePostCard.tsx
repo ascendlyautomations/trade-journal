@@ -84,6 +84,8 @@ export type ProfilePostCardProps = {
   disableOpen?: boolean
   onImageClick?: (url: string) => void
   onSharePost?: (post: ProfileWallPostRow) => void
+  /** Profile Web V2 gallery presentation (IMP-14C). */
+  galleryV2?: boolean
 }
 
 export default function ProfilePostCard({
@@ -116,6 +118,7 @@ export default function ProfilePostCard({
   disableOpen,
   onImageClick,
   onSharePost,
+  galleryV2 = false,
 }: ProfilePostCardProps) {
   const commentsScrollRef = useRef<HTMLDivElement>(null)
   const [replyTarget, setReplyTarget] = useState<CommentReplyTarget | null>(null)
@@ -265,9 +268,15 @@ export default function ProfilePostCard({
 
   const cardShellClass = inDetailModal
     ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent md:flex-row"
-    : `h-fit w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20 ${
+    : `h-fit w-full overflow-hidden rounded-xl border shadow-lg ${
+        galleryV2
+          ? "tt-profile-v2-post-card border-[var(--tt-border)]"
+          : "border-white/10 bg-white/5 shadow-black/20"
+      } ${
         onOpenDetail && !disableOpen
-          ? "cursor-pointer transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl"
+          ? galleryV2
+            ? "cursor-pointer transition-all duration-200 hover:border-[var(--tt-border-strong)]"
+            : "cursor-pointer transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl"
           : ""
       }`
 
@@ -284,7 +293,14 @@ export default function ProfilePostCard({
               createdAt={post.created_at}
               suffix={
                 post.is_pinned ? (
-                  <span className="ml-2 text-yellow-400" aria-label="Pinned">
+                  <span
+                    className={
+                      galleryV2
+                        ? "tt-profile-v2-pin-badge ml-1"
+                        : "ml-2 text-yellow-400"
+                    }
+                    aria-label="Pinned"
+                  >
                     📌
                   </span>
                 ) : null
@@ -307,7 +323,11 @@ export default function ProfilePostCard({
           </button>
           {menuOpen ? (
             <div
-              className="absolute right-0 z-50 mt-2 w-40 rounded-lg border border-white/10 bg-[#020617] shadow-lg"
+              className={
+                galleryV2
+                  ? "tt-profile-v2-overflow-menu absolute right-0 z-50 mt-2 w-40 p-1"
+                  : "absolute right-0 z-50 mt-2 w-40 rounded-lg border border-white/10 bg-[#020617] shadow-lg"
+              }
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -641,6 +661,17 @@ export default function ProfilePostCard({
           onClick={onImageClick}
           className="tt-profile-post-media"
         />
+      ) : post.content && galleryV2 ? (
+        <div className="tt-profile-v2-post-text-body">
+          <ExpandableText
+            className="min-w-0 text-sm leading-snug"
+            textClassName="break-words text-[color:var(--tt-text)]"
+            collapsedLines={4}
+            stopPropagation
+          >
+            {post.content}
+          </ExpandableText>
+        </div>
       ) : post.content ? (
         <div className="tt-profile-post-text-frame">
           <p className="line-clamp-6 text-sm leading-snug text-white">

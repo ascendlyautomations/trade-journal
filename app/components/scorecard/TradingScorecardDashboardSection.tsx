@@ -1,9 +1,12 @@
 "use client"
 
 import type { ScorecardResult } from "@/lib/scorecard"
+import { scorecardOverallBuildingRingProgress } from "@/lib/scorecard/scorecardVisualSupport"
+import ScorecardExpandableInsight from "./ScorecardExpandableInsight"
+import ScorecardScoreRing from "./ScorecardScoreRing"
 import { scorecardDisplayProse } from "./scorecardDisplay"
 import {
-  scorecardMetricClass,
+  SCORECARD_DASHBOARD_SECTION_TITLE,
   scorecardPanelClass,
   scorecardSubtitleClass,
   scorecardTitleClass,
@@ -27,7 +30,7 @@ export default function TradingScorecardDashboardSection({
         data-testid="dashboard.scorecard.loading"
         aria-hidden
       >
-        <div className="h-24 rounded-lg bg-white/5" />
+        <div className="h-24 rounded-lg bg-[color:var(--tt-surface-nested)]" />
       </section>
     )
   }
@@ -35,78 +38,93 @@ export default function TradingScorecardDashboardSection({
   if (!result) {
     return (
       <section className={scorecardPanelClass} data-testid="dashboard.scorecard.empty">
-        <h2 className={scorecardTitleClass}>Trading Scorecard</h2>
+        <h2 className={scorecardTitleClass}>{SCORECARD_DASHBOARD_SECTION_TITLE}</h2>
         <p className={`mt-1 ${scorecardSubtitleClass}`}>
-          Log trades in this dashboard scope to start building your score.
+          Log trades in this scope to start.
         </p>
       </section>
     )
   }
 
-  const overallDisplay =
+  const overallScore =
     result.overall.status === "ready" && result.overall.score != null
       ? result.overall.score
       : null
+  const buildingProgress =
+    overallScore == null ? scorecardOverallBuildingRingProgress(result) : null
+
+  const firstInsight = result.insights[0]
 
   return (
-    <section className={scorecardPanelClass} data-testid="dashboard.scorecard">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className={scorecardTitleClass}>Trading Scorecard</h2>
-          <p className={`mt-0.5 ${scorecardSubtitleClass}`}>{result.scopeLabel}</p>
-        </div>
+    <section className={`${scorecardPanelClass} min-w-0`} data-testid="dashboard.scorecard">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className={scorecardTitleClass}>{SCORECARD_DASHBOARD_SECTION_TITLE}</h2>
         <button
           type="button"
           onClick={onOpenDetail}
-          className="shrink-0 text-xs font-semibold text-blue-400 hover:text-blue-300"
+          className="tt-scorecard-v2-link-accent inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold"
           data-testid="dashboard.scorecard.viewDetail"
         >
-          View breakdown
+          View Breakdown
+          <span aria-hidden>›</span>
         </button>
       </div>
 
-      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          {overallDisplay != null ? (
-            <>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-                Plan-Adherence Score
-              </p>
-              <p className={scorecardMetricClass} data-testid="dashboard.scorecard.overall">
-                {overallDisplay}
-                <span className="ml-1 text-base font-semibold text-gray-400">/ 100</span>
-              </p>
-            </>
-          ) : (
-            <p className="text-lg font-semibold text-white" data-testid="dashboard.scorecard.building">
-              Building
-            </p>
-          )}
-          <p className="mt-1 text-xs text-gray-500">
-            {scorecardDisplayProse(result.overall.statusMessage)}
-          </p>
-        </div>
-        <p className="text-xs text-gray-500">
-          {result.overall.tradeCount} trades · {result.overall.tradingDayCount} trading days
-        </p>
-      </div>
+      <ScorecardDashBody
+        result={result}
+        overallScore={overallScore}
+        buildingProgress={buildingProgress}
+      />
 
-      <div className="mt-4 space-y-2">
-        {result.adherence.map((row) => (
-          <div key={row.id} className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="text-gray-300">{row.label}</span>
-            <span className="tabular-nums text-gray-100">{row.value ?? row.pending}</span>
-          </div>
-        ))}
-      </div>
-
-      {result.insights.length > 0 ? (
-        <ul className="mt-4 space-y-1 text-xs text-gray-300">
-          {result.insights.map((insight) => (
-            <li key={insight.id}>{scorecardDisplayProse(insight.text)}</li>
-          ))}
-        </ul>
+      {firstInsight ? (
+        <ScorecardExpandableInsight
+          text={firstInsight.text}
+          testId="dashboard.scorecard.insight"
+        />
       ) : null}
     </section>
+  )
+}
+
+function ScorecardDashBody({
+  result,
+  overallScore,
+  buildingProgress,
+}: {
+  result: ScorecardResult
+  overallScore: number | null
+  buildingProgress: number | null
+}) {
+  return (
+    <div className="tt-scorecard-v2-dash-row mt-3">
+      <ScorecardScoreRing
+        score={overallScore}
+        buildingProgress={buildingProgress}
+        size={88}
+        lineWidth={9}
+        testId="dashboard.scorecard.ring"
+      />
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className={`${scorecardSubtitleClass}`}>
+          {result.overall.tradeCount} trades · {result.overall.tradingDayCount} days
+        </p>
+        {result.adherence.map((row) => (
+          <div
+            key={row.id}
+            className="flex items-baseline justify-between gap-2 text-xs"
+          >
+            <span className="text-[color:var(--tt-text-muted)]">{row.label}</span>
+            <span className="shrink-0 tabular-nums font-semibold text-[color:var(--tt-text)]">
+              {row.value ?? row.pending}
+            </span>
+          </div>
+        ))}
+        {overallScore == null ? (
+          <p className="text-[11px] text-[color:var(--tt-text-muted)]">
+            {scorecardDisplayProse(result.overall.statusMessage)}
+          </p>
+        ) : null}
+      </div>
+    </div>
   )
 }

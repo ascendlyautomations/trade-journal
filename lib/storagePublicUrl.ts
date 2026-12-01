@@ -48,6 +48,18 @@ export function profilePostPublicUrl(
   return supabaseStoragePublicUrl("profile_posts", imageUrl)
 }
 
+/** Reel poster thumbnails (`reels` bucket). */
+export function reelThumbnailPublicUrl(
+  imageUrl: string | null | undefined
+): string | null {
+  const raw = imageUrl != null ? String(imageUrl).trim() : ""
+  if (!raw) return null
+  if (raw.startsWith("blob:") || raw.startsWith("/") || raw.startsWith("http")) {
+    return raw
+  }
+  return supabaseStoragePublicUrl("reels", raw)
+}
+
 /** Story images (`stories` bucket; callers often store full URL already). */
 export function storyImagePublicUrl(
   imageUrl: string | null | undefined

@@ -58,11 +58,10 @@ type PropFirmDesktopViewProps = {
   equity: ReactNode
 }
 
-const SURFACE = "rounded-xl border border-white/10 bg-white/5"
-const TITLE =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300"
-const LABEL = "text-xs text-gray-400"
-const VALUE = "font-semibold tabular-nums text-white"
+const SURFACE = "tt-propfirm-v2-card"
+const TITLE = "tt-propfirm-v2-section-title"
+const LABEL = "tt-propfirm-v2-label"
+const VALUE = "tt-propfirm-v2-value"
 
 function signedUsd(value: number): string {
   const formatted = formatPropfirmUsd(value)
@@ -192,7 +191,7 @@ export function PropFirmDesktopHeader({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <h1 className="shrink-0 text-sm font-semibold tracking-tight text-white">
+      <h1 className="tt-propfirm-v2-value shrink-0 text-sm font-semibold tracking-tight">
         Prop Firm Mode
       </h1>
       <div className="min-w-0 flex-1 basis-[280px]">{selector}</div>
@@ -287,7 +286,7 @@ export default function PropFirmDesktopView({
   const footnote = objectiveFootnote(model)
 
   return (
-    <div className="tt-propfirm-desktop">
+    <div className="tt-propfirm-desktop tt-propfirm-v2-stack">
       <PropFirmDesktopHeader selector={selector} actions={actions} />
 
       <div className="tt-propfirm-hero">

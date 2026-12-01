@@ -1,10 +1,14 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import ConfirmModal from "@/app/components/ui/ConfirmModal"
 import Modal from "@/app/components/ui/Modal"
 import StoryEditorPanel from "@/app/components/create/StoryEditorPanel"
+import StoryCreateWorkspace from "@/app/components/create/StoryCreateWorkspace"
 import type { StoryBarProfile } from "./FeedStoriesBar"
-import { prepareStoryUploadFile } from "@/lib/storyEditor/prepareStoryUploadFile"
+import type { StoryPublishPayload } from "@/lib/storyEditor/prepareStoryForPublish"
+import { prepareStoryForPublish } from "@/lib/storyEditor/prepareStoryForPublish"
+import { storyEditorHasUnsavedDraft } from "@/lib/storyEditor/storyEditorDirty"
 import { useStoryEditorState } from "@/lib/storyEditor/useStoryEditorState"
 
 type StoryComposeModalProps = {
@@ -14,8 +18,7 @@ type StoryComposeModalProps = {
   storyFile: File | null
   previewUrl: string | null
   onClose: () => void
-  /** Receives the baked upload file (with text composited when needed). */
-  onPost: (uploadFile: File) => void
+  onPost: (payload: StoryPublishPayload) => void
   onReplaceImage: (file: File) => void
 }
 
@@ -31,8 +34,10 @@ export default function StoryComposeModal({
 }: StoryComposeModalProps) {
   const replaceInputRef = useRef<HTMLInputElement>(null)
   const editor = useStoryEditorState()
-  const { resetCanvas } = editor
+  const { resetCanvas, canvas } = editor
   const [showEditorIntro, setShowEditorIntro] = useState(false)
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false)
+  const [publishing, setPublishing] = useState(false)
 
   useEffect(() => {
     if (open && storyFile) {
@@ -43,74 +48,121 @@ export default function StoryComposeModal({
 
   if (!profile || !previewUrl || !storyFile) return null
 
-  return (
-    <Modal
-      open={open}
-      onClose={() => {
-        if (!posting) onClose()
-      }}
-      title="Create Story"
-      size="md"
-      panelClassName="max-w-md p-4 sm:p-6"
-      footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            disabled={posting}
-            onClick={onClose}
-            className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={posting}
-            onClick={() => {
-              void (async () => {
-                const uploadFile = await prepareStoryUploadFile(
-                  storyFile,
-                  editor.canvas,
-                  editor.canvasSize
-                )
-                onPost(uploadFile)
-              })()
-            }}
-            className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:opacity-50 disabled:hover:bg-blue-500"
-          >
-            Post Story
-          </button>
-        </div>
-      }
-    >
-      <StoryEditorPanel
-        storyFile={storyFile}
-        imageUrl={previewUrl}
-        editor={editor}
-        layout="compact"
-        showEditorIntro={showEditorIntro}
-        onDismissEditorIntro={() => setShowEditorIntro(false)}
-      />
+  function requestClose() {
+    if (posting || publishing) return
+    if (storyEditorHasUnsavedDraft(canvas)) {
+      setDiscardConfirmOpen(true)
+      return
+    }
+    onClose()
+  }
 
-      <input
-        ref={replaceInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ""
-          if (file) onReplaceImage(file)
+  return (
+    <>
+      <Modal
+        open={open}
+        onClose={requestClose}
+        title="Create Story"
+        size="lg"
+        panelClassName="max-w-4xl border-[color:var(--tt-border)] bg-[color:var(--tt-surface,#0f172a)] p-4 sm:p-6"
+        footer={null}
+      >
+        <StoryCreateWorkspace
+          subtitle="Frame your media, add text, then share."
+          headerActions={
+            <>
+              <button
+                type="button"
+                disabled={posting || publishing}
+                onClick={requestClose}
+                className="tt-story-create-secondary-btn"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={posting || publishing}
+                onClick={() => {
+                  if (publishing) return
+                  void (async () => {
+                    setPublishing(true)
+                    try {
+                      const payload = await prepareStoryForPublish(
+                        storyFile,
+                        editor.canvas,
+                        editor.canvasSize
+                      )
+                      onPost(payload)
+                    } finally {
+                      setPublishing(false)
+                    }
+                  })()
+                }}
+                className="tt-story-create-primary-btn"
+              >
+                Share Story
+              </button>
+            </>
+          }
+          editor={
+            <StoryEditorPanel
+              storyFile={storyFile}
+              imageUrl={previewUrl}
+              editor={editor}
+              profile={profile}
+              layout="page"
+              showEditorIntro={showEditorIntro}
+              onDismissEditorIntro={() => setShowEditorIntro(false)}
+            />
+          }
+          sidePanel={
+            <div className="space-y-3 text-sm text-[color:var(--tt-text-muted)]">
+              <p className="font-medium text-[color:var(--tt-text)]">
+                Tips
+              </p>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed">
+                <li>Drag to reposition photo or video inside the frame.</li>
+                <li>Photo stories bake text into the image; video overlays stay editable in the viewer.</li>
+                <li>Videos can be up to 10 seconds.</li>
+              </ul>
+              <button
+                type="button"
+                disabled={posting || publishing}
+                onClick={() => replaceInputRef.current?.click()}
+                className="tt-story-create-secondary-btn w-full"
+              >
+                Change media
+              </button>
+            </div>
+          }
+        />
+
+        <input
+          ref={replaceInputRef}
+          type="file"
+          accept="image/*,video/mp4,video/quicktime,.mp4,.mov"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ""
+            if (file) onReplaceImage(file)
+          }}
+        />
+      </Modal>
+
+      <ConfirmModal
+        open={discardConfirmOpen}
+        title="Discard story?"
+        description="Your edits will be lost."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        destructive
+        onCancel={() => setDiscardConfirmOpen(false)}
+        onConfirm={() => {
+          setDiscardConfirmOpen(false)
+          onClose()
         }}
       />
-
-      <button
-        type="button"
-        disabled={posting}
-        onClick={() => replaceInputRef.current?.click()}
-        className="mt-4 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
-      >
-        Change image
-      </button>
-    </Modal>
+    </>
   )
 }

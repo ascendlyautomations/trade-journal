@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import "@/app/components/psychology/psychologyV2Canvas.css"
 import PsychologyAnalyticsDetail from "@/app/components/psychology/PsychologyAnalyticsDetail"
 import {
   displayCheckInDayCountForGate,
@@ -14,13 +15,14 @@ import {
   getPsychologySession,
 } from "@/lib/psychology/psychologySessionStore"
 import { usePsychologyAnalyticsScopeHydration } from "@/lib/psychology/usePsychologyAnalyticsScopeHydration"
-import PsychologyAnalyticsScopeFilters from "@/app/components/psychology/PsychologyAnalyticsScopeFilters"
+import PsychologyAnalyticsV2ScopeToolbar from "@/app/components/psychology/PsychologyAnalyticsV2ScopeToolbar"
 import { showsPsychologyInsightsRequirement } from "@/lib/psychology/unlockProgress"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
 import { useEffect } from "react"
 import TradingPreferenceDiscovery from "@/app/components/analytics/TradingPreferenceDiscovery"
 import { useUserProfile } from "@/lib/useUserProfile"
+import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
+import PsychologyCoachEntryLink from "@/app/components/psychology/PsychologyCoachEntryLink"
 
 function PsychologyAnalyticsPageContent() {
   useScrollPageTopOnMount()
@@ -53,24 +55,32 @@ function PsychologyAnalyticsPageContent() {
   }, [highlight])
 
   if (!ready) {
-    return <p className="text-sm text-gray-400">Loading psychology analytics…</p>
+    return (
+      <section className="tt-psych-v2-card" data-testid="psychologyAnalytics.loading">
+        <p className="text-sm text-[color:var(--tt-text-secondary)]">
+          Loading psychology analytics…
+        </p>
+      </section>
+    )
   }
 
   if (loadError) {
     return (
-      <p className="text-sm text-red-400">
-        {loadError}{" "}
-        <Link href="/dashboard" className="underline">
-          Back to Dashboard
-        </Link>
-      </p>
+      <section className="tt-psych-v2-card" data-testid="psychologyAnalytics.error">
+        <p className="text-sm text-[color:var(--tt-negative)]">
+          {loadError}{" "}
+          <Link href="/dashboard" className="tt-psych-v2-link underline">
+            Back to Dashboard
+          </Link>
+        </p>
+      </section>
     )
   }
 
   if (!report) {
     return (
-      <div className="rounded-xl border border-white/10 bg-white/5 p-8 text-center max-md:p-5">
-        <p className="font-medium text-white">No analytics yet</p>
+      <section className="tt-psych-v2-card text-center" data-testid="psychologyAnalytics.empty">
+        <p className="font-medium text-[color:var(--tt-text)]">No analytics yet</p>
         <div className="mx-auto mt-4 max-w-md text-left">
           <TradingPreferenceDiscovery
             userId={user?.id}
@@ -79,16 +89,13 @@ function PsychologyAnalyticsPageContent() {
             surface="analytics"
           />
         </div>
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-[color:var(--tt-text-muted)]">
           Log trades and daily check-ins to build your psychology analytics.
         </p>
-        <Link
-          href="/dashboard"
-          className="mt-4 inline-block text-sm font-medium text-blue-400"
-        >
+        <Link href="/dashboard" className="tt-psych-v2-link mt-4 inline-block text-sm font-semibold">
           Go to Dashboard
         </Link>
-      </div>
+      </section>
     )
   }
 
@@ -97,25 +104,31 @@ function PsychologyAnalyticsPageContent() {
   const showsRequirement = unlock ? showsPsychologyInsightsRequirement(unlock) : false
 
   return (
-    <div className="space-y-6 max-md:space-y-3">
+  <div className="tt-psych-v2-page-stack">
       <TradingPreferenceDiscovery
         userId={user?.id}
         hasTrade={journalTrades.length > 0}
         tradesReady={ready}
         surface="analytics"
       />
-      {showsRequirement && unlock ? (
-        <p
-          className="text-xs tabular-nums text-gray-500"
-          data-testid="psychologyAnalytics.progress"
-        >
-          Deeper report comparisons: check-in days{" "}
-          {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-          {" · "}
-          trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-        </p>
-      ) : null}
+      <div className="tt-psych-v2-page-actions">
+        {showsRequirement && unlock ? (
+          <p
+            className="text-xs tabular-nums text-[color:var(--tt-text-muted)]"
+            data-testid="psychologyAnalytics.progress"
+          >
+            Deeper report comparisons: check-in days{" "}
+            {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+            {" · "}
+            trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+          </p>
+        ) : (
+          <span />
+        )}
+        <PsychologyCoachEntryLink variant="v2" className="hidden md:inline-flex" />
+      </div>
       <PsychologyAnalyticsDetail
+        variant="v2"
         report={report}
         summary={summary}
         highlightedSectionID={sectionFocus}
@@ -124,13 +137,15 @@ function PsychologyAnalyticsPageContent() {
         scopeLabel={scopeLabel ?? scope?.label ?? null}
         behavioralPatternCards={behavioralPatternCards}
         scopePsychologyMetrics={scopePsychologyMetrics}
+        coachAction={<PsychologyCoachEntryLink variant="v2" className="w-full md:hidden" />}
         filterRow={
-          <PsychologyAnalyticsScopeFilters
+          <PsychologyAnalyticsV2ScopeToolbar
             prefs={prefs}
             onPrefsChange={applyPrefs}
             accounts={accounts}
             isPro={isPro}
             copyGroups={copyGroups}
+            scopeLabel={scopeLabel ?? scope?.label ?? null}
             onRequestCopyGroups={() => {
               /* copy groups load when account picker opens */
             }}
@@ -143,23 +158,11 @@ function PsychologyAnalyticsPageContent() {
 
 export default function PsychologyAnalyticsPage() {
   return (
-    <main
-      className={`tt-psych-experience w-full py-8 md:py-10 max-md:px-3 max-md:py-3 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
-    >
-      <div className="mx-auto w-full min-w-0 max-w-[1600px] md:px-6 xl:px-8 2xl:px-12 max-md:px-3">
-        <div className="mx-auto max-w-2xl">
-          <div className="mb-6 flex items-center gap-3 max-md:hidden">
-            <Link href="/dashboard" className="text-sm text-blue-400 hover:text-blue-300">
-              ← Dashboard
-            </Link>
-          </div>
-          <h1 className="mb-6 text-2xl font-semibold text-blue-200 max-md:hidden">
-            Psychology Analytics
-          </h1>
-          <PsychologyProGate>
-            <PsychologyAnalyticsPageContent />
-          </PsychologyProGate>
-        </div>
+    <main className="tt-psych-v2-page w-full" data-tt-psychology-v2="">
+      <div className={AUTH_PAGE_CONTAINER_CLASS}>
+        <PsychologyProGate variant="v2">
+          <PsychologyAnalyticsPageContent />
+        </PsychologyProGate>
       </div>
     </main>
   )

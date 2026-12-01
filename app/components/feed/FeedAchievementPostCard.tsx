@@ -38,8 +38,13 @@ function FeedAchievementPostCard({
   onToggleLike,
   onSharePost,
 }: FeedAchievementPostCardProps) {
-  const phoneWeb = !useIsNativeIos()
+  const isNativeIos = useIsNativeIos()
+  const phoneWeb = !isNativeIos
+  const useFeedV2 = !isNativeIos
   const achievement = useMemo(() => achievementFromPost(post), [post])
+  const hasAchievementMedia = Boolean(
+    achievement.image_url != null && String(achievement.image_url).trim() !== ""
+  )
 
   const handleOpenComments = useCallback(() => {
     onOpenComments(post)
@@ -68,15 +73,21 @@ function FeedAchievementPostCard({
 
   const profileUsername = post.profiles?.username || "User"
 
+  const articleClass = useFeedV2
+    ? `tt-feed-v2-social-card tt-feed-v2-social-card--achievement${
+        !hasAchievementMedia ? " tt-feed-v2-social-card--no-media" : ""
+      }${phoneWeb ? " max-md:rounded-none max-md:border-x-0" : ""} cursor-pointer`
+    : `cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl${
+        phoneWeb ? ` ${MOBILE_WEB_FEED_CARD_FLUSH}` : ""
+      }`
+
   return (
     <article
       role="button"
       tabIndex={0}
       onClick={handleArticleClick}
       onKeyDown={handleArticleKeyDown}
-      className={`cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl${
-        phoneWeb ? ` ${MOBILE_WEB_FEED_CARD_FLUSH}` : ""
-      }`}
+      className={articleClass}
     >
       <FeedPostHeader
         userId={post.user_id}
@@ -85,17 +96,26 @@ function FeedAchievementPostCard({
         metaLabel="Achievement"
         metaLabelClassName="font-medium text-amber-400/90"
         postedAt={post.created_at}
+        tradeV2={useFeedV2}
+        feedV2Kind="achievement"
         trailing={
           <FeedPostModerationMenu post={post} viewerUserId={user?.id} />
         }
       />
 
-      <div className={`px-4 pt-3 pb-0${phoneWeb ? " max-md:px-3" : ""}`}>
+      <div
+        className={
+          useFeedV2
+            ? "tt-feed-v2-achievement-stack"
+            : `px-4 pt-3 pb-0${phoneWeb ? " max-md:px-3" : ""}`
+        }
+      >
         <AchievementCard
           achievement={achievement}
           showVisibility={false}
           mediaPriority={mediaPriority}
           mediaContext="feed"
+          feedV2={useFeedV2}
         />
       </div>
 
@@ -108,6 +128,7 @@ function FeedAchievementPostCard({
         onToggleLike={onToggleLike}
         onOpenComments={handleOpenComments}
         onSharePost={onSharePost}
+        tradeV2={useFeedV2}
       />
     </article>
   )

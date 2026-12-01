@@ -55,6 +55,8 @@ export type DashboardEquityCurveProps = {
   /** Phone web: show drawdown floor settings control on the chart. */
   showDrawdownSettingsButton?: boolean
   onOpenDrawdownSettings?: () => void
+  /** V2 hero card: no duplicate heading; fixed plot height (no ResizeObserver fill). */
+  v2HeroEmbed?: boolean
 }
 
 const DRAWDOWN_LIMIT_LINE_LABEL = "Max Drawdown Limit"
@@ -104,7 +106,11 @@ function ChartEmptyState() {
 }
 
 /** Hero equity plot fills the performance column height (ResizeObserver-driven). */
-function HeroEquityPlot({ children }: { children: (height: number) => ReactNode }) {
+function HeroEquityPlot({
+  children,
+}: {
+  children: (height: number) => ReactNode
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(0)
 
@@ -124,7 +130,7 @@ function HeroEquityPlot({ children }: { children: (height: number) => ReactNode 
   return (
     <div
       ref={ref}
-      className="tt-dash-equity-plot tt-dash-equity-plot--hero w-full rounded-lg bg-black/20"
+      className="tt-dash-equity-plot tt-dash-equity-plot--hero w-full min-h-0 rounded-lg bg-black/20"
     >
       {height > 0 ? children(height) : null}
     </div>
@@ -146,6 +152,7 @@ export default function DashboardEquityCurve({
   showPersonalDrawdownFloor = false,
   showDrawdownSettingsButton = false,
   onOpenDrawdownSettings,
+  v2HeroEmbed = false,
 }: DashboardEquityCurveProps) {
   const showEmpty =
     data.length === 0 ||
@@ -246,6 +253,113 @@ export default function DashboardEquityCurve({
   }
 
   if (variant === "hero") {
+    const heroAxisTick = v2HeroEmbed ? 12 : 11
+
+    const heroLineChart = (height: number | `${number}%`) => (
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart
+          data={data}
+          margin={
+            v2HeroEmbed
+              ? { top: 12, right: 12, left: 4, bottom: 28 }
+              : { top: 16, right: 12, left: 4, bottom: 8 }
+          }
+        >
+          <CartesianGrid stroke="rgba(125,133,144,0.18)" vertical={false} />
+          <XAxis
+            dataKey="date"
+            {...chartAxisTick(heroAxisTick)}
+            tickFormatter={(value) => {
+              const d = new Date(String(value))
+              if (Number.isNaN(d.getTime())) return String(value).slice(0, 10)
+              return `${d.getMonth() + 1}/${d.getDate()}`
+            }}
+            interval="preserveStartEnd"
+            minTickGap={28}
+            axisLine={false}
+            tickLine={false}
+            {...(v2HeroEmbed
+              ? {
+                  angle: -20,
+                  textAnchor: "end" as const,
+                  height: 34,
+                }
+              : {})}
+          />
+          <YAxis
+            {...chartAxisTick(heroAxisTick)}
+            width={56}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(value) =>
+              Number(value) < 0
+                ? `-$${Math.abs(Number(value)).toLocaleString(undefined, {
+                    maximumFractionDigits: 0,
+                  })}`
+                : `$${Number(value).toLocaleString(undefined, {
+                    maximumFractionDigits: 0,
+                  })}`
+            }
+          />
+          <Tooltip
+            formatter={equityTooltipFormatter}
+            labelFormatter={(label) =>
+              formatDashboardChartTooltipLabel(label)
+            }
+            {...chartTooltipStyles}
+          />
+          <Line
+            type="monotone"
+            dataKey="equity"
+            name="equity"
+            stroke="#38bdf8"
+            strokeWidth={2.5}
+            dot={false}
+            activeDot={{ r: 3, strokeWidth: 0 }}
+          />
+          {showFloorSeries ? (
+            <Line
+              type="monotone"
+              dataKey="drawdownFloor"
+              name="drawdownFloor"
+              stroke="#ef4444"
+              strokeDasharray="6 4"
+              strokeWidth={1.5}
+              dot={false}
+              connectNulls
+            />
+          ) : null}
+          {showDrawdownLimitLine ? (
+            <DrawdownLimitReferenceLine y={drawdownLimitLineY} />
+          ) : null}
+        </LineChart>
+      </ResponsiveContainer>
+    )
+
+    const heroChart = showEmpty ? (
+      <ChartEmptyState />
+    ) : v2HeroEmbed ? (
+      <div className="tt-dash-v2-hero-equity-plot">
+        {heroLineChart("100%")}
+      </div>
+    ) : (
+      <HeroEquityPlot>
+        {(plotHeight) => heroLineChart(plotHeight)}
+      </HeroEquityPlot>
+    )
+
+    if (v2HeroEmbed) {
+      return (
+        <div
+          data-tt-tour-target="dashboardPerformance"
+          data-tt-tour-spotlight="large"
+          className="h-full min-h-0 w-full flex-1"
+        >
+          {heroChart}
+        </div>
+      )
+    }
+
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="mb-3 flex items-baseline justify-between gap-3">
@@ -265,81 +379,7 @@ export default function DashboardEquityCurve({
           data-tt-tour-spotlight="large"
           className="flex min-h-0 w-full flex-1 flex-col"
         >
-        {showEmpty ? (
-          <ChartEmptyState />
-        ) : (
-          <HeroEquityPlot>
-            {(plotHeight) => (
-            <ResponsiveContainer width="100%" height={plotHeight}>
-              <LineChart
-                data={data}
-                margin={{ top: 16, right: 12, left: 4, bottom: 8 }}
-              >
-                <CartesianGrid stroke="rgba(125,133,144,0.18)" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  {...chartAxisTick(11)}
-                  tickFormatter={(value) => {
-                    const d = new Date(String(value))
-                    if (Number.isNaN(d.getTime())) return String(value).slice(0, 10)
-                    return `${d.getMonth() + 1}/${d.getDate()}`
-                  }}
-                  interval="preserveStartEnd"
-                  minTickGap={28}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  {...chartAxisTick(11)}
-                  width={56}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(value) =>
-                    Number(value) < 0
-                      ? `-$${Math.abs(Number(value)).toLocaleString(undefined, {
-                          maximumFractionDigits: 0,
-                        })}`
-                      : `$${Number(value).toLocaleString(undefined, {
-                          maximumFractionDigits: 0,
-                        })}`
-                  }
-                />
-                <Tooltip
-                  formatter={equityTooltipFormatter}
-                  labelFormatter={(label) =>
-                    formatDashboardChartTooltipLabel(label)
-                  }
-                  {...chartTooltipStyles}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="equity"
-                  name="equity"
-                  stroke="#38bdf8"
-                  strokeWidth={2.5}
-                  dot={false}
-                  activeDot={{ r: 3, strokeWidth: 0 }}
-                />
-                {showFloorSeries ? (
-                  <Line
-                    type="monotone"
-                    dataKey="drawdownFloor"
-                    name="drawdownFloor"
-                    stroke="#ef4444"
-                    strokeDasharray="6 4"
-                    strokeWidth={1.5}
-                    dot={false}
-                    connectNulls
-                  />
-                ) : null}
-                {showDrawdownLimitLine ? (
-                  <DrawdownLimitReferenceLine y={drawdownLimitLineY} />
-                ) : null}
-              </LineChart>
-            </ResponsiveContainer>
-            )}
-          </HeroEquityPlot>
-        )}
+          {heroChart}
         </div>
       </div>
     )

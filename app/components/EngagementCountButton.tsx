@@ -19,6 +19,8 @@ type EngagementCountButtonProps = {
   likedPop?: boolean
   /** `boxed` — feed-style pill; `inline` — profile/trade text row */
   variant?: "boxed" | "inline"
+  /** Overrides default boxed pill when provided (Feed V2). */
+  boxedClassName?: string
   className?: string
   countClassName?: string
 }
@@ -32,6 +34,7 @@ export default function EngagementCountButton({
   syncing = false,
   likedPop = false,
   variant = "inline",
+  boxedClassName,
   className = "",
   countClassName = "text-xs tabular-nums",
 }: EngagementCountButtonProps) {
@@ -40,9 +43,11 @@ export default function EngagementCountButton({
   const abbreviated = display !== accessible
   const isDisabled = disabled === true
 
+  const defaultBoxedClass =
+    "tt-mobile-web-hit inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-white/5 px-2.5 text-sm text-gray-300 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
   const variantClass =
     variant === "boxed"
-      ? "tt-mobile-web-hit inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-white/5 px-2.5 text-sm text-gray-300 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+      ? (boxedClassName ?? defaultBoxedClass)
       : "inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50"
 
   const syncClass = syncing ? MICRO.syncPulse : ""

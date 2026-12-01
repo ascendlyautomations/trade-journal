@@ -1,6 +1,6 @@
 "use client"
 
-import "../socialDesktopTheme.css"
+import "./exploreV2Canvas.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import ExploreDiscoverBar from "../components/explore/ExploreDiscoverBar"
 import ExploreSearchResultsPanel from "../components/explore/ExploreSearchResultsPanel"
@@ -9,7 +9,10 @@ import ExploreTopPerformersSection from "../components/explore/ExploreTopPerform
 import ExploreLiveTradersNowSection from "../components/explore/ExploreLiveTradersNowSection"
 import ExploreTraderCard from "../components/explore/ExploreTraderCard"
 import MobileWebExploreHome from "../components/mobile/explore/MobileWebExploreHome"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
+import {
+  isExploreSearchGenerationStale,
+  nextExploreSearchGeneration,
+} from "@/lib/exploreSearchGeneration"
 import { countNoun } from "@/lib/countNoun"
 import EmptyState from "../components/ui/EmptyState"
 import { SkeletonExplorePage, SkeletonTraderCard } from "../components/ui/skeletons"
@@ -78,23 +81,15 @@ const SEARCH_PROFILE_FIELDS =
 
 const SEARCH_MIN_CHARS = 2
 
-const PANEL_CLASS =
-  "rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-3"
-
-const SEARCH_INPUT_CLASS =
-  "min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 p-3 text-sm text-white placeholder:text-gray-400 focus:border-blue-400/50 focus:outline-none focus:ring-2 focus:ring-blue-500/40 max-md:h-11 max-md:rounded-[14px]"
-
-const FILTER_TOGGLE_CLASS =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-3 text-sm font-medium text-white transition hover:bg-white/10"
-
 const EMPTY_TRADE_META: ExploreTradeMetaPayload = {
   tradeSummaries: {},
   tradeMetaByUserId: {},
 }
 
 export default function ExplorePage() {
-  const { user } = useUserProfile()
+  const { user, loading: authLoading } = useUserProfile()
   const initialLoadDone = useRef(false)
+  const searchGenerationRef = useRef(0)
   const [loading, setLoading] = useState(true)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set())
@@ -356,6 +351,7 @@ export default function ExplorePage() {
   }
 
   useEffect(() => {
+    if (authLoading) return
     if (isDemoModeActive() && !user?.id) return
     const cached = readExploreSession(user?.id ?? null)
     if (cached) {
@@ -363,13 +359,22 @@ export default function ExplorePage() {
       return
     }
     void init()
-  }, [user?.id])
+  }, [user?.id, authLoading])
 
   const runExploreSearch = useCallback(async (term: string) => {
+    const { generation, next } = nextExploreSearchGeneration(
+      searchGenerationRef.current
+    )
+    searchGenerationRef.current = next
+
     setLoadingSearch(true)
     setSearchFinished(false)
+    setExploreSearchError(null)
 
     if (isDemoModeActive()) {
+      if (isExploreSearchGenerationStale(generation, searchGenerationRef.current)) {
+        return
+      }
       setResults(
         sortExploreProfileSearchResults(searchDemoExploreProfiles(term), term)
       )
@@ -381,7 +386,6 @@ export default function ExplorePage() {
       )
       setLoadingSearch(false)
       setSearchFinished(true)
-      setExploreSearchError(null)
       return
     }
 
@@ -394,6 +398,10 @@ export default function ExplorePage() {
         .limit(12),
       searchPublicTradeRooms(supabase, term, 12),
     ])
+
+    if (isExploreSearchGenerationStale(generation, searchGenerationRef.current)) {
+      return
+    }
 
     if (profilesRes.error) {
       console.error("[explore] search error:", profilesRes.error)
@@ -409,7 +417,6 @@ export default function ExplorePage() {
       sortExploreProfileSearchResults(profilesRes.data || [], term)
     )
     setRoomResults(sortExploreRoomSearchResults(rooms, term))
-    setExploreSearchError(null)
     setLoadingSearch(false)
     setSearchFinished(true)
   }, [])
@@ -684,6 +691,9 @@ export default function ExplorePage() {
   )
 
   const hasSearchResults = results.length > 0 || roomResults.length > 0
+  const trimmedSearch = search.trim()
+  const isSearching = trimmedSearch.length >= SEARCH_MIN_CHARS
+  const showDiscovery = !isSearching
 
   const mobileFiltersSlot =
     filtersOpen && !loading ? (
@@ -711,7 +721,10 @@ export default function ExplorePage() {
     ) : null
 
   return (
-  <>
+  <div
+    data-tt-explore-v2
+    className="tt-explore-v2-page min-w-0 w-full"
+  >
     <MobileWebExploreHome
       search={search}
       onSearchChange={setSearch}
@@ -746,70 +759,89 @@ export default function ExplorePage() {
       filtersOpen={filtersOpen}
       filtersSlot={mobileFiltersSlot}
     />
-    <div
-      className={`tt-phase1-dark hidden w-full px-2 pb-3 pt-0 text-white md:block md:pb-10 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
-    >
-      <div className="relative z-0 mx-auto mt-2.5 flex w-full min-w-0 max-w-[1600px] flex-col gap-3 px-1 md:gap-4 md:px-6 xl:px-8 2xl:px-12">
-        <header className="hidden md:block">
-          <h1 className="text-lg font-semibold text-white md:text-xl">
-            Explore
-          </h1>
-        </header>
-
+    <div className="hidden w-full min-w-0 pb-8 pt-1 md:block">
+      <div className="tt-explore-v2-desktop-inner tt-explore-v2-stack">
         <section
           data-tt-tour-target="feedExplore"
-          className={`${PANEL_CLASS} relative z-20 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:backdrop-blur-none`}
+          className="tt-explore-v2-panel relative z-20"
         >
-          <div className="flex items-stretch gap-2">
-            <label htmlFor="explore-search" className="sr-only">
-              Search people or Trade Rooms
-            </label>
-            <input
-              id="explore-search"
-              type="text"
-              inputMode="search"
-              enterKeyHint="search"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search people or Trade Rooms…"
-              className={SEARCH_INPUT_CLASS}
-            />
-            <button
-              type="button"
-              onClick={toggleFiltersPanel}
-              aria-expanded={filtersOpen}
-              aria-controls="explore-filters-panel"
-              aria-label="Filter"
-              className={FILTER_TOGGLE_CLASS}
-            >
+          <div className="tt-explore-v2-search-row">
+            <div className="tt-explore-v2-search-wrap">
+              <label htmlFor="explore-search" className="sr-only">
+                Search people or Trade Rooms
+              </label>
               <svg
+                className="tt-explore-v2-search-icon"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.75"
+                strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="h-5 w-5 shrink-0"
                 aria-hidden
               >
-                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
               </svg>
-              <span className="hidden md:inline">Filter</span>
-            </button>
+              <input
+                id="explore-search"
+                type="search"
+                inputMode="search"
+                enterKeyHint="search"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search people or Trade Rooms…"
+                className="tt-explore-v2-search-input"
+              />
+              {search.length > 0 ? (
+                <button
+                  type="button"
+                  className="tt-explore-v2-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+            {!isSearching ? (
+              <button
+                type="button"
+                onClick={toggleFiltersPanel}
+                aria-expanded={filtersOpen}
+                aria-controls="explore-filters-panel"
+                aria-label="Filter suggested traders"
+                className="tt-explore-v2-filter-btn"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5 shrink-0"
+                  aria-hidden
+                >
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                <span>Filter</span>
+              </button>
+            ) : null}
           </div>
 
-          {search.trim().length > 0 &&
-          search.trim().length < SEARCH_MIN_CHARS ? (
+          {search.length > 0 && !isSearching ? (
             <p className="mt-2 text-xs text-gray-400">
               Type at least {SEARCH_MIN_CHARS} characters to search.
             </p>
           ) : null}
 
-          {loadingSearch ? (
+          {isSearching && loadingSearch ? (
             <div className="mt-3 space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
                 <SkeletonTraderCard key={i} />
@@ -817,9 +849,10 @@ export default function ExplorePage() {
             </div>
           ) : null}
 
-          {searchFinished &&
-          search.trim().length >= SEARCH_MIN_CHARS &&
-          !hasSearchResults ? (
+          {isSearching &&
+          searchFinished &&
+          !hasSearchResults &&
+          !loadingSearch ? (
             <div className="mt-3">
               <EmptyState
                 title={
@@ -829,15 +862,15 @@ export default function ExplorePage() {
                 }
                 description={
                   exploreSearchError ??
-                  `Try another name, username, or Trade Room for "${search.trim()}".`
+                  `Try another name, username, or Trade Room for "${trimmedSearch}".`
                 }
                 className="py-6"
                 action={
                   exploreSearchError ? (
                     <button
                       type="button"
-                      onClick={() => void runExploreSearch(search.trim())}
-                      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                      onClick={() => void runExploreSearch(trimmedSearch)}
+                      className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
                     >
                       Retry
                     </button>
@@ -847,47 +880,26 @@ export default function ExplorePage() {
             </div>
           ) : null}
 
-          {hasSearchResults ? (
-            <ExploreSearchResultsPanel
-              profiles={results}
-              rooms={roomResults}
-              currentUserId={currentUserId}
-              followingIds={followingIds}
-              requestedIds={requestedIds}
-              followsYouIds={followsYouIds}
-              memberRoomIds={memberRoomIds}
-              onFollowingChange={handleFollowingChange}
-              onRequestedChange={handleRequestedChange}
-              onJoinRoom={handleJoinSearchRoom}
-            />
+          {isSearching && hasSearchResults ? (
+            <div className="mt-3">
+              <ExploreSearchResultsPanel
+                profiles={results}
+                rooms={roomResults}
+                currentUserId={currentUserId}
+                followingIds={followingIds}
+                requestedIds={requestedIds}
+                followsYouIds={followsYouIds}
+                memberRoomIds={memberRoomIds}
+                onFollowingChange={handleFollowingChange}
+                onRequestedChange={handleRequestedChange}
+                onJoinRoom={handleJoinSearchRoom}
+              />
+            </div>
           ) : null}
         </section>
 
-        {!loading ? (
-          <div className="hidden md:flex md:flex-col md:gap-3">
-            <ExploreTopPerformersSection
-              performers={weeklyTopPayload.performers}
-              periodTitle={weeklyTopPayload.periodTitle}
-              periodSubtitle={weeklyTopPayload.periodSubtitle}
-              hasLeaderboardPeriod={weeklyTopPayload.period != null}
-              loading={weeklyTopLoading}
-              error={weeklyTopError}
-              onRetry={() => void loadWeeklyTopPerformers()}
-            />
-            <ExploreLiveTradersNowSection
-              items={liveTraders}
-              loading={liveTradersLoading}
-              error={liveTradersError}
-              onRetry={() => void loadLiveTradersNow(true)}
-            />
-          </div>
-        ) : null}
-
-        {filtersOpen && !loading ? (
-          <section
-            id="explore-filters-panel"
-            className={PANEL_CLASS}
-          >
+        {showDiscovery && filtersOpen && !loading ? (
+          <section id="explore-filters-panel" className="tt-explore-v2-panel">
             <ExploreDiscoverBar
               filters={draftFilters}
               onChange={(patch) =>
@@ -899,7 +911,7 @@ export default function ExplorePage() {
               <button
                 type="button"
                 onClick={applyDiscoverFilters}
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
               >
                 Apply Filters
               </button>
@@ -907,49 +919,69 @@ export default function ExplorePage() {
           </section>
         ) : null}
 
-        {loading ? (
+        {showDiscovery && loading ? (
           <SkeletonExplorePage />
-        ) : exploreLoadError ? (
+        ) : null}
+
+        {showDiscovery && !loading && exploreLoadError ? (
           <EmptyState
-            title="Couldn't Load Traders"
+            title="Couldn't load Explore"
             description={exploreLoadError}
             className="py-12"
             action={
               <button
                 type="button"
                 onClick={() => void init()}
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
               >
                 Retry
               </button>
             }
           />
-        ) : (
+        ) : null}
+
+        {showDiscovery && !loading && !exploreLoadError ? (
           <>
+            <div className="tt-explore-v2-discovery-grid tt-explore-v2-discovery-grid--split">
+              <ExploreTopPerformersSection
+                performers={weeklyTopPayload.performers}
+                periodTitle={weeklyTopPayload.periodTitle}
+                periodSubtitle={weeklyTopPayload.periodSubtitle}
+                hasLeaderboardPeriod={weeklyTopPayload.period != null}
+                loading={weeklyTopLoading}
+                error={weeklyTopError}
+                onRetry={() => void loadWeeklyTopPerformers()}
+              />
+              <ExploreLiveTradersNowSection
+                items={liveTraders}
+                loading={liveTradersLoading}
+                error={liveTradersError}
+                onRetry={() => void loadLiveTradersNow(true)}
+              />
+            </div>
+
             {displayedTraders.length === 0 ? (
-              <div>
-                <EmptyState
-                  title="No traders match these filters"
-                  description="Try a broader category or clear your filters."
-                  className="py-12"
-                />
-              </div>
+              <EmptyState
+                title="No traders match these filters"
+                description="Try a broader category or clear your filters."
+                className="py-12"
+              />
             ) : (
-              <section className={`${PANEL_CLASS} hidden md:block`}>
-                <div className="mb-3">
-                  <h2 className="text-sm font-semibold text-white md:text-base">
+              <section className="tt-explore-v2-panel">
+                <div className="tt-explore-v2-section-head">
+                  <h2 className="tt-explore-v2-section-title">
                     Suggested Traders
                   </h2>
-                  <p className="mt-0.5 text-xs text-gray-400">
+                  <p className="tt-explore-v2-section-sub">
                     Active public profiles worth following
                   </p>
                 </div>
-                <p className="mb-3 text-xs text-gray-300">
+                <p className="mb-3 text-xs text-gray-400">
                   Showing {visibleTraders.length.toLocaleString()} of{" "}
                   {countNoun(displayedTraders.length, "trader")}
                   {hasMoreProfiles ? "+" : ""}
                 </p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="tt-explore-v2-trader-grid">
                   {visibleTraders.map((profile, index) => (
                     <ExploreTraderCard
                       key={profile.id}
@@ -961,7 +993,7 @@ export default function ExplorePage() {
                       followsYouIds={followsYouIds}
                       onFollowingChange={handleFollowingChange}
                       onRequestedChange={handleRequestedChange}
-                      eagerAvatar={index < 6}
+                      eagerAvatar={index < 8}
                     />
                   ))}
                 </div>
@@ -971,7 +1003,7 @@ export default function ExplorePage() {
                       type="button"
                       onClick={() => void handleLoadMore()}
                       disabled={loadingMore}
-                      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loadingMore ? "Loading…" : "Load More"}
                     </button>
@@ -981,9 +1013,9 @@ export default function ExplorePage() {
             )}
             <ExploreSuggestedRoomsSection memberRoomIds={memberRoomIds} />
           </>
-        )}
+        ) : null}
       </div>
     </div>
-  </>
+  </div>
   )
 }

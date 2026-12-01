@@ -33,20 +33,22 @@ import { recordTradingPreferenceDiscovery } from "@/lib/analytics/preferenceDisc
 import TradingRuleTemplatesField from "@/app/components/settings/TradingRuleTemplatesField"
 import type { TradingRuleTemplateSuggestion } from "@/lib/analytics/tradingRuleTemplates"
 import type { TradingRulesDraftApi } from "@/app/components/settings/tradingRulesDraft"
+import SettingsTradingRulesField from "@/app/components/settings/SettingsTradingRulesField"
+import type { TradingRulesFieldInfoKey } from "@/lib/analytics/tradingRulesFieldInfo"
+import {
+  tradingRulesChrome,
+  type TradingRulesPresentation,
+} from "@/lib/settings/tradingRulesSettingsChrome"
 
 type AccountOption = { id: string; name: string }
 
 type Props = {
   userId: string | undefined
   onDraftApiChange?: (api: TradingRulesDraftApi | null) => void
+  presentation?: TradingRulesPresentation
 }
 
-const inputClass =
-  "w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-blue-400/60"
-const buttonClass =
-  "rounded-lg border border-white/10 px-3 py-1.5 text-xs text-gray-200 hover:bg-white/10 disabled:opacity-40"
-
-function Field({
+function LegacyField({
   label,
   description,
   children,
@@ -61,6 +63,37 @@ function Field({
       <span className="block text-xs leading-5 text-gray-400">{description}</span>
       {children}
     </label>
+  )
+}
+
+function RulesField({
+  presentation,
+  label,
+  description,
+  infoKey,
+  children,
+}: {
+  presentation: TradingRulesPresentation
+  label: string
+  description: string
+  infoKey?: TradingRulesFieldInfoKey
+  children: ReactNode
+}) {
+  if (presentation === "settings-v2") {
+    return (
+      <SettingsTradingRulesField
+        label={label}
+        description={description}
+        infoKey={infoKey}
+      >
+        {children}
+      </SettingsTradingRulesField>
+    )
+  }
+  return (
+    <LegacyField label={label} description={description}>
+      {children}
+    </LegacyField>
   )
 }
 
@@ -84,7 +117,9 @@ function emptyAccountOverride(
 export default function TradingAnalyticsPreferencesSection({
   userId,
   onDraftApiChange,
+  presentation = "legacy",
 }: Props) {
+  const chrome = useMemo(() => tradingRulesChrome(presentation), [presentation])
   const [globalPrefs, setGlobalPrefs] = useState<TradingPreferenceGlobal | null>(null)
   const [savedGlobalPrefs, setSavedGlobalPrefs] = useState<TradingPreferenceGlobal | null>(null)
   const [overrides, setOverrides] = useState<TradingPreferenceAccountOverride[]>([])
@@ -249,24 +284,20 @@ export default function TradingAnalyticsPreferencesSection({
 
   if (!userId) return null
   if (loading || !globalPrefs) {
-    return <p className="text-sm text-gray-400">Loading preferences…</p>
+    return <p className={chrome.loading}>Loading preferences…</p>
   }
 
   const prefs = globalPrefs
 
   return (
-    <div className="space-y-6">
-      <p className="text-sm leading-6 text-gray-300">
+    <div className={chrome.stack}>
+      <p className={chrome.lede}>
         Every answer is optional. A blank answer does not assume a trading style
         or turn on a personal rule. Edits stay as a draft until you tap Save.
       </p>
-      {error ? (
-        <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
-          {error}
-        </p>
-      ) : null}
+      {error ? <p className={chrome.error}>{error}</p> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/30 px-4 py-3">
+      <div className={chrome.saveBar}>
         <p className="text-sm text-gray-300">
           {hasUnsavedChanges
             ? "You have unsaved trading rules."
@@ -275,7 +306,7 @@ export default function TradingAnalyticsPreferencesSection({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={buttonClass}
+            className={chrome.buttonSecondary}
             disabled={!hasUnsavedChanges || saving}
             onClick={() => discardChanges()}
           >
@@ -283,7 +314,7 @@ export default function TradingAnalyticsPreferencesSection({
           </button>
           <button
             type="button"
-            className="rounded-lg border border-blue-400/50 bg-blue-500/20 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-500/30 disabled:opacity-40"
+            className={chrome.buttonPrimary}
             disabled={!hasUnsavedChanges || saving}
             onClick={() => void saveAll()}
           >
@@ -295,14 +326,17 @@ export default function TradingAnalyticsPreferencesSection({
       <TradingRuleTemplatesField
         current={prefs}
         disabled={saving}
+        presentation={presentation}
         onApply={(patch: TradingRuleTemplateSuggestion) => updateGlobal(patch)}
       />
 
-      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
-        <h3 className="text-sm font-semibold text-blue-100">Trading profile</h3>
-        <Field
+      <section className={chrome.section}>
+        <h3 className={chrome.sectionTitle}>Trading profile</h3>
+        <RulesField
+          presentation={presentation}
           label="Trading style"
           description="How you usually trade. Leave this unset if you do not want a style on file."
+          infoKey="tradingStyle"
         >
           <div className="flex flex-wrap gap-2">
             {TRADING_STYLE_OPTIONS.map((option) => {
@@ -312,11 +346,9 @@ export default function TradingAnalyticsPreferencesSection({
                   key={option.id}
                   type="button"
                   disabled={saving}
-                  className={`rounded-xl border px-3 py-2 text-left text-sm ${
-                    selected
-                      ? "border-blue-400/70 bg-blue-500/15 text-white"
-                      : "border-white/10 text-gray-200 hover:bg-white/10"
-                  }`}
+                  className={
+                    selected ? chrome.chipSelected : chrome.chipUnselected
+                  }
                   onClick={() => {
                     const next: TradingStyleId | null = selected ? null : option.id
                     updateGlobal({ tradingStyle: next })
@@ -328,11 +360,13 @@ export default function TradingAnalyticsPreferencesSection({
               )
             })}
           </div>
-        </Field>
+        </RulesField>
 
-        <Field
+        <RulesField
+          presentation={presentation}
           label="Preferred trading sessions"
           description="Sessions you plan to trade. None selected means this rule stays off."
+          infoKey="preferredSessions"
         >
           <div className="flex flex-wrap gap-2">
             {TRADING_PREFERENCE_SESSIONS.map((session) => {
@@ -342,11 +376,11 @@ export default function TradingAnalyticsPreferencesSection({
                   key={session}
                   type="button"
                   disabled={saving}
-                  className={`rounded-full border px-3 py-1.5 text-sm ${
+                  className={
                     selected
-                      ? "border-blue-400/70 bg-blue-500/15 text-white"
-                      : "border-white/10 text-gray-200"
-                  }`}
+                      ? chrome.sessionChipSelected
+                      : chrome.sessionChipUnselected
+                  }
                   onClick={() => {
                     const next = selected
                       ? prefs.preferredSessions.filter((item) => item !== session)
@@ -359,15 +393,17 @@ export default function TradingAnalyticsPreferencesSection({
               )
             })}
           </div>
-        </Field>
+        </RulesField>
 
-        <Field
+        <RulesField
+          presentation={presentation}
           label="Primary trading instruments"
           description="Symbols you want analytics to recognize, such as ES or NQ. Leave this empty to skip it."
+          infoKey="primaryInstruments"
         >
           <div className="flex gap-2">
             <input
-              className={inputClass}
+              className={chrome.input}
               value={instrumentDraft}
               placeholder="Add a symbol"
               onChange={(event) => setInstrumentDraft(event.target.value)}
@@ -392,7 +428,7 @@ export default function TradingAnalyticsPreferencesSection({
             />
             <button
               type="button"
-              className={buttonClass}
+              className={chrome.buttonSecondary}
               disabled={saving || !instrumentDraft.trim()}
               onClick={() => {
                 const symbol = instrumentDraft.trim().toUpperCase()
@@ -417,7 +453,7 @@ export default function TradingAnalyticsPreferencesSection({
               <button
                 key={symbol}
                 type="button"
-                className={buttonClass}
+                className={chrome.buttonSecondary}
                 onClick={() =>
                   updateGlobal({
                     primaryInstruments: prefs.primaryInstruments.filter((item) => item !== symbol),
@@ -428,12 +464,14 @@ export default function TradingAnalyticsPreferencesSection({
               </button>
             ))}
           </div>
-        </Field>
+        </RulesField>
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
-        <h3 className="text-sm font-semibold text-blue-100">Rules</h3>
+      <section className={chrome.section}>
+        <h3 className={chrome.sectionTitle}>Rules</h3>
         <NumberRule
+          presentation={presentation}
+          infoKey="targetRr"
           label="Target R:R"
           description="Your planned reward multiple. Example: 2 means 2R. Leave blank to leave target R off."
           unit="R"
@@ -444,6 +482,8 @@ export default function TradingAnalyticsPreferencesSection({
           onSave={(value) => updateGlobal({ targetRr: value })}
         />
         <NumberRule
+          presentation={presentation}
+          infoKey="maxTradesPerDay"
           label="Maximum trades per day"
           description="The daily count you want treated as your cap. Leave blank to leave this off."
           unit="trades"
@@ -455,12 +495,15 @@ export default function TradingAnalyticsPreferencesSection({
         />
         {prefs.maxTradesPerDay != null ? (
           <TradingRuleScopeField
+            presentation={presentation}
             value={prefs.maxTradesPerDayScope}
             disabled={saving}
             onChange={(scope) => updateGlobal({ maxTradesPerDayScope: scope })}
           />
         ) : null}
         <NumberRule
+          presentation={presentation}
+          infoKey="maxRiskPerTrade"
           label="Maximum risk per trade"
           description="Dollar risk at entry when your journal records it on a trade. TradeTraxs does not infer this from P&L."
           unit="USD"
@@ -471,6 +514,8 @@ export default function TradingAnalyticsPreferencesSection({
           onSave={(value) => updateGlobal({ maxRiskPerTrade: value })}
         />
         <NumberRule
+          presentation={presentation}
+          infoKey="minAcceptableRr"
           label="Minimum acceptable R:R"
           description="Your floor for the planned (target) R:R saved on a trade — not realized or max R."
           unit="R"
@@ -481,6 +526,8 @@ export default function TradingAnalyticsPreferencesSection({
           onSave={(value) => updateGlobal({ minAcceptableRr: value })}
         />
         <NumberRule
+          presentation={presentation}
+          infoKey="maxContractsPerTrade"
           label="Maximum contracts per trade"
           description="Uses the contract size saved on each trade. Leave blank to leave this off."
           unit="contracts"
@@ -490,9 +537,11 @@ export default function TradingAnalyticsPreferencesSection({
           invalid="Enter a whole number from 1 to 10,000, or leave it blank."
           onSave={(value) => updateGlobal({ maxContractsPerTrade: value })}
         />
-        <Field
+        <RulesField
+          presentation={presentation}
           label="Allowed trading days"
           description="Eastern entry-day weekdays. None selected means this rule is off."
+          infoKey="allowedTradingDays"
         >
           <div className="flex flex-wrap gap-2">
             {TRADING_RULE_WEEKDAYS.map((day) => {
@@ -501,7 +550,7 @@ export default function TradingAnalyticsPreferencesSection({
                 <button
                   key={day}
                   type="button"
-                  className={buttonClass}
+                  className={chrome.buttonSecondary}
                   disabled={saving}
                   onClick={() => {
                     const next = selected
@@ -520,8 +569,10 @@ export default function TradingAnalyticsPreferencesSection({
               )
             })}
           </div>
-        </Field>
+        </RulesField>
         <NumberRule
+          presentation={presentation}
+          infoKey="dailyLossLimit"
           label="Daily loss limit"
           description="The loss amount that counts as your daily limit. Stored as a positive dollar amount."
           unit="USD"
@@ -533,12 +584,15 @@ export default function TradingAnalyticsPreferencesSection({
         />
         {prefs.dailyLossLimit != null ? (
           <TradingRuleScopeField
+            presentation={presentation}
             value={prefs.dailyLossLimitScope}
             disabled={saving}
             onChange={(scope) => updateGlobal({ dailyLossLimitScope: scope })}
           />
         ) : null}
         <NumberRule
+          presentation={presentation}
+          infoKey="consecutiveLossPause"
           label="Consecutive losses before a break"
           description="How many losses in a row you want flagged before a pause. Leave blank to leave this off."
           unit="losses"
@@ -549,6 +603,8 @@ export default function TradingAnalyticsPreferencesSection({
           onSave={(value) => updateGlobal({ consecutiveLossPause: value })}
         />
         <NumberRule
+          presentation={presentation}
+          infoKey="breakevenTolerance"
           label="Breakeven tolerance"
           description="Dollar distance from zero that still counts as breakeven. Blank keeps exact $0."
           unit="USD"
@@ -560,9 +616,11 @@ export default function TradingAnalyticsPreferencesSection({
         />
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
-        <h3 className="text-sm font-semibold text-blue-100">Advanced</h3>
+      <section className={chrome.section}>
+        <h3 className={chrome.sectionTitle}>Advanced</h3>
         <NumberRule
+          presentation={presentation}
+          infoKey="dailyProfitTarget"
           label="Daily profit target"
           description="A dollar goal for the day. Leave blank to leave the target off."
           unit="USD"
@@ -581,13 +639,16 @@ export default function TradingAnalyticsPreferencesSection({
         {prefs.dailyProfitTarget != null ? (
           <>
             <TradingRuleScopeField
+              presentation={presentation}
               value={prefs.dailyProfitRulesScope}
               disabled={saving}
               onChange={(scope) => updateGlobal({ dailyProfitRulesScope: scope })}
             />
-            <Field
+            <RulesField
+              presentation={presentation}
               label="Stop trading after daily profit target"
               description="Flags trades entered after the day's profit tally reaches your target (not the trade that crosses it)."
+              infoKey="stopAfterDailyProfitTarget"
             >
               <label className="flex items-center gap-2 text-sm text-gray-200">
                 <input
@@ -600,10 +661,12 @@ export default function TradingAnalyticsPreferencesSection({
                 />
                 Enable stop-after-target rule
               </label>
-            </Field>
+            </RulesField>
           </>
         ) : null}
         <NumberRule
+          presentation={presentation}
+          infoKey="maxWeeklyLoss"
           label="Maximum weekly loss"
           description="Weekly loss total in Eastern time, evaluated in trade order. Leave blank to leave this off."
           unit="USD"
@@ -615,12 +678,15 @@ export default function TradingAnalyticsPreferencesSection({
         />
         {prefs.maxWeeklyLoss != null ? (
           <TradingRuleScopeField
+            presentation={presentation}
             value={prefs.maxWeeklyLossScope}
             disabled={saving}
             onChange={(scope) => updateGlobal({ maxWeeklyLossScope: scope })}
           />
         ) : null}
         <NumberRule
+          presentation={presentation}
+          infoKey="maxDrawdownGoal"
           label="Maximum drawdown goal"
           description="Your personal drawdown goal in dollars. This is separate from a prop account’s max loss."
           unit="USD"
@@ -630,18 +696,20 @@ export default function TradingAnalyticsPreferencesSection({
           invalid="Enter a dollar amount above 0, or leave it blank."
           onSave={(value) => updateGlobal({ maxDrawdownGoal: value })}
         />
-        <Field
+        <RulesField
+          presentation={presentation}
           label="Planned trading hours"
           description={
             prefs.plannedStartMinute != null && prefs.plannedEndMinute != null
               ? `Eastern time. Current window: ${formatMinuteLabel(prefs.plannedStartMinute)} to ${formatMinuteLabel(prefs.plannedEndMinute)}. The window can cross midnight.`
               : "Eastern time. Set both a start and an end, or leave both blank. The window can cross midnight."
           }
+          infoKey="plannedStart"
         >
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="time"
-              className={inputClass}
+              className={chrome.input}
               style={{ maxWidth: 160 }}
               value={minutesToTimeInput(prefs.plannedStartMinute)}
               onChange={(event) => {
@@ -665,7 +733,7 @@ export default function TradingAnalyticsPreferencesSection({
             <span className="text-sm text-gray-400">to</span>
             <input
               type="time"
-              className={inputClass}
+              className={chrome.input}
               style={{ maxWidth: 160 }}
               value={minutesToTimeInput(prefs.plannedEndMinute)}
               onChange={(event) => {
@@ -684,7 +752,7 @@ export default function TradingAnalyticsPreferencesSection({
             />
             <button
               type="button"
-              className={buttonClass}
+              className={chrome.buttonSecondary}
               disabled={saving || (prefs.plannedStartMinute == null && prefs.plannedEndMinute == null)}
               onClick={() =>
                 updateGlobal({ plannedStartMinute: null, plannedEndMinute: null })
@@ -693,8 +761,10 @@ export default function TradingAnalyticsPreferencesSection({
               Reset
             </button>
           </div>
-        </Field>
+        </RulesField>
         <NumberRule
+          presentation={presentation}
+          infoKey="waitAfterLossMinutes"
           label="Waiting time after a loss"
           description="Minutes you want to wait after a losing trade. Leave blank to leave this off."
           unit="minutes"
@@ -706,28 +776,37 @@ export default function TradingAnalyticsPreferencesSection({
         />
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
-        <h3 className="text-sm font-semibold text-blue-100">Account dollar limits</h3>
+      <section className={chrome.section}>
+        <h3 className={chrome.sectionTitle}>Account dollar limits</h3>
         <p className="text-xs leading-5 text-gray-400">
           Optional. A custom amount replaces the global dollar limit for that account.
           Turning a custom limit off uses the global amount again. Style, sessions, and the other rules stay global.
         </p>
         {accounts.length === 0 || !selectedOverride ? (
-          <p className="text-sm text-gray-400">Add a trading account to set an account limit.</p>
+          <p className={chrome.loading}>Add a trading account to set an account limit.</p>
         ) : (
           <>
-            <select
-              className={inputClass}
-              value={accountId}
-              onChange={(event) => setAccountId(event.target.value)}
+            <RulesField
+              presentation={presentation}
+              label="Account"
+              description="Pick which account gets custom dollar limits. Overrides apply only to that account."
+              infoKey="accountPicker"
             >
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
+              <select
+                className={chrome.input}
+                value={accountId}
+                onChange={(event) => setAccountId(event.target.value)}
+              >
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+            </RulesField>
             <OverrideRule
+              presentation={presentation}
+              infoKey="accountDailyLossLimit"
               label="Daily loss limit"
               unit="USD"
               enabled={selectedOverride.overridesDailyLoss}
@@ -742,6 +821,8 @@ export default function TradingAnalyticsPreferencesSection({
               }
             />
             <OverrideRule
+              presentation={presentation}
+              infoKey="accountDailyProfitTarget"
               label="Daily profit target"
               unit="USD"
               enabled={selectedOverride.overridesDailyProfitTarget}
@@ -756,6 +837,8 @@ export default function TradingAnalyticsPreferencesSection({
               }
             />
             <OverrideRule
+              presentation={presentation}
+              infoKey="accountMaxDrawdownGoal"
               label="Maximum drawdown goal"
               unit="USD"
               enabled={selectedOverride.overridesMaxDrawdownGoal}
@@ -777,6 +860,8 @@ export default function TradingAnalyticsPreferencesSection({
 }
 
 function NumberRule({
+  presentation,
+  infoKey,
   label,
   description,
   unit,
@@ -786,6 +871,8 @@ function NumberRule({
   invalid,
   onSave,
 }: {
+  presentation: TradingRulesPresentation
+  infoKey?: TradingRulesFieldInfoKey
   label: string
   description: string
   unit: string
@@ -795,6 +882,7 @@ function NumberRule({
   invalid: string
   onSave: (value: number | null) => void
 }) {
+  const chrome = tradingRulesChrome(presentation)
   const [draft, setDraft] = useState(value == null ? "" : String(value))
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -803,10 +891,15 @@ function NumberRule({
   }, [value])
 
   return (
-    <Field label={label} description={description}>
+    <RulesField
+      presentation={presentation}
+      label={label}
+      description={description}
+      infoKey={infoKey}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <input
-          className={inputClass}
+          className={chrome.input}
           style={{ maxWidth: 180 }}
           inputMode="decimal"
           value={draft}
@@ -825,7 +918,7 @@ function NumberRule({
         <span className="text-xs text-gray-400">{unit}</span>
         <button
           type="button"
-          className={buttonClass}
+          className={chrome.buttonSecondary}
           disabled={disabled || value == null}
           onClick={() => {
             setDraft("")
@@ -837,11 +930,13 @@ function NumberRule({
         </button>
       </div>
       {localError ? <span className="block text-xs text-red-300">{localError}</span> : null}
-    </Field>
+    </RulesField>
   )
 }
 
 function OverrideRule({
+  presentation,
+  infoKey,
   label,
   unit,
   enabled,
@@ -849,6 +944,8 @@ function OverrideRule({
   disabled,
   onDraftChange,
 }: {
+  presentation: TradingRulesPresentation
+  infoKey?: TradingRulesFieldInfoKey
   label: string
   unit: string
   enabled: boolean
@@ -856,6 +953,7 @@ function OverrideRule({
   disabled: boolean
   onDraftChange: (enabled: boolean, value: number | null) => void
 }) {
+  const chrome = tradingRulesChrome(presentation)
   const [draft, setDraft] = useState(value == null ? "" : String(value))
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -864,7 +962,8 @@ function OverrideRule({
   }, [value])
 
   return (
-    <Field
+    <RulesField
+      presentation={presentation}
       label={label}
       description={
         enabled
@@ -873,10 +972,11 @@ function OverrideRule({
             : `Custom amount in ${unit}. Reset returns to the global limit.`
           : "Using the global limit."
       }
+      infoKey={infoKey}
     >
       <div className="flex flex-wrap items-center gap-2">
         <input
-          className={inputClass}
+          className={chrome.input}
           style={{ maxWidth: 180 }}
           inputMode="decimal"
           value={draft}
@@ -898,7 +998,7 @@ function OverrideRule({
         <span className="text-xs text-gray-400">{unit}</span>
         <button
           type="button"
-          className={buttonClass}
+          className={chrome.buttonSecondary}
           disabled={disabled}
           onClick={() => {
             const parsed = parseOptionalPositive(draft)
@@ -914,7 +1014,7 @@ function OverrideRule({
         </button>
         <button
           type="button"
-          className={buttonClass}
+          className={chrome.buttonSecondary}
           disabled={disabled || !enabled}
           onClick={() => {
             setDraft("")
@@ -926,6 +1026,6 @@ function OverrideRule({
         </button>
       </div>
       {localError ? <span className="block text-xs text-red-300">{localError}</span> : null}
-    </Field>
+    </RulesField>
   )
 }

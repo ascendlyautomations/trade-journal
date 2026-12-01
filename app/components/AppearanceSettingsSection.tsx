@@ -62,21 +62,23 @@ export default function AppearanceSettingsSection() {
               writeWebAppearance(option.id)
               setValue(option.id)
             }}
-            className={`w-full rounded-xl border px-4 py-3 text-left transition ${
+            className={`w-full rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
               selected
-                ? "border-blue-400/40 bg-white/15 ring-1 ring-blue-400/50"
-                : "border-white/10 bg-white/5 hover:bg-white/10"
+                ? "border-accent bg-accent-soft ring-1 ring-focus-ring"
+                : "border-border bg-surface-secondary hover:bg-surface-hover"
             }`}
           >
             <span className="flex items-center gap-2">
-              <span className="font-medium text-white">{option.label}</span>
+              <span className="font-medium text-foreground">{option.label}</span>
               {option.badge ? (
-                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-gray-400">
+                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
                   {option.badge}
                 </span>
               ) : null}
             </span>
-            <span className="mt-1 block text-sm text-gray-400">{option.description}</span>
+            <span className="mt-1 block text-sm text-[var(--tt-text-tertiary)]">
+              {option.description}
+            </span>
           </button>
         )
       })}

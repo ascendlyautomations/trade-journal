@@ -22,11 +22,28 @@ function MetricRow({
   label,
   value,
   tone,
+  variant,
 }: {
   label: string
   value: string
   tone?: MetricTone
+  variant: "legacy" | "calendarV2"
 }) {
+  if (variant === "calendarV2") {
+    const valueClass =
+      tone === "positive"
+        ? "tt-calendar-v2-stats-value tt-calendar-v2-stats-value--pos"
+        : tone === "negative"
+          ? "tt-calendar-v2-stats-value tt-calendar-v2-stats-value--neg"
+          : "tt-calendar-v2-stats-value"
+    return (
+      <div className="flex min-w-0 items-baseline justify-between gap-2">
+        <span className="tt-calendar-v2-stats-label truncate">{label}</span>
+        <span className={cn(valueClass, "shrink-0 tabular-nums")}>{value}</span>
+      </div>
+    )
+  }
+
   const valueClass =
     tone === "positive"
       ? dashboardInsightMetricPositiveClass
@@ -47,10 +64,28 @@ function MetricRow({
 function Section({
   title,
   children,
+  variant,
+  withDivider,
 }: {
   title: string
   children: ReactNode
+  variant: "legacy" | "calendarV2"
+  withDivider?: boolean
 }) {
+  if (variant === "calendarV2") {
+    return (
+      <section
+        className={cn(
+          "tt-calendar-v2-stats-section",
+          withDivider && "tt-calendar-v2-stats-section--divider"
+        )}
+      >
+        <h4 className="tt-calendar-v2-stats-section-title">{title}</h4>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">{children}</div>
+      </section>
+    )
+  }
+
   return (
     <div>
       <h4 className={cn(dashboardWidgetSectionTitleClass, "mb-1.5")}>{title}</h4>
@@ -90,22 +125,28 @@ export default function CalendarMonthlyStats({
   stats,
   formatPNL,
   hasAnyTrades,
+  variant = "legacy",
 }: {
   stats: PeriodTradeStats
   formatPNL: (value: number) => string
   hasAnyTrades: boolean
+  variant?: "legacy" | "calendarV2"
 }) {
+  const emptyClass =
+    variant === "calendarV2" ? "tt-calendar-v2-muted text-sm" : "text-gray-400"
+  const addLinkClass =
+    variant === "calendarV2"
+      ? "text-sm font-medium text-[color:var(--tt-text-link)] hover:text-[color:var(--tt-accent-hover)]"
+      : "inline-block text-sm font-medium text-blue-300 hover:text-blue-200"
+
   if (stats.totalTrades === 0) {
     return (
       <div className="space-y-2 text-sm">
-        <p className="text-gray-400">
+        <p className={emptyClass}>
           {hasAnyTrades ? "No trades this month" : "No trades yet"}
         </p>
         {!hasAnyTrades ? (
-          <Link
-            href="/app"
-            className="inline-block text-sm font-medium text-blue-300 hover:text-blue-200"
-          >
+          <Link href="/app" className={addLinkClass}>
             Add Trade →
           </Link>
         ) : null}
@@ -119,122 +160,164 @@ export default function CalendarMonthlyStats({
       ? formatHoldDurationSeconds(Math.round(stats.avgHoldSeconds)) ?? "—"
       : "—"
 
+  const wrapClass =
+    variant === "calendarV2"
+      ? "tt-calendar-v2-stats-body space-y-4"
+      : "max-h-[min(28rem,55vh)] space-y-3 overflow-y-auto pr-0.5 [scrollbar-width:thin]"
+
+  const row = (props: Omit<Parameters<typeof MetricRow>[0], "variant">) => (
+    <MetricRow {...props} variant={variant} />
+  )
+
+  const section = (
+    title: string,
+    children: ReactNode,
+    withDivider?: boolean
+  ) => (
+    <Section title={title} variant={variant} withDivider={withDivider}>
+      {children}
+    </Section>
+  )
+
   return (
-    <div className="max-h-[min(28rem,55vh)] space-y-3 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
-      <Section title="Performance">
-        <MetricRow label="Total Trades" value={formatCount(stats.totalTrades)} />
-        <MetricRow label="Win Rate" value={formatPct(stats.winRate)} />
-        <MetricRow label="Winning" value={formatCount(stats.winningTrades)} />
-        <MetricRow label="Losing" value={formatCount(stats.losingTrades)} />
-        <MetricRow
-          label="Total P&L"
-          value={money(stats.totalPnl)}
-          tone={toneForSigned(stats.totalPnl)}
-        />
-        <MetricRow
-          label="Avg Daily P&L"
-          value={money(stats.consistency.avgDailyPnl)}
-          tone={toneForSigned(stats.consistency.avgDailyPnl)}
-        />
-        <MetricRow
-          label="Avg Trade P&L"
-          value={money(stats.avgTradePnl)}
-          tone={toneForSigned(stats.avgTradePnl)}
-        />
-        <MetricRow
-          label="Best Trade"
-          value={money(stats.bestTrade)}
-          tone={toneForSigned(stats.bestTrade)}
-        />
-        <MetricRow
-          label="Worst Trade"
-          value={money(stats.worstTrade)}
-          tone={toneForSigned(stats.worstTrade)}
-        />
-      </Section>
-
-      <Section title="Risk">
-        <MetricRow label="Profit Factor" value={formatProfitFactor(stats)} />
-        <MetricRow label="Avg RR" value={formatRR(stats.avgRR)} />
-        <MetricRow label="Total RR" value={formatRR(stats.totalRR)} />
-        <MetricRow
-          label="Avg Win"
-          value={money(stats.avgWin)}
-          tone={toneForSigned(stats.avgWin)}
-        />
-        <MetricRow
-          label="Avg Loss"
-          value={money(stats.avgLoss)}
-          tone={toneForSigned(stats.avgLoss)}
-        />
-        <MetricRow
-          label="Largest Win"
-          value={money(stats.largestWin)}
-          tone={toneForSigned(stats.largestWin)}
-        />
-        <MetricRow
-          label="Largest Loss"
-          value={money(stats.largestLoss)}
-          tone={toneForSigned(stats.largestLoss)}
-        />
-      </Section>
-
-      <Section title="Execution">
-        <MetricRow
-          label="Long Trades"
-          value={stats.hasDirectionData ? formatCount(stats.longTrades) : "—"}
-        />
-        <MetricRow
-          label="Short Trades"
-          value={stats.hasDirectionData ? formatCount(stats.shortTrades) : "—"}
-        />
-        <MetricRow label="Avg Hold" value={holdLabel} />
-        <MetricRow
-          label="Avg Contracts"
-          value={stats.hasContractData ? formatContracts(stats.avgContracts) : "—"}
-        />
-        <MetricRow
-          label="Total Contracts"
-          value={
-            stats.hasContractData ? formatContracts(stats.totalContracts) : "—"
-          }
-        />
-      </Section>
-
-      <Section title="Consistency">
-        <MetricRow
-          label="Green Days"
-          value={formatCount(stats.consistency.greenDays)}
-          tone={stats.consistency.greenDays > 0 ? "positive" : undefined}
-        />
-        <MetricRow
-          label="Red Days"
-          value={formatCount(stats.consistency.redDays)}
-          tone={stats.consistency.redDays > 0 ? "negative" : undefined}
-        />
-        <MetricRow
-          label="Break-even"
-          value={formatCount(stats.consistency.breakEvenDays)}
-        />
-        <MetricRow
-          label="Best Day"
-          value={money(stats.consistency.bestDayPnl)}
-          tone={toneForSigned(stats.consistency.bestDayPnl)}
-        />
-        <MetricRow
-          label="Worst Day"
-          value={money(stats.consistency.worstDayPnl)}
-          tone={toneForSigned(stats.consistency.worstDayPnl)}
-        />
-        <MetricRow
-          label="Win Streak"
-          value={formatCount(stats.longestWinStreak)}
-        />
-        <MetricRow
-          label="Loss Streak"
-          value={formatCount(stats.longestLossStreak)}
-        />
-      </Section>
+    <div className={wrapClass}>
+      {section("Performance", (
+        <>
+          {row({ label: "Total Trades", value: formatCount(stats.totalTrades) })}
+          {row({ label: "Win Rate", value: formatPct(stats.winRate) })}
+          {row({ label: "Winning", value: formatCount(stats.winningTrades) })}
+          {row({ label: "Losing", value: formatCount(stats.losingTrades) })}
+          {row({
+            label: "Total P&L",
+            value: money(stats.totalPnl),
+            tone: toneForSigned(stats.totalPnl),
+          })}
+          {row({
+            label: "Avg Daily P&L",
+            value: money(stats.consistency.avgDailyPnl),
+            tone: toneForSigned(stats.consistency.avgDailyPnl),
+          })}
+          {row({
+            label: "Avg Trade P&L",
+            value: money(stats.avgTradePnl),
+            tone: toneForSigned(stats.avgTradePnl),
+          })}
+          {row({
+            label: "Best Trade",
+            value: money(stats.bestTrade),
+            tone: toneForSigned(stats.bestTrade),
+          })}
+          {row({
+            label: "Worst Trade",
+            value: money(stats.worstTrade),
+            tone: toneForSigned(stats.worstTrade),
+          })}
+        </>
+      ))}
+      {section(
+        "Risk",
+        (
+          <>
+            {row({ label: "Profit Factor", value: formatProfitFactor(stats) })}
+            {row({ label: "Avg RR", value: formatRR(stats.avgRR) })}
+            {row({ label: "Total RR", value: formatRR(stats.totalRR) })}
+            {row({
+              label: "Avg Win",
+              value: money(stats.avgWin),
+              tone: toneForSigned(stats.avgWin),
+            })}
+            {row({
+              label: "Avg Loss",
+              value: money(stats.avgLoss),
+              tone: toneForSigned(stats.avgLoss),
+            })}
+            {row({
+              label: "Largest Win",
+              value: money(stats.largestWin),
+              tone: toneForSigned(stats.largestWin),
+            })}
+            {row({
+              label: "Largest Loss",
+              value: money(stats.largestLoss),
+              tone: toneForSigned(stats.largestLoss),
+            })}
+          </>
+        ),
+        true
+      )}
+      {section(
+        "Execution",
+        (
+          <>
+            {row({
+              label: "Long Trades",
+              value: stats.hasDirectionData
+                ? formatCount(stats.longTrades)
+                : "—",
+            })}
+            {row({
+              label: "Short Trades",
+              value: stats.hasDirectionData
+                ? formatCount(stats.shortTrades)
+                : "—",
+            })}
+            {row({ label: "Avg Hold", value: holdLabel })}
+            {row({
+              label: "Avg Contracts",
+              value: stats.hasContractData
+                ? formatContracts(stats.avgContracts)
+                : "—",
+            })}
+            {row({
+              label: "Total Contracts",
+              value: stats.hasContractData
+                ? formatContracts(stats.totalContracts)
+                : "—",
+            })}
+          </>
+        ),
+        true
+      )}
+      {section(
+        "Consistency",
+        (
+          <>
+            {row({
+              label: "Green Days",
+              value: formatCount(stats.consistency.greenDays),
+              tone: stats.consistency.greenDays > 0 ? "positive" : undefined,
+            })}
+            {row({
+              label: "Red Days",
+              value: formatCount(stats.consistency.redDays),
+              tone: stats.consistency.redDays > 0 ? "negative" : undefined,
+            })}
+            {row({
+              label: "Break-even",
+              value: formatCount(stats.consistency.breakEvenDays),
+            })}
+            {row({
+              label: "Best Day",
+              value: money(stats.consistency.bestDayPnl),
+              tone: toneForSigned(stats.consistency.bestDayPnl),
+            })}
+            {row({
+              label: "Worst Day",
+              value: money(stats.consistency.worstDayPnl),
+              tone: toneForSigned(stats.consistency.worstDayPnl),
+            })}
+            {row({
+              label: "Win Streak",
+              value: formatCount(stats.longestWinStreak),
+            })}
+            {row({
+              label: "Loss Streak",
+              value: formatCount(stats.longestLossStreak),
+            })}
+          </>
+        ),
+        true
+      )}
     </div>
   )
 }

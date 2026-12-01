@@ -1,5 +1,5 @@
 "use client"
-import "../analyticsDesktopTheme.css"
+import "./calendarV2Canvas.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { SkeletonCalendarPage } from "../components/ui/skeletons"
 import TradesPageTradeCard from "../components/TradesPageTradeCard"
@@ -24,36 +24,48 @@ import {
   buildAccountFilterOptionsFromRows,
   formatTradeAccountNameSizeLine,
 } from "@/lib/tradeAccountDisplay"
-import { isValidAccountFilterValue } from "@/lib/tradeAccountSelection"
+import {
+  isValidAccountFilterValue,
+  resolveCopyGroupAccountIdsForFilter,
+  resolveCopyTradingAllAccountIds,
+  shouldFetchCopyTradingGroupsForFilter,
+} from "@/lib/tradeAccountSelection"
+import { useCopyTradingGroups } from "@/lib/useCopyTradingGroups"
+import { consumeDashboardDestinationAccountFilterSeed } from "@/lib/dashboardDestinationAccountFilterSeed"
+import {
+  buildCalendarDailyDataForMonth,
+  collectCalendarTradesForYear,
+  prepareTradesForCalendarAggregation,
+  type CalendarDayCellSummary,
+} from "@/lib/calendarTradeAggregation"
+import {
+  formatSignedPnlDisplay,
+  formatSignedTradeCardPnl,
+} from "@/lib/formatDisplay"
+import CalendarV2Toolbar from "@/app/components/calendar/CalendarV2Toolbar"
+import { cn } from "@/app/components/ui/cn"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { ConfirmModal, useDeleteTradeConfirmation } from "../components/ui"
 import { useUserProfile } from "@/lib/UserProfileProvider"
+import { useProGate } from "@/lib/useProGate"
 import { useCachedAccounts, useCachedTrades } from "@/lib/useAppDataCache"
 import { ensureRichTradeRowsByIds, getCachedTrades } from "@/lib/appDataCache"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { tradeAnalysisHref } from "@/lib/tradeAnalysisNavigation"
-import CustomSelect from "@/app/components/CustomSelect"
 import CalendarMonthlyStats from "@/app/components/CalendarMonthlyStats"
-import { SELECT_FILTER_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
-
-/** Calendar filters — same closed trigger as All Modes (`bg-[#0b1f3a]`) with fixed toolbar height. */
-const CALENDAR_ACCOUNT_FILTER_TRIGGER_CLASS =
-  SELECT_FILTER_TRIGGER_CLASS.replace("bg-[#0f172a]", "bg-[#0b1f3a]")
 import { computePeriodTradeStats } from "@/lib/periodTradeStats"
-import PlatformCalendarHeader, {
-  PlatformCalendarFilters,
-} from "@/app/components/platform/PlatformCalendarHeader"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import PlatformCalendarHeader from "@/app/components/platform/PlatformCalendarHeader"
 import MobileWebCalendarMonthSummary from "@/app/components/mobile/calendar/MobileWebCalendarMonthSummary"
-import MobileWebCalendarYearView from "@/app/components/mobile/calendar/MobileWebCalendarYearView"
+import CalendarV2YearView from "@/app/components/calendar/CalendarV2YearView"
 import { buildMobileWebCalendarYearOverview } from "@/lib/mobileWebCalendarYear"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
 import { tradeVisibleInCalendarFilters } from "@/lib/calendarTradeVisibility"
 export default function CalendarPage() {
   useScrollPageTopOnMount()
   const router = useRouter()
   const { user, profile: shareProfile, loading: profileLoading } = useUserProfile()
+  const { access } = useProGate(shareProfile)
+  const isPro = access !== "free"
   const { trades, loading: tradesLoading, refresh: refreshTrades } = useCachedTrades(
     user?.id,
     { analyticsHistory: true }
@@ -80,6 +92,13 @@ export default function CalendarPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [editingTrade, setEditingTrade] = useState<any | null>(null)
   const [sendTradeId, setSendTradeId] = useState<string | null>(null)
+  const [copyGroupsRequested, setCopyGroupsRequested] = useState(false)
+  const dashboardAccountSeedApplied = useRef(false)
+
+  const { copyGroups } = useCopyTradingGroups(
+    user?.id,
+    shouldFetchCopyTradingGroupsForFilter(copyGroupsRequested, accountFilter)
+  )
 
   const accountById = useMemo(() => {
     const m: Record<string, any> = {}
@@ -129,6 +148,33 @@ export default function CalendarPage() {
     void ensureRichTradeRowsByIds(supabase, user.id, missingIds)
   }, [selectedDate, selectedTrades, user?.id])
 
+  const copyGroupAccountIds = useMemo(
+    () => resolveCopyGroupAccountIdsForFilter(accountFilter, copyGroups),
+    [accountFilter, copyGroups]
+  )
+
+  const copyTradingAllAccountIds = useMemo(
+    () => resolveCopyTradingAllAccountIds(copyGroups),
+    [copyGroups]
+  )
+
+  const calendarScopeInput = useMemo(
+    () => ({
+      accountFilter,
+      selectedMode,
+      accountById,
+      copyGroupAccountIds,
+      copyTradingAllAccountIds,
+    }),
+    [
+      accountFilter,
+      selectedMode,
+      accountById,
+      copyGroupAccountIds,
+      copyTradingAllAccountIds,
+    ]
+  )
+
   function calendarTradeVisible(trade: {
     account_id?: string | null
     mode?: string | null
@@ -139,8 +185,18 @@ export default function CalendarPage() {
       accountFilter,
       accountRow: id ? accountById[id] : null,
       selectedMode,
+      copyGroupAccountIds,
+      copyTradingAllAccountIds,
     })
   }
+
+  useEffect(() => {
+    if (dashboardAccountSeedApplied.current) return
+    dashboardAccountSeedApplied.current = true
+    const seed = consumeDashboardDestinationAccountFilterSeed()
+    if (!seed?.accountFilter) return
+    setAccountFilter(seed.accountFilter)
+  }, [])
 
   async function handleTradeFormSaved() {
     if (selectedDate) {
@@ -178,7 +234,7 @@ export default function CalendarPage() {
   )
 
   function formatPNL(value: number) {
-    return `${value < 0 ? "-" : ""}$${Math.abs(value).toLocaleString()}`
+    return formatSignedTradeCardPnl(value)
   }
 
   function safeTradeCount(value: unknown) {
@@ -194,12 +250,17 @@ export default function CalendarPage() {
 
   useEffect(() => {
     if (accountFilter === "all") return
-    if (!isValidAccountFilterValue(accountFilter, accountFilterOptions, [])) {
+    if (!isValidAccountFilterValue(accountFilter, accountFilterOptions, copyGroups)) {
       setAccountFilter("all")
     }
-  }, [accountFilter, accountFilterOptions])
+  }, [accountFilter, accountFilterOptions, copyGroups])
 
-  const filteredTrades = trades.filter((trade) => calendarTradeVisible(trade))
+  const filteredTrades = useMemo(
+    () => prepareTradesForCalendarAggregation(trades, calendarScopeInput),
+    [trades, calendarScopeInput]
+  )
+
+  const tradingTodayKey = useMemo(() => getTradingDayKey(new Date()), [])
 
   useEffect(() => {
     if (!selectedDate) return
@@ -243,28 +304,36 @@ export default function CalendarPage() {
   const firstDayOfMonth = new Date(year, month, 1).getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
 
-  const dailyData: any = {}
+  const dailyData = useMemo(
+    () => buildCalendarDailyDataForMonth(filteredTrades, year, month),
+    [filteredTrades, year, month]
+  )
 
-  filteredTrades.forEach((trade) => {
-    const resolved = resolveTradingTimeSourceForKey(trade)
-    if (!resolved) return
-    const tradeKey = getTradingDayKey(resolved)
-    if (!tradeKey) return
-
-    const [yk, mk, dk] = tradeKey.split("-").map(Number)
-    if (yk !== year || mk !== month + 1) return
-
-    const day = dk
-    if (!dailyData[day]) dailyData[day] = { pnl: 0, trades: [] }
-    dailyData[day].pnl += trade.pnl || 0
-    dailyData[day].trades.push(trade)
-  })
-
-  const monthTrades = Object.values(dailyData).flatMap((d: any) => d.trades)
-  const monthDailyPnls = Object.values(dailyData).map((d: any) => Number(d.pnl) || 0)
+  const monthTrades = useMemo(
+  () => Object.values(dailyData).flatMap((d) => d.trades),
+    [dailyData]
+  )
+  const monthDailyPnls = useMemo(
+    () => Object.values(dailyData).map((d) => Number(d.pnl) || 0),
+    [dailyData]
+  )
   const monthlyStats = computePeriodTradeStats(monthTrades, {
     dailyPnls: monthDailyPnls,
   })
+
+  const yearTradeScope = useMemo(
+    () => collectCalendarTradesForYear(filteredTrades, year),
+    [filteredTrades, year]
+  )
+  const yearlyStats = useMemo(
+    () =>
+      computePeriodTradeStats(yearTradeScope.trades, {
+        dailyPnls: yearTradeScope.dailyPnls,
+      }),
+    [yearTradeScope]
+  )
+  const scopePeriodStats =
+    calendarScope === "year" ? yearlyStats : monthlyStats
 
   const calendarDays = []
   for (let i = 0; i < 42; i++) {
@@ -277,14 +346,10 @@ export default function CalendarPage() {
   }
 
   const getWeekTotal = (weekDays: Array<number | null>) => {
-    return weekDays.reduce((total, day) => {
+    return weekDays.reduce<number>((total, day) => {
       if (!day) return total
       const dayData = dailyData[day]
-      const dayTotal = dayData?.trades?.reduce(
-        (sum: number, t: any) => sum + (t.pnl || 0),
-        0
-      ) || 0
-      return total + dayTotal
+      return total + (Number(dayData?.pnl) || 0)
     }, 0)
   }
 
@@ -395,6 +460,10 @@ export default function CalendarPage() {
     }
   }, [selectedDate, selectedTrades])
 
+  function compactTradeCount(count: number) {
+    return count === 1 ? "1 tr" : `${count} tr`
+  }
+
   function renderCalendarDay(
     day: number | null,
     weekIndex: number,
@@ -404,13 +473,16 @@ export default function CalendarPage() {
       return (
         <div
           key={`empty-${weekIndex}-${keySuffix}`}
-          className="relative aspect-square w-full min-h-0 rounded-lg border border-white/10 bg-white/[0.03]"
+          className="tt-calendar-v2-day-cell tt-calendar-v2-day-cell--empty aspect-square w-full min-h-0"
+          aria-hidden
         />
       )
     }
 
-    const data = dailyData[day]
+    const data: CalendarDayCellSummary | undefined = dailyData[day]
     const dayKey = toDateKey(year, month, day)
+    const isToday = dayKey === tradingTodayKey
+    const isSelected = selectedDate === dayKey
 
     return (
       <div
@@ -424,37 +496,36 @@ export default function CalendarPage() {
             handleDaySelect(day)
           }
         }}
-        className={`
-          relative z-10 aspect-square w-full min-h-0 cursor-pointer rounded-lg border
-          flex flex-col items-center justify-center px-0.5 py-1 text-center text-xs md:text-sm
-          transition md:hover:scale-[1.03]
-          ${selectedDate === dayKey ? "ring-2 ring-blue-400 ring-inset" : ""}
-          ${data?.pnl > 0 ? "border-emerald-400/50 bg-emerald-500/20 text-white" : ""}
-          ${data?.pnl < 0 ? "border-red-400/50 bg-red-500/20 text-white" : ""}
-          ${!data ? "border-white/15 bg-[#0b1220] text-gray-100" : ""}
-        `}
+        className={cn(
+          "tt-calendar-v2-day-cell aspect-square w-full min-h-0",
+          data?.outcome === "win" && "tt-calendar-v2-day-cell--win",
+          data?.outcome === "loss" && "tt-calendar-v2-day-cell--loss",
+          data?.outcome === "breakeven" && "tt-calendar-v2-day-cell--breakeven",
+          isToday && "tt-calendar-v2-day-cell--today",
+          isSelected && "tt-calendar-v2-day-cell--selected"
+        )}
       >
         <div className="flex w-full max-w-full flex-col items-center justify-center overflow-hidden leading-tight">
-          <div className="w-full truncate text-center text-sm font-semibold leading-tight text-current">
+          <div className="tt-calendar-v2-day-num w-full truncate text-center">
             {day}
           </div>
 
           {data ? (
-            <div className="mt-0.5 w-full truncate text-center text-[11px] leading-tight">
+            <div className="mt-0.5 w-full truncate text-center leading-tight">
               <div
-                className={`truncate text-center font-semibold leading-tight ${
-                  data.pnl > 0
-                    ? "text-emerald-100"
-                    : data.pnl < 0
-                      ? "text-red-100"
-                      : "text-white"
-                }`}
+                className={cn(
+                  "tt-calendar-v2-day-pnl",
+                  data.pnl > 0 && "tt-calendar-v2-day-pnl--pos",
+                  data.pnl < 0 && "tt-calendar-v2-day-pnl--neg"
+                )}
               >
-                {formatPNL(data.pnl)}
+                {formatSignedTradeCardPnl(data.pnl)}
               </div>
-              <div className="truncate text-center text-[10px] leading-tight text-white/80">
-                {safeTradeCount(data?.trades?.length)} trades
-              </div>
+              {data.tradeCount > 0 ? (
+                <div className="tt-calendar-v2-day-trades">
+                  {compactTradeCount(safeTradeCount(data.tradeCount))}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -471,8 +542,9 @@ export default function CalendarPage() {
         }}
       >
       <div
+        data-tt-calendar-v2=""
         data-tt-native-surface="calendar"
-        className={`tt-phase3-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white pt-3 pb-6 max-md:pt-1 max-md:pb-4 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
+        className="tt-calendar-v2-page min-h-screen pt-3 pb-6 max-md:pt-1 max-md:pb-4"
       >
         <PlatformCalendarHeader
           accountFilter={accountFilter}
@@ -499,149 +571,57 @@ export default function CalendarPage() {
           <div className="grid grid-cols-1 md:grid-cols-[2fr_1.4fr] gap-4 md:gap-8 items-start">
 
           {/* LEFT SIDE (CALENDAR) */}
-          <div className="w-full min-w-0 overflow-x-hidden">
+          <div className="tt-calendar-v2-main-card w-full min-w-0 overflow-x-hidden">
 
-            <div className="mb-3 md:hidden">
-              <div
-                className="grid grid-cols-2 rounded-[10px] bg-white/10 p-0.5"
-                role="tablist"
-                aria-label="Calendar view"
-              >
-                {(["month", "year"] as const).map((scope) => (
-                  <button
-                    key={scope}
-                    type="button"
-                    role="tab"
-                    aria-selected={calendarScope === scope}
-                    onClick={() => {
-                      setCalendarScope(scope)
-                      setSelectedDate(null)
-                      setSelectedTrades([])
-                    }}
-                    className={`h-9 rounded-[8px] text-[13px] font-semibold capitalize ${
-                      calendarScope === scope
-                        ? "bg-white/15 text-[color:var(--tt-text,#1f2328)]"
-                        : "text-[color:var(--tt-text-muted,#57606a)]"
-                    }`}
-                  >
-                    {scope}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <CalendarV2Toolbar
+              accountFilter={accountFilter}
+              onAccountFilterChange={(val) => {
+                setAccountFilter(val)
+                setSelectedDate(null)
+                setSelectedTrades([])
+              }}
+              accountOptions={accountFilterOptions}
+              selectedMode={selectedMode}
+              onModeChange={(val) => {
+                setSelectedMode(val)
+                setSelectedDate(null)
+                setSelectedTrades([])
+              }}
+              calendarScope={calendarScope}
+              onCalendarScopeChange={(scope) => {
+                setCalendarScope(scope)
+                setSelectedDate(null)
+                setSelectedTrades([])
+              }}
+              periodLabel={
+                calendarScope === "year"
+                  ? String(year)
+                  : `${currentDate.toLocaleString("default", { month: "long" })} ${year}`
+              }
+              onPrevPeriod={() =>
+                calendarScope === "year" ? changeYear(-1) : changeMonth(-1)
+              }
+              onNextPeriod={() =>
+                calendarScope === "year" ? changeYear(1) : changeMonth(1)
+              }
+              onGoToCurrentPeriod={goToCurrentPeriod}
+              currentPeriodActionLabel={
+                calendarScope === "year" ? "This Year" : "Today"
+              }
+              isPro={isPro}
+              copyGroups={copyGroups}
+              onAccountPickerOpen={() => setCopyGroupsRequested(true)}
+            />
 
-            <div className="mb-3 flex items-center justify-between md:hidden">
-              <button
-                type="button"
-                onClick={() =>
-                  calendarScope === "year" ? changeYear(-1) : changeMonth(-1)
-                }
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center"
-                aria-label={
-                  calendarScope === "year" ? "Previous year" : "Previous month"
-                }
-              >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[color:var(--tt-text,#1f2328)]">
-                  <ChevronLeft className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-                </span>
-              </button>
-              <div className="flex min-w-0 flex-1 flex-col items-center px-2">
-                <h2 className="text-center text-[17px] font-semibold text-[color:var(--tt-text,#1f2328)]">
-                  {calendarScope === "year"
-                    ? String(year)
-                    : `${currentDate.toLocaleString("default", { month: "long" })} ${year}`}
-                </h2>
-                <button
-                  type="button"
-                  onClick={goToCurrentPeriod}
-                  className="mt-0.5 text-[12px] font-semibold text-[#4EC4E0]"
-                >
-                  {calendarScope === "year" ? "This Year" : "Today"}
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  calendarScope === "year" ? changeYear(1) : changeMonth(1)
-                }
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center"
-                aria-label={
-                  calendarScope === "year" ? "Next year" : "Next month"
-                }
-              >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[color:var(--tt-text,#1f2328)]">
-                  <ChevronRight className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-                </span>
-              </button>
-            </div>
-
-            <div className="mb-6 hidden items-center justify-between md:flex">
-              <button
-                type="button"
-                onClick={() => changeMonth(-1)}
-                className="shrink-0 text-xl hover:text-blue-400"
-              >
-                &lt;
-              </button>
-
-              <h2 className="flex-1 px-2 text-center text-2xl font-bold text-blue-300">
-                {currentDate.toLocaleString("default", { month: "long" })} {year}
-              </h2>
-
-              <button
-                type="button"
-                onClick={() => changeMonth(1)}
-                className="shrink-0 text-xl hover:text-blue-400"
-              >
-                &gt;
-              </button>
-            </div>
-
-            <PlatformCalendarFilters>
-              <div
-                data-tt-calendar-filters
-                className="flex items-center gap-3 flex-wrap w-full max-w-xl mx-auto mb-3 md:mb-4"
-              >
-                <CustomSelect
-                  value={accountFilter}
-                  onChange={(val) => {
-                    setAccountFilter(val)
-                    setSelectedDate(null)
-                    setSelectedTrades([])
-                  }}
-                  className="flex-1 min-w-[140px]"
-                  triggerClassName={CALENDAR_ACCOUNT_FILTER_TRIGGER_CLASS}
-                  options={[
-                    { label: "All Accounts", value: "all" },
-                    ...accountFilterOptions.map(({ value, label }) => ({
-                      value,
-                      label,
-                    })),
-                  ]}
-                />
-                <CustomSelect
-                  value={selectedMode}
-                  onChange={(val) => {
-                    setSelectedMode(val)
-                    setSelectedDate(null)
-                    setSelectedTrades([])
-                  }}
-                  className="flex-1 min-w-[140px]"
-                  triggerClassName="flex w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-white/10 bg-[#0b1f3a] px-3 py-2 text-left text-sm text-white"
-                  options={[
-                    { label: "All Modes", value: "all" },
-                    { label: "Live", value: "live" },
-                    { label: "Funded", value: "funded" },
-                    { label: "Eval", value: "eval" },
-                    { label: "Backtest", value: "backtest" },
-                  ]}
-                />
-              </div>
-            </PlatformCalendarFilters>
-
+            <div
+              className={cn(
+                "tt-calendar-v2-grid-block",
+                calendarScope === "year" ? "tt-calendar-v2-grid-block--year" : ""
+              )}
+            >
             {calendarScope === "year" ? (
-              <div className="md:hidden">
-                <MobileWebCalendarYearView
+              <div className="tt-calendar-v2-year-view px-0.5 pb-1 pt-2">
+                <CalendarV2YearView
                   overview={yearOverview}
                   onSelectMonth={(selectedMonth) => {
                     const next = new Date(currentDate)
@@ -657,23 +637,20 @@ export default function CalendarPage() {
 
             {/* WEEKDAY LABELS — full week on phone; desktop density unchanged */}
             {calendarScope === "year" ? null : (
-            <div className="mb-2 grid min-w-0 grid-cols-7 gap-1 text-center text-xs text-[color:var(--tt-text-muted,#57606a)] md:hidden">
+            <div className="tt-calendar-v2-weekday-row mb-2 grid min-w-0 grid-cols-7 gap-1 text-center text-xs md:gap-2 md:text-sm">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                 <div key={d}>{d}</div>
               ))}
             </div>
             )}
-            <div className="mb-2 hidden min-w-0 grid-cols-7 gap-2 text-center text-sm text-gray-400 md:grid">
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-                <div key={d}>{d}</div>
-              ))}
-            </div>
 
             {/* CALENDAR GRID */}
             <div
-              className={`space-y-2 ${
-                calendarScope === "year" ? "max-md:hidden" : ""
-              }`}
+              className={
+                calendarScope === "year"
+                  ? "hidden"
+                  : "tt-calendar-v2-weeks space-y-1 pt-1"
+              }
             >
               {weeks.map((week, weekIndex) => {
                 const weekHasDays = week.some((day) => day != null)
@@ -682,7 +659,7 @@ export default function CalendarPage() {
                 const weekTotal = Number(getWeekTotal(week) ?? 0)
 
                 return (
-                  <div key={weekIndex} className="mb-2">
+                  <div key={weekIndex} className="tt-calendar-v2-week-row">
                     <div className="grid min-w-0 grid-cols-7 gap-1 md:hidden">
                       {week.map((day, i) =>
                         renderCalendarDay(day, weekIndex, `m-${i}`)
@@ -695,15 +672,15 @@ export default function CalendarPage() {
                       )}
                     </div>
 
-                    <div className="relative z-0 mt-1 flex w-full justify-end md:mt-2 pointer-events-none">
+                    <div className="tt-calendar-v2-week-total-row relative z-0 mt-0.5 flex w-full justify-end pointer-events-none md:mt-1">
                       <span
-                        className={`rounded-full px-3 py-1 text-xs md:text-sm font-semibold ${
-                          weekTotal >= 0
-                            ? "bg-green-500/20 text-green-400"
-                            : "bg-red-500/20 text-red-400"
-                        }`}
+                        className={cn(
+                          "tt-calendar-v2-week-total text-xs md:text-sm",
+                          weekTotal > 0 && "tt-calendar-v2-week-total--pos",
+                          weekTotal < 0 && "tt-calendar-v2-week-total--neg"
+                        )}
                       >
-                        Week: {formatPNL(weekTotal)}
+                        Week: {formatSignedTradeCardPnl(weekTotal)}
                       </span>
                     </div>
                   </div>
@@ -712,29 +689,33 @@ export default function CalendarPage() {
             </div>
 
             {calendarScope === "month" ? (
-              <MobileWebCalendarMonthSummary stats={monthlyStats} />
+              <div className="tt-calendar-v2-mobile-month-summary mt-3 md:hidden">
+                <MobileWebCalendarMonthSummary stats={monthlyStats} />
+              </div>
             ) : null}
+            </div>
 
           </div>
 
           {/* RIGHT SIDE PANEL — NOW ALIGNED TO TOP */}
           <div
-            className={`mt-4 w-full min-w-0 max-w-none space-y-4 md:mt-[52px] ${
-              calendarScope === "year" || !selectedDate ? "max-md:hidden" : ""
-            }`}
+            className={cn(
+              "mt-4 w-full min-w-0 max-w-none space-y-4 md:mt-2",
+              calendarScope === "month" && !selectedDate && "max-md:hidden"
+            )}
           >
 
             {/* STATS */}
-            <div className="bg-white/5 p-5 rounded-xl border border-white/10">
+            <div className="tt-calendar-v2-panel tt-calendar-v2-stats-panel">
               {selectedDate && selectedDayStats ? (
                 <>
-                  <h3 className="text-blue-400 font-semibold mb-1">Selected Day Stats</h3>
-                  <p className="text-xs text-gray-400 mb-3">
+                  <h3 className="tt-calendar-v2-panel-title mb-1">Selected Day Stats</h3>
+                  <p className="tt-calendar-v2-panel-subtitle mb-3">
                     {formatEST(`${selectedDate}T12:00:00`)}
                   </p>
 
                   {selectedDayStats.totalTradesForDay === 0 ? (
-                    <p className="text-sm text-gray-400">No trades for this day.</p>
+                    <p className="tt-calendar-v2-muted text-sm">No trades for this day.</p>
                   ) : (
                     <div className="space-y-2 text-sm">
                       <p>
@@ -742,10 +723,10 @@ export default function CalendarPage() {
                         <span
                           className={
                             selectedDayStats.totalPnlForDay > 0
-                              ? "text-emerald-400"
+                              ? "text-[color:var(--tt-positive)]"
                               : selectedDayStats.totalPnlForDay < 0
-                                ? "text-red-400"
-                                : ""
+                                ? "text-[color:var(--tt-negative)]"
+                                : "text-[color:var(--tt-text)]"
                           }
                         >
                           {formatPNL(selectedDayStats.totalPnlForDay)}
@@ -756,11 +737,17 @@ export default function CalendarPage() {
                       <p>Avg RR: {formatRR(selectedDayStats.avgRRForDay)}</p>
                       <p>Winning Trades: {selectedDayStats.winningTrades}</p>
                       <p>Losing Trades: {selectedDayStats.losingTrades}</p>
-                      <p className={selectedDayStats.bestTradeForDay >= 0 ? "text-emerald-400" : "text-red-400"}>
-                        Best Trade: {formatPNL(selectedDayStats.bestTradeForDay)}
+                      <p>
+                        Best Trade:{" "}
+                        <span className="text-[color:var(--tt-positive)]">
+                          {formatPNL(selectedDayStats.bestTradeForDay)}
+                        </span>
                       </p>
-                      <p className={selectedDayStats.worstTradeForDay >= 0 ? "text-emerald-400" : "text-red-400"}>
-                        Worst Trade: {formatPNL(selectedDayStats.worstTradeForDay)}
+                      <p>
+                        Worst Trade:{" "}
+                        <span className="text-[color:var(--tt-negative)]">
+                          {formatPNL(selectedDayStats.worstTradeForDay)}
+                        </span>
                       </p>
                       <p>Avg Win: {formatPNL(selectedDayStats.avgWinForDay)}</p>
                       <p>Total Points: {formatDecimal(selectedDayStats.totalPointsForDay, 2)}</p>
@@ -769,13 +756,20 @@ export default function CalendarPage() {
                 </>
               ) : (
                 <>
-                  <h3 className="text-blue-400 font-semibold mb-3">
-                    Monthly Statistics
+                  <h3 className="tt-calendar-v2-panel-title mb-3">
+                    {calendarScope === "year"
+                      ? "Yearly Statistics"
+                      : "Monthly Statistics"}
                   </h3>
                   <CalendarMonthlyStats
-                    stats={monthlyStats}
+                    stats={scopePeriodStats}
                     formatPNL={formatPNL}
-                    hasAnyTrades={trades.length > 0}
+                    hasAnyTrades={
+                      calendarScope === "year"
+                        ? yearTradeScope.trades.length > 0
+                        : trades.length > 0
+                    }
+                    variant="calendarV2"
                   />
                 </>
               )}
@@ -783,12 +777,14 @@ export default function CalendarPage() {
 
             {selectedDate ? (
               <div className="mt-4">
-                <h3 className="text-sm md:text-lg font-semibold mb-2 text-center">
+                <h3 className="tt-calendar-v2-panel-title mb-2 text-center text-sm md:text-lg">
                   Trades on {formatEST(`${selectedDate}T12:00:00`)}
                 </h3>
 
                 {selectedTrades.length === 0 ? (
-                  <p className="text-center text-gray-400 text-sm">No trades this day</p>
+                  <p className="tt-calendar-v2-muted text-center text-sm">
+                    No trades this day
+                  </p>
                 ) : (
                   <div className="flex w-full flex-col gap-3">
                     {selectedTrades.map((trade) => (

@@ -1,0 +1,232 @@
+# Audit 08 — Master Findings Register
+
+**Date:** 2025-11-30
+
+**Consolidated ID:** `MF-###` maps one or more original IDs to a single implementation theme.
+
+**Evidence:** Runtime verified · Source verified · Contract verified · Historical measurement · Partially verified · Suspected · Blocked · Product decision required
+
+---
+
+## Consolidated finding index
+
+| MF ID | Title | Orig IDs | Sev | Evidence | Work package | Status |
+|-------|-------|----------|-----|----------|--------------|--------|
+| MF-001 | Journal analytics not server-authoritative | P-01, P-02, RF-002, RF-005, RTV-05, RTV-06 | P0 | Source verified | WP-030–032 | Open |
+| MF-002 | Unbounded trades journal load | P-04, RF-001, RTV-11 | P0 | Source verified | WP-033 | Open |
+| MF-003 | Dual journal data ownership | ST-001, SM-001, F-05 | P0 | Source verified | WP-030, SR-B2 | Open |
+| MF-004 | Session/bootstrap duplication | P-10, RF-008, F-05 | P1 | Source verified | WP-020 | Open |
+| MF-005 | DM thread legacy path | P-05, RTV-08 | P1 | Partially verified | WP-051 | Open |
+| MF-006 | Community/rooms scale | P-06, RF-010, RTV-13, F-09 | P1 | Source verified | WP-080–082 | Open |
+| MF-007 | Feed engagement fragmentation | ST-003, ST-011, SM-020 | P0 | Source verified | WP-061, WP-063 | Open |
+| MF-008 | Design token / light mode debt | UX-011–016, UX-030 | P1 | Source verified | WP-010 | Open |
+| MF-009 | Responsive dual-breakpoint cliff | UX-020, UX-021 | P2 | Partially verified | WP-042, RTV | Open |
+| MF-010 | Realtime scatter | F-02, ST-014, P-17, RT-004–008 | P2 | Source verified | WP-022, WP-063 | Open |
+| MF-011 | Settings monolith | P-14, F-03 | P2 | Source verified | WP-100 | Open |
+| MF-012 | Profile/summary parity | P-03, P-18, RTV-07 | P1 | Partially verified | WP-071 | Open |
+| MF-013 | Explore/activity/leaderboard gaps | P-07, P-08, RF-012, RTV-10 | P2 | Source verified | WP-072, WP-110 | Open |
+| MF-014 | Feed rank v2 OFF | P-09, RTV-09 | P2 | Suspected | WP-060 | Open |
+| MF-015 | Messaging unread sync | SM-031, ST-031 | P0 | Source verified | WP-052 | Open |
+| MF-016 | Staging/prod isolation unknown | SEC-ENV-001 | P1 | Blocked | WP-000 | **Blocker** |
+| MF-017 | Admin UI client gate | SEC-002 | P1 | Suspected | WP-110, RTV | Open |
+| MF-018 | Multi-tab cache | ST-008, SEC-081 | P1 | Suspected | WP-021 | Open |
+| MF-019 | Rithmic web readiness | P-11, SEC-060 | P1 | Product decision | PD-RITHMIC, WP-102 | Open |
+| MF-020 | iOS-only flags on web | dashboardAnalyticsV3, calendarAnalyticsV2 (03-flag) | P0 | Contract verified | WP-030 (web flags TBD) | Open |
+| MF-021 | Client auth gates only | F-01, SEC-001 | P2 | Source verified | Document | Accepted risk |
+| MF-022 | Performance unmeasured | RF-004, RTV-03, no HAR | P1 | Blocked | WP-000, WP-002 | Open |
+| MF-023 | Monolith page files | RF-003, RF-010, F-03 | P1 | Source verified | WP-033+, WP-082 | Open |
+| MF-024 | Trade mutation propagation gaps | SM-001, SM-010 | P1 | Partially verified | WP-034 | Open |
+| MF-025 | Stories cross-device | SM-025 | P2 | Source verified | WP-062 | Open |
+| MF-026 | Backtest web chart depth vs native | — | P2 | Source verified | IMP-12B | Open (Pass 3) |
+| MF-027 | Web AI Analyst lacks `trade_ai_messages` history | IMP-12A parity | P1 | Source verified | IMP-12A P3 | Open |
+| MF-028 | Achievements page owner actions (inline vs iOS overflow) | IMP-12C | P2 | Source verified | IMP-12C P2 | Open |
+| MF-029 | Dashboard/iOS win-loss streak semantics vs `/streaks` winning streak (break-even) | IMP-12D | P1 | Source verified | IMP-12D P3 | Open |
+| MF-030 | iOS CSV manual mapping phase vs web auto-map only | IMP-12E | P2 | Source verified | IMP-12E P3 | Open |
+| MF-031 | Desktop sidebar Payouts href → affiliate `/payouts` + active-state trap on `/withdrawals` | IMP-13A | P0 | Source verified | IMP-13B | **Fixed** — PO RTV pending |
+
+---
+
+## Detail records (representative)
+
+### MF-001 — Journal analytics not server-authoritative
+
+| Field | Value |
+|-------|-------|
+| Original | P-01, P-02, RF-002, RF-005, RTV-05/06 |
+| Root cause | Web derives dashboard/calendar from `appDataCache` trades; V3/V2 RPCs unused |
+| Current | Client aggregation; semantics drift vs iOS |
+| Desired | RPC-first metrics; revision invalidation |
+| Files | `dashboard/page.tsx`, `DashboardCharts.tsx`, `calendar/page.tsx`, `appDataCache.ts` |
+| Deps | WP-030 loader; deployed RPCs RTV-02 |
+| iOS risk | Low if SQL unchanged |
+| Verify | Analytics parity matrix before prod |
+
+### MF-002 — Unbounded trades journal load
+
+| Field | Value |
+|-------|-------|
+| Original | P-04, RF-001, RTV-11 |
+| Root cause | `useCachedTrades({ fullHistory: true })` on trades page |
+| Desired | `rpc_v1_trades_list_bootstrap_v2` pagination |
+| Files | `trades/page.tsx`, `appDataCache.ts` |
+| Deps | MF-001 coord; consumers audit for raw trades |
+| Verify | T2/T3 dataset RTV; request count |
+
+### MF-016 — Staging isolation (BLOCKER)
+
+| Field | Value |
+|-------|-------|
+| Original | SEC-ENV-001 |
+| Status | **Blocked** until Vercel env documented |
+| WP | WP-000 |
+
+---
+
+## Deferred / explicit non-action
+
+| Original | Reason |
+|----------|--------|
+| P-13 `/chat` legacy | WP-110 low priority |
+| F-06 doc drift | Doc fix only |
+| UX-021 ultrawide rails | PD-FEED-WIDTH |
+| BLK-* items | Separate migration program |
+
+---
+
+## Traceability matrix (original → MF)
+
+| Audit | IDs | MF |
+|-------|-----|-----|
+| 01 F-01–F-09 | various | MF-003–007, 011, 021, 023 |
+| 02 P-01–P-18 | all mapped in table | MF-001–015, 012–014 |
+| 03 RTV-01–15 | | MF-001–002, 004–006, 012–014, 022 |
+| 04 RF-001–012 | | MF-001–002, 004, 006, 013, 022–023 |
+| 05 UX-* | | MF-008–009 |
+| 06 ST-*, SM-* | | MF-003, 007, 010, 015, 018, 024–025 |
+| 07 SEC-*, BLK-*, MOD-* | | MF-016–021; BLK stays blocked |
+
+**Count:** 25 consolidated themes covering **all actionable** audit IDs; remaining UX/ST sub-IDs roll into parent MF or WP acceptance checklists.
+
+---
+
+## IMP-14 Profile implementation notes (2025-12-01)
+
+| Ref | Theme | Evidence | Status |
+|-----|-------|----------|--------|
+| IMP-14C-01 | Desktop empty trade screenshot square (IMP-14A-F008 / MF-008) | Source + browse UI | **Mitigated** IMP-14C — compact no-media cards under `[data-tt-profile-v2]` |
+| IMP-14C-02 | Profile tab browse light contrast (IMP-14A-F001) | Scoped V2 tokens | **Partial** — gallery cards; detail modals/menus still legacy |
+| IMP-14D-01 | Profile Stats/Calendar legacy glass | Source + V2 CSS | **Mitigated** — stats + calendar under `[data-tt-profile-v2]` |
+| IMP-14D-02 | Eager stats bootstrap (IMP-14A-F004) | Unchanged load path | **Open Pass 3** — presentation only in 14D |
+| IMP-14E-01 | Profile pinned strip / iOS RPC vs web column pins (IMP-14A-F006) | Source verified | **Mitigated UI** — in-tab pins; **Open** unified persistence Pass 3 |
+| IMP-14E-02 | Achievements Featured section vs PO in-tab pins | Removed strip 14E | **Mitigated** |
+| IMP-14F-01 | Profile social chrome legacy glass (header, follow modal, overflow) | V2 `profileV2Interactions.css` | **Partial** — trades/clip overflow + detail modals legacy |
+| IMP-14F-02 | Interaction RTV (follow, block, share, menus, themes) | Not executed 14F | **Open** — P2-PR-007/010 |
+| IMP-14G-01 | Mobile Calendar tab visible then redirected | Fixed 14G picker | **Mitigated** |
+| IMP-14G-02 | Profile Pass 1 “verified” without browser matrix | 14G honesty | **Open** — Pass 2 RTV |
+| IMP-14G-03 | `PROFILE_TAB_STRIP_ORDER` vs `ProfileTabs` DOM order | Source audit | **Open** P2-PR-009 |
+
+---
+
+## IMP-15 Feed implementation notes (2025-12-01)
+
+| Ref | Theme | Evidence | Status |
+|-----|-------|----------|--------|
+| IMP-15B-01 | Feed shell `tt-phase1-dark` on web (MF-008) | Source verified | **Mitigated** IMP-15B–15E — canvas + all feed card types V2 on web |
+| IMP-15B-02 | Viewport-only 1280px rail | Source verified | **Mitigated** — container query + `useFeedDiscoveryRailEligible` |
+| IMP-15C-01 | Feed trade card light contrast / glass (MF-008 subset) | Source verified | **Mitigated** IMP-15C — scoped card; engagement icons open |
+| IMP-15C-02 | Empty screenshot media reserved space | Source verified | **Mitigated** — no media node without `image_url` |
+| IMP-15C-03 | Linked clip only in footer (not on-image) | Source verified | **Mitigated** — overlay when screenshot present |
+| IMP-15D-01 | Post/achievement cards legacy glass on web feed | Source verified | **Mitigated** IMP-15D — `tt-feed-v2-social-card` shell |
+| IMP-15D-02 | Text post empty media frame risk | Source verified | **Mitigated** — `feedProfilePostHasVisualBody` gating |
+| IMP-15D-03 | Achievement double-chrome (nested glass card) | Source verified | **Mitigated** — `AchievementCard` `feedV2` nested surface |
+| IMP-15E-01 | Desktop clips filter used timeline cards not pager | Source verified | **Mitigated** — desktop `MobileWebClipsPager` variant |
+| IMP-15E-02 | Feed reel cards legacy glass | Source verified | **Mitigated** — V2 `FeedReelCard` shell |
+| IMP-15E-03 | Stale pager `play()` after fast scroll | Source verified | **Mitigated** — `playbackGeneration` guard |
+| IMP-15F-01 | Engagement bar Light contrast (P2-Feed-005) | Source verified | **Mitigated** — `surface="feed-v2"` Lucide + tokens |
+| IMP-15F-02 | MF-007 engagement store fragmentation | Source verified | **Open** — presentation only; P3-Feed-002 |
+| IMP-15F-03 | Comment composer legacy slate on feed modals | Source verified | **Mitigated** — `tt-feed-v2-comments-section` |
+| IMP-15G-01 | Story like button missing on web | Source verified | **Mitigated** — `toggleStoryLike` + reply row heart |
+| IMP-15G-02 | Owner story analytics missing on web | Source verified | **Mitigated** — `StoryAnalyticsSheet` + `rpc_v1_story_insights` on demand |
+| IMP-15G-03 | Unviewed vs viewed story rings | Source verified | **Mitigated** — `authorHasUnviewedStories` on carousel |
+| IMP-15G-04 | DM-referenced story viewer | Source verified | **Open** — `/story/[id]` not `dmReferencedStory` catalog (P3-Feed-003) |
+| IMP-15G-05 | Video story timer uses fixed 7s | Source verified | **Open** — Pass 3 duration from metadata |
+| IMP-15H-01 | Web story editor chrome / compose parity | Source verified | **Mitigated** — `StoryCreateWorkspace` + unified publish path |
+| IMP-15H-02 | Video overlays not persisted on web | Source verified | **Mitigated** — `serializeStoryTextOverlays` + `publishStory` |
+| IMP-15H-03 | iOS ContentDraft story saves | Source verified | **Open** — Pass 3 (P3-Feed-004) |
+| IMP-15H-04 | Photo overlay font metrics RTV | Source verified | **Open** — P2 |
+
+---
+
+## IMP-16 Settings Web V2 implementation notes (2025-12-01)
+
+| Ref | Theme | Evidence | Status |
+|-----|-------|----------|--------|
+| IMP-16B-01 | Settings shell `tt-phase4-dark` / glass contrast (IMP-16A-002 / MF-008) | Source verified | **Mitigated** IMP-16B — `[data-tt-settings-v2]` + legacy utility neutralization in shell |
+| IMP-16B-02 | Legacy `#rules` → trading-accounts mismatch (IMP-16A-020) | Source + unit tests | **Fixed** IMP-16B — `#rules` → `#trading-analytics` tab |
+| IMP-16B-03 | `#copy-trading-*` deep links ignored on web (IMP-16A-005) | Source + tests | **Mitigated** IMP-16B — opens Trading Accounts + scroll to copy section |
+| IMP-16B-04 | Settings monolith extraction (MF-011) | Source verified | **Partial** IMP-16B — nav/config/hash extracted; page still owns mutations |
+| IMP-16B-05 | Domain section glass (broker, rules, account) | Source verified | **Partial** — Trading Rules **16F**; membership **open** 16G–16I |
+| IMP-16C-01 | Account category legacy glass | Source + component extraction | **Mitigated** IMP-16C — V2 cards for profile, account, privacy, notifications, appearance |
+| IMP-16C-02 | Duplicate private-profile toggles (IMP-16A) | Source trace + unit doc test | **Closed** — single UI control; save carries state only |
+| IMP-16C-03 | Settings profile JSX monolith | Source verified | **Partial** — `SettingsProfileEditor` extracted; `saveProfileTab` remains in page |
+| IMP-16D-01 | Trading account delete parity (IMP-16A-019) | Source trace | **Open (documented)** — web has no delete; hide-from-filters only; PO decision |
+| IMP-16D-02 | Trading accounts glass panels | Source + extraction | **Mitigated** IMP-16D — V2 rows + workspace; modals legacy styling |
+| IMP-16D-03 | Copy-trading deep link focus | Unit tests | **Verified** — `#settings-copy-trading-section` preserved |
+| IMP-16B-06 | Broker OAuth return UX (IMP-16A-003) | Source + redirect | **Partial** IMP-16E — success redirect `#broker-integrations`; callback URL unchanged |
+| IMP-16E-01 | Broker integrations glass / hierarchy | Source + workspace | **Mitigated** IMP-16E — disclaimer, collapsible cards, login nesting (Tradovate) |
+| IMP-16E-02 | Link existing empty select (IMP-16A-010) | Source | **Partial** — eligible filter + empty copy; full native parity RTV |
+| IMP-16E-03 | Rithmic showConnectUi gate (MF-019) | Source | **Open (documented)** — no flag change |
+| IMP-16F-01 | Trading rules glass / no field info (IMP-16A) | Source + extraction | **Mitigated** IMP-16F — V2 workspace, native-aligned info copy, cards |
+| IMP-16F-02 | Trading rules manual save / nav guard | Source + doc tests | **Verified** — behavior unchanged; contract tests added |
+| IMP-16F-03 | Rules compliance participation clarity | Native `TradingRulesFieldInfo` | **Mitigated** — info bodies state compliance vs storage-only |
+| IMP-16F-04 | Account override eligibility vs native categories | Source | **Open** — web lists all accounts; category gates RTV |
+| IMP-16G-01 | Membership / affiliate glass in Settings | Source + workspace | **Mitigated** IMP-16G — V2 workspaces + cards |
+| IMP-16G-02 | Affiliate “Payouts” vs journal withdrawals (IMP-13A) | Unit tests | **Verified** — `/payouts` labels; `/withdrawals` protected |
+| IMP-16G-03 | Apple vs Stripe management routing | Unit tests | **Verified** — visibility helper matches page contract |
+| IMP-16G-04 | Unknown entitlement shown as Free | Source | **Mitigated** — “Checking plan…” headline when `access === "unknown"` |
+| IMP-16H-01 | Support/legal nav as external-only links | Nav + workspaces | **Mitigated** — `#support` / `#legal` panels + destination inventory |
+| IMP-16H-02 | Account delete modals legacy chrome | Extraction | **Mitigated** — `SettingsAccountDeletionDialogs` V2 cards |
+| IMP-16H-03 | Bug report only via `/help` | Source | **Mitigated** — Settings Support opens `BugReportModal` |
+| IMP-16H-04 | Delete + subscription cancellation clarity | Copy | **Open (documented)** — PO verify delete API vs Stripe/Apple |
+
+## IMP-17 Notifications & Activity preflight (2025-12-01)
+
+| Ref | Theme | Evidence | Status |
+|-----|-------|----------|--------|
+| IMP-17A-001 | Web `backendV2.activity` OFF; no bootstrap repository | Source + [03-rpc-inventory](./03-rpc-inventory.md) | **Open** — Pass 3 / PO flag decision |
+| IMP-17A-002 | Activity page `tt-phase1-dark` / legacy glass (MF-008) | Source verified | **Mitigated** IMP-17B — `[data-tt-activity-v2]` + `activityV2Canvas.css` |
+| IMP-17A-003 | Story `story_id` rows without story deep link | `notificationsDisplay.ts` / page SELECT | **Mitigated** IMP-17C — `/feed?story=` + viewer index |
+| IMP-17A-004 | Comment navigation lacks `comment_id` in feed URL | `feedDeepLink.ts` | **Partial** IMP-17C — `comment=` query; highlight IMP-15F |
+| IMP-17A-005 | 200-row fetch; client filters on partial history | `app/notifications/page.tsx` | **Open** — pagination or copy |
+| IMP-17A-006 | Page unread uses grouped cards vs row HEAD badge | Page vs `socialNotificationUnreadCount` | **Open** — IMP-17D |
+| IMP-17A-007 | No desktop notification dropdown (bell navigates) | IMP-01 `DesktopAppTopBar` | **Documented** — PO confirm intentional |
+| IMP-17A-008 | iOS date/type RPC filters vs web tabs only | Native filter models | **Open** — PO filter scope |
+| IMP-17A-009 | No web mark-as-unread row action | iOS `ActivityHomeView` menu | **Open** — PO optional |
+| IMP-17A-010 | Mobile Navbar duplicate notification badge fetch | `Navbar.tsx` + `useAppNavBadges` | **Open P2** — IMP-17D consolidate |
+
+## IMP-17B Activity implementation notes (2025-12-01)
+
+| Ref | Theme | Evidence | Status |
+|-----|-------|----------|--------|
+| IMP-17B-01 | Activity V2 shell + workspace (Option C) | Source + [69-imp-17b](./69-imp-17b-activity-workspace-web-v2-report.md) | **Mitigated** IMP-17A-002 |
+| IMP-17B-02 | 200-row filter disclosure in UI | `ActivityV2Filters` | **Documented** — Pass 3 pagination |
+| IMP-17B-03 | Join/clear modals legacy styling | Source | **Partial** IMP-17C — join modal V2; clear confirm legacy |
+| IMP-17B-04 | Browser RTV Activity appearances | Not run | **Open** — PO review |
+
+## IMP-10 Trade Rooms implementation notes (2025-12-01)
+
+| Ref | Theme | Evidence | Status |
+|-----|-------|----------|--------|
+| TR-IMP-10E-01 | Web General Voice sidebar was join-only vs native roster/controls | Source verified (48 preflight, native `RoomLiveVoiceMembersView`) | **Mitigated** IMP-10E |
+| TR-IMP-10E-02 | Voice UI hardcoded emerald/zinc (MF-008 debt) | Source verified | **Mitigated** IMP-10E semantic tokens |
+| TR-IMP-10E-03 | Browser background audio / output device — not iOS parity | Product decision | **Accepted** — document in RTV |
+| TR-IMP-10F-01 | Broadcast chat glass / channel bleed risk | Source verified | **Mitigated** IMP-10F V2 chat + separate store |
+| TR-IMP-10F-02 | Light mode broadcast bar illegible | Source verified | **Mitigated** `broadcastV2Canvas.css` |
+| TR-IMP-10F-03 | Web PiP vs native | Product decision | **Accepted** — mini player + browser limits |
+| TR-IMP-10G-01 | OBS setup legacy violet glass / unclear prep vs live | Source verified | **Mitigated** IMP-10G `broadcastV2Canvas.css` + phase labels |
+| TR-IMP-10G-02 | Regenerate stream key without confirm | Source verified | **Mitigated** IMP-10G confirm before `forceRecreate` |
+| TR-IMP-10G-03 | Host mic vs OBS audio confusion | UX risk | **Mitigated** IMP-10G — control title + tooltip; RTV still required |
+| TR-IMP-10H-01 | Stale room channels/messages on fast room switch | Source verified | **Fixed** IMP-10H bootstrap + `loadSections` guards |
+| TR-IMP-10H-02 | Desktop sidebar `router.push` on every room click | Source verified | **Fixed** IMP-10H `selectTradeRoom` |
+| TR-IMP-10H-03 | Favorite order lost in sidebar (owner-first re-sort) | Source verified | **Open P2** — Pass 2 |
+| TR-IMP-10H-04 | `effectiveJoinPolicy` unit test vs draft model | Test drift | **Open P3** — runtime `roomRequiresJoinApproval` still correct |

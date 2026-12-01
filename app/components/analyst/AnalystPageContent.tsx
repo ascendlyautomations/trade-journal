@@ -1,0 +1,395 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { supabase } from "@/lib/supabaseClient"
+import { useProGate } from "@/lib/useProGate"
+import { useUserProfile } from "@/lib/UserProfileProvider"
+import { useCachedTrades } from "@/lib/useAppDataCache"
+import { getCachedTrades, upsertTradeInCache } from "@/lib/appDataCache"
+import { SkeletonAnalystPanel } from "@/app/components/ui/skeletons"
+import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
+import LockedFeature from "@/app/components/LockedFeature"
+import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
+import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
+import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
+import { tradeScreenshotPublicUrl } from "@/lib/storagePublicUrl"
+import { createAnalyzeProgressController } from "@/lib/analyzeTradeProgress"
+import AnalyzeTradeProgressModal from "./AnalyzeTradeProgressModal"
+import AnalystTradeList from "./AnalystTradeList"
+import AnalystWorkspace from "./AnalystWorkspace"
+import AnalystMobileAnalysisSheet from "./AnalystMobileAnalysisSheet"
+import type { AnalystChatMessage } from "./AnalystMessageThread"
+import { type AnalystTradeRow } from "@/lib/analyst/analystDisplay"
+import {
+  analyzeTradeErrorMessage,
+  analyzeTradeRequiresProUpgrade,
+  parseAnalyzeTradeResponse,
+} from "@/lib/analyst/analystApi"
+import { createAnalystTradeRequestGuard } from "@/lib/analyst/analystRequestGuard"
+
+const MOBILE_ANALYST_MQ = "(max-width: 1023px)"
+
+function isMobileAnalystViewport() {
+  if (typeof window === "undefined") return false
+  return window.matchMedia(MOBILE_ANALYST_MQ).matches
+}
+
+export default function AnalystPageContent() {
+  const { user, profile, loading: profileLoading } = useUserProfile()
+  const {
+    access,
+    proFeatureUnlocked,
+    shouldGateFeature,
+    presentFeature,
+    entitlementStatus,
+    refreshEntitlement,
+  } = useProGate(profile)
+  const canUseAnalyst = proFeatureUnlocked
+  const { trades, loading: tradesLoading } = useCachedTrades(user?.id, {
+    fullHistory: true,
+  })
+  const pageReady =
+    (!profileLoading || profile != null) &&
+    !(tradesLoading && trades.length === 0 && getCachedTrades(user?.id) == null)
+
+  const [selectedTrade, setSelectedTrade] = useState<AnalystTradeRow | null>(null)
+  const [messages, setMessages] = useState<AnalystChatMessage[]>([])
+  const [input, setInput] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [analysisInProgress, setAnalysisInProgress] = useState(false)
+  const [progressOpen, setProgressOpen] = useState(false)
+  const [progressPercent, setProgressPercent] = useState(0)
+  const [progressLabel, setProgressLabel] = useState("Preparing analysis...")
+  const analysisRunningRef = useRef(false)
+  const requestGuardRef = useRef(createAnalystTradeRequestGuard())
+  const [tradePanelExpanded, setTradePanelExpanded] = useState(true)
+  const [mobileAnalysisOpen, setMobileAnalysisOpen] = useState(false)
+  const searchParams = useSearchParams()
+
+  const tradeRows = useMemo(() => trades as AnalystTradeRow[], [trades])
+
+  function tradeScreenshotUrl(trade: AnalystTradeRow | null) {
+    if (!trade) return null
+    return tradeScreenshotPublicUrl(trade.image_url)
+  }
+
+  const selectTradeForReview = useCallback(
+    (trade: AnalystTradeRow) => {
+      if (!canUseAnalyst) return
+      const tradeId = String(trade.id)
+      requestGuardRef.current.beginTrade(tradeId)
+      setSelectedTrade(trade)
+      setInput("")
+      if (trade.ai_feedback) {
+        setMessages([{ role: "assistant", content: trade.ai_feedback }])
+        setTradePanelExpanded(false)
+      } else {
+        setMessages([])
+        setTradePanelExpanded(true)
+      }
+      if (isMobileAnalystViewport()) {
+        setMobileAnalysisOpen(true)
+      }
+    },
+    [canUseAnalyst]
+  )
+
+  const closeMobileAnalysis = useCallback(() => {
+    setMobileAnalysisOpen(false)
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_ANALYST_MQ)
+    function onViewportChange() {
+      if (!mq.matches) setMobileAnalysisOpen(false)
+    }
+    mq.addEventListener("change", onViewportChange)
+    return () => mq.removeEventListener("change", onViewportChange)
+  }, [])
+
+  useEffect(() => {
+    if (!pageReady || tradeRows.length === 0) return
+    const tradeId = searchParams.get("trade")?.trim()
+    if (!tradeId) return
+    const trade = tradeRows.find((t) => String(t.id) === tradeId)
+    if (trade && String(selectedTrade?.id) !== tradeId) {
+      selectTradeForReview(trade)
+    }
+  }, [pageReady, tradeRows, searchParams, selectedTrade?.id, selectTradeForReview])
+
+  async function runTradeAnalysis() {
+    if (!selectedTrade || !canUseAnalyst) return
+    if (selectedTrade.ai_feedback) return
+    if (analysisRunningRef.current || analysisInProgress || loading) return
+    if (isExploreWriteBlocked()) {
+      requestDemoSignup("ai")
+      return
+    }
+
+    const trade = selectedTrade
+    const tradeId = String(trade.id)
+    const generation = requestGuardRef.current.beginTrade(tradeId)
+    const hasScreenshot = Boolean(tradeScreenshotUrl(trade))
+    analysisRunningRef.current = true
+    setAnalysisInProgress(true)
+    setTradePanelExpanded(false)
+    setProgressPercent(0)
+    setProgressLabel("Preparing analysis...")
+    setProgressOpen(true)
+
+    const controller = createAnalyzeProgressController(
+      hasScreenshot,
+      (percent, label) => {
+        if (requestGuardRef.current.isCurrent(tradeId, generation)) {
+          setProgressPercent(percent)
+          setProgressLabel(label)
+        }
+      }
+    )
+    controller.start()
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
+    try {
+      const res = await fetch("/api/analyze-trade", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({
+          trade,
+          messages: [],
+        }),
+      })
+
+      if (!requestGuardRef.current.isCurrent(tradeId, generation)) return
+
+      const { ok, data } = await parseAnalyzeTradeResponse(res)
+
+      if (analyzeTradeRequiresProUpgrade(res, data)) {
+        presentFeature("ai_analyst")
+        return
+      }
+
+      if (!ok || !data?.reply) {
+        const errorMessage = analyzeTradeErrorMessage(
+          data,
+          "We couldn't complete the analysis. Please try again."
+        )
+        setMessages([{ role: "assistant", content: errorMessage }])
+        return
+      }
+
+      const reply = data.reply
+      setMessages([{ role: "assistant", content: reply }])
+      if (user?.id) {
+        upsertTradeInCache(user.id, { ...trade, ai_feedback: reply })
+      }
+      setSelectedTrade((s) =>
+        s && String(s.id) === tradeId ? { ...s, ai_feedback: reply } : s
+      )
+    } finally {
+      controller.markApiComplete()
+      await controller.waitForCompletion()
+      controller.stop()
+      if (requestGuardRef.current.isCurrent(tradeId, generation)) {
+        setProgressOpen(false)
+        setAnalysisInProgress(false)
+        analysisRunningRef.current = false
+      }
+    }
+  }
+
+  async function sendMessage() {
+    if (!input.trim() || !selectedTrade) return
+    if (access === "free" && shouldGateFeature(true)) {
+      presentFeature("ai_analyst")
+      return
+    }
+    if (isExploreWriteBlocked()) {
+      requestDemoSignup("ai")
+      return
+    }
+    if (loading) return
+
+    const trade = selectedTrade
+    const tradeId = String(trade.id)
+    const generation = requestGuardRef.current.beginTrade(tradeId)
+    const priorMessages = messages
+    const newMessages: AnalystChatMessage[] = [
+      ...priorMessages,
+      { role: "user", content: input.trim() },
+    ]
+
+    setMessages(newMessages)
+    setInput("")
+    setLoading(true)
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
+    const res = await fetch("/api/analyze-trade", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session?.access_token}`,
+      },
+      body: JSON.stringify({
+        trade: selectedTrade,
+        messages: newMessages,
+      }),
+    })
+
+    if (!requestGuardRef.current.isCurrent(tradeId, generation)) {
+      setLoading(false)
+      return
+    }
+
+    const { ok, data } = await parseAnalyzeTradeResponse(res)
+
+    if (analyzeTradeRequiresProUpgrade(res, data)) {
+      setMessages(priorMessages)
+      setLoading(false)
+      presentFeature("ai_analyst")
+      return
+    }
+
+    if (!ok || !data?.reply) {
+      setMessages([
+        ...newMessages,
+        {
+          role: "assistant",
+          content: analyzeTradeErrorMessage(
+            data,
+            "We couldn't complete the analysis. Please try again."
+          ),
+        },
+      ])
+      setLoading(false)
+      return
+    }
+
+    const fullThread: AnalystChatMessage[] = [
+      ...newMessages,
+      { role: "assistant", content: data.reply },
+    ]
+    setMessages(fullThread)
+    if (user?.id) {
+      upsertTradeInCache(user.id, {
+        ...trade,
+        ai_feedback: data.reply,
+      })
+    }
+    setSelectedTrade((s) =>
+      s && String(s.id) === tradeId ? { ...s, ai_feedback: data.reply } : s
+    )
+    setLoading(false)
+  }
+
+  const screenshotUrl = tradeScreenshotUrl(selectedTrade)
+
+  const workspaceProps = {
+    selectedTrade,
+    tradePanelExpanded,
+    setTradePanelExpanded,
+    messages,
+    loading,
+    analysisInProgress,
+    input,
+    setInput,
+    onRunAnalysis: () => void runTradeAnalysis(),
+    onSendMessage: () => void sendMessage(),
+    screenshotUrl,
+  }
+
+  return (
+    <>
+      <AnalyzeTradeProgressModal
+        open={progressOpen}
+        percent={progressPercent}
+        status={progressLabel}
+      />
+
+      <div
+        data-tt-analyst-v2
+        className={`tt-analyst-v2-page tt-analyst ${AUTH_PAGE_CONTAINER_CLASS}`}
+      >
+        {!pageReady ? (
+          <SkeletonAnalystPanel count={4} />
+        ) : access === "unknown" ? (
+          <EntitlementStatusNotice
+            status={entitlementStatus}
+            onRetry={() => void refreshEntitlement()}
+            className="mx-auto w-full max-w-lg"
+          />
+        ) : !canUseAnalyst ? (
+          <div className="mx-auto w-full max-w-lg">
+            <LockedFeature
+              title="AI Analyst"
+              feature="ai_analyst"
+              onUpgradeClick={() => presentFeature("ai_analyst")}
+            />
+          </div>
+        ) : (
+          <>
+            <header className="tt-analyst-v2-header">
+              <div className="min-w-0">
+                <h1 className="tt-analyst-v2-title lg:sr-only">AI Analyst</h1>
+                <p className="tt-analyst-v2-subtitle">
+                  Review individual trades with AI using your journal fields and
+                  screenshots. Follow-up questions stay in this session until you
+                  leave the trade.
+                </p>
+              </div>
+            </header>
+
+            <div className="tt-analyst-v2-workspace">
+              <aside className="tt-analyst-v2-panel tt-analyst-v2-sidebar">
+                <div className="tt-analyst-v2-sidebar-head">
+                  <p className="tt-analyst-v2-sidebar-kicker">Your trades</p>
+                  <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
+                    {tradeRows.length} in journal
+                  </p>
+                </div>
+                <div className="tt-analyst-v2-sidebar-scroll">
+                  <AnalystTradeList
+                    trades={tradeRows}
+                    selectedTradeId={selectedTrade?.id ?? null}
+                    onSelect={selectTradeForReview}
+                  />
+                </div>
+              </aside>
+
+              <section className="tt-analyst-v2-panel tt-analyst-v2-main hidden lg:flex">
+                <AnalystWorkspace {...workspaceProps} />
+              </section>
+            </div>
+          </>
+        )}
+      </div>
+
+      {selectedTrade && canUseAnalyst && pageReady ? (
+        <AnalystMobileAnalysisSheet
+          open={mobileAnalysisOpen}
+          onClose={closeMobileAnalysis}
+          selectedTrade={selectedTrade}
+          tradePanelExpanded={workspaceProps.tradePanelExpanded}
+          setTradePanelExpanded={workspaceProps.setTradePanelExpanded}
+          messages={workspaceProps.messages}
+          loading={workspaceProps.loading}
+          analysisInProgress={workspaceProps.analysisInProgress}
+          input={workspaceProps.input}
+          setInput={workspaceProps.setInput}
+          onRunAnalysis={workspaceProps.onRunAnalysis}
+          onSendMessage={workspaceProps.onSendMessage}
+          screenshotUrl={workspaceProps.screenshotUrl}
+        />
+      ) : null}
+    </>
+  )
+}

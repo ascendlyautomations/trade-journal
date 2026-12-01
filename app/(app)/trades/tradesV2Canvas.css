@@ -1,0 +1,580 @@
+/**
+ * Trades V2 presentation ([data-tt-trades-v2]).
+ * Neutralizes legacy Tailwind glass/gray utilities inside the trades page
+ * for dark, light, and og — same pattern as dashboardV2Canvas.css.
+ * Does not redefine global --tt-* palettes.
+ */
+
+[data-tt-trades-v2].trade-page-native-theme {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+  display: flow-root;
+}
+
+body:has([data-tt-trades-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-trades-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+/* —— Secondary toolbar: Search → Sort → More filters —— */
+[data-tt-trades-v2] .tt-trades-v2-secondary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+  width: 100%;
+  min-width: 0;
+  padding-top: 0.25rem;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-search-wrap {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-search-icon {
+  pointer-events: none;
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-search-input {
+  display: block;
+  width: 100%;
+  height: var(--tt-control-height);
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0 0.75rem 0 2.5rem;
+  font-size: var(--tt-font-body);
+  color: var(--tt-text);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-search-input::placeholder {
+  color: var(--tt-text-placeholder);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-search-input:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 1px;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-sort-select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 9.25rem;
+  max-width: 11.5rem;
+  height: var(--tt-control-height);
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0 2rem 0 0.625rem;
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text);
+  cursor: pointer;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-more-filters-btn {
+  flex: 0 0 auto;
+}
+
+/* —— KPI strip —— */
+[data-tt-trades-v2] [data-tt-trades-kpi] {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card, none);
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+
+[data-tt-trades-v2] [data-tt-trades-kpi] .tt-trades-kpi-label {
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trades-v2] [data-tt-trades-kpi] .tt-trades-kpi-value {
+  font-size: 1.125rem;
+  font-weight: var(--tt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-trades-v2] [data-tt-trades-kpi] .tt-trades-kpi-value--pos {
+  color: var(--tt-positive);
+}
+
+[data-tt-trades-v2] [data-tt-trades-kpi] .tt-trades-kpi-value--neg {
+  color: var(--tt-negative);
+}
+
+/* —— Layout toggle —— */
+[data-tt-trades-v2] .tt-trades-v2-layout-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0.125rem;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-layout-toggle button[aria-selected="true"] {
+  background-color: var(--tt-accent);
+  color: var(--tt-on-accent);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-layout-toggle button[aria-selected="false"] {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-layout-toggle button[aria-selected="false"]:hover {
+  color: var(--tt-text);
+}
+
+/* —— Legacy utility neutralization (all appearances) —— */
+[data-tt-trades-v2] :is(
+  .bg-white\/5,
+  .bg-white\/\[0\.03\],
+  .bg-white\/10,
+  .bg-white\/15,
+  .bg-surface-elevated\/50
+):not([data-tt-share-export] *) {
+  background-color: var(--tt-surface-nested) !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-tt-trades-v2] :is(.border-white\/10, .border-white\/15, .border-white\/20, .md\:border-white\/10, .md\:border-l.md\:border-white\/10) {
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-trades-v2] :is(.backdrop-blur-md, .backdrop-blur-sm, .ui-theme-backdrop) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-tt-trades-v2] :is(.text-white, .text-gray-100):not(.tt-v2-btn-primary *):not([data-preserve-color]) {
+  color: var(--tt-text);
+}
+
+[data-tt-trades-v2] :is(.text-gray-200, .text-gray-300, .text-gray-400, .text-gray-500) {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trades-v2] :is(.text-blue-100, .text-blue-200, .text-blue-300, .text-blue-400) {
+  color: var(--tt-text-accent);
+}
+
+[data-tt-trades-v2] :is(.text-green-400, .text-emerald-400, .text-emerald-200) {
+  color: var(--tt-positive);
+}
+
+[data-tt-trades-v2] :is(.text-red-400, .hover\:text-red-400:hover) {
+  color: var(--tt-negative);
+}
+
+[data-tt-trades-v2] .tt-trades-chip-selected:not([data-tt-share-export] *) {
+  background-color: var(--tt-accent-soft) !important;
+  color: var(--tt-text-accent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-accent) 35%, transparent);
+}
+
+[data-tt-trades-v2] :is(.bg-blue-500, .bg-blue-600, .tt-trades-action):not([data-tt-share-export] *) {
+  background-color: var(--tt-accent) !important;
+  color: var(--tt-on-accent) !important;
+}
+
+[data-tt-trades-v2] :is(.hover\:bg-blue-500:hover, .hover\:bg-blue-600:hover, .tt-trades-action:hover):not(
+    [data-tt-share-export] *
+  ) {
+  background-color: var(--tt-accent-hover, var(--tt-accent)) !important;
+}
+
+[data-tt-trades-v2] :is(.bg-emerald-500, .bg-green-500) {
+  background-color: var(--tt-positive) !important;
+}
+
+[data-tt-trades-v2] :is(.bg-red-500) {
+  background-color: var(--tt-negative) !important;
+}
+
+[data-tt-trades-v2] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/20) {
+  background-color: color-mix(in srgb, var(--tt-positive) 14%, transparent) !important;
+}
+
+[data-tt-trades-v2] :is(.bg-red-500\/10, .bg-red-500\/20) {
+  background-color: color-mix(in srgb, var(--tt-negative) 14%, transparent) !important;
+}
+
+/* Trade cards */
+[data-tt-trades-v2] .tt-trades-v2-trade-card {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card, none);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="funded"] {
+  color: var(--tt-positive);
+  background-color: color-mix(in srgb, var(--tt-positive) 14%, transparent);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="eval"] {
+  color: var(--tt-warning, var(--tt-text-secondary));
+  background-color: color-mix(
+    in srgb,
+    var(--tt-warning, var(--tt-accent)) 14%,
+    transparent
+  );
+}
+
+[data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="live"],
+[data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="sim"],
+[data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="backtest"],
+[data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="replay"] {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-visibility {
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-outcome-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border);
+  padding: 0.125rem 0.5rem;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem 0.75rem;
+}
+
+@media (min-width: 640px) {
+  [data-tt-trades-v2] .tt-trades-v2-card-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-trades-v2] .tt-trades-v2-card-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+[data-tt-trades-v2] .tt-trades-v2-metric-cell {
+  min-width: 0;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-metric-label {
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-metric-value {
+  margin-top: 0.125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--tt-text);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-card-media-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-trades-v2] .tt-trades-v2-card-media-row--split {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  [data-tt-trades-v2] .tt-trades-v2-card-media-row--split .tt-trades-v2-card-screenshot {
+    flex: 1 1 50%;
+    max-width: 50%;
+  }
+
+  [data-tt-trades-v2] .tt-trades-v2-card-media-row--split .tt-trades-v2-card-psychology {
+    flex: 1 1 50%;
+    max-width: 50%;
+    border-left: 1px solid var(--tt-border);
+    padding-left: 0.75rem;
+  }
+}
+
+[data-tt-trades-v2] .tt-trades-v2-btn-danger:hover {
+  color: var(--tt-negative) !important;
+  border-color: color-mix(in srgb, var(--tt-negative) 35%, var(--tt-border)) !important;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-trigger {
+  color: var(--tt-text-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-trigger:hover {
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-card-overflow-menu,
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-menu {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 12px 28px rgb(0 0 0 / 0.22));
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-card-overflow-menu button[role="menuitem"],
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-menu button[role="menuitem"] {
+  color: var(--tt-text-secondary);
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-card-overflow-menu button[role="menuitem"]:hover,
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-menu button[role="menuitem"]:hover {
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-card-overflow-menu button[role="menuitem"].text-negative,
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-menu button[role="menuitem"].text-negative {
+  color: var(--tt-negative);
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-card-overflow-menu button[role="menuitem"].text-negative:hover,
+[data-tt-trades-v2] .tt-trades-v2-card-overflow-menu button[role="menuitem"].text-negative:hover {
+  background-color: color-mix(in srgb, var(--tt-negative) 12%, transparent);
+}
+
+/* Portaled desktop filters dialog */
+body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+[data-tt-trades-v2] .tt-dash-v2-btn-ghost,
+body:has([data-tt-trades-v2]) .tt-dash-v2-btn-ghost {
+  display: inline-flex;
+  height: var(--tt-control-height);
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0 0.75rem;
+  font-size: var(--tt-font-caption);
+  font-weight: var(--tt-weight-medium);
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trades-v2] .tt-dash-v2-btn-ghost:hover,
+body:has([data-tt-trades-v2]) .tt-dash-v2-btn-ghost:hover {
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment {
+  border-radius: var(--tt-radius-sm);
+  padding: 0.375rem 0.625rem;
+  font-size: var(--tt-font-caption);
+  font-weight: var(--tt-weight-medium);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text-secondary);
+}
+
+body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment[data-active="true"] {
+  background-color: var(--tt-accent);
+  color: var(--tt-on-accent);
+}
+
+body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:hover:not([data-active="true"]) {
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}
+
+/* —— Filter bar (account / mode / date) —— */
+[data-tt-trades-v2] .tt-trades-v2-filter-bar {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card, none);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-toolbar-select,
+[data-tt-trades-v2] .tt-trades-v2-toolbar-select.tt-mobile-web-hit-y {
+  display: flex;
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0 0.75rem;
+  font-size: var(--tt-font-caption);
+  font-weight: var(--tt-weight-medium);
+  color: var(--tt-text);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-toolbar-select:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-toolbar-select .text-gray-400 {
+  color: var(--tt-text-placeholder);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-timeframe-btn {
+  min-height: 34px;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trades-v2] .trade-account-picker .text-gray-400 {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-filter-chip:not(.tt-trades-chip-selected) {
+  color: var(--tt-text-secondary);
+  background-color: var(--tt-surface-nested);
+  border: 1px solid var(--tt-border);
+}
+
+/* Portaled account + mode menus (trades page only) */
+body:has([data-tt-trades-v2]) .tt-trades-v2-portaled-menu {
+  border: 1px solid var(--tt-border) !important;
+  background-color: var(--tt-surface-raised) !important;
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 12px 28px rgb(0 0 0 / 0.18));
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-portaled-menu :is(.text-white, .text-blue-400) {
+  color: var(--tt-text-secondary) !important;
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-portaled-menu .text-blue-400 {
+  color: var(--tt-text-accent) !important;
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-portaled-menu :is(
+  .hover\:bg-\[\#1f2937\]:hover,
+  .bg-\[\#1f2937\]
+) {
+  background-color: var(--tt-surface-hover) !important;
+}
+
+body:has([data-tt-trades-v2]) .tt-trades-v2-portaled-menu .bg-\[\#1f2937\] {
+  background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-hover)) !important;
+  color: var(--tt-text) !important;
+}
+
+/* —— Copy Trading badges —— */
+[data-tt-trades-v2] .tt-trades-v2-copy-badge {
+  border: 1px solid color-mix(in srgb, #8b5cf6 32%, var(--tt-border));
+  background-color: color-mix(in srgb, #8b5cf6 14%, var(--tt-surface-nested)) !important;
+  color: color-mix(in srgb, #4c1d95 72%, var(--tt-text)) !important;
+}
+
+html[data-tt-appearance="dark"] [data-tt-trades-v2] .tt-trades-v2-copy-badge,
+html[data-tt-appearance="og"] [data-tt-trades-v2] .tt-trades-v2-copy-badge {
+  color: #e9d5ff !important;
+  border-color: color-mix(in srgb, #a78bfa 40%, transparent);
+  background-color: color-mix(in srgb, #7c3aed 22%, transparent) !important;
+}
+
+/* Account type badges — readable in Light */
+[data-tt-trades-v2] .tt-trades-v2-mode-badge {
+  border: 1px solid var(--tt-border);
+}
+
+html[data-tt-appearance="light"] [data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="funded"] {
+  color: color-mix(in srgb, var(--tt-positive) 92%, #14532d);
+  border-color: color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border));
+}
+
+html[data-tt-appearance="light"] [data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="eval"] {
+  color: color-mix(in srgb, var(--tt-warning, #ca8a04) 90%, #713f12);
+  border-color: color-mix(in srgb, var(--tt-warning, #ca8a04) 35%, var(--tt-border));
+}
+
+html[data-tt-appearance="light"] [data-tt-trades-v2] .tt-trades-v2-mode-badge[data-tone="live"] {
+  color: color-mix(in srgb, var(--tt-text-accent) 88%, var(--tt-text));
+  border-color: color-mix(in srgb, var(--tt-text-accent) 30%, var(--tt-border));
+}
+
+/* —— Win / loss toggle —— */
+[data-tt-trades-v2] .tt-trades-v2-wl-track {
+  border: 1px solid var(--tt-border-strong, var(--tt-border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-border) 65%, transparent);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-wl-track[data-result="all"] {
+  background-color: var(--tt-surface-nested) !important;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-wl-track[data-result="wins"] {
+  border-color: color-mix(in srgb, var(--tt-positive) 45%, var(--tt-border));
+}
+
+[data-tt-trades-v2] .tt-trades-v2-wl-track[data-result="losses"] {
+  border-color: color-mix(in srgb, var(--tt-negative) 45%, var(--tt-border));
+}
+
+[data-tt-trades-v2] .tt-trades-v2-wl-thumb {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised) !important;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--tt-text) 12%, transparent);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-wl-label:not([data-active="true"]) {
+  color: var(--tt-text-muted);
+}
+
+html[data-tt-appearance="light"] [data-tt-trades-v2] .tt-trades-v2-wl-thumb {
+  background-color: #fff !important;
+}

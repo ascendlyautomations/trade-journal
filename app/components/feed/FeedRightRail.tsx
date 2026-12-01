@@ -7,21 +7,27 @@ type FeedRightRailProps = {
   viewerId: string
   followingIds: readonly string[]
   onFollowingChange: (targetUserId: string, following: boolean) => void
+  /** When false, discovery modules do not fetch (content-width gate). */
+  discoveryActive?: boolean
 }
 
 export default function FeedRightRail({
   viewerId,
   followingIds,
   onFollowingChange,
+  discoveryActive = false,
 }: FeedRightRailProps) {
+  if (!discoveryActive) return null
+
   return (
-    <aside data-tt-feed-rail className="hidden w-[280px] shrink-0">
+  <>
       <FeedSuggestedTraders
         viewerId={viewerId}
         followingIds={followingIds}
         onFollowingChange={onFollowingChange}
+        discoveryActive={discoveryActive}
       />
-      <FeedPopularRooms />
-    </aside>
+      <FeedPopularRooms discoveryActive={discoveryActive} />
+    </>
   )
 }

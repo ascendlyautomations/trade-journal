@@ -41,7 +41,7 @@ const REASON_MESSAGES: Record<TradovateCallbackErrorReason, string> = {
 
 export function tradovateCallbackUserMessage(outcome: TradovateCallbackOutcome): string {
   if (outcome.kind === "success") {
-    return "Tradovate is connected. Trade import and sync will arrive in a future update."
+    return "Tradovate is connected. Link broker accounts and import trades from Broker Integrations in Settings."
   }
   return REASON_MESSAGES[outcome.reason]
 }

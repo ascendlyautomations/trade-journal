@@ -84,6 +84,8 @@ const ICONS: Record<string, LucideIcon> = {
   "create-account": UserRound,
   "exit-demo": LogOut,
   about: Info,
+  support: CircleHelp,
+  legal: FileText,
 }
 
 type MobileWebSettingsHomeProps = {

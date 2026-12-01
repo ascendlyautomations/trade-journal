@@ -18,6 +18,7 @@ type PsychologyAnalyticsOverviewProps = {
   checkIns: readonly TraderDailyCheckIn[]
   filterRow?: ReactNode
   scopePsychologyMetrics: ScopePsychologyTradeMetrics
+  variant?: "legacy" | "v2"
 }
 
 const PSYCHOLOGY_INSIGHTS_INFO =
@@ -33,9 +34,131 @@ export default function PsychologyAnalyticsOverview({
   checkIns,
   filterRow,
   scopePsychologyMetrics,
+  variant = "legacy",
 }: PsychologyAnalyticsOverviewProps) {
   const counts = psychologyAnalyticsOverviewCounts(report, journalTrades, checkIns)
   const { summary, showMetrics } = buildDashboardPsychologyStats(journalTrades, checkIns)
+
+  if (variant === "v2") {
+    const avgPnL = scopePsychologyMetrics.averagePnL
+    const pnlClass =
+      avgPnL == null
+        ? ""
+        : avgPnL > 0
+          ? "text-[color:var(--tt-positive)]"
+          : avgPnL < 0
+            ? "text-[color:var(--tt-negative)]"
+            : ""
+
+    return (
+      <section className="tt-psych-v2-overview" data-testid="psychologyAnalytics.overview">
+        {filterRow}
+
+        <div className="tt-psych-v2-count-row mt-3">
+          <CountTileV2 label="Check-in days" value={counts.checkInPsychDays} />
+          <CountTileV2 label="Qualifying trades" value={counts.scopedTradeCount} />
+          <CountTileV2 label="Matched days" value={counts.matchedDayCount} />
+        </div>
+
+        {showMetrics ? (
+          <div className="tt-psych-v2-overview-split mt-3">
+            <div className="tt-psych-v2-card">
+              <p className="tt-psych-v2-section-kicker">Your trades in this scope</p>
+              <div className="tt-psych-v2-metrics-grid mt-3">
+                <MetricCellV2
+                  label="Win rate"
+                  value={formatScopePsychologyMetric("winRate", scopePsychologyMetrics)}
+                />
+                <MetricCellV2
+                  label="Average P&L"
+                  value={formatScopePsychologyMetric("averagePnL", scopePsychologyMetrics)}
+                  valueClassName={pnlClass}
+                />
+                <MetricCellV2
+                  label="Average conviction"
+                  value={formatScopePsychologyMetric(
+                    "averageConviction",
+                    scopePsychologyMetrics
+                  )}
+                />
+                <MetricCellV2
+                  label="Average execution"
+                  value={formatScopePsychologyMetric(
+                    "averageExecutionRating",
+                    scopePsychologyMetrics
+                  )}
+                />
+                <MetricCellV2
+                  label="Plan adherence"
+                  value={formatScopePsychologyMetric(
+                    "planAdherence",
+                    scopePsychologyMetrics
+                  )}
+                />
+                <MetricCellV2
+                  label="Psychology coverage"
+                  value={formatScopePsychologyMetric(
+                    "psychologyCoverage",
+                    scopePsychologyMetrics
+                  )}
+                />
+              </div>
+            </div>
+
+            {summary.checkInCount > 0 ? (
+              <div
+                className="tt-psych-v2-card"
+                data-testid="psychologyAnalytics.checkInTrends"
+              >
+                <p className="tt-psych-v2-section-kicker">
+                  Daily check-in trends ({summary.checkInCount} matched days)
+                </p>
+                <div className="tt-psych-v2-trends-grid mt-3">
+                  {summary.averageSleepHours != null ? (
+                    <TrendRowV2
+                      label="Avg sleep"
+                      value={`${summary.averageSleepHours.toFixed(1)} h`}
+                    />
+                  ) : null}
+                  {summary.averageSleepQuality != null ? (
+                    <TrendRowV2
+                      label="Sleep quality"
+                      value={summary.averageSleepQuality.toFixed(1)}
+                    />
+                  ) : null}
+                  {summary.averageMorningRating != null ? (
+                    <TrendRowV2
+                      label="Morning rating"
+                      value={summary.averageMorningRating.toFixed(1)}
+                    />
+                  ) : null}
+                  {summary.averageStress != null ? (
+                    <TrendRowV2
+                      label="Stress"
+                      value={stressAverageDisplayText(summary.averageStress)}
+                    />
+                  ) : null}
+                  {summary.averageEnergy != null ? (
+                    <TrendRowV2 label="Energy" value={summary.averageEnergy.toFixed(1)} />
+                  ) : null}
+                  {summary.averageFocus != null ? (
+                    <TrendRowV2 label="Focus" value={summary.averageFocus.toFixed(1)} />
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="tt-psych-v2-card tt-psych-v2-card--nested">
+                <p className="text-xs text-[color:var(--tt-text-muted)]">
+                  No matched check-in days in this scope yet. Complete daily check-ins on days
+                  you trade to unlock trend comparisons.
+                </p>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </section>
+    )
+  }
 
   return (
     <section className="space-y-3" data-testid="psychologyAnalytics.overview">
@@ -105,6 +228,12 @@ export default function PsychologyAnalyticsOverview({
             {summary.averageSleepHours != null ? (
               <TrendRow label="Avg sleep" value={`${summary.averageSleepHours.toFixed(1)} h`} />
             ) : null}
+            {summary.averageSleepQuality != null ? (
+              <TrendRow
+                label="Sleep quality"
+                value={summary.averageSleepQuality.toFixed(1)}
+              />
+            ) : null}
             {summary.averageMorningRating != null ? (
               <TrendRow
                 label="Morning rating"
@@ -127,6 +256,41 @@ export default function PsychologyAnalyticsOverview({
         </div>
       ) : null}
     </section>
+  )
+}
+
+function CountTileV2({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="tt-psych-v2-count-tile">
+      <p className="tt-psych-v2-count-value">{value}</p>
+      <p className="tt-psych-v2-count-label">{label}</p>
+    </div>
+  )
+}
+
+function MetricCellV2({
+  label,
+  value,
+  valueClassName = "",
+}: {
+  label: string
+  value: string
+  valueClassName?: string
+}) {
+  return (
+    <div className="tt-psych-v2-metric">
+      <p className="tt-psych-v2-metric-label">{label}</p>
+      <p className={`tt-psych-v2-metric-value ${valueClassName}`}>{value}</p>
+    </div>
+  )
+}
+
+function TrendRowV2({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="tt-psych-v2-metric">
+      <p className="tt-psych-v2-metric-label">{label}</p>
+      <p className="tt-psych-v2-metric-value">{value}</p>
+    </div>
   )
 }
 

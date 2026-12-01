@@ -1,3 +1,5 @@
+import { resolveStoredRoomImageUrl } from "@/lib/storageOptimizedMedia"
+
 export const MOBILE_WEB_MESSAGES_INBOX_PREVIEW_LIMIT = 4
 
 export type MobileWebInboxConversation = {
@@ -36,12 +38,16 @@ export function normalizeMobileWebInboxTradeRoom(
     typeof row.owner_user_id === "string" && row.owner_user_id.trim()
       ? row.owner_user_id
       : null
-  const image =
+  const imageRaw =
     typeof row.image_url === "string" && row.image_url
       ? row.image_url
       : typeof row.avatar_url === "string" && row.avatar_url
         ? row.avatar_url
         : null
+  const image = imageRaw
+    ? resolveStoredRoomImageUrl(String(imageRaw).trim()) ??
+      String(imageRaw).trim()
+    : null
   const description =
     typeof row.description === "string" && row.description.trim()
       ? row.description

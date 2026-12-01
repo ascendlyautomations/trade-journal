@@ -81,6 +81,21 @@ export function isCopyTradedMode(
   return groupId != null && String(groupId).trim() !== ""
 }
 
+/** Calendar aggregation excludes backtest journal rows (native `TradingCalendarAggregator`). */
+export function isBacktestTradeRow(
+  trade:
+    | { mode?: unknown; account_type?: unknown; trade_mode?: unknown }
+    | null
+    | undefined
+): boolean {
+  if (!trade) return false
+  if (normalizeTradeMode(trade.trade_mode) === "backtest") return true
+  const acct = String(trade.mode ?? trade.account_type ?? "")
+    .trim()
+    .toLowerCase()
+  return acct === "backtest"
+}
+
 /**
  * Badge label for trade cards.
  * Copy Traded → "Copy Traded ×N"; otherwise the account's stored status is

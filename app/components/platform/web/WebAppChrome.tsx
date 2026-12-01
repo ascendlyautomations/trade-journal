@@ -8,6 +8,7 @@ import MobileWebQuickTradeHost from "@/app/components/mobile/MobileWebQuickTrade
 import MobileWebGlobalUploadStatusBar from "@/app/components/mobile/upload/MobileWebGlobalUploadStatusBar"
 import { mobileWebOpenInAppLink } from "@/lib/mobileWebOpenInApp"
 import { syncMobileWebInAppHistory } from "@/lib/mobileWebInAppHistory"
+import DesktopAuthenticatedShell from "@/app/components/desktop/DesktopAuthenticatedShell"
 
 function MobileWebOpenInAppRoute() {
   const pathname = usePathname()
@@ -28,7 +29,32 @@ function MobileWebOpenInAppRoute() {
  * Web app chrome layout — identical to the previous AppChrome web branch
  * at 768px+. Phone adds a five-tab bar. Secondary titles live in the Navbar.
  */
-export default function WebAppChrome({ children }: { children: ReactNode }) {
+export default function WebAppChrome({
+  children,
+  desktopSidebarShell = false,
+}: {
+  children: ReactNode
+  desktopSidebarShell?: boolean
+}) {
+  const inner = (
+    <>
+      <MobileWebGlobalUploadStatusBar />
+      <Suspense fallback={null}>
+        <MobileWebOpenInAppRoute />
+      </Suspense>
+      {children}
+    </>
+  )
+
+  if (desktopSidebarShell) {
+    return (
+      <>
+        <DesktopAuthenticatedShell>{inner}</DesktopAuthenticatedShell>
+        <MobileWebQuickTradeHost />
+      </>
+    )
+  }
+
   return (
     <>
       {/* Navbar mounted by PlatformChrome via PlatformNavbar */}
@@ -36,11 +62,7 @@ export default function WebAppChrome({ children }: { children: ReactNode }) {
         data-tt-app=""
         className="flex w-full flex-col pt-[var(--app-header-offset)] max-md:pt-[calc(var(--app-header-offset)+var(--app-global-upload-offset,0px))] max-md:pb-[calc(var(--app-tab-bar-offset)+var(--app-live-session-chrome-offset,0px))]"
       >
-        <MobileWebGlobalUploadStatusBar />
-        <Suspense fallback={null}>
-          <MobileWebOpenInAppRoute />
-        </Suspense>
-        {children}
+        {inner}
       </div>
       <MobileWebTabBar />
       <MobileWebQuickTradeHost />

@@ -5,6 +5,7 @@ import { PostInteractionsEngagement } from "@/app/components/PostInteractions"
 import { vaultRefFromFeedItem } from "@/lib/vault/refs"
 import type { FeedLikeMeta } from "./FeedPostCard"
 import { FEED_CARD_ENGAGEMENT_ROW_CLASS } from "@/app/components/ui/detailModalEngagement"
+import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 
 type FeedPostActionsProps = {
@@ -16,6 +17,7 @@ type FeedPostActionsProps = {
   onToggleLike: (post: any) => void
   onOpenComments: () => void
   onSharePost: (post: any) => void
+  tradeV2?: boolean
 }
 
 function FeedPostActions({
@@ -27,8 +29,11 @@ function FeedPostActions({
   onToggleLike,
   onOpenComments,
   onSharePost,
+  tradeV2 = false,
 }: FeedPostActionsProps) {
-  const phoneWeb = !useIsNativeIos()
+  const isNativeIos = useIsNativeIos()
+  const phoneWeb = !isNativeIos
+  const engagementSurface = feedEngagementSurfaceForWeb(isNativeIos)
   const handleOpenComments = useCallback(
     () => onOpenComments(),
     [onOpenComments]
@@ -36,9 +41,9 @@ function FeedPostActions({
 
   return (
     <div
-      className={`${FEED_CARD_ENGAGEMENT_ROW_CLASS}${
-        phoneWeb ? " max-md:px-3" : ""
-      }`}
+      className={`${
+        tradeV2 ? "tt-feed-v2-trade-engagement" : FEED_CARD_ENGAGEMENT_ROW_CLASS
+      }${phoneWeb ? " max-md:px-3" : ""}`}
     >
       <div className="min-w-0">
         <PostInteractionsEngagement
@@ -52,6 +57,7 @@ function FeedPostActions({
           onOpenComments={handleOpenComments}
           onSharePost={onSharePost}
           vaultContentRef={vaultRefFromFeedItem(post)}
+          surface={tradeV2 ? engagementSurface : "default"}
           stopPropagation
         />
       </div>

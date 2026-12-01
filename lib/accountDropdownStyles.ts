@@ -57,6 +57,12 @@ export const ACCOUNT_DROPDOWN_DASHBOARD_FILTER_TRIGGER_CLASS =
 export const ACCOUNT_DROPDOWN_DASHBOARD_FILTER_WRAPPER_CLASS =
   `w-full md:w-auto ${ACCOUNT_DROPDOWN_DASHBOARD_DESKTOP_WIDTH_CLASS}`
 
+/** Dashboard V2 toolbar — content-sized; parent sets width (no 23rem lock). */
+export const ACCOUNT_DROPDOWN_V2_FILTER_WRAPPER_CLASS = "w-full min-w-0 max-w-full"
+
+export const ACCOUNT_DROPDOWN_V2_FILTER_TRIGGER_CLASS =
+  "tt-dash-v2-toolbar-trigger flex h-[var(--tt-control-height)] w-full min-w-0 max-h-[var(--tt-control-height)] cursor-pointer items-center justify-between gap-1.5 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-2.5 text-left text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)] text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tt-ring)]"
+
 /** Outer wrapper for submission-mode picker (Input Trade, Quick Trade, /app). */
 export const ACCOUNT_DROPDOWN_SUBMISSION_WRAPPER_CLASS =
   `w-full ${ACCOUNT_DROPDOWN_DESKTOP_WIDTH_CLASS}`

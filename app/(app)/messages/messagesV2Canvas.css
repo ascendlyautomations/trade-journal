@@ -1,0 +1,384 @@
+/**
+ * Messages Web V2 — scoped under [data-tt-messages-v2].
+ * Preserves native iOS webview chrome; desktop split + appearance tokens.
+ */
+
+[data-tt-messages-v2].tt-messages {
+  color: var(--tt-text);
+}
+
+/* Unified desktop workspace — inbox + thread in one surface */
+@media (min-width: 1024px) {
+  [data-tt-messages-v2] .tt-messages-v2-workspace {
+    min-height: 0;
+    flex: 1 1 auto;
+    border-radius: var(--tt-radius-lg);
+    border: 1px solid var(--tt-border);
+    background-color: var(--tt-surface);
+    overflow: hidden;
+  }
+
+  [data-tt-messages-v2] .tt-messages-v2-inbox-column {
+    border-right: 1px solid var(--tt-border);
+  }
+
+  [data-tt-messages-v2] .tt-messages-pane {
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  [data-tt-messages-v2] .tt-messages-v2-thread-column > [data-tt-dm-thread] > div {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+  }
+}
+
+[data-tt-messages-v2] .tt-messages-pane {
+  color: var(--tt-text);
+}
+
+@media (max-width: 1023px) {
+  [data-tt-messages-v2] .tt-messages-pane {
+    background-color: transparent;
+  }
+}
+
+[data-tt-messages-v2] .tt-messages-v2-thread-header {
+  border-color: var(--tt-border) !important;
+  color: var(--tt-text);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-thread-header :is(.text-gray-400, .text-white) {
+  color: var(--tt-text-secondary) !important;
+}
+
+[data-tt-messages-v2] .tt-messages-v2-thread-header .text-sm.font-semibold {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-messages-v2] .tt-messages-search {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface-nested) !important;
+  color: var(--tt-text) !important;
+}
+
+[data-tt-messages-v2] .tt-messages-search::placeholder {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-inbox-section-label {
+  padding: 0.375rem 0.75rem 0.125rem;
+  font-size: 0.6875rem;
+  font-weight: var(--tt-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-inbox-section-label--tight {
+  padding-top: 0.125rem;
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row {
+  position: relative;
+  cursor: pointer;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid transparent;
+  background-color: transparent;
+  padding: 0.5rem 0.625rem;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row--selected {
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-nested));
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row-name {
+  font-size: 0.875rem;
+  font-weight: var(--tt-weight-semibold);
+  color: var(--tt-text);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row-preview {
+  font-size: 0.8125rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row-preview--unread {
+  color: var(--tt-text);
+  font-weight: var(--tt-weight-medium);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-row-time {
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-unread-pill {
+  border-radius: 9999px;
+  background-color: var(--tt-accent);
+  color: var(--tt-on-accent);
+  padding: 0.125rem 0.4375rem;
+  font-size: 0.6875rem;
+  font-weight: var(--tt-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tt-messages-v2] .tt-messages-v2-group-icon {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--tt-text-accent, var(--tt-accent));
+}
+
+[data-tt-messages-v2] .tt-messages-v2-trade-room-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+  transition: background-color 0.12s ease;
+}
+
+[data-tt-messages-v2] .tt-messages-v2-trade-room-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-empty-pane {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text-secondary);
+}
+
+/* Thread panel */
+body:has([data-tt-messages-v2]) [data-tt-dm-thread] {
+  color: var(--tt-text);
+}
+
+body:has([data-tt-messages-v2]) [data-tt-dm-thread] > div {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface) !important;
+  backdrop-filter: none !important;
+}
+
+@media (max-width: 767px) {
+  body:has([data-tt-messages-v2]) [data-tt-dm-thread] > div {
+    border: none !important;
+    background-color: transparent !important;
+  }
+}
+
+body:has([data-tt-messages-v2]) [data-tt-dm-thread] .bg-blue-500 {
+  background-color: var(--tt-accent) !important;
+  color: var(--tt-on-accent) !important;
+}
+
+body:has([data-tt-messages-v2]) [data-tt-dm-thread] .border-white\/10.bg-white\/10 {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface-nested) !important;
+  color: var(--tt-text) !important;
+}
+
+body:has([data-tt-messages-v2]) [data-tt-dm-thread] :is(.text-gray-300, .text-gray-400, .text-gray-200) {
+  color: var(--tt-text-secondary) !important;
+}
+
+body:has([data-tt-messages-v2]) [data-tt-dm-thread] .tt-messages-v2-composer-shell {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface) !important;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-action {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-action:hover:not(:disabled) {
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-action:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 1px;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-field {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-field::placeholder {
+  color: var(--tt-text-muted);
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-story-preview {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-story-thumb {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  object-fit: cover;
+}
+
+/* Portaled menus */
+body:has([data-tt-messages-v2]) .tt-messages-v2-portaled-menu {
+  border: 1px solid var(--tt-border) !important;
+  background-color: var(--tt-surface-raised) !important;
+  color: var(--tt-text);
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-portaled-menu .text-white {
+  color: var(--tt-text) !important;
+}
+
+/* Composer anchored to thread bottom */
+body:has([data-tt-messages-v2]) [data-tt-dm-composer] {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+body:has([data-tt-messages-v2]) [data-tt-dm-composer] .tt-messages-v2-composer-shell {
+  border-top: 1px solid var(--tt-border) !important;
+  background-color: var(--tt-surface) !important;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-field {
+  min-height: 2.25rem;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-composer-send:disabled {
+  opacity: 0.45;
+  filter: none;
+}
+
+/* Compact shared trade cards in DMs */
+body:has([data-tt-messages-v2]) .tt-messages-v2-shared-trade-card {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface-nested) !important;
+  color: var(--tt-text);
+  box-shadow: none !important;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-shared-trade-card .text-white {
+  color: var(--tt-text) !important;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-thread-header .tt-v2-btn-secondary {
+  color: var(--tt-text);
+}
+
+/* DM text bubbles — replace legacy white-on-glass in Light */
+[data-tt-messages-v2] .tt-messages-v2-bubble-incoming {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] [data-tt-messages-v2] .tt-messages-v2-bubble-incoming {
+  background-color: color-mix(in srgb, var(--tt-border) 32%, #fff);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-bubble-outgoing {
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 38%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 16%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="dark"] [data-tt-messages-v2] .tt-messages-v2-bubble-outgoing,
+html[data-tt-appearance="tradetraxs-og"] [data-tt-messages-v2] .tt-messages-v2-bubble-outgoing {
+  background-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
+}
+
+[data-tt-messages-v2] .tt-messages-v2-voice-bar-idle {
+  background-color: color-mix(in srgb, var(--tt-accent) 32%, transparent);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-share-card,
+[data-tt-messages-v2] .tt-messages-v2-story-reply-bubble {
+  color: var(--tt-text);
+}
+
+[data-tt-messages-v2] [data-tt-dm-messages="web-v2"] .text-gray-400 {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-messages-v2] .tt-messages-v2-thread-header .text-gray-400 {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-messages-v2] .tt-message-reaction-bubble-strip button,
+[data-tt-messages-v2] .tt-message-reaction-bubble-strip span[class*="rounded-full"] {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--tt-shadow, #000) 12%, transparent);
+}
+
+[data-tt-messages-v2] [data-tt-dm-messages="web-v2"] .border-white\/10.bg-white\/10,
+[data-tt-messages-v2] [data-tt-dm-messages="web-v2"] .border-white\/10.bg-white\/5 {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface-nested) !important;
+  color: var(--tt-text);
+}
+
+[data-tt-messages-v2] [data-tt-dm-messages="web-v2"] .text-gray-300,
+[data-tt-messages-v2] [data-tt-dm-messages="web-v2"] .text-gray-100 {
+  color: var(--tt-text) !important;
+}
+
+/* Send Trade picker — portaled to body; scope via body:has([data-tt-messages-v2]) */
+body:has([data-tt-messages-v2]) .tt-messages-v2-send-trade-picker-dialog {
+  background-color: var(--tt-surface-raised);
+  border-color: var(--tt-border);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"]
+  body:has([data-tt-messages-v2])
+  .tt-messages-v2-send-trade-picker-dialog {
+  background-color: #ffffff;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-send-trade-picker-row {
+  background-color: var(--tt-surface);
+  border-color: var(--tt-border);
+}
+
+html[data-tt-appearance="light"]
+  body:has([data-tt-messages-v2])
+  .tt-messages-v2-send-trade-picker-row {
+  background-color: #ffffff;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-send-trade-picker-list {
+  scrollbar-color: var(--tt-border) transparent;
+  scrollbar-width: thin;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-send-trade-picker-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+body:has([data-tt-messages-v2]) .tt-messages-v2-send-trade-picker-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: var(--tt-border);
+}

@@ -47,6 +47,12 @@ import type { CreatePagePrimaryRegistration } from "@/app/components/create/useC
 import { parseLivePersonalDrawdownConfigFromAccount } from "@/lib/livePersonalDrawdown"
 import type { LiveWithdrawalDrawdownBehavior } from "@/lib/livePersonalDrawdownNote"
 import LiveWithdrawalDrawdownPrompt from "@/app/components/create/LiveWithdrawalDrawdownPrompt"
+import {
+  CREATE_V2_AMOUNT_PROMINENT_CLASS,
+  CREATE_V2_FIELD_CLASS,
+  CREATE_V2_FIELD_TEXTAREA_CLASS,
+  CREATE_V2_LIST_PANEL_CLASS,
+} from "@/lib/createFormUi"
 
 export type CreateWithdrawalFlowProps = {
   userId: string
@@ -285,14 +291,14 @@ export default function CreateWithdrawalFlow({
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+            className="tt-v2-btn-primary px-4 py-2.5 text-sm font-semibold"
             onClick={() => router.push(CREATE_ROUTE.achievement)}
           >
             Create Achievement
           </button>
           <button
             type="button"
-            className="rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-gray-200 transition hover:bg-white/10"
+            className="tt-v2-btn-secondary px-4 py-2.5 text-sm font-medium"
             onClick={() => router.push("/app")}
           >
             Not now
@@ -356,7 +362,7 @@ export default function CreateWithdrawalFlow({
                   amountDigits: event.target.value.replace(/[^\d.,]/g, ""),
                 }))
               }
-              className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-black/30 px-3 text-sm text-white outline-none transition focus:border-blue-500/40 focus:ring-2 focus:ring-blue-500/20"
+              className={CREATE_V2_AMOUNT_PROMINENT_CLASS}
             />
           </label>
 
@@ -368,7 +374,7 @@ export default function CreateWithdrawalFlow({
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, payoutDate: e.target.value }))
               }
-              className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-black/30 px-3 text-sm text-white"
+              className={CREATE_V2_FIELD_CLASS}
             />
           </label>
 
@@ -382,7 +388,7 @@ export default function CreateWithdrawalFlow({
               }
               rows={3}
               placeholder="Optional"
-              className="mt-1.5 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none transition focus:border-blue-500/40 focus:ring-2 focus:ring-blue-500/20"
+              className={CREATE_V2_FIELD_TEXTAREA_CLASS}
             />
           </label>
         </div>
@@ -432,7 +438,7 @@ export default function CreateWithdrawalFlow({
       ) : null}
 
       {withdrawalAccounts.length > 0 ? (
-        <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+        <ul className={CREATE_V2_LIST_PANEL_CLASS}>
           {withdrawalAccounts.map((account) => {
             const id = String(account.id ?? "")
             const label = formatTradingAccountSelectorLabel(account)

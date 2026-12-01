@@ -42,6 +42,10 @@ describe("profileTabStrip", () => {
     ])
   })
 
+  it("mobile section picker excludes Calendar (matches swipe order)", () => {
+    assert.ok(!MOBILE_WEB_PROFILE_TAB_ORDER.includes("calendar"))
+  })
+
   it("uses native section order on phone without Calendar", () => {
     assert.deepEqual(MOBILE_WEB_PROFILE_TAB_ORDER, [
       "trades",

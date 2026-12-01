@@ -2,6 +2,7 @@
 
 import ReplyActionButton from "@/app/components/replies/ReplyActionButton"
 import MessageReactionChips from "@/app/components/messages/MessageReactionChips"
+import MessageReactionBubbleStrip from "@/app/components/messages/MessageReactionBubbleStrip"
 import {
   aggregateRoomMessageReactions,
   type MessageReactionEmoji,
@@ -18,6 +19,8 @@ type RoomMessageFooterProps = {
   onReply?: () => void
   onToggle: (messageId: string, reaction: MessageReactionEmoji) => void
   attachToBubble?: boolean
+  isOutgoing?: boolean
+  messagesV2?: boolean
 }
 
 export default function RoomMessageFooter({
@@ -29,13 +32,16 @@ export default function RoomMessageFooter({
   onReply,
   onToggle,
   attachToBubble = false,
+  isOutgoing = false,
+  messagesV2 = false,
 }: RoomMessageFooterProps) {
   const interactive = !readOnly && !disabled && Boolean(viewerUserId)
   const hasSummaries =
     aggregateRoomMessageReactions(reactions, viewerUserId).length > 0
+  const useBubbleOverlap = attachToBubble && hasSummaries
 
   if (!hasSummaries && !interactive) return null
-  if (attachToBubble && !hasSummaries) return null
+  if (attachToBubble && !hasSummaries && !interactive) return null
 
   const handleToggle = (emoji: MessageReactionEmoji) => {
     if (!interactive) return
@@ -47,14 +53,37 @@ export default function RoomMessageFooter({
       reactions={reactions}
       viewerUserId={viewerUserId}
       interactive={interactive}
+      isOutgoing={isOutgoing}
       onToggle={handleToggle}
-      showPickerTrigger={interactive && !attachToBubble}
+      showPickerTrigger={interactive}
+      pickerStyle={attachToBubble ? "compact" : "quick-row"}
+      variant={messagesV2 ? "v2" : "legacy"}
+      density={attachToBubble ? "compact" : "default"}
     />
   )
 
-  if (attachToBubble) {
+  if (attachToBubble && useBubbleOverlap) {
     return (
-      <div className="pointer-events-auto absolute bottom-2 left-3 right-3 z-10 flex flex-wrap items-center gap-3">
+      <MessageReactionBubbleStrip
+        isOutgoing={isOutgoing}
+        className="pointer-events-auto"
+        overlapBubbleEdge
+      >
+        {chips}
+        {onReply && !readOnly ? (
+          <ReplyActionButton onReply={onReply} className="opacity-100" />
+        ) : null}
+      </MessageReactionBubbleStrip>
+    )
+  }
+
+  if (attachToBubble && !hasSummaries && interactive) {
+    return (
+      <div
+        className={`mt-1 flex w-full flex-wrap items-center gap-2 ${
+          isOutgoing ? "justify-end" : "justify-start"
+        }`}
+      >
         {chips}
         {onReply && !readOnly ? (
           <ReplyActionButton onReply={onReply} className="opacity-100" />

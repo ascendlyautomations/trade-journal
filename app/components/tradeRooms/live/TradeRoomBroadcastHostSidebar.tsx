@@ -129,7 +129,7 @@ export default function TradeRoomBroadcastHostSidebar({
     <>
       {sidebarTab === "hands" ? (
         broadcast.raisedHandIdentities.length === 0 ? (
-          <p className="text-white/60">No raised hands yet.</p>
+          <p className="text-[color:var(--tt-text-secondary)]">No raised hands yet.</p>
         ) : (
           <ul className="space-y-2">
             {broadcast.raisedHandIdentities.map((id) => {
@@ -137,7 +137,7 @@ export default function TradeRoomBroadcastHostSidebar({
               return (
                 <li
                   key={id}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-2 py-2"
+                  className="tt-broadcast-sidebar-row flex items-center justify-between gap-2 rounded-lg px-2 py-2"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <SafeProfileAvatar
@@ -290,10 +290,10 @@ export default function TradeRoomBroadcastHostSidebar({
 
   return (
     <aside
-      className={`flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-zinc-900/40 ${className ?? ""}`}
+      className={`tt-broadcast-chat flex h-full min-h-0 flex-col overflow-hidden rounded-xl border ${className ?? ""}`}
     >
       <div
-        className={`grid shrink-0 border-b border-white/10 text-xs ${
+        className={`grid shrink-0 border-b border-[color:var(--tt-border)] text-xs ${
           sidebarLayout === "viewer" ? "grid-cols-2" : "grid-cols-3"
         }`}
       >
@@ -301,7 +301,7 @@ export default function TradeRoomBroadcastHostSidebar({
           <button
             key={tab}
             type="button"
-            className={`px-2 py-2 capitalize ${sidebarTab === tab ? "bg-white/10" : ""}`}
+            className={`tt-broadcast-sidebar-tab px-2 py-2 capitalize ${sidebarTab === tab ? "tt-broadcast-sidebar-tab--active" : ""}`}
             onClick={() => setSidebarTab(tab)}
           >
             {tab}
@@ -310,7 +310,7 @@ export default function TradeRoomBroadcastHostSidebar({
           </button>
         ))}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3 text-sm text-white">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3 text-sm text-[color:var(--tt-text)]">
         <TradeRoomLiveModerationErrorNote
           message={moderationError}
           onDismiss={() => setModerationError(null)}

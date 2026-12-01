@@ -1,0 +1,245 @@
+/* Trade Rooms broadcast viewer + live chat — semantic tokens (studio may stay dark behind video). */
+
+.tt-broadcast-chat {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-chat-header {
+  border-bottom: 1px solid var(--tt-border);
+  color: var(--tt-text-secondary);
+}
+
+.tt-broadcast-chat-scroll {
+  scrollbar-gutter: stable;
+}
+
+.tt-broadcast-chat-row--incoming {
+  justify-content: flex-start;
+}
+
+.tt-broadcast-chat-row--outgoing {
+  justify-content: flex-end;
+}
+
+.tt-broadcast-chat-bubble {
+  max-width: min(85%, 20rem);
+}
+
+.tt-broadcast-chat-composer {
+  border-top: 1px solid var(--tt-border);
+}
+
+.tt-broadcast-chat-field {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-chat-field::placeholder {
+  color: var(--tt-text-muted);
+}
+
+.tt-broadcast-panel-bar {
+  border-bottom: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-live-pill {
+  background-color: color-mix(in srgb, var(--tt-danger) 18%, var(--tt-surface));
+  color: var(--tt-danger);
+}
+
+.tt-broadcast-prep-pill {
+  background-color: color-mix(in srgb, var(--tt-accent) 15%, var(--tt-surface));
+  color: var(--tt-accent);
+}
+
+.tt-broadcast-watch-btn {
+  border: 1px solid color-mix(in srgb, var(--tt-positive) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 16%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+.tt-broadcast-watch-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tt-positive) 24%, var(--tt-surface));
+}
+
+.tt-broadcast-listen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-sm, 8px);
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+  color: var(--tt-text);
+  background-color: var(--tt-surface);
+}
+
+.tt-broadcast-listen-btn:hover:not(:disabled) {
+  background-color: var(--tt-surface-nested);
+}
+
+.tt-broadcast-viewer-mini {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 16px 40px rgb(0 0 0 / 0.2));
+}
+
+.tt-broadcast-studio-shell {
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-studio-shell header {
+  border-bottom-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+}
+
+.tt-broadcast-sidebar-tab {
+  border: 1px solid transparent;
+  color: var(--tt-text-secondary);
+}
+
+.tt-broadcast-sidebar-tab--active {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-sidebar-row {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+.tt-broadcast-persistent-bar {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+/* OBS host setup (workspace + mobile sheet) */
+.tt-broadcast-obs-setup-card {
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-md, 12px);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-obs-field-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+}
+
+.tt-broadcast-obs-credential-value {
+  display: block;
+  border-radius: var(--tt-radius-sm, 8px);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0.375rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  word-break: break-all;
+  color: var(--tt-text);
+}
+
+.tt-broadcast-obs-credential-value--key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.tt-broadcast-obs-copy-btn,
+.tt-broadcast-obs-reveal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-sm, 8px);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  background-color: var(--tt-surface);
+}
+
+.tt-broadcast-obs-copy-btn:hover:not(:disabled),
+.tt-broadcast-obs-reveal-btn:hover:not(:disabled) {
+  background-color: var(--tt-surface-nested);
+}
+
+.tt-broadcast-obs-credentials-error {
+  border-color: var(--tt-border);
+}
+
+.tt-broadcast-obs-credentials-error--warn {
+  border-color: color-mix(in srgb, var(--tt-accent) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 10%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+.tt-broadcast-obs-credentials-error--fail {
+  border-color: color-mix(in srgb, var(--tt-danger) 40%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-danger) 8%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+.tt-broadcast-obs-preview {
+  border: 1px solid var(--tt-border);
+  background-color: #000;
+}
+
+.tt-broadcast-obs-phase--error {
+  background-color: color-mix(in srgb, var(--tt-danger) 14%, var(--tt-surface));
+  color: var(--tt-danger);
+}
+
+.tt-broadcast-obs-confirm {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+}
+
+.tt-broadcast-obs-setup-sheet {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-go-live-dialog {
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+  border: 1px solid var(--tt-border);
+}
+
+.tt-broadcast-go-live-option {
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-md, 12px);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-go-live-option:hover {
+  background-color: var(--tt-surface-nested);
+}
+
+.tt-broadcast-host-controls-bar {
+  color: var(--tt-text-secondary);
+}
+
+.tt-broadcast-host-end-confirm {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+.tt-broadcast-host-mini {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}

@@ -669,12 +669,73 @@ html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-section-subt
   color: #4ade80;
 }
 
+@media (min-width: 768px) {
+  [data-tt-dashboard-v2] .tt-dash-v2-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-desktop-v1 {
+    display: none !important;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-hide-desktop-v1 {
+    display: none !important;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-charts .tt-dash-2,
+  [data-tt-dashboard-v2] .tt-dash-v2-charts .tt-dash-3 {
+    gap: 0.75rem;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-charts section.rounded-xl {
+    border-color: var(--tt-border);
+    background-color: var(--tt-surface);
+    color: var(--tt-text);
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-charts .text-white {
+    color: var(--tt-text);
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-charts .text-gray-400,
+  [data-tt-dashboard-v2] .tt-dash-v2-charts .text-gray-300,
+  [data-tt-dashboard-v2] .tt-dash-v2-charts .text-gray-200 {
+    color: var(--tt-text-muted);
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel > section {
+    gap: 0;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .rounded-xl {
+    border-radius: var(--tt-radius-md);
+    border-color: var(--tt-border-subtle);
+    background-color: var(--tt-surface-nested);
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-white {
+    color: var(--tt-text);
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-gray-400,
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-gray-500 {
+    color: var(--tt-text-muted);
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-blue-300,
+  [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-blue-400 {
+    color: var(--tt-text-accent);
+  }
+}
+
 @media (min-width: 1200px) {
   [data-tt-dashboard-canvas] .tt-dash-stack {
     gap: 0.625rem;
   }
 
-  [data-tt-dashboard-canvas] .tt-dash-desktop-v1 {
+  [data-tt-dashboard-canvas]:not([data-tt-dashboard-v2]) .tt-dash-desktop-v1 {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
@@ -689,7 +750,7 @@ html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-section-subt
     display: block;
   }
 
-  [data-tt-dashboard-canvas] .tt-dash-hide-desktop-v1 {
+  [data-tt-dashboard-canvas]:not([data-tt-dashboard-v2]) .tt-dash-hide-desktop-v1 {
     display: none !important;
   }
 

@@ -24,7 +24,7 @@ export type TradesPageViewFilters = {
   accountTypeFilter: string
   timeframe: string
   selectedDate: string
-  resultFilter: "all" | "wins" | "losses"
+  resultFilter: import("./tradesPageFilters.ts").TradesResultFilter
   showPublicOnly: boolean
   customRangeStart: string
   customRangeEnd: string
@@ -75,6 +75,7 @@ function tradeMatchesResultFilter(
 ): boolean {
   if (resultFilter === "wins") return Number(trade.pnl) > 0
   if (resultFilter === "losses") return Number(trade.pnl) < 0
+  if (resultFilter === "breakeven") return Number(trade.pnl) === 0
   return true
 }
 

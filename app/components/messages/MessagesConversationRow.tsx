@@ -8,6 +8,8 @@ import {
 import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import { formatConversationListTime } from "@/lib/formatRelativeTime"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
+import { Users } from "lucide-react"
+import { cn } from "@/app/components/ui/cn"
 
 export type MessagesConversationRowProps = {
   conversationId: string
@@ -28,6 +30,7 @@ export type MessagesConversationRowProps = {
   onPin: (conversationId: string, isPinned: boolean) => void
   onMarkUnread: (conversationId: string) => void
   onDelete: (conversationId: string) => void
+  presentation?: "legacy" | "v2"
 }
 
 function MessagesConversationRow({
@@ -49,6 +52,7 @@ function MessagesConversationRow({
   onPin,
   onMarkUnread,
   onDelete,
+  presentation = "legacy",
 }: MessagesConversationRowProps) {
   const isNativeIos = useIsNativeIos()
   const phoneWeb = !isNativeIos
@@ -64,18 +68,27 @@ function MessagesConversationRow({
     ? formatConversationListTime(lastMessageAt, now)
     : ""
 
+  const v2 = presentation === "v2"
+
   return (
     <div
       onClick={() => onOpen(conversationId)}
-      className={`relative cursor-pointer rounded-xl border p-4 transition ${
-        selected
-          ? "border-blue-400/40 bg-blue-500/20"
-          : "border-white/10 bg-white/5 hover:bg-white/10"
-      }${
-          phoneWeb
-          ? " tt-mobile-web-press max-md:rounded-none max-md:border-0 max-md:border-b max-md:border-white/10 max-md:bg-transparent max-md:px-3 max-md:py-2 max-md:hover:bg-white/5"
-          : ""
-      }`}
+      className={cn(
+        "relative cursor-pointer transition",
+        v2
+          ? cn(
+              "tt-messages-v2-row",
+              selected && "tt-messages-v2-row--selected"
+            )
+          : cn(
+              "rounded-xl border p-4",
+              selected
+                ? "border-blue-400/40 bg-blue-500/20"
+                : "border-white/10 bg-white/5 hover:bg-white/10",
+              phoneWeb &&
+                "tt-mobile-web-press max-md:rounded-none max-md:border-0 max-md:border-b max-md:border-white/10 max-md:bg-transparent max-md:px-3 max-md:py-2 max-md:hover:bg-white/5"
+            )
+      )}
     >
       <button
         type="button"
@@ -152,7 +165,18 @@ function MessagesConversationRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-              <p className="min-w-0 truncate font-semibold text-white max-md:text-[color:var(--tt-text,#f0f3f6)]">
+              <p
+                className={cn(
+                  "min-w-0 truncate font-semibold text-white max-md:text-[color:var(--tt-text,#f0f3f6)]",
+                  v2 && "tt-messages-v2-row-name !text-[color:var(--tt-text)]"
+                )}
+              >
+                {v2 && isGroup ? (
+                  <Users
+                    className="tt-messages-v2-group-icon mr-1.5 inline-block h-3.5 w-3.5 align-[-2px]"
+                    aria-hidden
+                  />
+                ) : null}
                 {phoneWeb ? (
                   <span className="md:hidden">
                     {isGroup ? groupName || displayName : displayName || `@${username}`}
@@ -195,11 +219,15 @@ function MessagesConversationRow({
               </p>
               {unreadCount > 0 ? (
                 <span
-                  className={`shrink-0 bg-red-500 text-white text-xs px-2 py-1 rounded-full tabular-nums${
-                    phoneWeb
-                      ? " max-md:bg-[#4EC4E0] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px] max-md:font-semibold"
-                      : ""
-                  }`}
+                  className={cn(
+                    "shrink-0 rounded-full px-2 py-1 text-xs tabular-nums text-white",
+                    v2
+                      ? "tt-messages-v2-unread-pill"
+                      : "bg-red-500",
+                    phoneWeb &&
+                      !v2 &&
+                      "max-md:bg-[#4EC4E0] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px] max-md:font-semibold"
+                  )}
                 >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
@@ -227,13 +255,18 @@ function MessagesConversationRow({
             </p>
           ) : null}
           <p
-            className={`text-sm text-gray-400 truncate${
-              phoneWeb
-                ? unreadCount > 0
-                  ? " max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px] max-md:leading-snug max-md:text-[color:var(--tt-text,#f0f3f6)]"
-                  : " max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px] max-md:leading-snug max-md:text-[color:var(--tt-text-muted,#57606a)]"
-                : ""
-            }`}
+            className={cn(
+              "truncate text-sm text-gray-400",
+              v2 &&
+                (unreadCount > 0
+                  ? "tt-messages-v2-row-preview tt-messages-v2-row-preview--unread"
+                  : "tt-messages-v2-row-preview"),
+              phoneWeb &&
+                !v2 &&
+                (unreadCount > 0
+                  ? "max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px] max-md:leading-snug max-md:text-[color:var(--tt-text,#f0f3f6)]"
+                  : "max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px] max-md:leading-snug max-md:text-[color:var(--tt-text-muted,#57606a)]")
+            )}
           >
             {lastMessage}
           </p>

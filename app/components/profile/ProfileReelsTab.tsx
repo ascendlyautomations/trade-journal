@@ -26,11 +26,11 @@ function ProfileReelsTab({
   return (
     <div className="mt-1 w-full pb-8 sm:mt-4">
       {!ready ? (
-        <div className="tt-profile-browse-grid tt-profile-reel-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
-          {Array.from({ length: 3 }).map((_, i) => (
+        <div className="tt-profile-v2-clips-gallery">
+          {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-[9/16] animate-pulse rounded-xl border border-white/10 bg-white/5"
+              className="tt-profile-v2-grid-skeleton aspect-[9/16] w-full rounded-md"
             />
           ))}
         </div>
@@ -53,14 +53,15 @@ function ProfileReelsTab({
         ) : !canView ? (
           <ProfilePrivateTabMessage />
         ) : (
-          <p className="text-center text-sm text-gray-400">No clips yet.</p>
+          <p className="tt-profile-v2-tab-empty">No clips yet.</p>
         )
       ) : (
-        <div className="tt-profile-browse-grid tt-profile-reel-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4">
+        <div className="tt-profile-v2-clips-gallery">
           {reels.map((reel) => (
             <ProfileReelCard
               key={reel.id}
               reel={reel}
+              galleryV2
               onOpen={() => onOpenReel(reel)}
             />
           ))}

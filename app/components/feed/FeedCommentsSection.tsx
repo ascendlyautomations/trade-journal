@@ -45,6 +45,7 @@ type FeedCommentsSectionProps = {
   onTogglePinComment?: (comment: any, pinned: boolean) => Promise<boolean>
   /** Scroll container for the comment list only (modal layout). */
   listScrollRef?: RefObject<HTMLDivElement | null>
+  feedV2?: boolean
 }
 
 function FeedCommentsSection({
@@ -57,6 +58,7 @@ function FeedCommentsSection({
   onDeleteComment,
   onTogglePinComment,
   listScrollRef,
+  feedV2 = false,
 }: FeedCommentsSectionProps) {
   const contentId = target.contentId
   const contentOwnerUserId = feedContentOwnerUserId(target.submitContext)
@@ -218,6 +220,7 @@ function FeedCommentsSection({
       pendingSharedTrade={pendingSharedTrade}
       onAttachTrade={() => setShowTradePicker(true)}
       onClearAttachedTrade={() => setPendingSharedTrade(null)}
+      feedV2={feedV2}
     />
   ) : null
 
@@ -242,6 +245,7 @@ function FeedCommentsSection({
       }
       onRetryComment={handleRetryComment}
       deleteMenuClassName="z-[9100]"
+      feedV2={feedV2}
     />
   )
 
@@ -283,7 +287,9 @@ function FeedCommentsSection({
 
     return (
       <div
-        className="tt-mobile-web-keyboard-composer flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4 pt-2"
+        className={`tt-mobile-web-keyboard-composer flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4 pt-2${
+          feedV2 ? " tt-feed-v2-comments-section" : ""
+        }`}
         onClick={stopPropagation}
         onKeyDown={stopPropagation}
       >
@@ -298,7 +304,15 @@ function FeedCommentsSection({
           {hasComments ? (
             commentList
           ) : (
-            <p className="text-sm text-gray-400">No comments yet.</p>
+            <p
+              className={
+                feedV2
+                  ? "tt-feed-v2-comments-empty text-sm"
+                  : "text-sm text-gray-400"
+              }
+            >
+              No comments yet.
+            </p>
           )}
         </div>
         {composer ? <div className="shrink-0 pt-2">{composer}</div> : null}
@@ -310,7 +324,11 @@ function FeedCommentsSection({
 
   return (
     <div
-      className="mt-2 space-y-3 border-t border-white/10 px-4 pb-4 pt-3"
+      className={`mt-2 space-y-3 border-t px-4 pb-4 pt-3 ${
+        feedV2
+          ? "tt-feed-v2-comments-section border-[var(--tt-border)]"
+          : "border-white/10"
+      }`}
       onClick={stopPropagation}
       onKeyDown={stopPropagation}
     >

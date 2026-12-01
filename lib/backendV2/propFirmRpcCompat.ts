@@ -29,7 +29,17 @@ export function isPropFirmRpcExecutionError(err: unknown): boolean {
   if (msg.includes("operator does not exist")) return true
   if (err.code === "42804") return true
   if (err.code === "42703" && msg.includes("column")) return true
+  if (err.code === "42501") return true
+  if (msg.includes("permission denied")) return true
   return false
+}
+
+/**
+ * Errors where the web must use the authorized legacy REST loaders instead of bootstrap.
+ * Excludes transient 5xx (retry stays on V2).
+ */
+export function isPropFirmLegacyFallbackError(err: unknown): boolean {
+  return isPropFirmRpcUnavailable(err) || isPropFirmRpcExecutionError(err)
 }
 
 /** True only when the RPC function itself is absent — not when the body throws. */
@@ -80,10 +90,46 @@ export function isPropFirmTransientError(err: unknown): boolean {
 }
 
 export function logPropFirmRpcUnavailable(err: unknown): void {
+  logPropFirmLegacyFallback(err, "unavailable")
+}
+
+export function logPropFirmLegacyFallback(
+  err: unknown,
+  reason: "unavailable" | "execution" = "execution"
+): void {
   if (process.env.NODE_ENV === "production") return
   if (!(err instanceof BackendV2RpcError)) return
   console.warn(
-    "[backendV2.propFirm] rpc_v1_prop_firm_bootstrap unavailable — legacy fallback",
+    `[backendV2.propFirm] rpc_v1_prop_firm_bootstrap ${reason} — legacy fallback`,
     { code: err.code, message: err.message }
   )
+}
+
+const PROP_FIRM_FORCE_LEGACY_SESSION_KEY = "backendV2.propFirm.forceLegacy"
+
+export function readPropFirmForceLegacySession(): boolean {
+  if (typeof window === "undefined") return false
+  try {
+    return window.sessionStorage.getItem(PROP_FIRM_FORCE_LEGACY_SESSION_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export function writePropFirmForceLegacySession(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.setItem(PROP_FIRM_FORCE_LEGACY_SESSION_KEY, "1")
+  } catch {
+    // ignore quota / privacy mode
+  }
+}
+
+export function clearPropFirmForceLegacySession(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.removeItem(PROP_FIRM_FORCE_LEGACY_SESSION_KEY)
+  } catch {
+    // ignore
+  }
 }

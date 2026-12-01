@@ -267,7 +267,7 @@ export default function TradeRoomBroadcastViewerStudioChrome({
     if (mobilePersistentBar) return null
     return (
       <div
-        className={`${miniPanelPosition} w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-xl border border-red-500/25 bg-zinc-950 shadow-2xl`}
+        className={`tt-broadcast-viewer-mini ${miniPanelPosition} w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-xl border shadow-2xl`}
       >
         <div className="relative aspect-video bg-black">
           <video

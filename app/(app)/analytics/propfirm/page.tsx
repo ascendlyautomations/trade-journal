@@ -3,29 +3,14 @@
 import "../../../analyticsDesktopTheme.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import "../../../propFirmDesktop.css"
+import "@/app/components/propfirm/propfirmV2Canvas.css"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts"
-import {
-  chartAxisTick,
-  chartCartesianGridProps,
-  chartTooltipStyles,
-} from "@/lib/chartTheme"
 import { supabase } from "@/lib/supabaseClient"
 import {
   buildPropfirmEquityCurveData,
   computePropfirmAccountMetrics,
-  computePropfirmEquityCurveYDomain,
-  computePropfirmEquityCurveYTicks,
   computePropfirmEvalDisplayStatus,
   computePropfirmFundedDisplayStatus,
   computePayoutDrawdownFloor,
@@ -34,15 +19,10 @@ import {
   selectPropfirmEquityCurveInputs,
   type ConsistencyRuleResult,
   type PropfirmAccountRules,
-  type PropfirmEquityCurvePoint,
   type PropfirmEquityCurveScope,
   type PropfirmTrade,
   type TrailingDrawdownResult,
 } from "@/lib/propfirmMetrics"
-import {
-  formatMobileWebChartAxisUsd,
-  MOBILE_WEB_CHART,
-} from "@/lib/mobileWebAnalytics"
 import LockedFeature from "@/app/components/LockedFeature"
 import CustomSelect from "@/app/components/CustomSelect"
 import EmptyState from "@/app/components/ui/EmptyState"
@@ -84,6 +64,19 @@ import PropFirmDesktopView, {
   PropFirmDesktopSkeleton,
   type PropFirmDesktopModel,
 } from "@/app/components/propfirm/PropFirmDesktopView"
+import PropFirmEquityCurveCard from "@/app/components/propfirm/PropFirmEquityCurveCard"
+import PropFirmPortfolioView from "@/app/components/propfirm/PropFirmPortfolioView"
+import {
+  expandPropFirmExpenses,
+  loadPropFirmExpenses,
+  summarizePropFirmExpenses,
+  decimalToCents,
+  type PropFirmExpenseAnalytics,
+  type PropFirmExpenseRecord,
+} from "@/lib/propFirmExpenses"
+import { filterPropFirmTrackerPayouts } from "@/lib/payoutHistory"
+import { loadPropFirmPayoutAssignments } from "@/lib/propFirmPayoutAssignments"
+import { useWithdrawalsHistory } from "@/lib/useWithdrawalsHistory"
 import { useUserProfile } from "@/lib/useUserProfile"
 import {
   buildPayoutCycleContext,
@@ -134,7 +127,14 @@ import {
   PropFirmBootstrapStaleError,
   snapshotPropFirmBootstrapPageData,
 } from "@/lib/backendV2/propFirmBootstrapRepository"
-import { isPropFirmRpcUnavailable } from "@/lib/backendV2/propFirmRpcCompat"
+import {
+  isPropFirmLegacyFallbackError,
+  isPropFirmRpcUnavailable,
+  logPropFirmLegacyFallback,
+  readPropFirmForceLegacySession,
+  clearPropFirmForceLegacySession,
+  writePropFirmForceLegacySession,
+} from "@/lib/backendV2/propFirmRpcCompat"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { isDemoUserId } from "@/lib/demo/constants"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
@@ -144,75 +144,7 @@ import {
   getDemoPropfirmTrades,
 } from "@/lib/demo/demoPropfirm"
 
-const SECTION_PANEL =
-  "rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md max-md:overflow-x-hidden md:p-4"
-
-/** Explore / dashboard hierarchy: labels quieter, copy readable, values bright. */
-const PROPFIRM_LABEL_CLASS = "text-gray-400"
-const PROPFIRM_SECONDARY_CLASS = "text-gray-300"
-const PROPFIRM_SECONDARY_MUTED_CLASS = "text-gray-400"
-const PROPFIRM_VALUE_CLASS = "font-semibold text-white"
-const PROPFIRM_SECTION_TITLE_CLASS =
-  "mb-1.5 text-[11px] font-semibold text-blue-300 md:mb-2 md:text-sm"
-
-const INNER_ROW_CLASS =
-  "flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-2 transition-colors hover:border-white/20 hover:bg-white/[0.09] md:px-3 md:py-2.5"
-
-const RULE_CHIP_CLASS =
-  "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors md:gap-2.5 md:px-3 md:py-2.5 md:text-sm"
-const RULE_CHIP_PASSED_CLASS =
-  "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-const RULE_CHIP_PENDING_CLASS =
-  "border-amber-500/35 bg-amber-500/10 text-amber-200"
-const RULE_CHIP_FAILED_CLASS =
-  "border-red-500/35 bg-red-500/10 text-red-400"
-
-function PropfirmStat({
-  title,
-  value,
-  positive,
-  valueClassName,
-  onClick,
-}: {
-  title: string
-  value: string
-  positive?: boolean
-  valueClassName?: string
-  onClick?: () => void
-}) {
-  let color = valueClassName ?? "text-white"
-  if (positive === true) color = "text-emerald-400"
-  if (positive === false) color = "text-red-400"
-
-  const className = `flex min-h-[76px] w-full flex-col items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2.5 text-center backdrop-blur-md max-md:min-h-[68px] max-md:items-start max-md:px-3 max-md:text-left md:min-h-[90px] md:p-4${
-    onClick
-      ? " cursor-pointer transition hover:border-white/20 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
-      : ""
-  }`
-
-  const content = (
-    <>
-      <p className={`mb-1 text-[11px] max-md:text-left md:text-sm ${PROPFIRM_LABEL_CLASS}`}>
-        {title}
-      </p>
-      <span
-        className={`block whitespace-nowrap text-sm font-semibold leading-tight tabular-nums max-md:text-left md:text-lg lg:text-xl ${color}`}
-      >
-        {value}
-      </span>
-    </>
-  )
-
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={className}>
-        {content}
-      </button>
-    )
-  }
-
-  return <div className={className}>{content}</div>
-}
+const PROPFIRM_MODAL_MUTED = "text-[var(--tt-text-muted)]"
 
 const PROPFIRM_ACCOUNT_FIELDS =
   "id,name,account_size,account_number,mode,consistency,max_drawdown,daily_drawdown,profit_target,winning_days,winning_day_threshold,payout_drawdown_behavior,remember_payout_drawdown_behavior"
@@ -237,154 +169,13 @@ const PROPFIRM_EQUITY_CURVE_SCOPE: PropfirmEquityCurveScope = "lifetime"
 
 function PropfirmPageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="tt-propfirm-mode tt-phase3-dark w-full px-3 pb-3 pt-0 text-white md:pb-10 max-md:px-3 max-md:pb-3">
-      <div className="relative z-0 mx-auto mt-4 flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-1 md:px-6 xl:px-8 2xl:px-12 max-md:mt-1 max-md:gap-3 max-md:px-0">
+    <div
+      data-tt-propfirm-v2
+      className="tt-propfirm-mode tt-propfirm-v2-page w-full px-3 pb-3 pt-0 md:pb-10 max-md:px-3 max-md:pb-3"
+    >
+      <div className="relative z-0 mx-auto mt-4 flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-1 md:mt-5 md:px-6 xl:px-8 2xl:px-12 max-md:mt-1 max-md:gap-3 max-md:px-0">
         {children}
       </div>
-    </div>
-  )
-}
-
-function PropfirmEquityPlot({
-  data,
-  className,
-  yAxisWidth,
-  tickSize,
-  compactAxis,
-  margin,
-}: {
-  data: PropfirmEquityCurvePoint[]
-  className: string
-  yAxisWidth: number
-  tickSize: number
-  compactAxis: boolean
-  margin: { top: number; right: number; left: number; bottom: number }
-}) {
-  const plotRef = useRef<HTMLDivElement>(null)
-  const [plotReady, setPlotReady] = useState(false)
-  const values = data.map((point) => point.balance)
-  const yAxisDomain = computePropfirmEquityCurveYDomain(values)
-  const yAxisTicks = computePropfirmEquityCurveYTicks(yAxisDomain)
-
-  useEffect(() => {
-    const node = plotRef.current
-    if (!node) return
-    const update = () => {
-      setPlotReady(node.clientWidth > 0 && node.clientHeight > 0)
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [data.length])
-
-  return (
-    <div ref={plotRef} className={className}>
-      {plotReady ? (
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={margin}>
-            <CartesianGrid {...chartCartesianGridProps} strokeDasharray="3 3" />
-            <XAxis
-              dataKey="date"
-              {...chartAxisTick(tickSize)}
-              tickFormatter={(value) => {
-                const label = String(value)
-                if (label === "Start") return label
-                const d = new Date(`${label}T12:00:00Z`)
-                if (Number.isNaN(d.getTime())) return label
-                return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`
-              }}
-              interval="preserveStartEnd"
-              minTickGap={compactAxis ? 28 : 20}
-            />
-            <YAxis
-              {...chartAxisTick(tickSize)}
-              tickFormatter={(value) =>
-                compactAxis
-                  ? formatMobileWebChartAxisUsd(Number(value))
-                  : formatPropfirmUsd(Number(value))
-              }
-              width={yAxisWidth}
-              domain={yAxisDomain}
-              ticks={yAxisTicks}
-              allowDataOverflow
-            />
-            <Tooltip
-              formatter={(value, name) => {
-                if (name === "Balance") {
-                  return [formatPropfirmUsd(Number(value)), "Balance"]
-                }
-                return [formatPropfirmUsd(Number(value)), "Day P&L"]
-              }}
-              labelFormatter={(label) => `Day: ${String(label)}`}
-              {...chartTooltipStyles}
-              contentStyle={{
-                ...chartTooltipStyles.contentStyle,
-                borderRadius: "10px",
-              }}
-              {...(compactAxis
-                ? {
-                    wrapperStyle: { maxWidth: 200, zIndex: 20 },
-                    allowEscapeViewBox: { x: true, y: true },
-                  }
-                : {})}
-            />
-            <Line
-              type="monotone"
-              dataKey="balance"
-              name="Balance"
-              stroke="#22c55e"
-              strokeWidth={2.5}
-              dot={data.length <= 12 ? { r: 3, fill: "#22c55e" } : false}
-              activeDot={{ r: 5 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      ) : null}
-    </div>
-  )
-}
-
-function PropfirmEquityCurve({ data }: { data: PropfirmEquityCurvePoint[] }) {
-  return (
-    <div className={`${SECTION_PANEL} max-md:!overflow-visible`}>
-      <div className="mb-3 flex flex-col gap-1 max-md:mb-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className={PROPFIRM_SECTION_TITLE_CLASS}>
-            Equity Curve
-          </h2>
-          <p className={`mt-0.5 text-[11px] md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-            Lifetime account balance progression by trading day
-          </p>
-        </div>
-      </div>
-
-      {data.length > 1 ? (
-        <>
-          <PropfirmEquityPlot
-            data={data}
-            className="h-[200px] w-full overflow-visible md:hidden"
-            yAxisWidth={MOBILE_WEB_CHART.yAxisWidth}
-            tickSize={MOBILE_WEB_CHART.tickSize}
-            compactAxis
-            margin={MOBILE_WEB_CHART.equityMargin}
-          />
-          <PropfirmEquityPlot
-            data={data}
-            className="hidden h-[240px] w-full overflow-hidden sm:h-[280px] md:block md:h-[300px]"
-            yAxisWidth={72}
-            tickSize={11}
-            compactAxis={false}
-            margin={{ top: 4, right: 12, left: 8, bottom: 10 }}
-          />
-        </>
-      ) : (
-        <EmptyState
-          title="Not Enough Data Yet"
-          description="Add more trades to unlock detailed analytics."
-          className="border-0 bg-transparent py-8"
-        />
-      )}
     </div>
   )
 }
@@ -431,6 +222,10 @@ export default function PropFirmPage() {
   } = useProGate(profile)
   const canUsePropFirm = proFeatureUnlocked
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const withdrawals = useWithdrawalsHistory(user?.id)
+  const [portfolioExpenses, setPortfolioExpenses] = useState<PropFirmExpenseRecord[]>([])
+  const [portfolioExpenseLoading, setPortfolioExpenseLoading] = useState(false)
+  const [payoutAssignments, setPayoutAssignments] = useState<Record<string, string>>({})
   const [planChecked, setPlanChecked] = useState(false)
   const [hasProAccess, setHasProAccess] = useState(false)
   const [accounts, setAccounts] = useState<PropfirmAccount[]>([])
@@ -464,7 +259,9 @@ export default function PropFirmPage() {
   const [evalContinuanceBusy, setEvalContinuanceBusy] = useState(false)
   const [graduateFundedEditorOpen, setGraduateFundedEditorOpen] = useState(false)
   const propFirmV2Enabled = isBackendV2Enabled("propFirm")
-  const [propFirmUseLegacy, setPropFirmUseLegacy] = useState(false)
+  const [propFirmUseLegacy, setPropFirmUseLegacy] = useState(
+    () => readPropFirmForceLegacySession()
+  )
   const propFirmV2Active = propFirmV2Enabled && !propFirmUseLegacy
   const propFirmBootstrapRef = useRef<PropFirmBootstrapV1 | null>(null)
   const propFirmLoadGenerationRef = useRef(0)
@@ -606,6 +403,54 @@ export default function PropFirmPage() {
     ],
     [accounts]
   )
+  useEffect(() => {
+    if (!planChecked || !hasProAccess || !user?.id || isDemoUserId(user.id)) {
+      setPortfolioExpenses([])
+      return
+    }
+    let cancelled = false
+    async function loadPortfolioFinancials() {
+      setPortfolioExpenseLoading(true)
+      try {
+        const userId = user!.id
+        const [expenseResult, assignments] = await Promise.all([
+          loadPropFirmExpenses(supabase, userId, { force: false }),
+          loadPropFirmPayoutAssignments(supabase, userId, { force: false }),
+        ])
+        if (cancelled) return
+        setPortfolioExpenses(expenseResult.expenses)
+        setPayoutAssignments(assignments)
+      } finally {
+        if (!cancelled) setPortfolioExpenseLoading(false)
+      }
+    }
+    void loadPortfolioFinancials()
+    return () => {
+      cancelled = true
+    }
+  }, [planChecked, hasProAccess, user?.id])
+
+  const portfolioExpenseAnalytics = useMemo((): PropFirmExpenseAnalytics | null => {
+    if (!isAllAccountsView) return null
+    const payoutItems = filterPropFirmTrackerPayouts(
+      withdrawals.items,
+      withdrawals.accountsById,
+      payoutAssignments
+    )
+    const payoutCents = payoutItems.reduce(
+      (sum, item) => sum + decimalToCents(item.amount),
+      0
+    )
+    if (portfolioExpenses.length === 0 && payoutCents <= 0) return null
+    return summarizePropFirmExpenses(expandPropFirmExpenses(portfolioExpenses), payoutCents)
+  }, [
+    isAllAccountsView,
+    payoutAssignments,
+    portfolioExpenses,
+    withdrawals.accountsById,
+    withdrawals.items,
+  ])
+
   const equityCurveData = useMemo(() => {
     if (!showAccountDashboard) return []
     const { startingBalance: curveStart } = selectPropfirmEquityCurveInputs(
@@ -695,6 +540,7 @@ export default function PropFirmPage() {
       setLoadingPayoutHistory(true)
       setLoadingAccountAchievements(true)
       setLoadingTrades(true)
+      let fallbackToLegacy = false
       try {
         const result = await loadPropFirmBootstrapForUser(supabase, user.id, {
           loadGeneration: generation,
@@ -710,23 +556,34 @@ export default function PropFirmPage() {
         setAccountAchievements(snapshot.achievements)
         setTrades(snapshot.trades)
         setAccountsLoadError(null)
+        clearPropFirmForceLegacySession()
+        setPropFirmUseLegacy(false)
         void maybeRevalidatePropFirmBootstrap(supabase, user.id)
       } catch (err) {
         if (cancelled || generation !== propFirmLoadGenerationRef.current) return
         if (err instanceof PropFirmBootstrapStaleError) return
-        if (isPropFirmRpcUnavailable(err)) {
+        if (isPropFirmLegacyFallbackError(err)) {
+          logPropFirmLegacyFallback(
+            err,
+            isPropFirmRpcUnavailable(err) ? "unavailable" : "execution"
+          )
+          fallbackToLegacy = true
           propFirmBootstrapRef.current = null
+          writePropFirmForceLegacySession()
           setPropFirmUseLegacy(true)
+          setAccountsLoadError(null)
           return
         }
         console.error("[prop-firm-v2] bootstrap failed", err)
         setAccountsLoadError("We couldn't load your prop firm accounts. Please try again.")
       } finally {
         if (!cancelled && generation === propFirmLoadGenerationRef.current) {
-          setAccountsLoaded(true)
           setLoadingPayoutHistory(false)
           setLoadingAccountAchievements(false)
           setLoadingTrades(false)
+          if (!fallbackToLegacy) {
+            setAccountsLoaded(true)
+          }
         }
       }
     }
@@ -1352,7 +1209,7 @@ export default function PropFirmPage() {
       }}
       placeholder="Select Account"
       options={accountSelectOptions}
-      triggerClassName={`${ACCOUNT_DROPDOWN_TRIGGER_COMPACT_CLASS} max-md:h-11 max-md:min-h-11`}
+      triggerClassName={`${ACCOUNT_DROPDOWN_TRIGGER_COMPACT_CLASS} tt-propfirm-v2-toolbar-select max-md:h-11 max-md:min-h-11`}
       menuClassName={`${SELECT_MENU_CLASS} tt-propfirm-account-menu`}
     />
   )
@@ -1389,112 +1246,100 @@ export default function PropFirmPage() {
     </>
   )
 
+  const renderPropFirmEmpty = () => {
+    if (showAccountsLoadError) {
+      return (
+        <EmptyState
+          title="Unable to Load Accounts"
+          description={accountsLoadError ?? undefined}
+          action={
+            <button
+              type="button"
+              onClick={() => void loadAccounts()}
+              className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+            >
+              Retry
+            </button>
+          }
+        />
+      )
+    }
+    if (isEmptyAccounts) {
+      return (
+        <EmptyState
+          title="No Prop Firm Accounts"
+          description="You don't have any Prop Firm accounts yet. Create one in Settings to start tracking rule progress."
+          action={
+            <Link
+              href="/settings#trading-accounts"
+              className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+            >
+              Create Prop Firm Account
+            </Link>
+          }
+        />
+      )
+    }
+    if (!showAccountDashboard && !isAllAccountsView) {
+      return (
+        <EmptyState
+          title="Select an Account"
+          description="Choose a prop firm account above to view drawdown room, rule status, and daily performance."
+          className="py-8"
+        />
+      )
+    }
+    return null
+  }
+
+  const renderDailyPerformanceCard = () => (
+    <section className="tt-propfirm-v2-card p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="tt-propfirm-v2-section-title">Daily performance</h2>
+          <p className="tt-propfirm-v2-muted mt-0.5 text-xs md:text-sm">
+            Lifetime, aggregated by trading day
+            {isAllAccountsView ? " (all accounts)" : ""}
+          </p>
+        </div>
+        <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--tt-text-muted)]">
+          {lifetimeDailyRows.length} days
+        </span>
+      </div>
+      <div className="max-h-64 space-y-0 overflow-y-auto text-sm">
+        {lifetimeDailyRows.length > 0 ? (
+          lifetimeDailyRows.map(([date, pnl]) => (
+            <div
+              key={date}
+              className="flex items-center justify-between gap-3 border-b border-[var(--tt-border)] py-2 last:border-0"
+            >
+              <span className="text-[var(--tt-text-muted)]">{date}</span>
+              <span
+                className={
+                  pnl >= 0
+                    ? "font-semibold tabular-nums text-[var(--tt-positive)]"
+                    : "font-semibold tabular-nums text-[var(--tt-negative)]"
+                }
+              >
+                {formatPnlCurrency(pnl, {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 2,
+                })}
+              </span>
+            </div>
+          ))
+        ) : (
+          <p className="py-6 text-center text-sm text-[var(--tt-text-muted)]">
+            No daily performance yet.
+          </p>
+        )}
+      </div>
+    </section>
+  )
+
   return (
     <PropfirmPageShell>
       <FeedbackModal {...feedbackModalProps} />
-        <div className="tt-propfirm-legacy">
-        <div className={`${SECTION_PANEL} max-md:hidden`}>
-            <div
-              className={
-                isEvalAccountSelected
-                  ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto] gap-x-2 gap-y-2.5 sm:flex sm:flex-row sm:items-center sm:gap-3"
-                  : "flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3"
-              }
-            >
-              <div
-                className={
-                  isEvalAccountSelected
-                    ? "col-start-1 row-start-1 min-w-0 sm:flex-1 sm:basis-0"
-                    : "min-w-0 w-full sm:flex-1 sm:basis-0"
-                }
-              >
-                <CustomSelect
-                  value={accountFilter}
-                  onChange={(value) => {
-                    if (value === MANAGE_ACCOUNTS_VALUE) {
-                      if (isExploreWriteBlocked()) {
-                        requestDemoSignup("save")
-                        return
-                      }
-                      navigateToManageAccounts(router)
-                      return
-                    }
-                    if (value === "__divider__") return
-                    setAccountFilter(value)
-                  }}
-                  placeholder="Select Account"
-                  options={accountSelectOptions}
-                  triggerClassName={`${ACCOUNT_DROPDOWN_TRIGGER_COMPACT_CLASS} max-md:h-11 max-md:min-h-11`}
-                  menuClassName={`${SELECT_MENU_CLASS} tt-propfirm-account-menu`}
-                />
-              </div>
-
-              {evalDisplayStatus && isEvalAccountSelected ? (
-                <div
-                  className={`col-start-2 row-start-1 inline-flex w-[108px] shrink-0 items-center justify-center self-center rounded-full border px-2.5 py-1.5 text-xs font-semibold md:px-3 md:text-sm ${
-                    evalDisplayStatus === "PASSED"
-                      ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                      : evalDisplayStatus === "FAILED"
-                        ? "border-red-500/35 bg-red-500/10 text-red-400"
-                        : "border-amber-500/35 bg-amber-500/10 text-amber-200"
-                  }`}
-                >
-                  {evalDisplayStatus}
-                </div>
-              ) : null}
-
-              <div
-                className={
-                  isEvalAccountSelected
-                    ? "col-span-2 row-start-2 flex w-full sm:col-span-1 sm:row-start-1 sm:w-auto"
-                    : "flex min-w-0 w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3"
-                }
-              >
-              {!isEvalAccountSelected && showPayoutHistoryButton ? (
-                <button
-                  type="button"
-                  onClick={openPayoutHistory}
-                  className="shrink-0 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-gray-200 transition hover:bg-white/10 max-sm:min-w-0 max-sm:flex-1 md:px-3 md:text-sm"
-                >
-                  Payouts
-                </button>
-              ) : null}
-
-              {!isEvalAccountSelected && fundedDisplayStatus === "FAILED" ? (
-                <div className="inline-flex shrink-0 items-center justify-center rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs font-semibold text-red-400 md:px-3 md:text-sm">
-                  ❌ Failed
-                </div>
-              ) : null}
-
-              {!isEvalAccountSelected && fundedDisplayStatus === "PAYOUT_READY" ? (
-                <div className="inline-flex shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 md:px-3 md:text-sm">
-                  💰 Payout Ready
-                </div>
-              ) : null}
-
-              {showPassEvalControls ? (
-                <button
-                  type="button"
-                  onClick={openPassEvalWorkflow}
-                  className="w-full shrink-0 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-blue-300 transition hover:bg-blue-500/20 sm:w-auto md:px-3.5 md:text-sm"
-                >
-                  Pass Evaluation
-                </button>
-              ) : null}
-
-              {showPayoutControls ? (
-                <button
-                  type="button"
-                  onClick={openPayoutWorkflow}
-                  className="w-full shrink-0 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 sm:w-auto md:px-3.5 md:text-sm"
-                >
-                  Record Payout
-                </button>
-              ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
 
         <PropFirmPayoutHistoryModal
           open={payoutHistoryOpen}
@@ -1530,7 +1375,7 @@ export default function PropFirmPage() {
             </div>
           }
         >
-          <p className={`text-sm leading-relaxed ${PROPFIRM_SECONDARY_CLASS}`}>
+          <p className={`text-sm leading-relaxed ${PROPFIRM_MODAL_MUTED}`}>
             Recording a payout will begin a new payout cycle. Historical trades
             and lifetime statistics will remain unchanged. Current payout cycle
             progress will reset.
@@ -1603,10 +1448,10 @@ export default function PropFirmPage() {
 
         {loadingTrades ? (
           <>
-            <div className="tt-propfirm-legacy">
+            <div className="md:hidden">
               <SkeletonAnalyticsPage />
             </div>
-            <div className="tt-propfirm-desktop">
+            <div className="hidden md:block tt-propfirm-desktop">
               <PropFirmDesktopHeader
                 selector={renderAccountSelector()}
                 actions={renderDesktopActions()}
@@ -1616,598 +1461,50 @@ export default function PropFirmPage() {
           </>
         ) : (
           <>
-          <div className="md:hidden">
-            <MobileWebPropFirmSurface
-              model={desktopModel}
-              selector={renderAccountSelector()}
-              actions={renderDesktopActions()}
-              equity={
-                showAccountDashboard ? (
-                  <PropfirmEquityCurve data={equityCurveData} />
-                ) : null
-              }
-              trailing={cycleTrailingMetrics}
-              startingBalance={startingBalance}
-              dailyRows={lifetimeDailyRows}
-              empty={
-                showAccountsLoadError ? (
-                  <EmptyState
-                    title="Unable to Load Accounts"
-                    description={accountsLoadError ?? undefined}
-                    action={
-                      <button
-                        type="button"
-                        onClick={() => void loadAccounts()}
-                        className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-                      >
-                        Retry
-                      </button>
-                    }
-                  />
-                ) : isEmptyAccounts ? (
-                  <EmptyState
-                    title="No Prop Firm Accounts"
-                    description="You don't have any Prop Firm accounts yet. Create one in Settings to start tracking rule progress."
-                    action={
-                      <Link
-                        href="/settings#trading-accounts"
-                        className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:hover:bg-blue-500"
-                      >
-                        Create Prop Firm Account
-                      </Link>
-                    }
-                  />
-                ) : !showAccountDashboard && !isAllAccountsView ? (
-                  <EmptyState
-                    title="Select an Account"
-                    description="Choose a prop firm account above to view drawdown room, rule status, and daily performance."
-                    className="py-8"
-                  />
-                ) : null
-              }
-            />
-          </div>
-          <div className="tt-propfirm-legacy hidden flex-col gap-4 md:flex">
-        {showAccountDashboard && (
-          <div
-            className={`grid gap-3 max-md:gap-2 ${
-              showPayoutControls
-                ? "grid-cols-2 lg:grid-cols-4"
-                : "grid-cols-2 lg:grid-cols-3"
-            }`}
-          >
-            <PropfirmStat
-              title="Current Balance"
-              value={formatPropfirmUsd(displayCurrentBalance)}
-            />
-            <PropfirmStat
-              title="Current Cycle P&L"
-              value={formatPropfirmUsd(cyclePnL)}
-              positive={cyclePnL >= 0}
-            />
-            <PropfirmStat
-              title="Cycle Winning Days"
-              value={
-                winningDaysRequired
-                  ? `${winningDays}/${Number(selectedAccount!.winning_days)}`
-                  : "—"
-              }
-              valueClassName={
-                !winningDaysRequired
-                  ? undefined
-                  : winningDaysTargetMet
-                    ? "text-emerald-400"
-                    : "text-amber-300"
-              }
-            />
-            {showPayoutControls ? (
-              <PropfirmStat
-                title={`Payout Total (${payoutSummary.count})`}
-                value={formatPropfirmUsd(payoutSummary.totalAmount)}
-                positive={payoutSummary.totalAmount > 0}
-                onClick={openPayoutHistory}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {showAccountDashboard && (
-          <PropfirmEquityCurve data={equityCurveData} />
-        )}
-
-        {showAccountDashboard && (
-          <div className={SECTION_PANEL}>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className={PROPFIRM_SECTION_TITLE_CLASS}>Rule Status</h2>
-              <span className="rounded-full border border-blue-400/30 bg-blue-500/15 px-2.5 py-0.5 text-xs font-medium uppercase tracking-wide text-blue-200">
-                Current Cycle
-              </span>
-            </div>
-
-            <div className="grid gap-2 sm:grid-cols-2">
-              {Number(selectedAccount?.profit_target) > 0 ? (
-                <div
-                  className={`${RULE_CHIP_CLASS} ${
-                    cycleProgress.isPassed ? RULE_CHIP_PASSED_CLASS : RULE_CHIP_PENDING_CLASS
-                  }`}
-                >
-                  <span aria-hidden>{cycleProgress.isPassed ? "✓" : "○"}</span>
-                  <span className="font-medium">
-                    {cycleProgress.isPassed
-                      ? "Profit Target Met"
-                      : "Profit Target Not Met Yet"}
-                  </span>
-                </div>
-              ) : null}
-
-              {winningDaysRequired ? (
-                <div
-                  className={`${RULE_CHIP_CLASS} ${
-                    winningDaysTargetMet ? RULE_CHIP_PASSED_CLASS : RULE_CHIP_PENDING_CLASS
-                  }`}
-                >
-                  <span aria-hidden>{winningDaysTargetMet ? "✓" : "○"}</span>
-                  <span className="font-medium">
-                    {winningDaysTargetMet
-                      ? "Minimum Trading Days Met"
-                      : "Minimum Trading Days Not Met Yet"}
-                  </span>
-                </div>
-              ) : null}
-
-              {consistencyRequired ? (
-                <div
-                  className={`${RULE_CHIP_CLASS} ${
-                    cycleConsistencyMetrics.isConsistent
-                      ? RULE_CHIP_PASSED_CLASS
-                      : RULE_CHIP_PENDING_CLASS
-                  }`}
-                >
-                  <span aria-hidden>
-                    {cycleConsistencyMetrics.isConsistent ? "✓" : "○"}
-                  </span>
-                  <span className="font-medium">
-                    {cycleConsistencyMetrics.isConsistent
-                      ? "Consistency Rule Met"
-                      : "Consistency Rule Not Met Yet"}
-                  </span>
-                </div>
-              ) : null}
-
-              {maxDdLimit > 0 ? (
-                <div
-                  className={`${RULE_CHIP_CLASS} ${
-                    drawdownUsed > maxDdLimit ? RULE_CHIP_FAILED_CLASS : RULE_CHIP_PASSED_CLASS
-                  }`}
-                >
-                  <span aria-hidden>
-                    {drawdownUsed > maxDdLimit ? "✕" : "✓"}
-                  </span>
-                  <span className="font-medium">
-                    {drawdownUsed > maxDdLimit
-                      ? "Max Drawdown Violated"
-                      : "Max Drawdown Within Limits"}
-                  </span>
-                </div>
-              ) : null}
-
-              {Number(selectedAccount?.daily_drawdown) > 0 ? (
-                <div
-                  className={`${RULE_CHIP_CLASS} ${
-                    dailyDrawdownBreached ? RULE_CHIP_FAILED_CLASS : RULE_CHIP_PASSED_CLASS
-                  }`}
-                >
-                  <span aria-hidden>
-                    {dailyDrawdownBreached ? "✕" : "✓"}
-                  </span>
-                  <span className="font-medium">
-                    {dailyDrawdownBreached
-                      ? "Daily Loss Limit Violated"
-                      : "Daily Loss Within Limits"}
-                  </span>
-                </div>
-              ) : null}
-
-              {maxDdLimit > 0 ? (
-                <div
-                  className={`${RULE_CHIP_CLASS} ${
-                    cycleTrailingMetrics.breachedTrailingDD
-                      ? RULE_CHIP_FAILED_CLASS
-                      : RULE_CHIP_PASSED_CLASS
-                  }`}
-                >
-                  <span aria-hidden>
-                    {cycleTrailingMetrics.breachedTrailingDD ? "✕" : "✓"}
-                  </span>
-                  <span className="font-medium">
-                    {cycleTrailingMetrics.breachedTrailingDD
-                      ? "Trailing Drawdown Violated"
-                      : "Trailing Drawdown Within Limits"}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        )}
-
-        {showAccountDashboard && (
-          <div className={SECTION_PANEL}>
-            <h2 className={`${PROPFIRM_SECTION_TITLE_CLASS} mb-3`}>
-              Account Rules
-            </h2>
-
-            <div className={`grid gap-x-6 gap-y-2.5 sm:grid-cols-2 ${dashboardInsightBodyClass}`}>
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Account size</span>
-                <span className={PROPFIRM_VALUE_CLASS}>
-                  {startingBalance > 0 ? formatPropfirmUsd(startingBalance) : "—"}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Consistency</span>
-                <span className={PROPFIRM_VALUE_CLASS}>
-                  {consistencyRequired
-                    ? `${selectedAccount!.consistency}%`
-                    : "Does Not Apply"}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Max Drawdown</span>
-                <span className={PROPFIRM_VALUE_CLASS}>
-                  ${selectedAccount!.max_drawdown}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Daily Drawdown</span>
-                <span className={PROPFIRM_VALUE_CLASS}>
-                  ${selectedAccount!.daily_drawdown}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Profit Target</span>
-                <span className="font-semibold text-emerald-300">
-                  ${selectedAccount!.profit_target}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Winning Days</span>
-                <span className={PROPFIRM_VALUE_CLASS}>
-                  {selectedAccount!.winning_days != null &&
-                  selectedAccount!.winning_days !== ""
-                    ? selectedAccount!.winning_days
-                    : "Does Not Apply"}
-                </span>
-              </div>
-
-              {selectedAccount!.winning_days != null &&
-              selectedAccount!.winning_days !== "" ? (
-                <div className="flex justify-between gap-3">
-                  <span className={PROPFIRM_LABEL_CLASS}>
-                    Winning Day Threshold
-                  </span>
-                  <span className={PROPFIRM_VALUE_CLASS}>
-                    {selectedAccount!.winning_day_threshold
-                      ? `$${selectedAccount!.winning_day_threshold}`
-                      : "Any positive day"}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        )}
-
-        {showAccountDashboard && (
-          <div className={SECTION_PANEL}>
-            <h2 className={`${PROPFIRM_SECTION_TITLE_CLASS} mb-3`}>
-              Progress <span className={`text-[10px] font-normal md:text-xs ${PROPFIRM_SECONDARY_MUTED_CLASS}`}>(current cycle)</span>
-            </h2>
-
-            <div className={`grid gap-x-6 gap-y-2.5 sm:grid-cols-2 ${dashboardInsightBodyClass}`}>
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Cycle P&L</span>
-                <span className={cyclePnL >= 0 ? dashboardInsightMetricPositiveClass : dashboardInsightMetricNegativeClass}>
-                  {formatPropfirmUsd(cyclePnL)}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Profit Target</span>
-                <span className="font-semibold text-emerald-300">${selectedAccount!.profit_target}</span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Max Drawdown Used</span>
-                <span
-                  className={
-                    maxDdLimit > 0 && drawdownUsed > maxDdLimit
-                      ? dashboardInsightMetricNegativeClass
-                      : PROPFIRM_VALUE_CLASS
-                  }
-                >
-                  {formatPropfirmUsd(drawdownUsed)}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Drawdown Floor</span>
-                <span className={PROPFIRM_VALUE_CLASS}>
-                  {formatPropfirmUsd(cycleTrailingMetrics.drawdownFloor)}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-3">
-                <span className={PROPFIRM_LABEL_CLASS}>Today P&L</span>
-                <span className={lifetimeDailyMetrics.todayPnL >= 0 ? dashboardInsightMetricPositiveClass : dashboardInsightMetricNegativeClass}>
-                  {formatPropfirmUsd(lifetimeDailyMetrics.todayPnL)}
-                </span>
-              </div>
-
-              {consistencyRequired ? (
-                <>
-                  <div className="flex justify-between gap-3">
-                    <span className={PROPFIRM_LABEL_CLASS}>Biggest Trade</span>
-                    <span className={PROPFIRM_VALUE_CLASS}>
-                      {formatPropfirmUsd(cycleConsistencyMetrics.biggestWin)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <span className={PROPFIRM_LABEL_CLASS}>Allowed Max</span>
-                    <span className={PROPFIRM_VALUE_CLASS}>
-                      {formatPropfirmUsd(cycleConsistencyMetrics.allowedMax)}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <span className={PROPFIRM_LABEL_CLASS}>Consistency</span>
-                    <span
-                      className={
-                        cycleConsistencyMetrics.isConsistent
-                          ? dashboardInsightMetricPositiveClass
-                          : dashboardInsightMetricNegativeClass
-                      }
-                    >
-                      {cycleConsistencyMetrics.isConsistent
-                        ? "Consistent"
-                        : "Not Consistent"}
-                    </span>
-                  </div>
-                </>
-              ) : null}
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div>
-                <div className={`mb-1.5 flex justify-between text-[11px] md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-                  <span>Profit target (cycle)</span>
-                  <span
-                    className={`font-semibold tabular-nums ${
-                      cyclePnL < 0
-                        ? "text-red-400"
-                        : progressPercent >= 100
-                          ? "text-emerald-300"
-                          : "text-blue-300"
-                    }`}
-                  >
-                    {cyclePnL < 0 ? "-" : ""}
-                    {progressPercent.toFixed(0)}%
-                  </span>
-                </div>
-                <PropfirmProfitTargetProgressBar
-                  progressPercent={progressPercent}
-                  negative={cyclePnL < 0}
-                />
-              </div>
-
-              <div>
-                <div className={`mb-1.5 flex justify-between text-[11px] md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-                  <span>Drawdown used (cycle)</span>
-                  <span
-                    className={`font-semibold tabular-nums ${
-                      ddPercent >= 100 ? "text-red-400" : "text-amber-300"
-                    }`}
-                  >
-                    {ddPercent.toFixed(0)}%
-                  </span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-red-500 transition-[width] duration-300"
-                    style={{ width: `${ddPercent}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {showAccountDashboard &&
-              maxDdLimit > 0 &&
-              cycleTrailingMetrics.breachedTrailingDD && (
-                <div className="mt-4 rounded-lg border border-red-500/20 bg-red-500/10 px-2.5 py-2 text-xs text-red-400 md:px-3 md:py-2.5 md:text-sm">
-                  Trailing max drawdown breached (balance below drawdown floor)
-                </div>
-              )}
-
-            {showAccountDashboard &&
-              dailyDrawdownBreached && (
-                <div className="mt-2 rounded-lg border border-red-500/20 bg-red-500/10 px-2.5 py-2 text-xs text-red-400 md:px-3 md:py-2.5 md:text-sm">
-                  Daily drawdown exceeded
-                </div>
-              )}
-          </div>
-        )}
-
-        <div className={SECTION_PANEL}>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
-              <h2 className={PROPFIRM_SECTION_TITLE_CLASS}>Daily Performance</h2>
-              <p className={`mt-0.5 text-xs md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-                Lifetime, aggregated by trading day
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-0.5 text-xs font-medium tabular-nums text-gray-200">
-              {lifetimeDailyRows.length} days
-            </span>
-          </div>
-
-          <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1 text-xs md:text-sm">
-            {lifetimeDailyRows.length > 0 ? (
-              lifetimeDailyRows.map(([date, pnl]) => (
-                <div
-                  key={date}
-                  className={INNER_ROW_CLASS}
-                >
-                  <span className={`font-medium ${PROPFIRM_SECONDARY_CLASS}`}>{date}</span>
-                  <span
-                    className={
-                      pnl >= 0
-                        ? dashboardInsightMetricPositiveClass
-                        : dashboardInsightMetricNegativeClass
-                    }
-                  >
-                    {formatPnlCurrency(pnl, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className={`rounded-lg border border-dashed border-white/10 bg-white/5 px-3 py-5 text-center text-xs md:py-6 md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-                No daily performance yet.
-              </div>
-            )}
-          </div>
-        </div>
-
-        {showAccountsLoadError ? (
-          <EmptyState
-            title="Unable to Load Accounts"
-            description={accountsLoadError ?? undefined}
-            action={
-              <button
-                type="button"
-                onClick={() => void loadAccounts()}
-                className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-              >
-                Retry
-              </button>
-            }
-          />
-        ) : isEmptyAccounts ? (
-          <EmptyState
-            title="No Prop Firm Accounts"
-            description="You don't have any Prop Firm accounts yet. Create one in Settings to start tracking rule progress."
-            action={
-              <Link
-                href="/settings#trading-accounts"
-                className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:hover:bg-blue-500"
-              >
-                Create Prop Firm Account
-              </Link>
-            }
-          />
-        ) : !showAccountDashboard && !isAllAccountsView ? (
-          <EmptyState
-            title="Select an Account"
-            description="Choose a prop firm account above to view drawdown room, rule status, and daily performance."
-            className="py-8"
-          />
-        ) : null}
-          </div>
-          {desktopModel ? (
-            <PropFirmDesktopView
-              model={desktopModel}
-              selector={renderAccountSelector()}
-              actions={renderDesktopActions()}
-              equity={<PropfirmEquityCurve data={equityCurveData} />}
-            />
-          ) : (
-            <div className="tt-propfirm-desktop">
-              <PropFirmDesktopHeader
+            <div className="md:hidden">
+              <MobileWebPropFirmSurface
+                model={desktopModel}
                 selector={renderAccountSelector()}
                 actions={renderDesktopActions()}
+                equity={
+                  showAccountDashboard ? (
+                    <PropFirmEquityCurveCard data={equityCurveData} />
+                  ) : null
+                }
+                trailing={cycleTrailingMetrics}
+                startingBalance={startingBalance}
+                dailyRows={lifetimeDailyRows}
+                empty={renderPropFirmEmpty()}
               />
-              {isAllAccountsView ? (
-                <div className={SECTION_PANEL}>
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <div>
-                      <h2 className={PROPFIRM_SECTION_TITLE_CLASS}>Daily Performance</h2>
-                      <p className={`mt-0.5 text-xs md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-                        Lifetime, aggregated by trading day
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-0.5 text-xs font-medium tabular-nums text-gray-200">
-                      {lifetimeDailyRows.length} days
-                    </span>
-                  </div>
-                  <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1 text-xs md:text-sm">
-                    {lifetimeDailyRows.length > 0 ? (
-                      lifetimeDailyRows.map(([date, pnl]) => (
-                        <div key={date} className={INNER_ROW_CLASS}>
-                          <span className={`font-medium ${PROPFIRM_SECONDARY_CLASS}`}>{date}</span>
-                          <span
-                            className={
-                              pnl >= 0
-                                ? dashboardInsightMetricPositiveClass
-                                : dashboardInsightMetricNegativeClass
-                            }
-                          >
-                            {formatPnlCurrency(pnl, {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 2,
-                            })}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className={`rounded-lg border border-dashed border-white/10 bg-white/5 px-3 py-5 text-center text-xs md:py-6 md:text-sm ${PROPFIRM_SECONDARY_CLASS}`}>
-                        No daily performance yet.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-              {showAccountsLoadError ? (
-                <EmptyState
-                  title="Unable to Load Accounts"
-                  description={accountsLoadError ?? undefined}
-                  action={
-                    <button
-                      type="button"
-                      onClick={() => void loadAccounts()}
-                      className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-                    >
-                      Retry
-                    </button>
-                  }
-                />
-              ) : isEmptyAccounts ? (
-                <EmptyState
-                  title="No Prop Firm Accounts"
-                  description="You don't have any Prop Firm accounts yet. Create one in Settings to start tracking rule progress."
-                  action={
-                    <Link
-                      href="/settings#trading-accounts"
-                      className="inline-flex items-center justify-center rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:hover:bg-blue-500"
-                    >
-                      Create Prop Firm Account
-                    </Link>
-                  }
-                />
-              ) : !showAccountDashboard && !isAllAccountsView ? (
-                <EmptyState
-                  title="Select an Account"
-                  description="Choose a prop firm account above to view drawdown room, rule status, and daily performance."
-                  className="py-8"
-                />
-              ) : null}
             </div>
-          )}
+            <div className="hidden md:block min-w-0">
+              {desktopModel ? (
+                <PropFirmDesktopView
+                  model={desktopModel}
+                  selector={renderAccountSelector()}
+                  actions={renderDesktopActions()}
+                  equity={<PropFirmEquityCurveCard data={equityCurveData} />}
+                />
+              ) : isAllAccountsView && accounts.length > 0 ? (
+                <PropFirmPortfolioView
+                  accounts={accounts}
+                  selector={renderAccountSelector()}
+                  actions={renderDesktopActions()}
+                  expenseAnalytics={portfolioExpenseAnalytics}
+                  expenseLoading={portfolioExpenseLoading}
+                  onSelectAccount={setAccountFilter}
+                  dailySection={renderDailyPerformanceCard()}
+                />
+              ) : (
+                <div className="tt-propfirm-desktop tt-propfirm-v2-stack">
+                  <PropFirmDesktopHeader
+                    selector={renderAccountSelector()}
+                    actions={renderDesktopActions()}
+                  />
+                  {renderPropFirmEmpty()}
+                </div>
+              )}
+            </div>
           </>
         )}
     </PropfirmPageShell>

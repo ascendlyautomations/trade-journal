@@ -1,0 +1,55 @@
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+import {
+  SETTINGS_V2_NAV_SECTIONS,
+  getSettingsPanelMeta,
+  settingsMainPanelUsesWideLayout,
+} from "./settingsNavConfig.ts"
+
+describe("SETTINGS_V2_NAV_SECTIONS", () => {
+  it("includes every supported settings hash tab exactly once", () => {
+    const panelIds = SETTINGS_V2_NAV_SECTIONS.flatMap((section) =>
+      section.items
+        .filter((item) => item.kind === "panel")
+        .map((item) => item.id)
+    )
+    const expected = [
+      "profile",
+      "account",
+      "privacy",
+      "notifications",
+      "appearance",
+      "trading-accounts",
+      "broker-integrations",
+      "trading-analytics",
+      "subscription",
+      "affiliate",
+      "vault",
+      "story-archive",
+      "support",
+      "legal",
+    ]
+    assert.deepEqual([...panelIds].sort(), [...expected].sort())
+  })
+
+  it("labels trading analytics as Trading Rules", () => {
+    const trading = SETTINGS_V2_NAV_SECTIONS.find((s) => s.id === "trading")
+    const rules = trading?.items.find(
+      (i) => i.kind === "panel" && i.id === "trading-analytics"
+    )
+    assert.equal(rules && rules.kind === "panel" ? rules.label : null, "Trading Rules")
+  })
+})
+
+describe("getSettingsPanelMeta", () => {
+  it("returns metadata for each tab", () => {
+    assert.equal(getSettingsPanelMeta("broker-integrations").label, "Broker Integrations")
+  })
+})
+
+describe("settingsMainPanelUsesWideLayout", () => {
+  it("widens broker and trading account panels", () => {
+    assert.equal(settingsMainPanelUsesWideLayout("broker-integrations"), true)
+    assert.equal(settingsMainPanelUsesWideLayout("profile"), false)
+  })
+})

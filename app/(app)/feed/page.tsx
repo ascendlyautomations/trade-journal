@@ -1,6 +1,7 @@
 "use client"
 
 import "./../../socialDesktopTheme.css"
+import "@/app/components/feed/feedV2Canvas.css"
 import type { ChangeEvent } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -45,6 +46,8 @@ import {
   withInsertedProfilePostParentCommentId,
 } from "@/lib/profilePostEngagement"
 import FeedLoadMoreFooter from "../../components/feed/FeedLoadMoreFooter"
+import FeedV2Workspace from "@/app/components/feed/FeedV2Workspace"
+import { useFeedDiscoveryRailEligible } from "@/lib/useFeedDiscoveryRailEligible"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import FeedContentFilterSwipeSurface from "@/app/components/feed/FeedContentFilterSwipeSurface"
 import FeedContentToggle from "../../components/feed/FeedContentToggle"
@@ -95,6 +98,7 @@ import {
   removeStoryFromStoriesByUser,
   userHasActiveStory,
 } from "@/lib/activeStories"
+import { STORY_SLIDE_MS } from "@/lib/storyViewerPresentation"
 import { useActiveStories } from "@/lib/useActiveStories"
 import {
   FEED_PAGE_SIZE,
@@ -168,6 +172,11 @@ import {
   fetchFeedDeepLinkContent,
   parseFeedDeepLinkTarget,
 } from "@/lib/feedDeepLink"
+import {
+  findStoryOwnerInCatalog,
+  indexOfStoryInUserCatalog,
+  parseStoryFeedDeepLink,
+} from "@/lib/storyFeedDeepLink"
 import { loginPathWithNext } from "@/lib/universalLinks"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
@@ -226,8 +235,6 @@ const ConfirmModal = dynamic(
   () => import("@/app/components/ui/ConfirmModal")
 )
 
-/** Auto-advance each slide (Instagram-style). */
-const STORY_SLIDE_MS = 7000
 const EMPTY_STORY_LIST: ActiveStoryRow[] = []
 
 type LikeMeta = { count: number; liked: boolean }
@@ -258,6 +265,10 @@ function FeedPageContent() {
   const authResolved = !profileLoading
   const feedDeepLinkTarget = useMemo(
     () => parseFeedDeepLinkTarget(searchParams),
+    [searchParams]
+  )
+  const storyFeedDeepLink = useMemo(
+    () => parseStoryFeedDeepLink(searchParams),
     [searchParams]
   )
   const guestLoginHref = useMemo(() => {
@@ -295,6 +306,8 @@ function FeedPageContent() {
   const reelExhaustedRef = useRef(false)
   /** Backend V2 cursor for feed pages when backendV2.feed is ON. */
   const feedV2CursorRef = useRef<string | null>(null)
+  const feedColumnRef = useRef<HTMLDivElement | null>(null)
+  const discoveryRailEligible = useFeedDiscoveryRailEligible(feedColumnRef)
   const [feedImpressionActive, setFeedImpressionActive] = useState(true)
   const { observeCard: observeFeedImpression } = useFeedImpressionTracker({
     active: feedImpressionActive,
@@ -435,6 +448,7 @@ function FeedPageContent() {
     useState<StoryBarProfile | null>(null)
   const [activeStoryUser, setActiveStoryUser] = useState<string | null>(null)
   const [currentStoryIndex, setCurrentStoryIndex] = useState(0)
+  const [storyAdvancePaused, setStoryAdvancePaused] = useState(false)
   const [storyComposeOpen, setStoryComposeOpen] = useState(false)
   const [pendingStoryFile, setPendingStoryFile] = useState<File | null>(null)
   const [pendingStoryPreviewUrl, setPendingStoryPreviewUrl] = useState<
@@ -602,6 +616,9 @@ function FeedPageContent() {
     params.delete("achievement")
     params.delete("reel")
     params.delete("comments")
+    params.delete("comment")
+    params.delete("story")
+    params.delete("storyOwner")
     const qs = params.toString()
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
   }, [pathname, router, searchParams])
@@ -610,6 +627,7 @@ function FeedPageContent() {
   const openCommentsRef = useRef<Record<string, boolean>>({})
   const openTradeRef = useRef<Record<string, boolean>>({})
   const feedDeepLinkHandledRef = useRef<string | null>(null)
+  const storyFeedDeepLinkHandledRef = useRef<string | null>(null)
   const likeBusyRef = useRef<Set<string>>(new Set())
   const commentSubmittingRef = useRef<Set<string>>(new Set())
   const postingStoryRef = useRef(false)
@@ -758,15 +776,30 @@ function FeedPageContent() {
 
   const openStoryEditor = useCallback(
     (file: File) => {
-      const validationError = validateStorySourceFile(file)
-      if (validationError) {
-        showPopup({ type: "error", message: validationError })
-        return
-      }
-      revokeStoryPreviewUrl(pendingStoryPreviewUrl)
-      setPendingStoryFile(file)
-      setPendingStoryPreviewUrl(createStoryPreviewUrl(file))
-      setStoryComposeOpen(true)
+      void (async () => {
+        const validationError = validateStorySourceFile(file)
+        if (validationError) {
+          showPopup({ type: "error", message: validationError })
+          return
+        }
+        const preview = createStoryPreviewUrl(file)
+        const { validateStoryVideoDurationForPreview } = await import(
+          "@/lib/storyComposeEntry"
+        )
+        const durationError = await validateStoryVideoDurationForPreview(
+          file,
+          preview
+        )
+        if (durationError) {
+          revokeStoryPreviewUrl(preview)
+          showPopup({ type: "error", message: durationError })
+          return
+        }
+        revokeStoryPreviewUrl(pendingStoryPreviewUrl)
+        setPendingStoryFile(file)
+        setPendingStoryPreviewUrl(preview)
+        setStoryComposeOpen(true)
+      })()
     },
     [pendingStoryPreviewUrl, showPopup]
   )
@@ -792,10 +825,11 @@ function FeedPageContent() {
     }
   }, [user?.id, mode])
 
-  const handlePostStory = useCallback(async (uploadFile: File) => {
+  const handlePostStory = useCallback(
+    async (payload: import("@/lib/storyEditor/prepareStoryForPublish").StoryPublishPayload) => {
     if (guardDemoFeedWrite("upload")) return
     if (
-      !uploadFile ||
+      !payload.uploadFile ||
       !user?.id ||
       postingStoryRef.current ||
       postingStory ||
@@ -804,7 +838,6 @@ function FeedPageContent() {
       return
     }
 
-    const storyFile = uploadFile
     uploadingStoryRef.current = true
 
     try {
@@ -815,8 +848,9 @@ function FeedPageContent() {
           postingStoryRef.current = true
           setPostingStory(true)
 
-          const result = await publishStory(supabase, user.id, storyFile, {
+          const result = await publishStory(supabase, user.id, payload.uploadFile, {
             onProgress: report,
+            textOverlays: payload.textOverlays,
           })
 
           if (!result.ok) {
@@ -841,7 +875,8 @@ function FeedPageContent() {
     closeStoryCompose,
     reloadActiveStories,
     runUpload,
-  ])
+  ]
+  )
 
   const openStory = useCallback(
     (userId: string) => {
@@ -965,7 +1000,7 @@ function FeedPageContent() {
   }, [activeStoryUser, storiesByUser, currentStoryIndex])
 
   useEffect(() => {
-    if (!activeStoryUser) return
+    if (!activeStoryUser || storyAdvancePaused) return
     const list = storiesByUser[activeStoryUser] ?? []
     if (list.length === 0) return
     if (currentStoryIndex >= list.length - 1) return
@@ -975,7 +1010,13 @@ function FeedPageContent() {
     }, STORY_SLIDE_MS)
 
     return () => clearTimeout(timer)
-  }, [activeStoryUser, currentStoryIndex, storiesByUser, nextSlide])
+  }, [
+    activeStoryUser,
+    currentStoryIndex,
+    nextSlide,
+    storiesByUser,
+    storyAdvancePaused,
+  ])
 
   useEffect(() => {
     if (!activeStoryUser || !currentStory?.id || !user?.id) return
@@ -3321,6 +3362,46 @@ function FeedPageContent() {
     setFeedReady(true)
   }, [authResolved, feedDeepLinkTarget, user?.id])
 
+  useEffect(() => {
+    if (!storyFeedDeepLink || feedDeepLinkTarget) return
+    if (!authResolved || !user?.id) return
+
+    const key = `${storyFeedDeepLink.storyId}:${storyFeedDeepLink.ownerUserId ?? ""}`
+    if (storyFeedDeepLinkHandledRef.current === key) return
+
+    const ownerUserId =
+      storyFeedDeepLink.ownerUserId ??
+      findStoryOwnerInCatalog(storiesByUser, storyFeedDeepLink.storyId)
+
+    if (!ownerUserId) {
+      if (Object.keys(storiesByUser).length === 0) return
+      storyFeedDeepLinkHandledRef.current = key
+      return
+    }
+
+    const list = storiesByUser[ownerUserId] ?? []
+    if (list.length === 0) {
+      storyFeedDeepLinkHandledRef.current = key
+      return
+    }
+
+    const index = indexOfStoryInUserCatalog(list, storyFeedDeepLink.storyId)
+    if (index < 0) {
+      storyFeedDeepLinkHandledRef.current = key
+      return
+    }
+
+    setActiveStoryUser(ownerUserId)
+    setCurrentStoryIndex(index)
+    storyFeedDeepLinkHandledRef.current = key
+  }, [
+    storyFeedDeepLink,
+    feedDeepLinkTarget,
+    authResolved,
+    user?.id,
+    storiesByUser,
+  ])
+
   const handleNativePullToRefresh = useCallback(async () => {
     bumpFeedRequestGeneration()
     pageRef.current = 0
@@ -3405,8 +3486,11 @@ function FeedPageContent() {
       disabled={phoneClipsImmersive}
     >
     <div
+      data-tt-feed-v2
       data-tt-native-surface="feed"
-      className={`tt-phase1-dark w-full text-white ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`}
+      className={`tt-feed-v2-page w-full ${
+        isNativeIos ? "tt-phase1-dark text-white" : ""
+      } ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`}
     >
       <PlatformFeedHeader mode={mode} onModeChange={handleFeedModeChange} />
       {feedbackModalProps.isOpen ? (
@@ -3415,38 +3499,22 @@ function FeedPageContent() {
       {deleteReelConfirmProps.open ? (
         <ConfirmModal {...deleteReelConfirmProps} />
       ) : null}
-      <div
-        data-tt-feed-column
-        className={`mx-auto flex w-full min-w-0 max-w-[1600px] justify-center py-6 sm:py-8 pb-10 md:px-6 xl:px-8 2xl:px-12${
-          isNativeIos
-            ? " px-4"
-            : phoneClipsImmersive
-              ? " max-md:h-[var(--app-viewport-height)] max-md:px-0 max-md:py-0 max-md:pb-0"
-              : " max-md:px-0 max-md:py-3 max-md:pb-4"
-        }`}
+      <FeedV2Workspace
+        columnRef={feedColumnRef}
+        phoneClipsImmersive={phoneClipsImmersive}
+        isNativeIos={isNativeIos}
+        railEligible={discoveryRailEligible}
+        rail={
+          isNativeIos || !user?.id ? null : (
+            <FeedRightRail
+              viewerId={user.id}
+              followingIds={followingIdsRef.current}
+              onFollowingChange={handleSuggestedFollowingChange}
+              discoveryActive={discoveryRailEligible}
+            />
+          )
+        }
       >
-        <div
-          data-tt-feed-workspace
-          className={
-            isNativeIos
-              ? "w-full max-w-xl"
-              : `flex w-full max-w-xl flex-col min-[1200px]:max-w-[720px]${
-                  phoneClipsImmersive ? " max-md:h-full max-md:max-w-none" : ""
-                }`
-          }
-        >
-        <div
-          data-tt-feed-main
-          className={
-            isNativeIos
-              ? "w-full space-y-6"
-              : `min-w-0 w-full space-y-6 max-md:space-y-0 xl:w-[720px] xl:max-w-[720px] xl:shrink-0${
-                  phoneClipsImmersive
-                    ? " max-md:flex max-md:h-full max-md:flex-col max-md:space-y-0"
-                    : ""
-                }`
-          }
-        >
           <div
             className={
               phoneClipsImmersive
@@ -3471,6 +3539,7 @@ function FeedPageContent() {
                 currentUser={currentUserProfile}
                 currentUserHasStory={currentUserHasStory}
                 users={users}
+                storiesByUser={storiesByUser}
                 onStoryUpload={handleStoryFileSelect}
                 onOpenStory={openStory}
               />
@@ -3492,7 +3561,7 @@ function FeedPageContent() {
             !user?.id &&
             !guestDeepLinkSettled) ||
           (user?.id && !feedReady && uniquePosts.length === 0) ? (
-            <div className="max-md:px-3">
+            <div className="tt-feed-v2-skeleton-boundary max-md:px-3">
             <SkeletonFeedPage count={3} />
             </div>
           ) : !user?.id &&
@@ -3507,7 +3576,7 @@ function FeedPageContent() {
                 <Link
                   href={guestLoginHref}
                   prefetch={false}
-                  className="text-sm font-medium text-blue-300 hover:text-blue-200"
+                  className="tt-feed-v2-empty-link"
                 >
                   Sign in →
                 </Link>
@@ -3527,7 +3596,7 @@ function FeedPageContent() {
                 <Link
                   href={guestLoginHref}
                   prefetch={false}
-                  className="text-sm font-medium text-blue-300 hover:text-blue-200"
+                  className="tt-feed-v2-empty-link"
                 >
                   Sign in →
                 </Link>
@@ -3565,7 +3634,7 @@ function FeedPageContent() {
                         setLoading(true)
                         void loadPosts(0, { forceRefresh: true })
                       }}
-                      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                      className="tt-feed-v2-retry-btn"
                     >
                       Retry
                     </button>
@@ -3600,7 +3669,7 @@ function FeedPageContent() {
                   <Link
                     href="/explore"
                     prefetch={false}
-                    className="text-sm font-medium text-blue-300 hover:text-blue-200"
+                    className="tt-feed-v2-empty-link"
                   >
                     Explore traders →
                   </Link>
@@ -3622,6 +3691,7 @@ function FeedPageContent() {
                       </div>
                     </div>
                     <MobileWebClipsPager
+                      observeImpression={observeFeedImpression}
                       posts={uniquePosts}
                       user={user}
                       likesByPost={likesByPost}
@@ -3652,25 +3722,37 @@ function FeedPageContent() {
                     />
                   </div>
                 </div>
-                <div className="hidden md:contents">
-                  <FeedPostList
+                <div className="hidden min-h-0 md:block md:h-[min(85vh,44rem)] md:max-w-[24rem] md:w-full md:mx-auto">
+                  <MobileWebClipsPager
+                    variant="desktop"
+                    observeImpression={observeFeedImpression}
                     posts={uniquePosts}
                     user={user}
                     likesByPost={likesByPost}
                     likeBusyByPost={likeBusyByPost}
                     commentCountsByPost={commentCountsByPost}
-                    onSelectPost={handleSelectPost}
-                    onOpenComments={handleOpenPostComments}
-                    onOpenLinkedTrade={handleOpenLinkedTrade}
-                    onOpenAttachedReel={handleOpenAttachedReel}
+                    followingIds={followingIdsForUi}
                     onToggleLike={toggleLike}
+                    onOpenComments={handleOpenPostComments}
                     onSharePost={handleSharePost}
+                    onOpenLinkedTrade={handleOpenLinkedTrade}
+                    onFollow={handleFollowFromClip}
+                    followBusyUserId={clipFollowBusyUserId}
+                    onLoadMore={loadPosts}
+                    hasMore={hasMore}
+                    loadingMore={loading}
+                    canManageReel={(post) =>
+                      Boolean(
+                        user?.id != null &&
+                          String(user.id) === String(post.user_id)
+                      )
+                    }
                     openReelMenuId={openReelMenuId}
                     onReelMenuToggle={handleReelMenuToggle}
                     onEditReel={handleStartEditReel}
                     onDeleteReel={requestDeleteReel}
                     onReplaceReelVideo={handleReplaceReelVideo}
-                    observeImpression={observeFeedImpression}
+                    initialReelId={searchParams.get("reel")}
                   />
                 </div>
               </>
@@ -3705,16 +3787,7 @@ function FeedPageContent() {
               onLoadMore={loadPosts}
             />
           </div>
-        </div>
-        {isNativeIos || !user?.id ? null : (
-          <FeedRightRail
-            viewerId={user.id}
-            followingIds={followingIdsRef.current}
-            onFollowingChange={handleSuggestedFollowingChange}
-          />
-        )}
-        </div>
-      </div>
+      </FeedV2Workspace>
 
       {activeStoryUser && currentStory ? (
         <FeedStoryViewer
@@ -3738,6 +3811,7 @@ function FeedPageContent() {
             showPopup({ type: "error", message })
           }
           onDeleteStory={handleDeleteStory}
+          onAutoAdvancePausedChange={setStoryAdvancePaused}
         />
       ) : null}
 
@@ -3834,7 +3908,7 @@ function FeedPageContent() {
           storyFile={pendingStoryFile}
           previewUrl={pendingStoryPreviewUrl}
           onClose={closeStoryCompose}
-          onPost={(file) => void handlePostStory(file)}
+          onPost={(payload) => void handlePostStory(payload)}
           onReplaceImage={openStoryEditor}
         />
       ) : null}

@@ -165,3 +165,38 @@ export function leaderboardTableRowsFromLegacy(
     pnlForColor: row.totalPnl,
   }))
 }
+
+/** Top three ranks for podium (native parity). */
+export function leaderboardPodiumRows(
+  rows: LeaderboardTableRow[]
+): LeaderboardTableRow[] {
+  return rows.slice(0, 3)
+}
+
+/** List rows after podium — does not duplicate top three on desktop. */
+export function leaderboardListRowsAfterPodium(
+  rows: LeaderboardTableRow[]
+): LeaderboardTableRow[] {
+  if (rows.length === 0) return []
+  return rows.slice(Math.min(3, rows.length))
+}
+
+/** Strava-style pinned bar when the viewer rank is below the first screen. */
+export function leaderboardPinnedViewerRow(
+  rows: LeaderboardTableRow[],
+  userId: string | null | undefined,
+  pinAfterRank = 6
+): LeaderboardTableRow | null {
+  if (!userId) return null
+  const viewerRow = rows.find((row) => row.userId === userId)
+  if (!viewerRow) return null
+  return viewerRow.rank > pinAfterRank ? viewerRow : null
+}
+
+export function leaderboardViewerRow(
+  rows: LeaderboardTableRow[],
+  userId: string | null | undefined
+): LeaderboardTableRow | null {
+  if (!userId) return null
+  return rows.find((row) => row.userId === userId) ?? null
+}

@@ -98,6 +98,12 @@ type MobileWebClipsPagerProps = {
   onDeleteReel?: (post: any) => void
   onReplaceReelVideo?: (post: any) => void
   initialReelId?: string | null
+  /** Immersive desktop clips column (md+) vs mobile full-screen. */
+  variant?: "mobile" | "desktop"
+  observeImpression?: (
+    el: HTMLElement | null,
+    post: { id: string; feedKind?: string }
+  ) => void
 }
 
 export default function MobileWebClipsPager({
@@ -123,7 +129,10 @@ export default function MobileWebClipsPager({
   onDeleteReel,
   onReplaceReelVideo,
   initialReelId = null,
+  variant = "mobile",
+  observeImpression,
 }: MobileWebClipsPagerProps) {
+  const desktopVariant = variant === "desktop"
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [muted, setMuted] = useState(true)
@@ -208,12 +217,19 @@ export default function MobileWebClipsPager({
   if (posts.length === 0) return null
 
   return (
-    <div className="relative h-full min-h-0">
+    <div
+      className={`relative min-h-0 h-full${
+        desktopVariant ? " tt-feed-v2-clips-desktop-host" : ""
+      }`}
+    >
     <div
       ref={scrollerRef}
       onScroll={handleScroll}
-      className="h-full snap-y snap-mandatory overflow-x-hidden overflow-y-scroll overscroll-y-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden motion-reduce:snap-none motion-reduce:scroll-auto"
+      className={`h-full snap-y snap-mandatory overflow-x-hidden overflow-y-scroll overscroll-y-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden motion-reduce:snap-none motion-reduce:scroll-auto${
+        desktopVariant ? " rounded-[var(--tt-radius-lg,0.75rem)] border border-[var(--tt-border)] bg-[var(--tt-media-backdrop,#0a0a0a)]" : ""
+      }`}
       data-tt-mobile-web-clips-pager
+      data-tt-clips-variant={variant}
       aria-label="Clips"
     >
       {posts.map((post, index) => (
@@ -225,6 +241,7 @@ export default function MobileWebClipsPager({
           nearActive={Math.abs(index - activeIndex) <= 1}
           muted={muted || playbackBlocked}
           playbackBlocked={playbackBlocked}
+          desktopVariant={desktopVariant}
           likeMeta={likesByPost[String(post.id)] ?? { count: 0, liked: false }}
           likeBusy={!!likeBusyByPost[String(post.id)]}
           commentCount={commentCountsByPost[String(post.id)] ?? 0}
@@ -245,6 +262,15 @@ export default function MobileWebClipsPager({
           onEditReel={onEditReel}
           onDeleteReel={onDeleteReel}
           onReplaceReelVideo={onReplaceReelVideo}
+          impressionRef={
+            observeImpression
+              ? (el) =>
+                  observeImpression(el, {
+                    id: String(post.id),
+                    feedKind: "reel",
+                  })
+              : undefined
+          }
         />
       ))}
     </div>
@@ -283,6 +309,8 @@ function MobileWebClipPage({
   onEditReel,
   onDeleteReel,
   onReplaceReelVideo,
+  desktopVariant = false,
+  impressionRef,
 }: {
   post: any
   user: any
@@ -290,6 +318,7 @@ function MobileWebClipPage({
   nearActive: boolean
   muted: boolean
   playbackBlocked: boolean
+  desktopVariant?: boolean
   likeMeta: FeedLikeMeta
   likeBusy: boolean
   commentCount: number
@@ -307,8 +336,10 @@ function MobileWebClipPage({
   onEditReel?: (post: any) => void
   onDeleteReel?: (post: any) => void
   onReplaceReelVideo?: (post: any) => void
+  impressionRef?: (el: HTMLElement | null) => void
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const playbackGeneration = useRef(0)
   const [paused, setPaused] = useState(false)
   const [videoFailed, setVideoFailed] = useState(false)
   const videoUrl = String(post.video_url ?? "").trim()
@@ -329,11 +360,18 @@ function MobileWebClipPage({
       video.pause()
       return
     }
-    const play = () => {
-      void video.play().catch(() => {})
-    }
-    play()
+    const generation = ++playbackGeneration.current
+    void video.play().then(() => {
+      if (generation !== playbackGeneration.current) {
+        video.pause()
+      }
+    }).catch(() => {
+      if (generation === playbackGeneration.current) {
+        setVideoFailed(true)
+      }
+    })
     return () => {
+      playbackGeneration.current += 1
       video.pause()
     }
   }, [active, paused, playbackBlocked, videoUrl])
@@ -354,7 +392,10 @@ function MobileWebClipPage({
 
   return (
     <section
-      className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden bg-black"
+      ref={impressionRef}
+      className={`relative h-full w-full shrink-0 snap-start snap-always overflow-hidden bg-black${
+        desktopVariant ? " tt-feed-v2-clip-page" : ""
+      }`}
       aria-label={`Clip by ${username}`}
     >
       {active && videoUrl && !videoFailed ? (
@@ -362,7 +403,9 @@ function MobileWebClipPage({
           ref={videoRef}
           src={videoUrl}
           poster={poster}
-          className="absolute inset-0 h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full ${
+            desktopVariant ? "object-contain bg-black" : "object-cover"
+          }`}
           playsInline
           loop
           muted={muted}

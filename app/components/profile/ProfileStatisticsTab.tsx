@@ -9,7 +9,10 @@ const ProfileEquityLineChart = dynamic(
   () => import("@/app/components/profile/ProfileEquityLineChart"),
   {
     loading: () => (
-      <div className="h-full min-h-[280px] animate-pulse rounded-lg bg-white/5" />
+      <div
+        className="tt-profile-v2-analytics-skeleton-chart h-full min-h-[12rem] w-full"
+        aria-hidden
+      />
     ),
   }
 )
@@ -64,26 +67,47 @@ function formatMoney(value: number) {
       })}`
 }
 
+function sentimentForValue(
+  value: number | null | undefined,
+  positiveIsGood = true
+): "positive" | "negative" | undefined {
+  if (value == null || !Number.isFinite(value)) return undefined
+  if (value === 0) return undefined
+  if (positiveIsGood) return value > 0 ? "positive" : "negative"
+  return value > 0 ? "negative" : "positive"
+}
+
 function Stat({
   title,
   value,
-  positive,
+  sentiment,
+  hidden,
 }: {
   title: string
   value: ReactNode
-  positive?: boolean
+  sentiment?: "positive" | "negative"
+  hidden?: boolean
 }) {
-  let color = "text-gray-100"
-  if (positive === true) color = "text-green-400"
-  if (positive === false) color = "text-red-400"
-
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 p-6 text-center">
-      <p className="text-xs text-blue-300">{title}</p>
-      <p className={`text-lg font-semibold tabular-nums ${color}`}>{value}</p>
+    <div className="tt-profile-v2-analytics-stat">
+      <p className="tt-profile-v2-analytics-stat-label">{title}</p>
+      <p
+        className="tt-profile-v2-analytics-stat-value"
+        data-sentiment={sentiment}
+        data-state={hidden ? "hidden" : undefined}
+      >
+        {value}
+      </p>
     </div>
   )
 }
+
+const MODE_OPTIONS: Array<{ id: ProfileStatisticsMode; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "eval", label: "Eval" },
+  { id: "funded", label: "Funded" },
+  { id: "live", label: "Live" },
+]
 
 function ProfileStatisticsTab({
   canView,
@@ -109,61 +133,51 @@ function ProfileStatisticsTab({
   equityChartNarrow,
 }: ProfileStatisticsTabProps) {
   return (
-    <div className="tt-profile-stats space-y-6">
+    <div className="tt-profile-v2-stats-tab">
       {!canView ? (
         <ProfilePrivateTabMessage />
       ) : loading ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="tt-profile-v2-analytics-skeleton-grid">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-24 animate-pulse rounded-xl border border-white/10 bg-white/5"
-              />
+              <div key={i} className="tt-profile-v2-analytics-skeleton-tile" />
             ))}
           </div>
-          <div className="h-72 animate-pulse rounded-xl border border-white/10 bg-white/5" />
+          <div className="tt-profile-v2-analytics-skeleton-chart" />
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center">
-          <p className="text-sm text-gray-300">{error}</p>
+        <div className="tt-profile-v2-analytics-error" role="alert">
+          <p>{error}</p>
         </div>
       ) : (
         <>
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2 md:gap-3">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "eval", label: "Eval" },
-                  { id: "funded", label: "Funded" },
-                  { id: "live", label: "Live" },
-                ] as const
-              ).map(({ id, label }) => (
+          <div className="tt-profile-v2-analytics-toolbar">
+            <div
+              className="tt-profile-v2-analytics-mode-group"
+              role="group"
+              aria-label="Trading account mode"
+            >
+              {MODE_OPTIONS.map(({ id, label }) => (
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={selectedMode === id}
                   onClick={() => onModeChange(id)}
-                  className={`tt-profile-stats-mode-btn rounded-lg border px-4 py-1.5 text-sm font-medium transition ${
-                    selectedMode === id
-                      ? "tt-profile-stats-mode-btn-active bg-blue-500 text-white border-transparent"
-                      : "tt-profile-stats-mode-btn-inactive border-white/10 bg-white/5 text-white/70 hover:bg-white/10 max-md:border-border max-md:text-muted-foreground"
-                  }`}
+                  className="tt-profile-v2-analytics-mode-btn"
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div />
           </div>
 
           {filteredTradesCount === 0 ? (
-            <p className="text-sm text-gray-400">
+            <p className="tt-profile-v2-tab-empty">
               No trades for this filter selection
             </p>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="tt-profile-v2-analytics-metrics-grid">
             <Stat
               title="Profit Factor"
               value={
@@ -176,7 +190,14 @@ function ProfileStatisticsTab({
                       })
                   : "—"
               }
-              positive={profitFactor != null ? profitFactor >= 1 : undefined}
+              sentiment={
+                statsVisible && profitFactor != null
+                  ? profitFactor >= 1
+                    ? "positive"
+                    : "negative"
+                  : undefined
+              }
+              hidden={!statsVisible}
             />
             <Stat
               title="Avg Winner"
@@ -185,7 +206,8 @@ function ProfileStatisticsTab({
                   ? formatCurrency(averageWinner)
                   : "—"
               }
-              positive
+              sentiment="positive"
+              hidden={!statsVisible || averageWinner == null}
             />
             <Stat
               title="Avg Loser"
@@ -194,7 +216,8 @@ function ProfileStatisticsTab({
                   ? formatCurrency(averageLoser)
                   : "—"
               }
-              positive={false}
+              sentiment="negative"
+              hidden={!statsVisible || averageLoser == null}
             />
             <Stat
               title="Profit / Trade"
@@ -203,42 +226,58 @@ function ProfileStatisticsTab({
                   ? formatCurrency(profitPerTrade)
                   : "—"
               }
-              positive={
-                profitPerTrade != null ? profitPerTrade >= 0 : undefined
+              sentiment={
+                statsVisible ? sentimentForValue(profitPerTrade) : undefined
               }
+              hidden={!statsVisible || profitPerTrade == null}
             />
             <Stat
               title="Biggest Win"
-              value={formatPnlCurrency(biggestWin)}
-              positive
+              value={
+                statsVisible && filteredTradesCount > 0
+                  ? formatPnlCurrency(biggestWin)
+                  : "—"
+              }
+              sentiment="positive"
+              hidden={!statsVisible || filteredTradesCount === 0}
             />
             <Stat
               title="Biggest Loss"
               value={
-                biggestLoss != null ? formatPnlCurrency(biggestLoss) : "—"
+                statsVisible && biggestLoss != null
+                  ? formatPnlCurrency(biggestLoss)
+                  : "—"
               }
-              positive={false}
+              sentiment="negative"
+              hidden={!statsVisible || biggestLoss == null}
             />
-            <Stat title="Long Trades" value={longTrades} />
+            <Stat
+              title="Long Trades"
+              value={statsVisible ? longTrades : "—"}
+              hidden={!statsVisible}
+            />
             <Stat
               title="Largest Streaks"
-              value={`W${maxWinStreak} / L${maxLossStreak}`}
+              value={
+                statsVisible ? `W${maxWinStreak} / L${maxLossStreak}` : "—"
+              }
+              hidden={!statsVisible}
             />
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4 md:p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-white">
+          <div className="tt-profile-v2-analytics-panel">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="tt-profile-v2-analytics-panel-title">
                 Trading Sessions
               </h3>
-              <p className="text-xs text-gray-400">
+              <p className="tt-profile-v2-analytics-panel-meta">
                 {sessionTotal > 0
                   ? `${sessionTotal} trades tagged`
                   : "No session data"}
               </p>
             </div>
             {sessionBreakdown.length === 0 ? (
-              <p className="text-sm text-gray-400">
+              <p className="tt-profile-v2-tab-empty">
                 Add session tags to trades to unlock this breakdown.
               </p>
             ) : (
@@ -246,16 +285,16 @@ function ProfileStatisticsTab({
                 {sessionBreakdown.map((row) => (
                   <div key={row.label} className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-gray-200">
+                      <span className="font-medium text-[var(--tt-text)]">
                         {row.label}
                       </span>
-                      <span className="tabular-nums text-gray-300">
+                      <span className="tabular-nums text-[var(--tt-text-muted)]">
                         {row.pct.toFixed(0)}%
                       </span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                    <div className="tt-profile-v2-analytics-session-bar-track">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-400"
+                        className="tt-profile-v2-analytics-session-bar-fill"
                         style={{
                           width: `${Math.max(4, Math.round(row.pct))}%`,
                         }}
@@ -267,14 +306,15 @@ function ProfileStatisticsTab({
             )}
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4 md:p-6">
-            <div className="mb-3 flex flex-col gap-1 sm:mb-4 sm:flex-row sm:items-end sm:justify-between">
-              <h2 className="text-lg font-semibold text-white">Equity Curve</h2>
-              {filteredTradesCount > 0 ? (
+          <div className="tt-profile-v2-analytics-panel tt-profile-v2-equity-panel">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="tt-profile-v2-analytics-panel-title">
+                Equity Curve
+              </h2>
+              {filteredTradesCount > 0 && statsVisible ? (
                 <p
-                  className={`text-lg font-bold tabular-nums sm:text-xl ${
-                    currentEquity >= 0 ? "text-green-400" : "text-red-400"
-                  }`}
+                  className="tt-profile-v2-analytics-stat-value text-lg sm:text-xl"
+                  data-sentiment={sentimentForValue(currentEquity)}
                 >
                   {formatMoney(currentEquity)}
                 </p>
@@ -282,16 +322,20 @@ function ProfileStatisticsTab({
             </div>
 
             <div
-              className={`tt-profile-stats-equity-chart w-full md:h-64 ${
-                equityChartNarrow
-                  ? "h-[min(52vw,340px)] min-h-[280px]"
-                  : "h-72"
+              className={`tt-profile-v2-equity-chart-wrap ${
+                equityChartNarrow ? "max-md:min-h-[280px]" : ""
               }`}
             >
-              <ProfileEquityLineChart
-                data={equityData}
-                narrow={equityChartNarrow}
-              />
+              {filteredTradesCount > 0 && equityData.length > 0 ? (
+                <ProfileEquityLineChart
+                  data={equityData}
+                  narrow={equityChartNarrow}
+                />
+              ) : (
+                <p className="tt-profile-v2-tab-empty py-8 text-center">
+                  Not enough trade history to chart equity yet.
+                </p>
+              )}
             </div>
           </div>
         </>

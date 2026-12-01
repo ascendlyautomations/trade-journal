@@ -70,11 +70,7 @@ function ProfileTradeGridTile({
   const pnlLabel = pnlFinite
     ? `${pnl >= 0 ? "+" : ""}${formatTileMoney(pnl)}`
     : "—"
-  const pnlClass = pnlFinite
-    ? pnl >= 0
-      ? "text-emerald-400"
-      : "text-red-400"
-    : "text-gray-400"
+  const sentiment = pnlFinite ? (pnl >= 0 ? "positive" : "negative") : undefined
   const secondary = secondaryMetric(trade, pnl, pnlFinite)
   const dateLabel = formatTileDate(trade.created_at)
 
@@ -83,57 +79,55 @@ function ProfileTradeGridTile({
       type="button"
       onClick={() => onOpenTrade(trade)}
       aria-label={`${ticker} ${pnlLabel} ${secondary} ${dateLabel}`}
-      className="group flex w-full flex-col overflow-hidden rounded-md border border-white/10 bg-white/5 text-left transition hover:border-white/25 hover:bg-white/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+      className="tt-profile-v2-trade-grid-tile focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tt-ring)]"
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-black/30">
-        {imageSrc ? (
-          <div className="absolute inset-0">
-            <TradeScreenshotImage
-              src={imageSrc}
-              preset="feed-thumb"
-              objectFit="cover"
-              className="h-full w-full transition duration-300 group-hover:scale-[1.02]"
-              logContext="profile-trade-grid-tile"
-            />
-          </div>
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white/[0.08] to-white/[0.02]"
-            aria-hidden
-          >
-            <span className="text-[10px] font-medium uppercase tracking-wider text-gray-500">
-              No chart
+      {imageSrc ? (
+        <div className="tt-profile-v2-trade-grid-tile-media tt-profile-v2-trade-grid-tile-media--shot relative">
+          <TradeScreenshotImage
+            src={imageSrc}
+            preset="feed-thumb"
+            objectFit="cover"
+            className="h-full w-full"
+            logContext="profile-trade-grid-tile"
+          />
+          {trade.is_pinned ? (
+            <span
+              className="absolute left-1 top-1 text-[10px]"
+              aria-label="Pinned"
+            >
+              📌
             </span>
-          </div>
-        )}
-        {trade.is_pinned ? (
-          <span
-            className="absolute left-1 top-1 text-[10px] drop-shadow"
-            aria-label="Pinned"
-          >
-            📌
-          </span>
-        ) : null}
-      </div>
-
-      <div className="flex h-[40px] flex-col justify-center gap-0.5 border-t border-white/10 px-1.5 py-1">
+          ) : null}
+        </div>
+      ) : null}
+      <div className="tt-profile-v2-trade-grid-tile-footer">
         <div className="flex min-w-0 items-baseline justify-between gap-1">
-          <span className="min-w-0 truncate text-[11px] font-medium leading-none text-white">
+          <span className="truncate font-medium">
             {ticker}
+            {trade.is_pinned && !imageSrc ? (
+              <span className="ml-0.5" aria-label="Pinned">
+                📌
+              </span>
+            ) : null}
           </span>
           <span
-            className={`shrink-0 text-[11px] font-semibold leading-none tabular-nums ${pnlClass}`}
+            className="shrink-0 font-semibold tabular-nums"
+            data-sentiment={sentiment}
+            style={{
+              color:
+                sentiment === "positive"
+                  ? "var(--tt-positive)"
+                  : sentiment === "negative"
+                    ? "var(--tt-negative)"
+                    : undefined,
+            }}
           >
             {pnlLabel}
           </span>
         </div>
-        <div className="flex min-w-0 items-baseline justify-between gap-1">
-          <span className="min-w-0 truncate text-[10px] leading-none text-gray-400">
-            {secondary}
-          </span>
-          <span className="shrink-0 text-[10px] leading-none tabular-nums text-gray-400">
-            {dateLabel}
-          </span>
+        <div className="flex min-w-0 items-baseline justify-between gap-1 opacity-80">
+          <span className="truncate">{secondary}</span>
+          <span className="shrink-0 tabular-nums">{dateLabel}</span>
         </div>
       </div>
     </button>

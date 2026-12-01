@@ -22,7 +22,7 @@ import { countNoun } from "@/lib/countNoun"
 import { tradeRoomSharePath } from "@/lib/tradeRoomShareUrl"
 
 const PANEL_CLASS =
-  "rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:backdrop-blur-none"
+  "tt-explore-v2-panel rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:backdrop-blur-none"
 
 function roomHref(room: PopularTradeRoom): string {
   const key = room.slug?.trim() || room.id

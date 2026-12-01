@@ -1,0 +1,27 @@
+/** Class hooks for Settings Web V2 — scoped under `[data-tt-settings-v2]`. */
+
+export const SETTINGS_V2_CARD = "tt-settings-v2-card"
+export const SETTINGS_V2_STACK = "tt-settings-v2-form-stack"
+export const SETTINGS_V2_GROUP = "tt-settings-v2-group"
+export const SETTINGS_V2_GROUP_TITLE = "tt-settings-v2-group-title"
+export const SETTINGS_V2_GROUP_DESC = "tt-settings-v2-group-desc"
+export const SETTINGS_V2_LABEL = "tt-settings-v2-label"
+export const SETTINGS_V2_HELP = "tt-settings-v2-help"
+export const SETTINGS_V2_INPUT = "tt-settings-v2-input"
+export const SETTINGS_V2_TEXTAREA = "tt-settings-v2-textarea"
+export const SETTINGS_V2_READONLY = "tt-settings-v2-readonly"
+export const SETTINGS_V2_BTN_PRIMARY = "tt-settings-v2-btn-primary"
+export const SETTINGS_V2_BTN_SECONDARY = "tt-settings-v2-btn-secondary"
+export const SETTINGS_V2_BTN_DESTRUCTIVE = "tt-settings-v2-btn-destructive"
+export const SETTINGS_V2_LIST = "tt-settings-v2-list"
+export const SETTINGS_V2_LIST_ROW = "tt-settings-v2-list-row"
+export const SETTINGS_V2_LIST_ROW_TITLE = "tt-settings-v2-list-row-title"
+export const SETTINGS_V2_LIST_ROW_SUB = "tt-settings-v2-list-row-sub"
+export const SETTINGS_V2_EMPTY = "tt-settings-v2-empty"
+export const SETTINGS_V2_ERROR = "tt-settings-v2-error"
+export const SETTINGS_V2_SELECT_TRIGGER =
+  "tt-settings-v2-input flex min-w-0 cursor-pointer items-center justify-between text-left text-sm"
+
+export const SETTINGS_V2_ACCOUNT_ROW = "tt-settings-v2-account-row"
+export const SETTINGS_V2_CHIP = "tt-settings-v2-chip"
+export const SETTINGS_V2_FORM_STACK_WIDE = "tt-settings-v2-form-stack--wide"

@@ -1,5 +1,6 @@
 "use client"
 
+import type { ComponentProps } from "react"
 import StorageImage from "@/app/components/ui/StorageImage"
 import type { StorageImagePreset } from "@/lib/optimizedStorageImage"
 
@@ -17,6 +18,7 @@ type TradeScreenshotImageProps = {
   logContext?: string
   priority?: boolean
   fallbackToOriginal?: boolean
+  onError?: ComponentProps<typeof StorageImage>["onError"]
 }
 
 /**
@@ -34,6 +36,7 @@ export default function TradeScreenshotImage({
   onClick,
   priority = false,
   fallbackToOriginal = true,
+  onError,
 }: TradeScreenshotImageProps) {
   const clickHandler = onClick
     ? (event: React.SyntheticEvent) => {
@@ -66,6 +69,7 @@ export default function TradeScreenshotImage({
           : undefined
       }
       onClick={clickHandler}
+      onError={onError}
     />
   )
 }

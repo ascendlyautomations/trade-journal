@@ -1,10 +1,11 @@
 "use client"
 
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import AchievementCard from "@/app/components/AchievementCard"
 import ProfileAchievementSocialCard from "@/app/components/ProfileAchievementSocialCard"
 import type { FeedLikeMeta } from "@/app/components/feed/FeedPostCard"
 import type { Achievement } from "@/lib/achievements"
+import { isAchievementShowcasePinned } from "@/lib/profilePinnedContent"
 import ProfilePrivateTabMessage from "./ProfilePrivateTabMessage"
 
 type SocialCardComments = ComponentProps<
@@ -23,6 +24,9 @@ type ProfileAchievementsTabProps = {
   likesByPost: Record<string, FeedLikeMeta>
   likeBusyByPost: Record<string, boolean>
   commentsByPost: Record<string, SocialCardComments>
+  pinnedPositions: ReadonlyMap<string, number>
+  isOwnProfile: boolean
+  pinBusyAchievementId: string | null
   onOpenDetail: (achievement: Achievement) => void
   onLike: (postId: string) => void
   onOpenPost: (
@@ -31,6 +35,7 @@ type ProfileAchievementsTabProps = {
     focusComments: boolean
   ) => void
   onShare: (achievement: Achievement, postId: string) => void
+  onToggleShowcasePin?: (achievement: Achievement) => void
 }
 
 export default function ProfileAchievementsTab({
@@ -43,36 +48,62 @@ export default function ProfileAchievementsTab({
   likesByPost,
   likeBusyByPost,
   commentsByPost,
+  pinnedPositions,
+  isOwnProfile,
+  pinBusyAchievementId,
   onOpenDetail,
   onLike,
   onOpenPost,
   onShare,
+  onToggleShowcasePin,
 }: ProfileAchievementsTabProps) {
-  const renderAchievement = (
-    achievement: Achievement,
-    featured: boolean
-  ) => {
-    const postId = achievementPostIds[String(achievement.id)]
+  const renderAchievement = (achievement: Achievement) => {
+    const achievementId = String(achievement.id)
+    const postId = achievementPostIds[achievementId]
+    const showPinBadge =
+      isAchievementShowcasePinned(achievementId, pinnedPositions) ||
+      achievement.is_featured
+
+    const ownerMenu =
+      isOwnProfile && onToggleShowcasePin ? (
+        <div
+          className="tt-profile-v2-achievement-actions"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            disabled={pinBusyAchievementId === achievementId}
+            className="tt-profile-v2-achievement-menu-btn"
+            onClick={() => onToggleShowcasePin(achievement)}
+          >
+            {isAchievementShowcasePinned(achievementId, pinnedPositions)
+              ? "Unpin"
+              : "Pin"}
+          </button>
+        </div>
+      ) : null
+
     if (!postId) {
       return (
-        <AchievementCard
-          key={achievement.id}
+        <ProfileV2AchievementTile
+          key={achievementId}
           achievement={achievement}
-          featured={featured || undefined}
-          showVisibility={featured ? false : undefined}
+          showPinBadge={showPinBadge}
           onOpenDetail={onOpenDetail}
+          ownerMenu={ownerMenu}
         />
       )
     }
 
     return (
       <ProfileAchievementSocialCard
-        key={achievement.id}
+        key={achievementId}
         achievement={achievement}
         achievementPostId={postId}
         profileUserId={profileUserId}
-        featured={featured || undefined}
-        showVisibility={featured ? false : undefined}
+        profileV2
+        showPinBadge={showPinBadge}
         currentUser={currentUserId ? { id: currentUserId } : null}
         likeMeta={likesByPost[postId] || EMPTY_LIKE_META}
         likeBusy={!!likeBusyByPost[postId]}
@@ -83,60 +114,70 @@ export default function ProfileAchievementsTab({
         onSharePost={
           currentUserId ? () => onShare(achievement, postId) : undefined
         }
+        ownerMenu={ownerMenu}
       />
     )
   }
 
   return (
-    <div className="space-y-4">
+    <div className="tt-profile-v2-achievements-tab w-full min-w-0">
       {!canView ? (
         <ProfilePrivateTabMessage />
       ) : !ready ? (
-        <div className="tt-profile-browse-grid tt-profile-achievement-grid grid gap-3 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-40 animate-pulse rounded-xl border border-white/10 bg-white/5"
-            />
+        <div className="tt-profile-v2-achievements-gallery">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="tt-profile-v2-achievement-skeleton" />
           ))}
         </div>
       ) : achievements.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center">
-          <p className="text-sm text-gray-300 max-md:text-[color:var(--tt-text-muted,#57606a)]">
-            {currentUserId === profileUserId
-              ? "No achievements yet."
-              : "No public achievements yet."}
-          </p>
-        </div>
+        <p className="tt-profile-v2-tab-empty text-center">
+          {currentUserId === profileUserId
+            ? "No achievements yet."
+            : "No public achievements yet."}
+        </p>
       ) : (
-        <>
-          <div className="space-y-3 md:hidden">
-            {achievements
-              .filter((achievement) => achievement.is_featured)
-              .map((achievement) => renderAchievement(achievement, true))}
-            {achievements
-              .filter((achievement) => !achievement.is_featured)
-              .map((achievement) => renderAchievement(achievement, false))}
-          </div>
-          <div className="hidden space-y-4 md:block">
-            {achievements.some((achievement) => achievement.is_featured) ? (
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-white">Featured</h3>
-                <div className="tt-profile-browse-grid tt-profile-achievement-grid grid gap-3 sm:grid-cols-2">
-                  {achievements
-                    .filter((achievement) => achievement.is_featured)
-                    .map((achievement) => renderAchievement(achievement, true))}
-                </div>
-              </div>
-            ) : null}
-            <div className="tt-profile-browse-grid tt-profile-achievement-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {achievements
-                .filter((achievement) => !achievement.is_featured)
-                .map((achievement) => renderAchievement(achievement, false))}
-            </div>
-          </div>
-        </>
+        <div className="tt-profile-v2-achievements-gallery">
+          {achievements.map((achievement) => renderAchievement(achievement))}
+        </div>
       )}
     </div>
+  )
+}
+
+function ProfileV2AchievementTile({
+  achievement,
+  showPinBadge,
+  onOpenDetail,
+  ownerMenu,
+}: {
+  achievement: Achievement
+  showPinBadge: boolean
+  onOpenDetail: (achievement: Achievement) => void
+  ownerMenu: ReactNode
+}) {
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpenDetail(achievement)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          onOpenDetail(achievement)
+        }
+      }}
+      className="tt-profile-v2-achievement-tile cursor-pointer"
+    >
+      <div className="tt-profile-v2-achievement-tile-inner">
+        <AchievementCard
+          achievement={achievement}
+          profileV2
+          showPinBadge={showPinBadge}
+          showVisibility={false}
+          onOpenDetail={onOpenDetail}
+        />
+        {ownerMenu}
+      </div>
+    </article>
   )
 }

@@ -76,6 +76,14 @@ export type CsvImportPanelProps = {
   importSource?: string
   /** When a CSV contains exactly one valid trade, route to Quick Trade instead of bulk import. */
   onSingleTradeDetected?: (patch: QuickTradeCsvFormPatch) => void
+  /** Hide long format help (parent shows platform guidance). */
+  suppressInlineFormatHelp?: boolean
+  /** Hide first-row JSON debug preview. */
+  hideRawJsonPreview?: boolean
+  /** Compact drag-and-drop target around file input. */
+  enableDragDrop?: boolean
+  /** Optional class on primary import button. */
+  importButtonClassName?: string
 }
 
 export default function CsvImportPanel({
@@ -87,6 +95,10 @@ export default function CsvImportPanel({
   requireSelectedAccount = false,
   importSource = "csv_import_panel",
   onSingleTradeDetected,
+  suppressInlineFormatHelp = false,
+  hideRawJsonPreview = false,
+  enableDragDrop = false,
+  importButtonClassName,
 }: CsvImportPanelProps) {
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
   const { user, profile } = useUserProfile()
@@ -104,6 +116,8 @@ export default function CsvImportPanel({
   const importingRef = useRef(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const lastCsvFileRef = useRef<File | null>(null)
+  const [dragActive, setDragActive] = useState(false)
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
 
   function endImport() {
     importingRef.current = false
@@ -129,6 +143,7 @@ export default function CsvImportPanel({
     setDiagnostics(null)
     setCsvSupportFile(null)
     lastCsvFileRef.current = null
+    setSelectedFileName(null)
     resetFileInput()
   }
 
@@ -175,6 +190,7 @@ export default function CsvImportPanel({
     }
 
     lastCsvFileRef.current = file
+    setSelectedFileName(file.name)
     setCsvSupportFile(file)
     setFailureModalOpen(false)
 
@@ -544,6 +560,25 @@ export default function CsvImportPanel({
 
   const isTradovateFormat = parsed.length > 0 && isTradovateCsvRow(parsed[0])
 
+  const fileInput = (
+    <input
+      ref={fileInputRef}
+      id={fileInputId}
+      type="file"
+      accept=".csv"
+      disabled={loading}
+      onChange={(e) => {
+        const file = e.target.files?.[0]
+        if (file) void handleFile(file)
+      }}
+      className={
+        enableDragDrop
+          ? "sr-only"
+          : "block w-full text-sm text-gray-300 file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-3 file:py-2.5 file:text-sm file:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-60"
+      }
+    />
+  )
+
   return (
     <div className={compact ? "space-y-3" : "space-y-4"}>
       <FeedbackModal {...feedbackModalProps} />
@@ -573,18 +608,42 @@ export default function CsvImportPanel({
         />
       ) : null}
 
-      <input
-        ref={fileInputRef}
-        id={fileInputId}
-        type="file"
-        accept=".csv"
-        disabled={loading}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file) void handleFile(file)
-        }}
-        className="block w-full text-sm text-gray-300 file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-3 file:py-2.5 file:text-sm file:text-emerald-200 disabled:cursor-not-allowed disabled:opacity-60"
-      />
+      {enableDragDrop ? (
+        <div
+          className="tt-import-v2-dropzone"
+          data-active={dragActive ? "true" : "false"}
+          onDragEnter={(e) => {
+            e.preventDefault()
+            setDragActive(true)
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault()
+            setDragActive(false)
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragActive(false)
+            const file = e.dataTransfer.files?.[0]
+            if (file) void handleFile(file)
+          }}
+        >
+          {fileInput}
+          <p className="mb-2 font-medium text-[var(--tt-text)]">
+            {selectedFileName ?? "Choose or drop a .csv file"}
+          </p>
+          <button
+            type="button"
+            disabled={loading}
+            className="rounded-md border border-[var(--tt-border)] px-3 py-2 text-sm font-medium text-[var(--tt-text)]"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Browse files
+          </button>
+        </div>
+      ) : (
+        fileInput
+      )}
 
       {parsed.length > 0 ? (
         <p className="text-xs text-gray-400">
@@ -593,19 +652,21 @@ export default function CsvImportPanel({
         </p>
       ) : null}
 
-      {!compact ? (
-        <p className="text-sm text-gray-400">
-          Tradovate raw exports (buyPrice / sellPrice) or flexible broker CSV: headers like Date /
-          Trade Date, Symbol / Ticker, Direction / Side, PnL / Realized P&L, optional entry/exit,
-          contracts, session, account fields.
-        </p>
-      ) : (
-        <p className="text-xs text-gray-400">
-          Tradovate exports or flexible CSV with date, symbol, side, and P&amp;L columns.
-        </p>
-      )}
+      {!suppressInlineFormatHelp ? (
+        !compact ? (
+          <p className="text-sm text-gray-400">
+            Tradovate raw exports (buyPrice / sellPrice) or flexible broker CSV: headers like Date /
+            Trade Date, Symbol / Ticker, Direction / Side, PnL / Realized P&L, optional entry/exit,
+            contracts, session, account fields.
+          </p>
+        ) : (
+          <p className="text-xs text-gray-400">
+            Tradovate exports or flexible CSV with date, symbol, side, and P&amp;L columns.
+          </p>
+        )
+      ) : null}
 
-      {parsed.length > 0 && !compact ? (
+      {parsed.length > 0 && !compact && !hideRawJsonPreview ? (
         <pre className="max-h-40 overflow-auto bg-black/40 p-2 text-xs">
           {JSON.stringify(parsed[0], null, 2)}
         </pre>
@@ -658,7 +719,10 @@ export default function CsvImportPanel({
           type="button"
           onClick={() => void handleImport()}
           disabled={loading || (requireSelectedAccount && !selectedAccount)}
-          className="w-full rounded-xl bg-blue-500 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
+          className={
+            importButtonClassName ??
+            "w-full rounded-xl bg-blue-500 px-4 py-2.5 font-semibold text-white transition hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
+          }
         >
           {loading ? "Importing trades…" : "Import trades"}
         </button>

@@ -15,6 +15,8 @@ import { useAutoResizeTextarea } from "@/lib/useAutoResizeTextarea"
 import { applyTextareaNewlineInsert } from "@/lib/insertTextareaNewline"
 import { useVoiceRecorder } from "@/lib/useVoiceRecorder"
 import { formatVoiceDuration, type VoiceRecordingFormat } from "@/lib/voiceMessage"
+import { BarChart2, ImageIcon, Mic, Plus, SendHorizontal } from "lucide-react"
+import { MESSAGES_V2_COMPOSER_ACTION_CLASS } from "@/lib/messagesV2Ui"
 
 export type VoiceSendPayload = {
   blob: Blob
@@ -37,12 +39,21 @@ export type DmStyleComposerProps = {
   voiceDisabled?: boolean
   /** Shown above the input row (e.g. typing indicator) */
   beforeRow?: ReactNode
-  /** Shown below the input row (e.g. “Seen”, file name) */
+  /** Shown below the input row (e.g. selected file name) */
   afterRow?: ReactNode
   /** Optional ref on the hidden file input (Messages clears this after send) */
   fileInputRef?: RefObject<HTMLInputElement | null>
   /** Phone-web Messages only. Never set from Rooms or Capacitor. */
   mobileWebPresentation?: boolean
+  /**
+   * `shift-newline`: Enter sends, Shift+Enter newline (Messages V2).
+   * `ctrl-newline`: legacy Enter sends, Ctrl/Cmd+Enter newline.
+   */
+  keyboardSendStyle?: "shift-newline" | "ctrl-newline"
+  /** V2 composer field class hook */
+  textFieldClassName?: string
+  /** Messages V2 desktop/web chrome (semantic composer bar + Lucide actions). */
+  messagesV2Chrome?: boolean
 }
 
 const desktopActionBtnClass =
@@ -97,8 +108,12 @@ export default function DmStyleComposer({
   afterRow,
   fileInputRef,
   mobileWebPresentation = false,
+  keyboardSendStyle = "ctrl-newline",
+  textFieldClassName,
+  messagesV2Chrome = false,
 }: DmStyleComposerProps) {
   const [mobileAttachOpen, setMobileAttachOpen] = useState(false)
+  const [desktopAttachOpen, setDesktopAttachOpen] = useState(false)
   const fileInputId = useId()
   const textareaRef = useAutoResizeTextarea(value, {
     maxLines: MAX_TEXTAREA_LINES,
@@ -111,7 +126,11 @@ export default function DmStyleComposer({
   const canSendText = value.trim().length > 0
   const voiceEnabled = Boolean(onSendVoice) && !voiceDisabled
   const showMic =
-    voiceEnabled && !canSendText && voiceRecorder.phase !== "recording"
+    voiceEnabled && voiceRecorder.phase !== "recording"
+  const useUnifiedAttach = messagesV2Chrome && showShare
+  const desktopActionClass = messagesV2Chrome
+    ? MESSAGES_V2_COMPOSER_ACTION_CLASS
+    : desktopActionBtnClass
 
   useLayoutEffect(() => {
     const el = textareaRef.current
@@ -131,8 +150,37 @@ export default function DmStyleComposer({
     voiceRecorder.consumeCompletedTake,
   ])
 
+  useEffect(() => {
+    if (!desktopAttachOpen) return
+    const handlePointer = (event: MouseEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      const root = textareaRef.current?.closest(".tt-messages-v2-composer-shell")
+      if (root?.contains(target)) return
+      setDesktopAttachOpen(false)
+    }
+    document.addEventListener("mousedown", handlePointer)
+    return () => document.removeEventListener("mousedown", handlePointer)
+  }, [desktopAttachOpen, textareaRef])
+
   function handleTextareaKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key !== "Enter") return
+    if (e.nativeEvent.isComposing) return
+
+    if (keyboardSendStyle === "shift-newline") {
+      if (e.shiftKey) {
+        e.preventDefault()
+        pendingCaretRef.current = applyTextareaNewlineInsert(
+          e.currentTarget,
+          value,
+          onChange
+        )
+        return
+      }
+      e.preventDefault()
+      if (!sendDisabled && canSendText) onSend()
+      return
+    }
 
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault()
@@ -164,9 +212,15 @@ export default function DmStyleComposer({
     await voiceRecorder.finish()
   }
 
+  const shellPaddingClass = messagesV2Chrome
+    ? "p-3 md:p-3"
+    : "p-2 md:p-4"
+
   return (
     <div
-      className={`relative mt-auto shrink-0 border-t border-white/10 bg-[#0B1220] p-2 md:bg-[#020617] md:p-4${
+      className={`relative mt-auto shrink-0 overflow-visible border-t border-white/10 bg-[#0B1220] ${shellPaddingClass} md:bg-[#020617]${
+        messagesV2Chrome ? " tt-messages-v2-composer-shell" : ""
+      }${
         mobileWebPresentation
           ? " max-md:bg-[#0B1220] max-md:p-2.5 max-md:pb-[max(0.625rem,env(safe-area-inset-bottom))]"
           : ""
@@ -186,7 +240,13 @@ export default function DmStyleComposer({
         <div className="flex w-full items-center gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-red-500" />
-            <span className="font-mono text-sm text-white">
+            <span
+              className={`font-mono text-sm ${
+                messagesV2Chrome
+                  ? "text-[color:var(--tt-text)]"
+                  : "text-white"
+              }`}
+            >
               {formatVoiceDuration(voiceRecorder.elapsedMs / 1000)}
             </span>
           </div>
@@ -194,7 +254,11 @@ export default function DmStyleComposer({
             type="button"
             aria-label="Cancel recording"
             onClick={voiceRecorder.cancel}
-            className="shrink-0 rounded px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white"
+            className={
+              messagesV2Chrome
+                ? "shrink-0 rounded-md px-3 py-2 text-sm text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)] hover:text-[color:var(--tt-text)]"
+                : "shrink-0 rounded px-3 py-2 text-sm text-gray-300 hover:bg-white/10 hover:text-white"
+            }
           >
             Cancel
           </button>
@@ -202,13 +266,76 @@ export default function DmStyleComposer({
             type="button"
             aria-label="Send voice message"
             onClick={() => void handleVoiceSend()}
-            className="shrink-0 rounded bg-blue-500 px-3 py-2 text-sm font-medium text-white hover:bg-blue-600"
+            className={
+              messagesV2Chrome
+                ? "shrink-0 rounded-md bg-[color:var(--tt-accent)] px-3 py-2 text-sm font-medium text-[color:var(--tt-on-accent)] hover:brightness-105"
+                : "shrink-0 rounded bg-blue-500 px-3 py-2 text-sm font-medium text-white hover:bg-blue-600"
+            }
           >
             Send
           </button>
         </div>
       ) : (
-        <div className="flex w-full items-end gap-1.5">
+        <div
+          className={`relative flex w-full gap-2 ${
+            messagesV2Chrome ? "items-center" : "items-end gap-1.5"
+          }`}
+        >
+          {useUnifiedAttach ? (
+            <>
+              <button
+                type="button"
+                aria-label="Attachments"
+                aria-expanded={desktopAttachOpen}
+                onClick={() => {
+                  if (mobileWebPresentation && typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+                    setMobileAttachOpen(true)
+                    return
+                  }
+                  setDesktopAttachOpen((open) => !open)
+                }}
+                className={desktopActionClass}
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+              </button>
+              {desktopAttachOpen ? (
+                <div
+                  className="tt-messages-v2-composer-attach-menu tt-messages-v2-portaled-menu absolute bottom-full left-0 z-[120] mb-2 min-w-[11.5rem] rounded-[var(--tt-radius-md)] border p-1 shadow-lg max-md:hidden"
+                  role="menu"
+                >
+                  {onTradeClick ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={tradeDisabled}
+                      onClick={() => {
+                        setDesktopAttachOpen(false)
+                        openTradePicker()
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] disabled:opacity-50"
+                    >
+                      <BarChart2 className="h-4 w-4 shrink-0" aria-hidden />
+                      Send Trade
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={imageDisabled}
+                    onClick={() => {
+                      setDesktopAttachOpen(false)
+                      openPhotoPicker()
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] disabled:opacity-50"
+                  >
+                    <ImageIcon className="h-4 w-4 shrink-0" aria-hidden />
+                    Send Image
+                  </button>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+
           <textarea
             ref={textareaRef}
             rows={1}
@@ -220,12 +347,14 @@ export default function DmStyleComposer({
             enterKeyHint={mobileWebPresentation ? "send" : undefined}
             autoCorrect="on"
             className={
-              mobileWebPresentation
+              textFieldClassName ??
+              (mobileWebPresentation
                 ? `${messageFieldClass} max-md:min-h-11 max-md:rounded-[14px] max-md:px-3.5 max-md:py-2.5 max-md:text-[16px]`
-                : messageFieldClass
+                : messageFieldClass)
             }
           />
-          {showShare ? (
+
+          {!useUnifiedAttach && showShare ? (
             <button
               type="button"
               aria-label="Share photo or trade"
@@ -238,24 +367,33 @@ export default function DmStyleComposer({
               <SharePlusIcon className="h-5 w-5" />
             </button>
           ) : null}
-          <label
-            htmlFor={fileInputId}
-            className={`${desktopActionBtnClass} hidden cursor-pointer md:flex`}
-          >
-            <span aria-hidden>📷</span>
-          </label>
-          {onTradeClick ? (
-            <button
-              type="button"
-              onClick={onTradeClick}
-              disabled={tradeDisabled}
-              aria-label="Send a trade"
-              title="Send a trade"
-              className={`${desktopActionBtnClass} hidden md:flex`}
-            >
-              <span aria-hidden>📊</span>
-            </button>
+          {!useUnifiedAttach ? (
+            <>
+              <label
+                htmlFor={fileInputId}
+                className={`${desktopActionClass} hidden cursor-pointer md:flex`}
+              >
+                {messagesV2Chrome ? (
+                  <ImageIcon className="h-4 w-4" aria-hidden />
+                ) : (
+                  <span aria-hidden>📷</span>
+                )}
+              </label>
+              {onTradeClick ? (
+                <button
+                  type="button"
+                  onClick={onTradeClick}
+                  disabled={tradeDisabled}
+                  aria-label="Send a trade"
+                  title="Send a trade"
+                  className={`${desktopActionClass} hidden md:flex`}
+                >
+                  <span aria-hidden>📊</span>
+                </button>
+              ) : null}
+            </>
           ) : null}
+
           {showMic ? (
             <button
               type="button"
@@ -263,12 +401,27 @@ export default function DmStyleComposer({
               title="Record voice message"
               disabled={voiceDisabled}
               onClick={() => void voiceRecorder.start()}
-              className={`${desktopActionBtnClass} flex`}
+              className={`${desktopActionClass} flex`}
             >
-              <span aria-hidden>🎤</span>
+              {messagesV2Chrome ? (
+                <Mic className="h-4 w-4" aria-hidden />
+              ) : (
+                <span aria-hidden>🎤</span>
+              )}
             </button>
           ) : null}
-          {canSendText ? (
+
+          {messagesV2Chrome ? (
+            <button
+              type="button"
+              aria-label="Send message"
+              onClick={onSend}
+              disabled={sendDisabled || !canSendText}
+              className="tt-messages-v2-composer-send flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] bg-[color:var(--tt-accent)] text-[color:var(--tt-on-accent)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <SendHorizontal className="h-4 w-4" aria-hidden />
+            </button>
+          ) : canSendText ? (
             <button
               type="button"
               onClick={onSend}
@@ -287,7 +440,7 @@ export default function DmStyleComposer({
       {voiceRecorder.lastError ? (
         <p className="mt-2 text-xs text-red-400">{voiceRecorder.lastError}</p>
       ) : null}
-      {afterRow ? <div className="mt-2">{afterRow}</div> : null}
+      {afterRow ? <div className="mt-1.5">{afterRow}</div> : null}
 
       {mobileAttachOpen ? (
         <div

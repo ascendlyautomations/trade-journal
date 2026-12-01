@@ -39,10 +39,10 @@ export default function BroadcastListenControls({
   const iconSize = 16
   const buttonClass =
     tone === "bar"
-      ? "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[color:var(--chrome-foreground,#f3f4f6)] active:bg-white/10"
+      ? "tt-broadcast-listen-btn h-9 w-9 shrink-0 rounded-full p-0"
       : tone === "mini"
-        ? "rounded-md border border-white/15 p-1 text-white"
-        : "inline-flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm"
+        ? "tt-broadcast-listen-btn p-1"
+        : "tt-broadcast-listen-btn"
 
   return (
     <>

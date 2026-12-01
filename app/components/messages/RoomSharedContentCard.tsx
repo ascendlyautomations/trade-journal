@@ -57,6 +57,8 @@ function RoomSharedContentCard({
         tradeId={reference.tradeId}
         viewerUserId={viewerUserId}
         onViewTrade={onViewTrade}
+        layout="dm"
+        presentation="message-attachment"
         deferUntilVisible={deferUntilVisible}
         optimizeMessagePreview
         className={className}

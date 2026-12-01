@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { sortMemberRoomsWithFavorites } from "@/lib/tradeRoomFavoriteOrdering"
 import {
   TRADE_ROOM_DETAIL_SELECT,
   type TradeRoomRow,
@@ -6,7 +7,7 @@ import {
 
 /** Matches native `DefaultRoomRepository.memberRoomSelect` (compact field list). */
 const MEMBER_ROOM_DETAIL_COMPACT = TRADE_ROOM_DETAIL_SELECT.replace(/,\s+/g, ",")
-const MEMBER_ROOM_EMBED_SELECT = `room_id,room:rooms!room_members_room_id_fkey(${MEMBER_ROOM_DETAIL_COMPACT})`
+const MEMBER_ROOM_EMBED_SELECT = `room_id,is_favorited,room:rooms!room_members_room_id_fkey(${MEMBER_ROOM_DETAIL_COMPACT})`
 
 export type MemberRoomRow = TradeRoomRow & {
   avatar_url?: string | null
@@ -14,6 +15,7 @@ export type MemberRoomRow = TradeRoomRow & {
 
 export type MemberRoomsFetchResult = {
   rooms: MemberRoomRow[]
+  favoritedRoomIds: string[]
   failed: boolean
   /** Member rows returned but no rooms decoded (embed/RLS); do not wipe cached list. */
   incomplete: boolean
@@ -52,17 +54,6 @@ async function fetchRoomsByIds(
   return (data ?? []) as MemberRoomRow[]
 }
 
-function sortMemberRooms(items: MemberRoomRow[], userId: string): MemberRoomRow[] {
-  return [...items].sort((a, b) => {
-    const aOwn = a.owner_user_id === userId
-    const bOwn = b.owner_user_id === userId
-    if (aOwn && !bOwn) return -1
-    if (!aOwn && bOwn) return 1
-    return String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, {
-      sensitivity: "base",
-    })
-  })
-}
 
 /** Native iOS `memberRooms`: embed from `room_members`, merge owned `rooms`, owner-first sort. */
 export async function fetchMemberRoomsForSidebar(
@@ -79,6 +70,7 @@ export async function fetchMemberRoomsForSidebar(
     console.error("member rooms fetch:", error)
     return {
       rooms: [],
+      favoritedRoomIds: [],
       failed: true,
       incomplete: false,
       errorMessage: error.message ?? "Could not load your Trade Rooms.",
@@ -88,17 +80,22 @@ export async function fetchMemberRoomsForSidebar(
 
   type MembershipRow = {
     room_id?: string | null
+    is_favorited?: boolean | null
     room?: MemberRoomRow | MemberRoomRow[] | null
   }
 
   const memberships = (data ?? []) as MembershipRow[]
   const items: MemberRoomRow[] = []
+  const favoritedRoomIds: string[] = []
   const seen = new Set<string>()
   const embedMissingIds: string[] = []
 
   for (const membership of memberships) {
     const roomId =
       typeof membership.room_id === "string" ? membership.room_id.trim() : ""
+    if (membership.is_favorited === true && roomId) {
+      favoritedRoomIds.push(roomId)
+    }
     const room = parseEmbeddedRoom(membership.room)
     if (room) {
       if (!seen.has(room.id)) {
@@ -137,12 +134,14 @@ export async function fetchMemberRoomsForSidebar(
     }
   }
 
-  const sorted = sortMemberRooms(items, userId)
+  const favoriteSet = new Set(favoritedRoomIds)
+  const sorted = sortMemberRoomsWithFavorites(items, userId, favoriteSet)
   const membershipRowCount = memberships.length
   const incomplete = membershipRowCount > 0 && sorted.length === 0
 
   return {
     rooms: sorted,
+    favoritedRoomIds: [...favoriteSet],
     failed: false,
     incomplete,
     errorMessage: incomplete
@@ -154,14 +153,14 @@ export async function fetchMemberRoomsForSidebar(
 
 export function upsertMemberRoomInList(
   rooms: MemberRoomRow[],
-  room: MemberRoomRow
+  room: MemberRoomRow,
+  userId: string,
+  favoriteRoomIds: ReadonlySet<string>
 ): MemberRoomRow[] {
   if (typeof room.id !== "string" || !room.id.trim()) return rooms
   const next = rooms.filter((r) => r.id !== room.id)
   next.push(room)
-  return next.sort((a, b) =>
-    String(a.name ?? "").localeCompare(String(b.name ?? ""))
-  )
+  return sortMemberRoomsWithFavorites(next, userId, favoriteRoomIds)
 }
 
 export function removeMemberRoomFromList(

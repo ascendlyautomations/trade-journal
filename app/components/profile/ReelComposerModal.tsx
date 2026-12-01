@@ -266,10 +266,10 @@ export default function ReelComposerModal({
               type="button"
               disabled={validating}
               onClick={() => fileInputRef.current?.click()}
-              className={`tt-create-media-picker flex w-full flex-col items-center justify-center gap-2 border border-dashed text-center transition disabled:opacity-60 max-md:min-h-[11rem] md:rounded-xl md:border-white/20 md:bg-white/5 md:hover:border-emerald-400/40 md:hover:bg-emerald-500/10 ${
+              className={`tt-create-media-picker tt-create-v2-media-picker flex w-full flex-col items-center justify-center gap-2 text-center transition disabled:opacity-60 max-md:min-h-[11rem] ${
                 layout === "page"
                   ? "px-6 py-14 md:min-h-[220px] sm:min-h-[280px]"
-                  : "px-4 py-10 md:border-white/20 md:bg-white/5"
+                  : "px-4 py-10"
               }`}
             >
               <span className="text-2xl" aria-hidden>

@@ -23,6 +23,18 @@ describe("tradeVisibleInCalendarFilters", () => {
     )
   })
 
+  it("includes trades in copy-trading-all linked accounts", () => {
+    const trade = { account_id: "acc-copy", mode: "copy_traded" }
+    assert.equal(
+      tradeVisibleInCalendarFilters(trade, {
+        accountFilter: "copy-trading-all",
+        selectedMode: "all",
+        copyTradingAllAccountIds: ["acc-src", "acc-copy"],
+      }),
+      true
+    )
+  })
+
   it("still applies the mode filter with the account filter", () => {
     const accountA = { id: "acct-a", name: "Eval", account_size: "50k" }
     const trade = { account_id: "acct-a", mode: "paper", account_type: "sim" }

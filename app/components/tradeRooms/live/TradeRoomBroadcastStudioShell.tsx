@@ -31,14 +31,14 @@ export default function TradeRoomBroadcastStudioShell({
 }: Props) {
   return (
     <div
-      className="fixed inset-0 z-[10040] flex flex-col bg-zinc-950 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] text-white"
+      className="tt-broadcast-studio-shell fixed inset-0 z-[10040] flex flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]"
       data-broadcast-studio-mode={mode}
       data-tt-broadcast-media="true"
     >
-      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-3">
+      <header className="flex shrink-0 items-center gap-3 border-b px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{title}</p>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-white/70">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--tt-text-secondary)]">
             {headerMeta}
           </div>
         </div>

@@ -31,14 +31,17 @@ type FollowListModalProps = {
   profileId: string
   kind: FollowListKind
   isOwnProfile: boolean
+  presentation?: "legacy" | "profileV2"
 }
 
 function FollowListEmpty({
   kind,
   isOwnProfile,
+  profileV2 = false,
 }: {
   kind: FollowListKind
   isOwnProfile: boolean
+  profileV2?: boolean
 }) {
   if (kind === "followers") {
     if (isOwnProfile) {
@@ -50,7 +53,15 @@ function FollowListEmpty({
         />
       )
     }
-    return <p className="text-sm text-gray-400">No followers yet.</p>
+    return (
+      <p
+        className={
+          profileV2 ? "tt-profile-v2-follow-empty" : "text-sm text-gray-400"
+        }
+      >
+        No followers yet.
+      </p>
+    )
   }
 
   if (isOwnProfile) {
@@ -71,7 +82,15 @@ function FollowListEmpty({
     )
   }
 
-  return <p className="text-sm text-gray-400">Not following anyone yet.</p>
+  return (
+    <p
+      className={
+        profileV2 ? "tt-profile-v2-follow-empty" : "text-sm text-gray-400"
+      }
+    >
+      Not following anyone yet.
+    </p>
+  )
 }
 
 function UserRowsSkeleton() {
@@ -108,7 +127,9 @@ export default function FollowListModal({
   profileId,
   kind,
   isOwnProfile,
+  presentation = "legacy",
 }: FollowListModalProps) {
+  const profileV2 = presentation === "profileV2"
   const [mounted, setMounted] = useState(false)
   const [users, setUsers] = useState<FollowListUser[]>([])
   const [nextOffset, setNextOffset] = useState(0)
@@ -252,7 +273,13 @@ export default function FollowListModal({
   if (initialLoading) {
     body = <UserRowsSkeleton />
   } else if (users.length === 0) {
-    body = <FollowListEmpty kind={kind} isOwnProfile={isOwnProfile} />
+    body = (
+      <FollowListEmpty
+        kind={kind}
+        isOwnProfile={isOwnProfile}
+        profileV2={profileV2}
+      />
+    )
   } else {
     body = (
       <>
@@ -263,10 +290,14 @@ export default function FollowListModal({
               userId={u.id}
               username={u.username}
               onClick={onClose}
-              className="flex cursor-pointer items-center gap-3 rounded-lg p-2 transition hover:bg-white/10"
+              className={
+                profileV2
+                  ? "tt-profile-v2-follow-row flex cursor-pointer items-center gap-3"
+                  : "flex cursor-pointer items-center gap-3 rounded-lg p-2 transition hover:bg-white/10"
+              }
             >
               <ProfileAvatarImg src={u.avatar_url} className="h-8 w-8" />
-              <span className="text-white">{u.username}</span>
+              <span className={profileV2 ? "" : "text-white"}>{u.username}</span>
             </ProfileLink>
           ))}
         </div>
@@ -286,7 +317,9 @@ export default function FollowListModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className={`fixed inset-0 z-[10050] flex items-center justify-center p-4 backdrop-blur-sm ${
+        profileV2 ? "tt-profile-v2-follow-modal-backdrop" : "bg-black/70"
+      }`}
       role="presentation"
       onClick={onClose}
     >
@@ -294,7 +327,11 @@ export default function FollowListModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="follow-list-modal-title"
-        className="flex max-h-[min(80dvh,28rem)] w-full max-w-xs flex-col overflow-hidden rounded-xl border border-white/15 bg-[#0f172a] text-gray-100 shadow-xl"
+        className={`flex max-h-[min(80dvh,28rem)] w-full max-w-xs flex-col overflow-hidden ${
+          profileV2
+            ? "tt-profile-v2-follow-modal-panel"
+            : "rounded-xl border border-white/15 bg-[#0f172a] text-gray-100 shadow-xl"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative shrink-0 border-b border-white/10 px-4 py-3 pr-14">

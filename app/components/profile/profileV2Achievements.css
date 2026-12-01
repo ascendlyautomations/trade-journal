@@ -1,0 +1,133 @@
+/**
+ * Profile Web V2 — Achievements gallery (IMP-14E).
+ */
+
+[data-tt-profile-v2] .tt-profile-v2-achievements-gallery {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-achievements-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-profile-v2] .tt-profile-v2-achievements-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-tile:hover {
+  border-color: var(--tt-border-strong);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-tile-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.75rem 0.875rem 0.5rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-engagement {
+  border-top: 1px solid var(--tt-border-subtle);
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-skeleton {
+  height: 10rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+  animation: tt-profile-v2-pulse 1.4s ease-in-out infinite;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-card-root {
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-card-root:hover {
+  background: transparent;
+  border-color: transparent;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-title {
+  font-size: 0.875rem;
+  font-weight: var(--tt-weight-semibold);
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-desc {
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-meta {
+  font-size: 0.6875rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-media {
+  margin-top: 0.5rem;
+  max-height: 12rem;
+  overflow: hidden;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-no-media {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px dashed var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-actions {
+  margin-top: 0.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-menu-btn {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0.25rem 0.5rem;
+  font-size: var(--tt-font-caption);
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-achievement-menu-btn:hover {
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}

@@ -1,6 +1,7 @@
 "use client"
 
 import "./messagesGlassTheme.css"
+import "./messagesV2Canvas.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import {
   useCallback,
@@ -26,7 +27,9 @@ import {
   isDmConversationPath,
   isMessagesInboxOnly,
 } from "@/lib/messageRoutes"
-import MessagesTradeRoomsLink from "../../components/messages/MessagesTradeRoomsLink"
+import MessagesInboxComposeControl from "../../components/messages/MessagesInboxComposeControl"
+import { previewFromMessage } from "@/lib/conversationInboxSync"
+import { sanitizeInboxLastMessagePreview } from "@/lib/conversationListPreview"
 import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import { normalizeProfileUsername } from "@/lib/profileUsername"
 import { markMessageNotificationsRead } from "@/lib/messageNotificationReadSync"
@@ -54,6 +57,7 @@ import { markConversationOpenFromInbox } from "@/lib/conversationOpenIntent"
 import { usePathname, useRouter } from "next/navigation"
 import { realtimeChannelsToReplace } from "@/lib/messages/realtimeChannelTopic"
 import MessagesConversationList from "../../components/messages/MessagesConversationList"
+import MessagesDesktopInbox from "../../components/messages/MessagesDesktopInbox"
 import { MobileWebViewport } from "@/app/components/mobile/MobileWebViewport"
 import MobileWebMessagesInbox from "@/app/components/mobile/messages/MobileWebMessagesInbox"
 import MobileWebMessagesInboxChrome from "@/app/components/mobile/messages/MobileWebMessagesInboxChrome"
@@ -137,7 +141,9 @@ function mapDmRowToInboxConversation(
     profileUserId: peerId,
     avatar_url: isGroup ? conv.avatar_url ?? null : profile?.avatar_url ?? null,
     participants,
-    lastMessage: conv.last_message || "No messages yet",
+    lastMessage: sanitizeInboxLastMessagePreview(
+      conv.last_message || "No messages yet"
+    ),
     last_message_at: conv.last_message_at || null,
     unreadCount,
   }
@@ -723,6 +729,9 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
             sender_id?: string
             content?: string | null
             created_at?: string | null
+            image_url?: string | null
+            audio_url?: string | null
+            type?: string | null
           }
           const conversationId = row.conversation_id?.trim()
           if (!conversationId || row.sender_id === uid) return
@@ -733,7 +742,7 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
             return
           }
 
-          const preview = row.content?.trim()
+          const preview = previewFromMessage(row)
           setConversations((prev) =>
             sortConversationsDesc(
               prev.map((item) =>
@@ -741,7 +750,9 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
                   ? {
                       ...item,
                       unreadCount: (item.unreadCount ?? 0) + 1,
-                      lastMessage: preview || item.lastMessage,
+                      lastMessage: preview
+                        ? sanitizeInboxLastMessagePreview(preview)
+                        : item.lastMessage,
                       last_message_at: row.created_at ?? item.last_message_at,
                     }
                   : item
@@ -824,7 +835,6 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
     [openConversation]
   )
 
-  const inboxDesktopAutoSelectRef = useRef(false)
 
   const handleToggleConvoMenu = useCallback((conversationId: string) => {
     setOpenConvoMenuId((prev) => (prev === conversationId ? null : conversationId))
@@ -1163,28 +1173,6 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
     visibleConversations.length > 0
 
   useEffect(() => {
-    if (!isMessagesInboxOnly(pathname)) {
-      inboxDesktopAutoSelectRef.current = false
-      return
-    }
-    if (inboxDesktopAutoSelectRef.current) return
-    if (profileLoading || loading) return
-    if (typeof window === "undefined") return
-    if (!window.matchMedia("(min-width: 1280px)").matches) return
-    const firstId = visibleConversations[0]?.id
-    if (!firstId) return
-
-    inboxDesktopAutoSelectRef.current = true
-    void openConversation(firstId, { replace: true })
-  }, [
-    pathname,
-    profileLoading,
-    loading,
-    visibleConversations,
-    openConversation,
-  ])
-
-  useEffect(() => {
     traceMessagesInbox("step:6-after-render", {
       authUserId: authUser?.id ?? null,
       profileLoading,
@@ -1208,15 +1196,6 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
     showEmptySearch,
   ])
 
-  console.log("INBOX_RENDER_COMPONENT", {
-    conversationsLength: conversations.length,
-    filteredLength: filteredConversations.length,
-    loading,
-    showSkeleton,
-    showEmptyNoConversations,
-    showEmptySearch,
-  })
-
   const onThread = isDmConversationPath(pathname)
   const activeSegment = onThread
     ? decodeURIComponent(pathname.split("/").filter(Boolean)[1] ?? "")
@@ -1235,16 +1214,20 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="tt-messages mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col md:px-6 xl:h-[var(--app-viewport-height)] xl:flex-row xl:gap-4 xl:px-8 xl:py-3 2xl:px-12">
+      <div
+        className="tt-messages mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 py-2 md:px-6 lg:h-[var(--app-viewport-height)] lg:px-6 lg:py-3 xl:px-8 2xl:px-10"
+        data-tt-messages-v2
+      >
+      <div className="tt-messages-v2-workspace flex min-h-0 w-full flex-1 flex-col lg:flex-row">
       <div
         className={
           onThread
-            ? "hidden w-full min-w-0 xl:flex xl:h-full xl:w-[380px] xl:shrink-0"
-            : "flex w-full min-w-0 xl:h-full xl:w-[380px] xl:shrink-0"
+            ? "tt-messages-v2-inbox-column hidden w-full min-w-0 lg:flex lg:h-full lg:w-[min(100%,360px)] lg:min-w-[300px] lg:max-w-[360px] lg:shrink-0"
+            : "tt-messages-v2-inbox-column flex w-full min-w-0 lg:h-full lg:w-[min(100%,360px)] lg:min-w-[300px] lg:max-w-[360px] lg:shrink-0"
         }
       >
       <div
-        className="tt-messages-pane flex h-[var(--app-viewport-height)] min-h-0 w-full flex-col overflow-hidden text-white xl:h-full"
+        className="tt-messages-pane flex h-[var(--app-viewport-height)] min-h-0 w-full min-w-0 flex-col overflow-hidden text-[color:var(--tt-text)] lg:h-full"
       >
         <div
           data-tt-native-surface="messages"
@@ -1266,37 +1249,26 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
             />
           </MobileWebViewport>
 
-          <input
-            data-tt-messages-inbox-search
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search conversations..."
-            className={`tt-messages-search mb-3 mt-4 w-full shrink-0 rounded-xl border border-white/10 bg-white/5 p-3 text-white placeholder:text-gray-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40${
-              nativeIosWebview ? "" : " hidden md:block"
+          <div
+            className={`mb-3 mt-4 flex w-full shrink-0 items-center gap-2${
+              nativeIosWebview ? "" : " hidden md:flex"
             }`}
-          />
+          >
+            <input
+              data-tt-messages-inbox-search
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search conversations..."
+              className="tt-messages-search tt-messages-v2-search-input min-h-[var(--tt-control-height,2.5rem)] min-w-0 flex-1 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] focus:border-[color:var(--tt-accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--tt-ring)]"
+            />
+            <MessagesInboxComposeControl
+              onNewChat={openDMModal}
+              onNewGroup={() => setShowGroupModal(true)}
+            />
+          </div>
 
           <PlatformMessagesWebInboxActions>
-            <div
-              data-tt-messages-inbox-actions
-              className="mb-4 hidden shrink-0 flex-wrap items-center justify-start gap-2 md:flex"
-            >
-              <button
-                type="button"
-                onClick={openDMModal}
-                className="inline-flex min-h-10 items-center rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-600 md:min-h-9 md:px-2.5 md:font-normal"
-              >
-                New Chat
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowGroupModal(true)}
-                className="inline-flex min-h-10 items-center rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-600 md:min-h-9 md:px-2.5 md:font-normal"
-              >
-                New Group
-              </button>
-              <MessagesTradeRoomsLink />
-            </div>
+            <div className="hidden" data-tt-messages-inbox-actions />
           </PlatformMessagesWebInboxActions>
 
           <NativeIosPullToRefresh
@@ -1349,7 +1321,43 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
                     />
                   </MobileWebViewport>
                 ) : null}
-                <div className={nativeIosWebview ? undefined : "hidden md:block"}>
+                <div className={nativeIosWebview ? undefined : "hidden lg:block"}>
+                  {showEmptyNoConversations ? (
+                    <EmptyState
+                      title="No Conversations Yet"
+                      description="Start chatting with traders in the community."
+                      action={
+                        <Link
+                          href="/explore"
+                          prefetch={false}
+                          className="text-sm font-medium text-blue-300 hover:text-blue-200"
+                        >
+                          Explore Traders →
+                        </Link>
+                      }
+                      className="py-10"
+                    />
+                  ) : showEmptySearch ? (
+                    <EmptyState
+                      title="No Conversations Found"
+                      description="Try adjusting your search."
+                      className="py-10"
+                    />
+                  ) : (
+                    <MessagesDesktopInbox
+                      conversations={filteredConversations}
+                      search={search}
+                      selectedConversationId={selectedConversationId}
+                      openConvoMenuId={openConvoMenuId}
+                      onOpen={handleOpenConversation}
+                      onToggleMenu={handleToggleConvoMenu}
+                      onPin={handlePinConversation}
+                      onMarkUnread={handleMarkConversationUnread}
+                      onDelete={handleRequestDeleteConversation}
+                    />
+                  )}
+                </div>
+                <div className={nativeIosWebview ? undefined : "hidden md:block lg:hidden"}>
                   {showEmptyNoConversations ? (
                     <EmptyState
                       title="No Conversations Yet"
@@ -1396,11 +1404,12 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
       <div
         className={
           onThread
-            ? "flex min-h-0 w-full min-w-0 flex-1 flex-col xl:h-full"
-            : "hidden min-h-0 min-w-0 flex-1 flex-col xl:flex xl:h-full"
+            ? "tt-messages-v2-thread-column flex min-h-0 w-full min-w-0 flex-1 flex-col lg:h-full"
+            : "tt-messages-v2-thread-column hidden min-h-0 min-w-0 flex-1 flex-col lg:flex lg:h-full"
         }
       >
         {children}
+      </div>
       </div>
 
       {showGroupModal && (

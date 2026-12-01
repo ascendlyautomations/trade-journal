@@ -12,6 +12,7 @@ import { isAppAddTradePath } from "@/lib/addTradePath"
 import {
   Camera,
   CirclePlus,
+  Plus,
   MessageSquareText,
   PlaySquare,
   Trophy,
@@ -42,6 +43,8 @@ type CreateMenuEntry = {
 type CreateHubMenuProps = {
   /** Navbar text trigger vs profile primary button styling vs tab-bar controller */
   variant: "navbar" | "profile-button" | "controller"
+  /** Centered plus icon for collapsed desktop sidebar (menu behavior unchanged). */
+  compactTrigger?: boolean
   navTriggerClass?: (active: boolean) => string
   onNavigate?: () => void
   className?: string
@@ -131,6 +134,7 @@ function MenuOptionsList({
 
 export default function CreateHubMenu({
   variant,
+  compactTrigger = false,
   navTriggerClass,
   onNavigate,
   className,
@@ -173,35 +177,35 @@ export default function CreateHubMenu({
     },
     {
       id: "post",
-      label: "Post",
+      label: "Create Post",
       subtitle: "Share with the community",
       href: CREATE_ROUTE.post,
       icon: <PostIcon />,
     },
     {
       id: "clip",
-      label: "Clip",
+      label: "Create Clip",
       subtitle: "Upload a short video",
       href: CREATE_ROUTE.clip,
       icon: <ClipIcon />,
     },
     {
       id: "achievement",
-      label: "Achievement",
+      label: "Create Achievement",
       subtitle: "Share a milestone",
       href: CREATE_ROUTE.achievement,
       icon: <AchievementIcon />,
     },
     {
       id: "withdrawal",
-      label: "Withdrawal",
+      label: "Record Withdrawal",
       subtitle: "Record a Live or prop-firm payout",
       href: CREATE_ROUTE.withdrawal,
       icon: <WithdrawalIcon />,
     },
     {
       id: "story",
-      label: "Story",
+      label: "Create Story",
       subtitle: "Photo for 24 hours",
       href: CREATE_ROUTE.story,
       icon: <StoryIcon />,
@@ -232,35 +236,35 @@ export default function CreateHubMenu({
     },
     {
       id: "post",
-      label: "Post",
+      label: "Create Post",
       subtitle: "Share with the community",
       href: CREATE_ROUTE.post,
       icon: <PostLucideIcon />,
     },
     {
       id: "clip",
-      label: "Clip",
+      label: "Create Clip",
       subtitle: "Share a short trading video",
       href: CREATE_ROUTE.clip,
       icon: <ClipLucideIcon />,
     },
     {
       id: "achievement",
-      label: "Achievement",
+      label: "Create Achievement",
       subtitle: "Share a milestone",
       href: CREATE_ROUTE.achievement,
       icon: <AchievementLucideIcon />,
     },
     {
       id: "story",
-      label: "Story",
+      label: "Create Story",
       subtitle: "Share a photo for 24 hours",
       href: CREATE_ROUTE.story,
       icon: <StoryLucideIcon />,
     },
     {
       id: "withdrawal",
-      label: "Withdrawal",
+      label: "Record Withdrawal",
       subtitle: "Record money withdrawn from a Live account",
       href: CREATE_ROUTE.withdrawal,
       icon: <WithdrawalLucideIcon />,
@@ -330,14 +334,26 @@ export default function CreateHubMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-label="Create"
         className={
-          navTriggerClass?.(menuActive) ??
-          `shrink-0 rounded px-2 py-1 transition ${
-            menuActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
-          }`
+          compactTrigger
+            ? `tt-desktop-sidebar__create-btn ${
+                menuActive ? "tt-desktop-sidebar__create-btn--active" : ""
+              }`
+            : navTriggerClass?.(menuActive) ??
+              `shrink-0 rounded px-2 py-1 transition ${
+                menuActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
+              }`
         }
       >
-        + Create
+        {compactTrigger ? (
+          <>
+            <Plus className="h-[22px] w-[22px]" strokeWidth={2.25} aria-hidden />
+            <span className="sr-only">Create</span>
+          </>
+        ) : (
+          "+ Create"
+        )}
       </button>
     ) : null
 
@@ -427,11 +443,11 @@ export function CreateHubMobileLinks({
   const pathname = usePathname() || "/"
   const entries = [
     { href: CREATE_ROUTE.addTrade, label: "Add Trade" },
-    { href: CREATE_ROUTE.post, label: "Post" },
-    { href: CREATE_ROUTE.clip, label: "Clip" },
-    { href: CREATE_ROUTE.achievement, label: "Achievement" },
-    { href: CREATE_ROUTE.withdrawal, label: "Withdrawal" },
-    { href: CREATE_ROUTE.story, label: "Story" },
+    { href: CREATE_ROUTE.post, label: "Create Post" },
+    { href: CREATE_ROUTE.clip, label: "Create Clip" },
+    { href: CREATE_ROUTE.achievement, label: "Create Achievement" },
+    { href: CREATE_ROUTE.withdrawal, label: "Record Withdrawal" },
+    { href: CREATE_ROUTE.story, label: "Create Story" },
   ]
 
   return (

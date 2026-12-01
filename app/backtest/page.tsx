@@ -1,10 +1,17 @@
 "use client"
 
-import "../analyticsDesktopTheme.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import "./backtestLabTheme.css"
+import "./backtestV2Canvas.css"
 import dynamic from "next/dynamic"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { deleteUserTrade } from "@/lib/deleteTrade"
@@ -13,7 +20,6 @@ import LockedFeature from "../components/LockedFeature"
 import { useProGate } from "@/lib/useProGate"
 import Calendar from "@/components/Calendar"
 import { ConfirmModal, useDeleteTradeConfirmation } from "../components/ui"
-import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { tradeAnalysisHref } from "@/lib/tradeAnalysisNavigation"
@@ -24,11 +30,10 @@ import { mapProjectedRows } from "@/lib/supabaseProjectedQuery"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { SkeletonBacktestPageContent } from "../components/ui/skeletons"
 import ImageLightbox from "../components/ui/ImageLightbox"
-import BacktestLabStatsGrid from "@/app/components/backtest/BacktestLabStatsGrid"
+import BacktestLabOverviewPanel from "@/app/components/backtest/BacktestLabOverviewPanel"
 import BacktestLabStrategyLeaderboard from "@/app/components/backtest/BacktestLabStrategyLeaderboard"
 import BacktestLabStrategyComparisonChart from "@/app/components/backtest/BacktestLabStrategyComparisonChart"
 import BacktestLabInstrumentTable from "@/app/components/backtest/BacktestLabInstrumentTable"
-import BacktestLabReportSection from "@/app/components/backtest/BacktestLabReportSection"
 import BacktestLabReviewSection from "@/app/components/backtest/BacktestLabReviewSection"
 import BacktestLabTabs, {
   backtestLabTabPanelId,
@@ -37,8 +42,9 @@ import BacktestLabTabs, {
 import BacktestLabToolbar, {
   buildBacktestAccountFilterOptions,
 } from "@/app/components/backtest/BacktestLabToolbar"
-import BacktestLabEquityCurve from "@/app/components/backtest/BacktestLabEquityCurve"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
+import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
+import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
+import { createBacktestLabLoadGuard } from "@/lib/backtest/backtestLabLoadGuard"
 import {
   applyBacktestLabFilters,
   BACKTEST_LAB_FILTER_ALL,
@@ -96,7 +102,9 @@ const DEFAULT_FILTERS: BacktestLabFilterState = {
 }
 
 export default function BacktestPage() {
+  useScrollPageTopOnMount()
   const router = useRouter()
+  const loadGuardRef = useRef(createBacktestLabLoadGuard())
   const toast = useToast()
   const { user, profile: contextProfile } = useUserProfile()
   const {
@@ -163,11 +171,15 @@ export default function BacktestPage() {
       )
     }
 
+    const loadToken = loadGuardRef.current.bump()
+
     const [{ rows, error: tradesError }, accountRows] = await Promise.all([
       rpcTradesOwnerRows(supabase),
       getCachedAccounts(user.id) ??
         ensureAccountsLoaded(supabase, user.id).catch(() => []),
     ])
+
+    if (!loadGuardRef.current.isCurrent(loadToken)) return
 
     if (tradesError) {
       console.error("backtest trades load:", tradesError)
@@ -358,47 +370,41 @@ export default function BacktestPage() {
     setShowLogTrade(true)
   }, [])
 
+  const pageShell = (children: ReactNode) => (
+    <main
+      data-tt-backtest-v2
+      className={`tt-backtest-v2-page tt-backtest-lab min-w-0 w-full ${AUTH_PAGE_CONTAINER_CLASS}`}
+    >
+      <div className="tt-backtest-v2-inner">{children}</div>
+    </main>
+  )
+
   if (access === "unknown") {
-    return (
-      <div className={`tt-phase3-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
-        <div className="mx-auto max-w-lg px-6 py-10 max-md:px-3 max-md:py-4">
-          <EntitlementStatusNotice
-            status={entitlementStatus}
-            onRetry={() => void refreshEntitlement()}
-          />
-        </div>
+    return pageShell(
+      <div className="mx-auto max-w-lg px-3 py-8 md:px-0">
+        <EntitlementStatusNotice
+          status={entitlementStatus}
+          onRetry={() => void refreshEntitlement()}
+        />
       </div>
     )
   }
 
   if (proLocked) {
-    return (
-      <>
-        <div className={`tt-phase3-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
-          <div className="mx-auto w-full min-w-0 max-w-[1600px] px-6 pb-6 pt-6 md:px-6 xl:px-8 2xl:px-12 max-md:px-3 max-md:pt-3">
-            <LockedFeature
-              title="Backtest Lab"
-              feature="backtest_lab"
-              className="mx-auto max-w-lg"
-              onUpgradeClick={() => presentFeature("backtest_lab")}
-            />
-          </div>
-        </div>
-      </>
+    return pageShell(
+      <LockedFeature
+        title="Backtest Lab"
+        feature="backtest_lab"
+        className="mx-auto max-w-lg"
+        onUpgradeClick={() => presentFeature("backtest_lab")}
+      />
     )
   }
 
   return (
     <>
-      <div className={`tt-phase3-dark tt-backtest-lab min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
-        <div className="mx-auto w-full min-w-0 max-w-[1600px] px-4 pb-6 pt-3 sm:px-6 md:px-6 xl:px-8 2xl:px-12 max-md:px-3 max-md:pt-2">
-          <h1 className="mb-1 mt-0 hidden text-center text-xl font-semibold text-blue-300 md:mt-0 md:block md:text-2xl">
-            Backtest Lab
-          </h1>
-          <p className="mb-4 text-center text-sm text-[var(--tt-bl-control-muted,#9ca3af)] max-md:mb-3 max-md:text-left max-md:text-xs">
-            Isolated backtests — does not affect dashboard or live trade history.
-          </p>
-
+      {pageShell(
+        <div className="tt-backtest-v2-stack min-w-0">
           <BacktestLabToolbar
             filters={filters}
             onFiltersChange={setFilters}
@@ -423,30 +429,18 @@ export default function BacktestPage() {
                 <div
                   id={backtestLabTabPanelId("overview")}
                   role="tabpanel"
-                  className="space-y-5 max-md:space-y-3"
+                  className="min-w-0"
                 >
-                  <BacktestLabStatsGrid
+                  <BacktestLabOverviewPanel
                     periodStats={periodStats}
                     expectancy={expectancy}
                     maxDrawdown={maxDrawdown}
-                  />
-
-                  <BacktestLabEquityCurve
-                    data={equityChartData}
-                    isPro={proFeatureUnlocked}
-                    totalTrades={periodStats.totalTrades}
-                    profitFactor={
-                      periodStats.profitFactorInfinite
-                        ? null
-                        : periodStats.profitFactor
-                    }
-                    onLogTrade={openLogBacktestTrade}
-                  />
-
-                  <BacktestLabReportSection
-                    trades={filteredTrades}
-                    dateRangeLabel={reportDateRangeLabel}
+                    equityChartData={equityChartData}
+                    proFeatureUnlocked={proFeatureUnlocked}
+                    filteredTrades={filteredTrades}
+                    reportDateRangeLabel={reportDateRangeLabel}
                     viewerUserId={user?.id}
+                    onLogTrade={openLogBacktestTrade}
                   />
                 </div>
               ) : null}
@@ -508,7 +502,7 @@ export default function BacktestPage() {
             </>
           )}
         </div>
-      </div>
+      )}
 
       <ImageLightbox
         imageUrl={selectedImage}

@@ -40,8 +40,10 @@ export type NativeIosTradesFilterSheetProps = {
   onCustomRangeApply: (start: string, end: string) => void
   selectedDate: string
   onSelectedDateChange: (value: string) => void
-  resultFilter: "all" | "wins" | "losses"
-  onResultFilterChange: Dispatch<SetStateAction<"all" | "wins" | "losses">>
+  resultFilter: import("@/lib/tradesPageFilters").TradesResultFilter
+  onResultFilterChange: Dispatch<
+    SetStateAction<import("@/lib/tradesPageFilters").TradesResultFilter>
+  >
   showPublicOnly: boolean
   onTogglePublicOnly: () => void
   onOpenPerformanceShare: () => void

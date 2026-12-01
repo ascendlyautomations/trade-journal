@@ -31,6 +31,7 @@ import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useRegisterCreatePagePrimary } from "@/app/components/create/registerCreatePagePrimary"
 import type { CreatePagePrimaryRegistration } from "@/app/components/create/useCreatePagePrimaryAction"
 import type { CreatePostDraftSnapshot } from "@/app/components/create/CreatePostFeedPreview"
+import { CREATE_V2_MEDIA_PICKER_SUFFIX } from "@/lib/createFormUi"
 
 function formatPostFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -285,7 +286,7 @@ export default function CreatePostComposer({
           <button
             type="button"
             onClick={() => postImageCrop.fileInputRef.current?.click()}
-            className="tt-create-media-picker flex w-full min-h-[3rem] items-center justify-center gap-2 border border-dashed px-4 py-3 text-sm font-semibold text-[var(--tt-accent,#4ec4e0)]"
+            className={`tt-create-media-picker ${CREATE_V2_MEDIA_PICKER_SUFFIX} flex w-full min-h-[3rem] items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-[color:var(--tt-accent)]`}
           >
             {postImagePreviewUrl ? "Change photo" : "Add photo"}
           </button>

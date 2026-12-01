@@ -16,7 +16,13 @@ import PerformanceShareButton from "./PerformanceShareButton"
 import TradesPageTradeCard from "./TradesPageTradeCard"
 import MobileWebTradesSurface from "./mobile/trades/MobileWebTradesSurface"
 import type { TradesPageListItem } from "@/lib/copyTradePresentation"
-import type { TradesSortKey } from "@/lib/tradesSort"
+import { TRADES_SORT_OPTIONS, type TradesSortKey } from "@/lib/tradesSort"
+import type {
+  TradesPageAdvancedFilters,
+  TradesResultFilter,
+} from "@/lib/tradesPageFilters"
+import TradesDesktopFiltersDialog from "@/app/components/trades/TradesDesktopFiltersDialog"
+import { Search, SlidersHorizontal } from "lucide-react"
 import {
   SkeletonStatsCard,
   SkeletonTradesPageTradeCard,
@@ -59,8 +65,12 @@ type TradesPageMainContentProps = {
   onCustomRangeApply: (start: string, end: string) => void
   selectedDate: string
   onSelectedDateChange: (value: string) => void
-  resultFilter: "all" | "wins" | "losses"
-  onResultFilterChange: Dispatch<SetStateAction<"all" | "wins" | "losses">>
+  resultFilter: TradesResultFilter
+  onResultFilterChange: Dispatch<SetStateAction<TradesResultFilter>>
+  searchQuery: string
+  onSearchQueryChange: (value: string) => void
+  advancedFilters: TradesPageAdvancedFilters
+  onAdvancedFiltersChange: (value: TradesPageAdvancedFilters) => void
   /** Opens the existing Quick Trade flow. */
   onOpenQuickInput: () => void
   showPublicOnly: boolean
@@ -95,14 +105,14 @@ type TradesPageMainContentProps = {
 }
 
 function Stat({ title, value, positive }: any) {
-  let color = "text-white"
-  if (positive === true) color = "text-green-400"
-  if (positive === false) color = "text-red-400"
+  let valueClass = "tt-trades-kpi-value"
+  if (positive === true) valueClass += " tt-trades-kpi-value--pos"
+  if (positive === false) valueClass += " tt-trades-kpi-value--neg"
 
   return (
-    <div className="bg-white/5 border border-white/10 p-4 p-3 md:p-5 rounded-xl text-center">
-      <p className="text-xs text-blue-300">{title}</p>
-      <p className={`text-lg font-semibold ${color}`}>{value}</p>
+    <div data-tt-trades-kpi className="text-center">
+      <p className="tt-trades-kpi-label">{title}</p>
+      <p className={valueClass}>{value}</p>
     </div>
   )
 }
@@ -151,6 +161,10 @@ function TradesPageMainContent({
   selectedTradeId = null,
   sortBy = "newest",
   onSortByChange,
+  searchQuery,
+  onSearchQueryChange,
+  advancedFilters,
+  onAdvancedFiltersChange,
   onOpenTrade,
   tradesLoadError = null,
   onRetryTradesLoad,
@@ -158,6 +172,7 @@ function TradesPageMainContent({
 }: TradesPageMainContentProps) {
   const { isNativeIos } = usePlatformPresentation()
   const [layoutView, setLayoutView] = useState<TradesPageLayoutView>("list")
+  const [desktopFiltersOpen, setDesktopFiltersOpen] = useState(false)
   const [photosVisibleCount, setPhotosVisibleCount] = useState(
     TRADES_PAGE_PHOTOS_INITIAL_VISIBLE
   )
@@ -227,7 +242,7 @@ function TradesPageMainContent({
               <button
                 type="button"
                 onClick={() => onResultFilterChange("all")}
-                className={`inline-flex h-[34px] items-center whitespace-nowrap rounded-md px-3 text-sm text-white ${
+                className={`tt-trades-v2-filter-chip inline-flex h-[34px] items-center whitespace-nowrap rounded-md px-3 text-sm ${
                   resultFilter === "all"
                     ? "tt-trades-chip-selected bg-blue-500 hover:bg-blue-600"
                     : "bg-white/10 hover:bg-white/20"
@@ -238,9 +253,10 @@ function TradesPageMainContent({
 
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-sm font-semibold ${
+                  className={`tt-trades-v2-wl-label text-sm font-semibold ${
                     resultFilter === "wins" ? "text-green-400" : "text-gray-400"
                   }`}
+                  data-active={resultFilter === "wins" ? "true" : undefined}
                 >
                   W
                 </span>
@@ -269,14 +285,15 @@ function TradesPageMainContent({
                       )
                     }
                   }}
-                  className={`relative flex h-[34px] w-28 cursor-pointer items-center rounded-full px-2 transition
+                  className={`tt-trades-v2-wl-track relative flex h-[34px] w-28 cursor-pointer items-center rounded-full border px-2 transition
                     ${resultFilter === "wins" ? "bg-emerald-500" : ""}
                     ${resultFilter === "losses" ? "bg-red-500" : ""}
                     ${resultFilter === "all" ? "bg-white/10" : ""}
                   `}
+                  data-result={resultFilter}
                 >
                   <div
-                    className={`h-6 w-6 transform rounded-full bg-white shadow-md transition ${
+                    className={`tt-trades-v2-wl-thumb h-6 w-6 transform rounded-full bg-white shadow-md transition ${
                       resultFilter === "wins"
                         ? "translate-x-0"
                         : resultFilter === "losses"
@@ -287,9 +304,10 @@ function TradesPageMainContent({
                 </div>
 
                 <span
-                  className={`text-sm font-semibold ${
+                  className={`tt-trades-v2-wl-label text-sm font-semibold ${
                     resultFilter === "losses" ? "text-red-400" : "text-gray-400"
                   }`}
+                  data-active={resultFilter === "losses" ? "true" : undefined}
                 >
                   L
                 </span>
@@ -311,6 +329,7 @@ function TradesPageMainContent({
                 Public
               </button>
               <PerformanceShareButton
+                variant="v2"
                 onClick={onOpenPerformanceShare}
                 disabled={performanceShareDisabled}
                 title={
@@ -326,6 +345,51 @@ function TradesPageMainContent({
               <TradesPageLayoutToggle value={layoutView} onChange={setLayoutView} />
             ) : undefined
           }
+        />
+        <div className="tt-trades-v2-secondary-toolbar hidden md:flex">
+          <label className="tt-trades-v2-search-wrap">
+            <span className="sr-only">Search trades</span>
+            <Search className="tt-trades-v2-search-icon" aria-hidden />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder="Search trades…"
+              className="tt-trades-v2-search-input"
+            />
+          </label>
+          {onSortByChange ? (
+            <select
+              value={sortBy}
+              onChange={(e) => onSortByChange(e.target.value as TradesSortKey)}
+              aria-label="Sort trades"
+              className="tt-trades-v2-sort-select"
+            >
+              {TRADES_SORT_OPTIONS.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setDesktopFiltersOpen(true)}
+            className="tt-v2-btn-secondary tt-trades-v2-more-filters-btn inline-flex items-center gap-1.5 px-3 text-sm"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            More filters
+          </button>
+        </div>
+        <TradesDesktopFiltersDialog
+          open={desktopFiltersOpen}
+          onClose={() => setDesktopFiltersOpen(false)}
+          sortBy={sortBy}
+          onSortByChange={onSortByChange ?? (() => {})}
+          resultFilter={resultFilter}
+          onResultFilterChange={onResultFilterChange}
+          advancedFilters={advancedFilters}
+          onAdvancedFiltersChange={onAdvancedFiltersChange}
         />
       </div>
       )}
@@ -356,6 +420,10 @@ function TradesPageMainContent({
           onOpenPerformanceShare={onOpenPerformanceShare}
           sortBy={sortBy}
           onSortByChange={onSortByChange}
+          searchQuery={searchQuery}
+          onSearchQueryChange={onSearchQueryChange}
+          advancedFilters={advancedFilters}
+          onAdvancedFiltersChange={onAdvancedFiltersChange}
           displayedTradeItems={displayedTradeItems}
           visibleTradesLength={visibleTradesLength}
           hasAnyTrades={hasAnyTrades}

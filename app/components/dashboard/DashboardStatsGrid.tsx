@@ -18,6 +18,7 @@ import {
   buildMobileWebDashboardMetricChips,
   mobileWebDashboardHeroTitle,
 } from "@/lib/mobileWebDashboard"
+import type { TradingHoursSummary } from "@/app/(app)/dashboard/useDashboardAnalytics"
 
 function formatNumber(value: number) {
   if (value === null || value === undefined) return "-"
@@ -49,13 +50,6 @@ type StreakSummary = {
   currentType: "win" | "loss" | "even" | null
   maxWinStreak: number
   maxLossStreak: number
-}
-
-type TradingHoursSummary = {
-  hourlyMap: Record<number, number>
-  hasValidTradingHoursData: boolean
-  bestHour: number | null
-  worstHour: number | null
 }
 
 export type DashboardStatsGridProps = {
@@ -418,7 +412,7 @@ export function DashboardTradingHoursCard({
         <p className="text-[11px] text-gray-200 md:text-sm md:text-gray-400">
           Complete more trades to view trading hour insights.
         </p>
-      ) : !hourData.hasValidTradingHoursData ? (
+      ) : !hourData.hasHourActivity ? (
         <p className="text-xs text-gray-200 md:text-sm md:text-gray-400">
           Add entry/exit times to unlock trading hour insights
         </p>
