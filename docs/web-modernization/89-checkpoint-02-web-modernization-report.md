@@ -3,7 +3,7 @@
 **Date:** 2025-12-02  
 **Branch:** `web-modernization`  
 **Previous HEAD:** `ca91778e5b43e2828a59ab8fc7258b720b049ff4` (CHECKPOINT-01)  
-**Checkpoint HEAD:** `7d245144df1cae3690c992a14517150321d30ee9`  
+**Checkpoint HEAD:** `452da18d85190e41e7a49da0d6b584b4888cc2b4`  
 
 **Status:** **Pass 1 source implementation baseline committed locally** — **not** formal Pass 1 closure, **not** production release approval.
 
@@ -19,8 +19,9 @@
 | 4 | `d8d6f2a5` | `test(web): reconcile final pass one integration coverage` | `package.json` `test:lib-units` paths |
 | 5 | `7a8b1a9b` | `docs(web): reconcile pass one implementation closure` | Reports 78–88 + trackers |
 | 6 | `7d245144` | `docs(web): record checkpoint-02 verification report` | This report + tracker HEAD refs |
+| 7 | `452da18d` | `docs(web): correct checkpoint-02 HEAD and commit list` | Manifest accuracy |
 
-**Implementation baseline (commits 1–5)** ends at `7a8b1a9b`; **branch tip** for push is `7d245144`.
+**Implementation baseline (commits 1–5)** ends at `7a8b1a9b`. **Branch tip** for push: `452da18d`.
 
 ---
 
@@ -68,7 +69,7 @@
 
 **Clean** after checkpoint commits (`git status` empty).
 
-**Remote:** `web-modernization` **ahead of `origin/web-modernization` by 6** — push **not** executed.
+**Remote:** `web-modernization` **ahead of `origin/web-modernization` by 7** — push **not** executed.
 
 ---
 

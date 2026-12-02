@@ -1,7 +1,7 @@
 # TradeTraxs Web Modernization — Implementation Progress
 
 **Program baseline commit:** `f6ecada81beabd47547b0abdc81b19d8e669313f` (branch `web-modernization`, recorded IMP-01 preflight)  
-**Last updated:** 2025-12-02 (CHECKPOINT-02 — HEAD `7a8b1a9b`)  
+**Last updated:** 2025-12-02 (CHECKPOINT-02 — see [89](./89-checkpoint-02-web-modernization-report.md) for HEAD)  
 **Checkpoint baseline:** [89-checkpoint-02](./89-checkpoint-02-web-modernization-report.md)  
 **Authoritative audit:** [74-master-audit-01-pass1-reconciliation-report](./74-master-audit-01-pass1-reconciliation-report.md)  
 **Build stabilization:** [75-build-01-stabilization-report](./75-build-01-stabilization-report.md)
