@@ -263,13 +263,27 @@
 | ID | Title | Sev | Evidence | Pass | Status |
 |----|-------|-----|----------|------|--------|
 | MA-AUDIT-001 | Production build / `tsc` gate failure | **P1** | Resolved BUILD-01 2025-12-01 | BUILD-01 | **Resolved** — [75-build-01](./75-build-01-stabilization-report.md) |
-| MA-AUDIT-002 | IMP-03C Trade detail Pass 1 not started | **P1** | No `data-tt-*-v2` on `/trade/[id]`; 09-progress | IMP-03C | **Open** |
-| MA-AUDIT-003 | Withdrawals + expense tracker legacy V2 | **P2** | No V2 canvas; sidebar-linked | IMP-18A/B or defer | **Open** |
+| MA-AUDIT-002 | IMP-03C Trade detail Pass 1 not started | **P1** | No `data-tt-*-v2` on `/trade/[id]`; 09-progress | IMP-03C | **Mitigated** — [79-imp-03c](./79-imp-03c-trade-detail-implementation-report.md); PO RTV pending |
+| MA-AUDIT-003 | Withdrawals + expense tracker legacy V2 | **P2** | IMP-18A + IMP-18B V2 canvases | IMP-18A/B | **Resolved** — [78-imp-18a](./78-imp-18a-withdrawals-web-v2-report.md), [80-imp-18b](./80-imp-18b-expense-tracker-web-v2-report.md); PO RTV pending |
 | MA-AUDIT-004 | Tracker stale rows IMP-05/06/07 vs IMP-15/06A | **P3** | Doc drift | HYGIENE | **Open** |
 | MA-AUDIT-005 | Authenticated RTV not executed program-wide | **P1** | All IMP closure reports | IMP-11 / PO checklist | **Open** |
-| MA-AUDIT-006 | Uncommitted WIP overlaps IMP-15/17 sign-off | **P2** | [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md) | HYGIENE-01 | **Documented** — commit pending PO |
+| MA-AUDIT-006 | Uncommitted WIP overlaps IMP-15/17 sign-off | **P2** | [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md) | HYGIENE-01 | **Resolved** CHECKPOINT-01; new WIP = IMP-03C/18A/18B per [81-closure-01](./81-closure-01-integrated-regression-report.md) |
 | TEST-01-001 | lib-units `@/` resolution under strip-types | **P2** | 5 ERR_MODULE_NOT_FOUND | TEST-01 | **Resolved** — `tsx --test` |
 | MA-AUDIT-007 | README claims build success | **P3** | README §Audit 04 vs build fail | Doc fix | **Open** |
 | MA-AUDIT-008 | iOS marketing test scheme in web branch diff | **P2** | `f6ecada..HEAD` native-ios | PO merge scope | **Review** |
 
 **Revalidated (unchanged):** MF-001, MF-002, MF-007, MF-016, MF-031 (fixed), IMP-17E-002/003 (open), P3-Feed-008 story duration.
+
+---
+
+## CLOSURE-01 reconciliation (2025-12-02)
+
+**Authority:** [81-closure-01-integrated-regression-report](./81-closure-01-integrated-regression-report.md)
+
+| ID | Title | Sev | Status |
+|----|-------|-----|--------|
+| CLOSURE-001 | Pass 1 source **conditionally complete** — 03C/18A/18B uncommitted at `ca91778e` | P1 | **Open** — CHECKPOINT-02 pending PO |
+| CLOSURE-002 | FIND-03A-010 comparison remains placeholder (not analytics) | P2 | **Open** — Pass 2/3 |
+| CLOSURE-003 | FIND-03A-013 copy-link does not change private visibility | P2 | **Open** — product decision |
+| CLOSURE-004 | IMP-18B free-tier expense workspace gating vs prior full UI | P2 | **Open** — [83](./83-entitlement-sample-preview-assessment.md) |
+| CLOSURE-005 | Formal Pass 1 sign-off blocked on WP-000 + integrated RTV | P1 | **Open** — [88](./88-final-remaining-closure-requirements.md) |

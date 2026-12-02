@@ -10,7 +10,7 @@
 |-------|---------|------|------------|--------|--------|
 | `/dashboard` | Journal home, getting started | ✓ | IMP-02 | V2 | Analytics client-derived (MF-001) |
 | `/trades` | Trade list | ✓ | IMP-03B | V2 | fullHistory (MF-002) |
-| `/trade/[id]` | Trade detail public/owner | ✓ | **IMP-03C** | **Legacy** | Desktop owner actions gap |
+| `/trade/[id]` | Trade detail journal + visitor | ✓ | **IMP-03C** | **V2** | FIND-03A-010 comparison; FIND-03A-013 copy-link |
 | `/calendar` | Trading calendar | ✓ | IMP-03E | V2 | Client totals when flag OFF |
 | `/scorecard` | Scorecard & rules | ✓ | IMP-04 | V2 | Rules save RTV |
 | `/feed` | Social feed | ✓ | IMP-15 | V2 | Ranking OFF; comment deep link |
@@ -25,8 +25,8 @@
 | `/psychology/coach` | AI coach chat | ✓ Pro | IMP-05B | Partial | TS error in chat |
 | `/backtest` | Backtesting lab | ✓ Pro | IMP-12B | V2 | Chart depth vs native |
 | `/analytics/propfirm` | Prop firm portfolio | ✓ Pro | IMP-07A | V2 | Hydration fix 07A.1 |
-| `/withdrawals`, `/withdrawals/[itemId]` | Trading payouts | ✓ | — | **Legacy** | Sidebar “Payouts”; not IMP-16 |
-| `/prop-firm-expenses` | Expense tracker | ✓ | — | **Legacy** | In sidebar |
+| `/withdrawals`, `/withdrawals/[itemId]` | Trading payouts | ✓ | **IMP-18A** | **V2** | Sidebar **Trading Payouts**; affiliate stays `/payouts` |
+| `/prop-firm-expenses` | Expense tracker | ✓ Pro gate | **IMP-18B** | **V2** | TraxsPro gate + sample preview — [83](./83-entitlement-sample-preview-assessment.md) |
 | `/achievements` | Achievements hub | ✓ | IMP-12C | V2 | Overflow actions P2 |
 | `/streaks` | Streaks | ✓ | IMP-12D | V2 | Semantics MF-029 |
 | `/import` | CSV/broker import | ✓ | IMP-12E | V2 | **Build blocker** |

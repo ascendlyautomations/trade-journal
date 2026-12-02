@@ -1,6 +1,6 @@
 # Master Implementation Completion Matrix
 
-**Audit:** MASTER-AUDIT-01 · **Date:** 2025-12-01 · **HEAD:** `1dd78f24`  
+**Audit:** MASTER-AUDIT-01 + CLOSURE-01 · **Date:** 2025-12-02 · **Committed HEAD:** `ca91778e` (+ IMP-03C/18A/18B WIP)  
 **Classification key:** NS · AC · IP · IC · ICRP · BLK · INC · SUP · DEF
 
 | ID | Feature area | Scope (summary) | Report | Source V2 marker | tsc/build | Unit tests | Browser RTV | iOS RTV | PO | Class |
@@ -12,7 +12,7 @@
 | IMP-02G | Dashboard | Pass 1 audit | 19 | — | AC | — | — | — | ✓ | AC |
 | IMP-03A | Trades | Preflight | 23 | — | AC | — | — | — | awaiting | AC |
 | IMP-03B | Trades list | Pass 1 | 24 | `data-tt-trades-v2` | blocked* | yes | NS | NS | pending | ICRP |
-| **IMP-03C** | **Trade detail** | **Pass 1** | — | **none** | — | — | NS | NS | **NS** | **NS** |
+| **IMP-03C** | **Trade detail** | **Pass 1** | 79 | `data-tt-trade-detail-v2` | **pass** | yes | NS | NS | pending | ICRP |
 | IMP-03D / 03D.1 | Add/Edit trade | V2 entry | 39–40 | modal scoped | blocked* | partial | NS | NS | pending | ICRP |
 | IMP-03E / E.1 / E.2 | Calendar | Pass 1 | 29–31 | `data-tt-calendar-v2` | blocked* | yes | NS | NS | pending | ICRP |
 | IMP-04A / 04B | Scorecard & rules | Pass 1 | 31–32 | `data-tt-scorecard-v2` | blocked*† | yes | NS | NS | pending | ICRP |
@@ -35,12 +35,15 @@
 | IMP-15A–15K | Feed | Full Pass 1 | 62–73 | `data-tt-feed-v2` | blocked* | yes | NS | NS | 15K closed† | ICRP |
 | IMP-16A–16I | Settings | Full Pass 1 | 63–71 | `data-tt-settings-v2` | blocked*† | yes | NS | NS | 16I closure | ICRP |
 | IMP-17A–17E | Activity | Full Pass 1 | 68–72 | `data-tt-activity-v2` | blocked* | yes | NS | NS | 17E pending PO | ICRP |
+| **IMP-18A** | **Trading payouts** | `/withdrawals` V2 | 78 | `data-tt-withdrawals-v2` | pass | yes | NS | NS | pending | ICRP |
+| **IMP-18B** | **Expense tracker** | `/prop-firm-expenses` V2 | 80 | `data-tt-expense-tracker-v2` | pass | yes | NS | NS | pending | ICRP |
+| **CLOSURE-01** | **Integrated regression** | 03C+18A+18B | 81 | — | pass | yes | NS | NS | pending | AC |
 | IMP-05 (legacy row) | Feed | Old tracker id | — | — | SUP | — | — | — | — | SUP |
 | IMP-06/07/09/10 (legacy) | Misc | Old tracker ids | — | — | SUP | — | — | — | split to 06A/15/16 | SUP |
 | IMP-11 (verify) | Holistic RTV | Not started as IMP | — | — | NS | — | NS | NS | — | NS |
 | IMP-12 (infra) | Performance | Deferred WP | roadmap | — | DEF | — | — | — | — | DEF |
 
-\* `npm run build` fails at project TS gate (2025-12-01), not necessarily each package in isolation.  
+\* `npm run build` / `tsc` **pass** on CLOSURE-01 inspected tree (2025-12-02); CHECKPOINT-02 commits pending.  
 † Package touches files with additional `tsc` errors (settings, scorecard toolbar, psychology coach).  
 ‡ IMP-12E is the **primary** build failure site (`ImportPageContent.tsx:260`).  
 † Uncommitted WIP on feed/activity at audit time — reconcile before release SHA.
@@ -50,7 +53,7 @@
 | Gate | Pass 1 packages | Met |
 |------|-----------------|-----|
 | Source implementation | 55+ sub-packages | ~95% |
-| `npm run build` | All | **0%** (project fail) |
+| `npm run build` | All | **Met** (CLOSURE-01 tree) |
 | Browser RTV | All major IMPs | **Not met** |
 | iOS device RTV | Journal + social critical paths | **Not met** |
 | PO sign-off | Integrated closures (14G, 15K, 16I, 17E) | **Pending** |

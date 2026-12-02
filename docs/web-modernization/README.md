@@ -1,7 +1,7 @@
 # TradeTraxs Web Modernization — Program Index
 
 **Investigation program:** Audits 00–08 — **complete** (2025-11-30)  
-**Implementation:** Pass 1 **conditionally complete** — track in [09-implementation-progress](./09-implementation-progress.md)  
+**Implementation:** Pass 1 **conditionally complete** — CLOSURE-01 reconciled; track in [09-implementation-progress](./09-implementation-progress.md); gates in [88-final-remaining-closure-requirements](./88-final-remaining-closure-requirements.md)  
 **Latest audit:** [74-master-audit-01](./74-master-audit-01-pass1-reconciliation-report.md) (2025-12-01)  
 **Product direction:** [Web V2 — full UX redesign, iOS V1.1 reference](./10-web-v2-product-direction.md) (**PD-WEB-V2**)
 
@@ -30,6 +30,9 @@ Program rules: [00-protection-rules](./00-protection-rules.md).
 | **74** | [**MASTER-AUDIT-01**](./74-master-audit-01-pass1-reconciliation-report.md) (+ matrices, Pass 1/2/3 plans, PO checklist) | **Pass 1 reconciliation** — audit-only, 2025-12-01 |
 | **75** | [**BUILD-01**](./75-build-01-stabilization-report.md) + MF-001/MF-016 clarifications + IMP-03C/18A/18B scopes | **Build stabilization + closure prep** — 2025-12-01 |
 | **76** | [**HYGIENE-01**](./76-hygiene-01-repository-reconciliation-report.md) + [**TEST-01**](./76-test-01-automated-test-stabilization-report.md) | Repo reconciliation + `test:lib-units` fix — 2025-12-01 |
+| **77** | [**CHECKPOINT-01**](./77-checkpoint-01-web-modernization-report.md) | Six implementation commits + clean tree at `ca91778e` |
+| **78–80** | [**IMP-18A**](./78-imp-18a-withdrawals-web-v2-report.md) · [**IMP-03C**](./79-imp-03c-trade-detail-implementation-report.md) · [**IMP-18B**](./80-imp-18b-expense-tracker-web-v2-report.md) | Final Pass 1 implementation packages (WIP uncommitted until CHECKPOINT-02) |
+| **81–88** | [**CLOSURE-01**](./81-closure-01-integrated-regression-report.md) + [reconciliation](./82-final-pass1-implementation-reconciliation-matrix.md) · [entitlement](./83-entitlement-sample-preview-assessment.md) · [MF-001 rollup](./84-consolidated-financial-correctness-inventory.md) · [protected deps](./85-remaining-protected-dependency-assessment.md) · [PO walkthrough](./86-integrated-po-runtime-walkthrough.md) · [CHECKPOINT-02 manifest](./87-proposed-checkpoint-02-manifest.md) · [remaining gates](./88-final-remaining-closure-requirements.md) | Integrated regression — **formal Pass 1 not closed** |
 
 ### Unresolved before implementation
 

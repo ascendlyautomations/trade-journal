@@ -597,6 +597,14 @@ Report: [75-build-01-stabilization-report.md](./75-build-01-stabilization-report
 4. **Desktop hierarchy** — Primary strip (ticker, direction, P&L) before optional journaling; `xl:grid-cols-2` execution vs media/journal columns.
 5. **Edit hydration** — Preserve screenshot/reel URLs when user edits unrelated fields; defer IMP-03C detail work until copy-save RTV passes on auth accounts.
 
+## Trade detail lessons (IMP-03C)
+
+1. **Split owner vs visitor on desktop** — `DesktopWebViewport` must branch on `isOwner`; social `max-w-xl` layout is visitor-only; owners get `JournalTradeDetailDesktop`.
+2. **Canvas** — `tradeDetailV2Canvas.css` + `[data-tt-trade-detail-v2]`; neutralize legacy gradient shell on loading/error/mobile wrapper.
+3. **R:R labels** — `buildJournalRrPresentation` / `tradeDetailJournalPresentation` — never label targeted `trade.rr` as realized.
+4. **Comparison** — `rpc_v1_trade_detail_owner_comparison` has contract tests only; Pass 1 uses explicit placeholder (FIND-03A-010), no new RPC wiring.
+5. **Overflow parity** — Reuse vault prefetch + `TradeDetailOwnerOverflowMenu`; mirror mobile demo-guard patterns for edit/share/AI.
+
 ## Create ecosystem lessons (IMP-09A)
 
 1. **One shell** — `CreatePageLayout` + `[data-tt-create-v2]` + `createV2Canvas.css` for all `/create/*` routes; composers stay in existing modal/page dual layouts.
@@ -677,8 +685,8 @@ Report: [75-build-01-stabilization-report.md](./75-build-01-stabilization-report
 
 1. **Single config** — All desktop primary nav lives in `lib/desktopAppNavConfig.ts` (`DESKTOP_APP_NAV_SECTIONS`). UI in `DesktopAppSidebar.tsx` only; no duplicate route lists.
 2. **Approved sections (IMP-13B)** — Journal · Community · Analytics & Tools · Prop & Finances · Progress & Data · Account (admin only in scroll area).
-3. **Payouts label, withdrawals route** — Sidebar label **Payouts** → **`/withdrawals`** only. **`/payouts`** remains affiliate; must **not** appear in `matchPrefixes` for trading Payouts. Affiliate entry stays Settings / account dropdown (coordinate with IMP-16).
-4. **Expense Tracker** — `/prop-firm-expenses` in Prop & Finances; Prop Firm match prefixes must **not** include expenses.
+3. **Trading Payouts label, withdrawals route** — Sidebar label **Trading Payouts** → **`/withdrawals`** only (IMP-18A). **`/payouts`** remains affiliate; must **not** appear in `matchPrefixes` for trading payouts. Affiliate entry stays Settings / account dropdown (coordinate with IMP-16).
+4. **Expense Tracker** — `/prop-firm-expenses` in Prop & Finances; canvas `[data-tt-expense-tracker-v2]` + `expenseTrackerV2Canvas.css`; TraxsPro gate + sample preview (IMP-18B); Prop Firm match prefixes must **not** include expenses.
 5. **Dual Profile** — Community row: `id: profile-community`, `navKind: own-profile`, Lucide `User` icon, `resolveDesktopNavItemHref` + `profilePath(profile)`. Footer: avatar via `ProfileAvatarImg` + same `profileHref`; active state via `isOwnProfileNavPath` (includes `/profile/insights`). **Never** activate Profile nav on `/profile/[other]`.
 6. **Tests** — `lib/desktopAppNavConfig.test.ts` (section order, hrefs, active matching, unique ids). Run in `test:lib-units`.
 7. **Scope** — Nav IMPs reorder only; do not change page interiors, mobile tab bar, or affiliate calculation paths without explicit IMP.
@@ -686,6 +694,20 @@ Report: [75-build-01-stabilization-report.md](./75-build-01-stabilization-report
 ## Dashboard-derived patterns (reuse)
 
 See [19-imp-02g-dashboard-final-audit.md](./19-imp-02g-dashboard-final-audit.md) §Reusable components and [20-dashboard-implementation-retrospective.md](./20-dashboard-implementation-retrospective.md).
+
+---
+
+## Integrated closure (CLOSURE-01 pattern)
+
+When multiple Pass 1 packages land in parallel (e.g. IMP-03C + IMP-18A + IMP-18B):
+
+1. **Reconcile git** — map WIP to packages; never reset/stash unrelated work.
+2. **Shared touchpoints** — nav config, shell titles, shared financial components (`WithdrawalsCalendar`, account selectors) get explicit compatibility notes in the closure report.
+3. **Automated verification** — full `tsc`, `build`, `test:lib-units`, package-specific presentation tests; document exact pass/fail counts.
+4. **Do not conflate** source complete · automated pass · runtime RTV · production readiness.
+5. **Deliverables** — [81-closure-01](./81-closure-01-integrated-regression-report.md) + companion 82–88; update trackers; propose [CHECKPOINT-02](./87-proposed-checkpoint-02-manifest.md) without executing commits unless PO authorizes.
+
+**Formal Pass 1 closure** still requires PO gates in [88-final-remaining-closure-requirements](./88-final-remaining-closure-requirements.md).
 
 ---
 

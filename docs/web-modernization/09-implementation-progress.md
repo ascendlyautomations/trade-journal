@@ -1,7 +1,7 @@
 # TradeTraxs Web Modernization — Implementation Progress
 
 **Program baseline commit:** `f6ecada81beabd47547b0abdc81b19d8e669313f` (branch `web-modernization`, recorded IMP-01 preflight)  
-**Last updated:** 2025-12-01 (HYGIENE-01 + TEST-01 — checkpoint prep)  
+**Last updated:** 2025-12-02 (CLOSURE-01 integrated regression)  
 **Authoritative audit:** [74-master-audit-01-pass1-reconciliation-report](./74-master-audit-01-pass1-reconciliation-report.md)  
 **Build stabilization:** [75-build-01-stabilization-report](./75-build-01-stabilization-report.md)
 
@@ -31,11 +31,12 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | IMP-02J | Chart sizing stability & session/hour refinement | **Implemented — pending PO visual review** ([28-imp-02j](./28-imp-02j-chart-sizing-stability-report.md)) |
 | IMP-03A | Trades ecosystem preflight | **Complete — awaiting PO approval** |
 | IMP-03B | Trades list Pass 1 | **Implemented — verification pending (PO review)** |
-| IMP-03C | Trade detail Pass 1 | **Not started** — scope [75-imp-03c](./75-imp-03c-proposed-scope.md); PO approved; await impl auth |
+| IMP-03C | Trade detail Pass 1 | **Implemented — verification pending** ([79-imp-03c](./79-imp-03c-trade-detail-implementation-report.md)) |
 | BUILD-01 | Production build / TypeScript stabilization | **Complete** — [75-build-01](./75-build-01-stabilization-report.md) |
-| IMP-18A | Trading payouts Web V2 (`/withdrawals`) | Scope [75-imp-18a](./75-imp-18a-withdrawals-proposed-scope.md); PO approved; await impl auth |
-| IMP-18B | Expense tracker Web V2 (`/prop-firm-expenses`) | Scope [75-imp-18b](./75-imp-18b-expense-tracker-proposed-scope.md); PO approved; await impl auth |
-| HYGIENE-01 | Working tree reconciliation | **Complete** — [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md); [CHECKPOINT-01](./77-checkpoint-01-web-modernization-report.md) |
+| IMP-18A | Trading payouts Web V2 (`/withdrawals`) | **Implemented — verification pending** ([78-imp-18a](./78-imp-18a-withdrawals-web-v2-report.md)) |
+| IMP-18B | Expense tracker Web V2 (`/prop-firm-expenses`) | **Implemented — verification pending** ([80-imp-18b](./80-imp-18b-expense-tracker-web-v2-report.md)) |
+| **CLOSURE-01** | Integrated Pass 1 regression (03C+18A+18B) | **Complete — PO review** ([81-closure-01](./81-closure-01-integrated-regression-report.md)); WIP **uncommitted**; formal Pass 1 **not** closed |
+| HYGIENE-01 | Working tree reconciliation | **Complete** — [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md); [CHECKPOINT-01](./77-checkpoint-01-web-modernization-report.md); pending [CHECKPOINT-02](./87-proposed-checkpoint-02-manifest.md) |
 | TEST-01 | `test:lib-units` path alias runner | **Complete** — [76-test-01](./76-test-01-automated-test-stabilization-report.md) |
 | IMP-03D | Add / Edit trade Pass 1 | **Implemented — verification pending (PO review)** ([39-imp-03d](./39-imp-03d-add-edit-trade-report.md)) |
 | IMP-03D.1 | Trade entry appearance cleanup | **Implemented — verification pending (PO review)** ([40-imp-03d1](./40-imp-03d1-trade-entry-appearance-report.md)) |

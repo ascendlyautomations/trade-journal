@@ -1,6 +1,6 @@
 # Revised Pass 3 Roadmap (Architecture & Release)
 
-**Prerequisite:** Pass 2 RTV complete on journal numbers **expectations** documented; WP-000 done.
+**Prerequisite:** Formal Pass 1 sign-off ([88-final-remaining-closure-requirements](./88-final-remaining-closure-requirements.md)); Pass 2 RTV complete on journal numbers **expectations** documented; WP-000 done.
 
 | Order | Package | Objective | Native risk | Activation gate |
 |-------|---------|-----------|-------------|-----------------|

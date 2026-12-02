@@ -8,10 +8,11 @@
 | Package | Status |
 |---------|--------|
 | **BUILD-01** | **Complete** — [75-build-01-stabilization-report](./75-build-01-stabilization-report.md) |
-| **IMP-03C** | Scope ready — [75-imp-03c-proposed-scope](./75-imp-03c-proposed-scope.md) · **awaiting implementation auth** |
-| **IMP-18A** | Scope ready — [75-imp-18a-withdrawals-proposed-scope](./75-imp-18a-withdrawals-proposed-scope.md) · **awaiting implementation auth** |
-| **IMP-18B** | Scope ready — [75-imp-18b-expense-tracker-proposed-scope](./75-imp-18b-expense-tracker-proposed-scope.md) · **awaiting implementation auth** |
-| **HYGIENE-01** | Reconciliation **done** — [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md); **git checkpoint pending PO commit** |
+| **IMP-03C** | **Implemented — PO RTV pending** — [79-imp-03c](./79-imp-03c-trade-detail-implementation-report.md) |
+| **IMP-18A** | **Implemented — verification pending** — [78-imp-18a](./78-imp-18a-withdrawals-web-v2-report.md) |
+| **IMP-18B** | **Implemented — verification pending** — [80-imp-18b](./80-imp-18b-expense-tracker-web-v2-report.md) |
+| **HYGIENE-01** | **Complete** — [CHECKPOINT-01](./77-checkpoint-01-web-modernization-report.md) |
+| **CLOSURE-01** | **Complete (docs + AV)** — [81](./81-closure-01-integrated-regression-report.md); **CHECKPOINT-02 commits not executed** |
 | **TEST-01** | **Complete** — [76-test-01](./76-test-01-automated-test-stabilization-report.md) |
 | **WP-000** | Open — [75-mf-016-staging-readiness-assessment](./75-mf-016-staging-readiness-assessment.md) |
 | **Integrated RTV** | PO checklist — [74-product-owner-manual-testing-checklist](./74-product-owner-manual-testing-checklist.md) |

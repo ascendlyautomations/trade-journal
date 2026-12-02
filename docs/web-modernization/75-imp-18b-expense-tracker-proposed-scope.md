@@ -1,7 +1,7 @@
 # IMP-18B — Expense Tracker Web V2 (Proposed Scope)
 
 **Route:** `/prop-firm-expenses`  
-**Status:** Proposed — **not implemented**
+**Status:** Implemented — verification pending ([80-imp-18b](./80-imp-18b-expense-tracker-web-v2-report.md))
 
 ## Objective
 

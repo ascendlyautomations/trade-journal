@@ -1,7 +1,7 @@
 # Revised Pass 2 Roadmap
 
 **Goal:** Cohesive, usable, reliable Web V2 — **not** a second full redesign.  
-**Prerequisite:** [74-pass1-closure-plan](./74-pass1-closure-plan.md) BUILD-01 + IMP-03C or documented deferral.
+**Prerequisite:** Formal Pass 1 sign-off per [88-final-remaining-closure-requirements](./88-final-remaining-closure-requirements.md) (CLOSURE-01 complete; CHECKPOINT-02 + RTV pending).
 
 | Order | Package | Objective | Dependencies | Acceptance |
 |-------|---------|-----------|--------------|------------|

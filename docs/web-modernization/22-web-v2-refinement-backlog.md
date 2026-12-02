@@ -277,7 +277,7 @@
 |----|-------|------|-------------|--------|
 | P1-TRD-001 | A | Trades | ~~Web list sort guard~~ | **Fixed IMP-03B** |
 | P1-TRD-002 | A | Trades | ~~Mobile search/sort on slice~~ | **Fixed IMP-03B** |
-| P1-TRD-003 | A | Trade detail | Desktop owner Edit/Delete/Share/Vault missing | FIND-03A-003 |
+| ~~P1-TRD-003~~ | A | Trade detail | ~~Desktop owner Edit/Delete/Share/Vault missing~~ | **Fixed IMP-03C** — PO RTV pending ([79-imp-03c](./79-imp-03c-trade-detail-implementation-report.md)) |
 | ~~P1-TRD-004~~ | A | Add trade | ~~`QuickTradeModal` copy-group save loses session/image/reel/R:R~~ | **Fixed IMP-03D** — auth RTV pending ([39-imp-03d](./39-imp-03d-add-edit-trade-report.md)) |
 | P1-TRD-005 | A | Trades | ~~Chart drilldown scope drift~~ (P1-DASH-003) | **Fixed IMP-03B** |
 | P1-TRD-006 | B | Trades | Filter parity: session, symbol, setup, hold, direction, visibility, pictures | FIND-03A-006 |
@@ -383,6 +383,30 @@
 
 ---
 
+## Expense Tracker (IMP-18B)
+
+### Pass 1 product / entitlement (CLOSURE-01)
+
+| ID | Class | Description | Source |
+|----|-------|-------------|--------|
+| P1-ETRK-003 | B | PO: free/expired users — read-only historical expenses + CSV policy vs IMP-18B gate | [83-entitlement-sample-preview-assessment](./83-entitlement-sample-preview-assessment.md) |
+
+### Pass 2
+
+| ID | Page | Description | Source |
+|----|------|-------------|--------|
+| P2-ETRK-001 | Expense Tracker | Portaled editor modals — V2 form field tokens | IMP-18B |
+| P2-ETRK-002 | Expense Tracker | Optional desktop table layout for wide histories | IMP-18B |
+
+### Pass 3
+
+| ID | Page | Description | Source |
+|----|------|-------------|--------|
+| P3-ETRK-001 | Expense Tracker | Further component split of `PropFirmExpensesPageContent` | IMP-18B |
+| P3-ETRK-002 | Expense Tracker | Single-flight reload + Prop Firm portfolio strip invalidation | IMP-18B |
+
+---
+
 ## Explore (IMP-08A)
 
 ### Pass 1 follow-ups
@@ -471,6 +495,26 @@
 |----|------|-------------|--------|
 | P3-VAULT-001 | Vault | Preview batch cache / reduce N hydration calls on large libraries | IMP-11A |
 | P3-VAULT-002 | Vault | Cross-platform save sync RTV (iOS ↔ web) | IMP-11A |
+
+---
+
+## Trading payouts — `/withdrawals` (IMP-18A)
+
+### Pass 2 — Visual & consistency
+
+| ID | Page | Description | Source |
+|----|------|-------------|--------|
+| P2-WDL-001 | Withdrawals | Authenticated matrix: list + detail × 3 appearances × sidebar expanded/collapsed | IMP-18A |
+| P2-WDL-002 | Withdrawals | Calendar day cell contrast (Light) + selected-date chip typography | IMP-18A |
+| P2-WDL-003 | Withdrawals | Equity curve height polish vs Prop Firm analytics | IMP-18A |
+
+### Pass 3 — Data & performance
+
+| ID | Page | Description | Source |
+|----|------|-------------|--------|
+| P3-WDL-001 | Withdrawals | Native copy-trading account scope on list (`PayoutsScreenView` dashboard scope) — web omits copy-group filter | Scope [75-imp-18a](./75-imp-18a-withdrawals-proposed-scope.md) |
+| P3-WDL-002 | Withdrawals | Inherit dashboard account filter seed on navigation (native `applyInheritedDashboardAccountFilterIfNeeded`) | IMP-18A |
+| P3-WDL-003 | Withdrawals | Achievement payout revalidation parity with native cycle reload hooks | IMP-18A |
 
 ---
 

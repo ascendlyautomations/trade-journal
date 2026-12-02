@@ -2,7 +2,7 @@
 
 **Route:** `/withdrawals`, `/withdrawals/[itemId]`  
 **Create:** `/create/withdrawal` (preserve; token pass if touched)  
-**Status:** Proposed — **not implemented**
+**Status:** Implemented — verification pending (IMP-18A Pass 1; see [78-imp-18a](./78-imp-18a-withdrawals-web-v2-report.md))
 
 ## Objective
 
