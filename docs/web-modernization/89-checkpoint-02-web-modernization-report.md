@@ -3,13 +3,14 @@
 **Date:** 2025-12-02  
 **Branch:** `web-modernization`  
 **Previous HEAD:** `ca91778e5b43e2828a59ab8fc7258b720b049ff4` (CHECKPOINT-01)  
-**Checkpoint HEAD:** `452da18d85190e41e7a49da0d6b584b4888cc2b4`  
+**Branch tip (push target):** `99a6c7592f76fa60564511fe825a5a8de4f50114`  
+**Pass 1 implementation baseline commit:** `7a8b1a9bc8a0e06e89c98e347cbb919c316c6305` (commits 1–5)  
 
 **Status:** **Pass 1 source implementation baseline committed locally** — **not** formal Pass 1 closure, **not** production release approval.
 
 ---
 
-## Commits created (6)
+## Commits created (8)
 
 | # | SHA | Message | Scope |
 |---|-----|---------|-------|
@@ -20,8 +21,9 @@
 | 5 | `7a8b1a9b` | `docs(web): reconcile pass one implementation closure` | Reports 78–88 + trackers |
 | 6 | `7d245144` | `docs(web): record checkpoint-02 verification report` | This report + tracker HEAD refs |
 | 7 | `452da18d` | `docs(web): correct checkpoint-02 HEAD and commit list` | Manifest accuracy |
+| 8 | `99a6c759` | `docs(web): finalize checkpoint-02 HEAD references` | Tracker + report sync |
 
-**Implementation baseline (commits 1–5)** ends at `7a8b1a9b`. **Branch tip** for push: `452da18d`.
+**Implementation baseline (commits 1–5)** ends at `7a8b1a9b`. **Doc verification commits 6–8** record this checkpoint report.
 
 ---
 
@@ -69,7 +71,7 @@
 
 **Clean** after checkpoint commits (`git status` empty).
 
-**Remote:** `web-modernization` **ahead of `origin/web-modernization` by 7** — push **not** executed.
+**Remote:** `web-modernization` **ahead of `origin/web-modernization` by 8** — push **not** executed.
 
 ---
 
