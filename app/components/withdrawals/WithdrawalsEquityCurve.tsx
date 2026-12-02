@@ -39,26 +39,27 @@ export default function WithdrawalsEquityCurve({
   const showEmpty = data.length <= 1
 
   return (
-    <section className="rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-md md:p-4">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-blue-300 md:text-base">
+    <section className="tt-withdrawals-v2-card">
+      <div className="tt-withdrawals-v2-card-pad flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--tt-border)]">
+        <h2 className="text-sm font-semibold text-[var(--tt-text)] md:text-[0.9375rem]">
           Cumulative withdrawals
         </h2>
-        <p className="text-xs text-gray-400 md:text-sm">
-          Total withdrawn{" "}
-          <span className="font-semibold tabular-nums text-white">
+        <p className="text-xs text-[var(--tt-text-muted)] md:text-sm">
+          Filtered total{" "}
+          <span className="font-semibold tabular-nums text-[var(--tt-text)]">
             {formatCurrency(totalWithdrawn)}
           </span>
         </p>
       </div>
 
       {showEmpty ? (
-        <p className="py-10 text-center text-sm text-gray-400">
+        <p className="tt-withdrawals-v2-card-pad py-8 text-center text-sm text-[var(--tt-text-muted)]">
           Record withdrawals to see your cumulative payout curve.
         </p>
       ) : (
-        <ChartWhenSized height={280} className="w-full">
-          <ResponsiveContainer width="100%" height={280}>
+        <div className="tt-withdrawals-v2-card-pad pt-2">
+          <ChartWhenSized height={240} className="tt-withdrawals-v2-equity-plot w-full">
+            <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={data}
               margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
@@ -104,7 +105,7 @@ export default function WithdrawalsEquityCurve({
                 type="monotone"
                 dataKey="cumulative"
                 name="cumulative"
-                stroke="#22c55e"
+                stroke="var(--tt-positive, #22c55e)"
                 strokeWidth={2}
                 dot={false}
                 activeDot={{ r: 3, strokeWidth: 0 }}
@@ -112,6 +113,7 @@ export default function WithdrawalsEquityCurve({
             </LineChart>
           </ResponsiveContainer>
         </ChartWhenSized>
+        </div>
       )}
     </section>
   )

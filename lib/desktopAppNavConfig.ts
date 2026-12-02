@@ -164,7 +164,7 @@ const propFinancesItems: DesktopNavItem[] = [
   },
   {
     id: "payouts",
-    label: "Payouts",
+    label: "Trading Payouts",
     href: "/withdrawals",
     icon: Wallet,
     matchPrefixes: ["/withdrawals"],

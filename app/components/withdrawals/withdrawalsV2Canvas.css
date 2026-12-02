@@ -1,0 +1,461 @@
+/**
+ * Trading payouts Web V2 — scoped to [data-tt-withdrawals-v2].
+ */
+
+[data-tt-withdrawals-v2].tt-withdrawals-v2-page {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+  min-height: 100%;
+  padding-bottom: max(1.5rem, var(--safe-area-bottom, 0px));
+  padding-top: 0.5rem;
+}
+
+html[data-tt-appearance="tradetraxs-og"] [data-tt-withdrawals-v2].tt-withdrawals-v2-page {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 45%,
+    #065f46 100%
+  );
+  color: #f3f4f6;
+}
+
+body:has([data-tt-withdrawals-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-withdrawals-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-withdrawals-v2])
+  :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-withdrawals-v2])) {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 45%,
+    #065f46 100%
+  );
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+}
+
+html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-toolbar {
+  background-color: #ffffff;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-subtitle {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--tt-text-secondary);
+  max-width: 40rem;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-md);
+  background-color: var(--tt-accent);
+  color: var(--tt-on-accent, #fff);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary:hover {
+  filter: brightness(1.05);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 8%, var(--tt-surface));
+  text-decoration: none;
+  color: var(--tt-text);
+  transition: background-color 0.15s ease;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-link:hover {
+  background-color: color-mix(in srgb, var(--tt-positive) 14%, var(--tt-surface));
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-title {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tt-positive);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar {
+  padding: 0.75rem 1rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  min-width: 0;
+}
+
+html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar {
+  background-color: #ffffff;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  min-width: 0;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi {
+  padding: 0.75rem 1rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  min-width: 0;
+}
+
+html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi {
+  background-color: #ffffff;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi-label {
+  font-size: 0.8125rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi-value {
+  margin-top: 0.25rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi-meta {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-analytics {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-analytics {
+    grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 0.9fr);
+    align-items: start;
+  }
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-card {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  min-width: 0;
+  overflow: hidden;
+}
+
+html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-card {
+  background-color: #ffffff;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-card-pad {
+  padding: 0.75rem 1rem;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-section-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+  padding: 0 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 767px) {
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-section-title {
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 0.9375rem;
+    color: var(--tt-text);
+  }
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-list {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  overflow: hidden;
+  min-width: 0;
+}
+
+html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-history-list {
+  background-color: #ffffff;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+  color: inherit;
+  border-top: 1px solid var(--tt-border);
+  transition: background-color 0.12s ease;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-row:first-child {
+  border-top: none;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-row:hover {
+  background-color: var(--tt-surface-hover, color-mix(in srgb, var(--tt-surface) 94%, var(--tt-text)));
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-primary {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-secondary {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-amount {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-date {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-error {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid color-mix(in srgb, var(--tt-negative) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-negative) 8%, var(--tt-surface));
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--tt-negative);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-warning {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid color-mix(in srgb, var(--tt-warning, #f59e0b) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-warning, #f59e0b) 8%, var(--tt-surface));
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-muted {
+  font-size: 0.875rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-equity-plot {
+  height: 220px;
+  width: 100%;
+  min-width: 0;
+  max-height: 280px;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-equity-plot {
+    height: 240px;
+  }
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-equity-plot .recharts-responsive-container {
+  height: 100% !important;
+  max-height: 100%;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-calendar-nav {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text-secondary);
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-calendar-nav:hover {
+  background-color: var(--tt-surface-hover, var(--tt-surface));
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-calendar-day {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text-secondary);
+  font-size: 0.6875rem;
+  min-height: 3.25rem;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-calendar-day--active {
+  border-color: color-mix(in srgb, var(--tt-positive) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 12%, var(--tt-surface));
+  color: var(--tt-text);
+  cursor: pointer;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-calendar-day--selected {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tt-accent) 55%, transparent);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-calendar-filter {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 8%, var(--tt-surface));
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-detail-amount {
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-danger {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid color-mix(in srgb, var(--tt-negative) 35%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-negative) 10%, var(--tt-surface));
+  color: var(--tt-negative);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-secondary {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-link {
+  font-size: 0.875rem;
+  color: var(--tt-accent, var(--tt-text));
+  text-decoration: none;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-link:hover {
+  text-decoration: underline;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-history-grid {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-history-grid--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Neutralize legacy utility colors inside V2 scope */
+[data-tt-withdrawals-v2] :is(
+  .border-white\/10,
+  .border-white\/5,
+  .border-white\/15
+) {
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-withdrawals-v2] :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.03\], .bg-white\/\[0\.06\]) {
+  background-color: var(--tt-surface) !important;
+}
+
+[data-tt-withdrawals-v2] .text-white:not([data-preserve-color]) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-withdrawals-v2] .text-gray-100,
+[data-tt-withdrawals-v2] .text-gray-200,
+[data-tt-withdrawals-v2] .text-gray-300,
+[data-tt-withdrawals-v2] .text-gray-400 {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-withdrawals-v2] .text-blue-300 {
+  color: var(--tt-accent, var(--tt-text)) !important;
+}
+
+[data-tt-withdrawals-v2] .text-red-200,
+[data-tt-withdrawals-v2] .text-red-300 {
+  color: var(--tt-negative) !important;
+}

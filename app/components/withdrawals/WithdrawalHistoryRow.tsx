@@ -48,20 +48,20 @@ export default function WithdrawalHistoryRow({
   return (
     <Link
       href={payoutHistoryItemHref(item.id)}
-      className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-white/5"
+      className="tt-withdrawals-v2-history-row"
     >
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-white">{label}</p>
-        <p className="mt-0.5 text-xs text-gray-400">
+        <p className="tt-withdrawals-v2-history-primary truncate">{label}</p>
+        <p className="tt-withdrawals-v2-history-secondary">
           {mode ? `${mode} · ` : ""}
           {kindLabel(item, account)}
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold tabular-nums text-white">
+        <p className="tt-withdrawals-v2-history-amount">
           {formatCurrency(item.amount)}
         </p>
-        <p className="mt-0.5 text-xs text-gray-400">
+        <p className="tt-withdrawals-v2-history-date">
           {formatPayoutHistoryDate(dateIso)}
         </p>
       </div>

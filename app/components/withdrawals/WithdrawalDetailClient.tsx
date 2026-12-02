@@ -117,8 +117,8 @@ export default function WithdrawalDetailClient({
         <p className="text-sm text-gray-300">
           This withdrawal could not be loaded.
         </p>
-        <Link href="/withdrawals" className="text-sm text-blue-300 hover:underline">
-          ← Withdrawals
+        <Link href="/withdrawals" className="tt-withdrawals-v2-link">
+          ← Trading payouts
         </Link>
       </div>
     )
@@ -229,20 +229,17 @@ export default function WithdrawalDetailClient({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href="/withdrawals"
-          className="text-sm text-blue-300 hover:text-blue-200 max-md:hidden"
-        >
-          ← Withdrawals
+        <Link href="/withdrawals" className="tt-withdrawals-v2-link max-md:hidden">
+          ← Trading payouts
         </Link>
-        <h1 className="mt-3 text-2xl font-bold text-white max-md:hidden">{title}</h1>
+        <h1 className="tt-withdrawals-v2-title mt-3 lg:sr-only">{title}</h1>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/5 p-5">
-        <p className="text-3xl font-semibold tabular-nums text-white">
+      <div className="tt-withdrawals-v2-card tt-withdrawals-v2-card-pad">
+        <p className="tt-withdrawals-v2-detail-amount">
           {formatCurrency(item.amount)}
         </p>
-        <p className="mt-2 text-sm text-gray-300">
+        <p className="mt-2 text-sm text-[var(--tt-text-secondary)]">
           {accountLabel}
           {isPropPayoutHistoryItem(item, account)
             ? "Prop payout"
@@ -251,7 +248,7 @@ export default function WithdrawalDetailClient({
               : "Withdrawal"}
           {fromAchievement && !account && item.note ? ` · ${item.note}` : ""}
         </p>
-        <p className="mt-1 text-sm text-gray-400">
+        <p className="mt-1 text-sm text-[var(--tt-text-muted)]">
           {formatPayoutHistoryDate(dateIso)}
         </p>
       </div>
@@ -266,7 +263,7 @@ export default function WithdrawalDetailClient({
       ) : null}
 
       {item.cycle ? (
-        <dl className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-5 text-sm">
+        <dl className="tt-withdrawals-v2-card tt-withdrawals-v2-card-pad space-y-3 text-sm">
           {item.cycle.balance_before_payout != null ? (
             <div className="flex justify-between gap-4">
               <dt className="text-gray-400">Balance before</dt>
@@ -305,17 +302,17 @@ export default function WithdrawalDetailClient({
       ) : null}
 
       {displayNotes ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-5">
-          <h2 className="text-sm font-semibold text-white">Notes</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm text-gray-300">
+        <div className="tt-withdrawals-v2-card tt-withdrawals-v2-card-pad">
+          <h2 className="text-sm font-semibold text-[var(--tt-text)]">Notes</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--tt-text-secondary)]">
             {displayNotes}
           </p>
         </div>
       ) : null}
 
       {item.imageUrl ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-5">
-          <h2 className="text-sm font-semibold text-white">Picture</h2>
+        <div className="tt-withdrawals-v2-card tt-withdrawals-v2-card-pad">
+          <h2 className="text-sm font-semibold text-[var(--tt-text)]">Picture</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.imageUrl}
@@ -337,7 +334,7 @@ export default function WithdrawalDetailClient({
               setEditorError(null)
               setEditorOpen(true)
             }}
-            className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600"
+            className="tt-withdrawals-v2-btn-primary"
           >
             Edit
           </button>
@@ -345,7 +342,7 @@ export default function WithdrawalDetailClient({
             type="button"
             onClick={() => void handleDelete()}
             disabled={deleteBusy}
-            className="rounded-lg bg-red-500/15 px-4 py-2 text-sm font-semibold text-red-200 hover:bg-red-500/25 disabled:opacity-50"
+            className="tt-withdrawals-v2-btn-danger disabled:opacity-50"
           >
             {deleteBusy ? "Deleting…" : "Delete Withdrawal"}
           </button>
@@ -361,7 +358,7 @@ export default function WithdrawalDetailClient({
             setDrawdownChoiceOpen(true)
           }}
           disabled={deleteBusy}
-          className="rounded-lg bg-red-500/15 px-4 py-2 text-sm font-semibold text-red-200 hover:bg-red-500/25 disabled:opacity-50"
+          className="tt-withdrawals-v2-btn-danger disabled:opacity-50"
         >
           Delete payout
         </button>
@@ -372,7 +369,7 @@ export default function WithdrawalDetailClient({
           type="button"
           onClick={() => void handleDeleteAchievementPayout()}
           disabled={deleteBusy}
-          className="rounded-lg bg-red-500/15 px-4 py-2 text-sm font-semibold text-red-200 hover:bg-red-500/25 disabled:opacity-50"
+          className="tt-withdrawals-v2-btn-danger disabled:opacity-50"
         >
           {deleteBusy ? "Deleting…" : "Delete payout"}
         </button>

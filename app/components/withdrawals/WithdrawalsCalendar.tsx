@@ -55,8 +55,8 @@ export default function WithdrawalsCalendar({
   }, [byDate, monthDate, totalDays])
 
   return (
-    <section className="tt-web-calendar space-y-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="tt-withdrawals-v2-card tt-web-calendar space-y-3">
+      <div className="tt-withdrawals-v2-card-pad flex flex-wrap items-center justify-between gap-2 border-b border-[var(--tt-border)]">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -65,11 +65,11 @@ export default function WithdrawalsCalendar({
                 new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1)
               )
             }
-            className="rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+            className="tt-withdrawals-v2-calendar-nav"
           >
             Prev
           </button>
-          <p className="text-sm font-medium text-white">{monthLabel}</p>
+          <p className="text-sm font-medium text-[var(--tt-text)]">{monthLabel}</p>
           <button
             type="button"
             onClick={() =>
@@ -77,21 +77,22 @@ export default function WithdrawalsCalendar({
                 new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1)
               )
             }
-            className="rounded bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+            className="tt-withdrawals-v2-calendar-nav"
           >
             Next
           </button>
         </div>
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-[var(--tt-text-muted)]">
           Month total{" "}
-          <span className="font-semibold tabular-nums text-white">
+          <span className="font-semibold tabular-nums text-[var(--tt-text)]">
             {formatCurrency(monthTotal)}
           </span>
         </p>
       </div>
 
+      <div className="tt-withdrawals-v2-card-pad space-y-3">
       {selectedDateKey ? (
-        <div className="flex items-center justify-between rounded-lg border border-blue-400/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-100">
+        <div className="tt-withdrawals-v2-calendar-filter flex items-center justify-between">
           <span>
             Showing {selectedDateKey}
             {byDate.get(selectedDateKey)
@@ -108,7 +109,7 @@ export default function WithdrawalsCalendar({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-7 gap-2 text-center text-xs text-gray-400">
+      <div className="grid grid-cols-7 gap-2 text-center text-xs text-[var(--tt-text-muted)]">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <p key={d}>{d}</p>
         ))}
@@ -142,17 +143,17 @@ export default function WithdrawalsCalendar({
                     onSelectDateKey(active ? null : hasWithdrawals ? key : null)
                   }
                   disabled={!hasWithdrawals}
-                  className={`flex h-14 flex-col items-center justify-center rounded-lg border px-1 py-1 text-center text-xs transition ${
+                  className={`tt-withdrawals-v2-calendar-day flex flex-col items-center justify-center px-1 py-1 text-center ${
                     hasWithdrawals
-                      ? "cursor-pointer border-green-400/40 bg-green-500/20 text-white hover:border-green-300/50"
-                      : "cursor-default border-white/10 bg-[#0b1220] text-gray-300"
-                  } ${active ? "ring-2 ring-blue-400" : ""}`}
+                      ? "tt-withdrawals-v2-calendar-day--active"
+                      : "cursor-default opacity-70"
+                  } ${active ? "tt-withdrawals-v2-calendar-day--selected" : ""}`}
                 >
                   <span className="text-sm font-semibold leading-tight">
                     {cell.date.getDate()}
                   </span>
                   {hasWithdrawals ? (
-                    <span className="mt-0.5 w-full truncate text-[10px] font-medium text-white/90">
+                    <span className="mt-0.5 w-full truncate text-[10px] font-medium text-[var(--tt-text)]">
                       {formatCurrency(entry.total)}
                     </span>
                   ) : null}
@@ -161,6 +162,7 @@ export default function WithdrawalsCalendar({
             })}
           </div>
         ))}
+      </div>
       </div>
     </section>
   )

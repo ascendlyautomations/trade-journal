@@ -45,11 +45,12 @@ describe("desktopAppNavConfig", () => {
     assert.ok(!ids.includes("profile-footer"))
   })
 
-  it("routes Payouts to trading withdrawals, not affiliate payouts", () => {
+  it("routes Trading Payouts to journal withdrawals, not affiliate payouts", () => {
     const payouts = DESKTOP_APP_NAV_SECTIONS.flatMap((s) => s.items).find(
       (i) => i.id === "payouts"
     )
     assert.ok(payouts)
+    assert.equal(payouts.label, "Trading Payouts")
     assert.equal(payouts.href, "/withdrawals")
     assert.deepEqual(payouts.matchPrefixes, ["/withdrawals"])
     assert.equal(
