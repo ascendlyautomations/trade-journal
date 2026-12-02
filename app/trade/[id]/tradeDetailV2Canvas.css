@@ -1,0 +1,236 @@
+/**
+ * Journal Trade Detail V2 ([data-tt-trade-detail-v2]).
+ * Scoped canvas for authenticated owner workspace and visitor shell neutralization.
+ */
+
+[data-tt-trade-detail-v2].tt-trade-detail-v2-page {
+  color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+body:has([data-tt-trade-detail-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-trade-detail-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-back {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-back:hover {
+  color: var(--tt-text);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-overflow-trigger {
+  color: var(--tt-text-muted);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-overflow-trigger:hover {
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-ticker {
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-account {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-mode-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-side--long {
+  color: var(--tt-positive);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-side--short {
+  color: var(--tt-negative);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-timing,
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-muted {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-pnl-headline {
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-metric-value--pos {
+  color: var(--tt-positive);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-metric-value--neg {
+  color: var(--tt-negative);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-section {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 0.85rem 1rem 1rem;
+  min-width: 0;
+  box-shadow: var(--tt-shadow-card, none);
+}
+
+html[data-tt-appearance="light"] [data-tt-trade-detail-v2] .tt-trade-detail-v2-section {
+  background-color: var(--tt-surface);
+  border-color: var(--tt-border-strong);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-section-title {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tt-text-muted);
+  margin-bottom: 0.65rem;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-metric-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-metric-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-metric-sub {
+  font-size: 0.65rem;
+  color: var(--tt-text-muted);
+  margin-top: 0.1rem;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-media {
+  max-height: min(52vh, 28rem);
+  object-fit: contain;
+  background-color: var(--tt-surface-nested);
+  border: 1px solid var(--tt-border);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-field-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-ai-card {
+  border-color: color-mix(in srgb, var(--tt-accent) 28%, var(--tt-border));
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  transition: background-color 0.15s ease;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-ai-card:hover {
+  background-color: var(--tt-surface);
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-visitor-card {
+  max-width: 36rem;
+}
+
+[data-tt-trade-detail-v2] :is(
+  .bg-gradient-to-br,
+  .from-\[\#0f172a\],
+  .via-\[\#1e3a8a\],
+  .to-\[\#065f46\]
+) {
+  background-color: var(--tt-page) !important;
+  background-image: none !important;
+}
+
+[data-tt-trade-detail-v2] :is(
+  .bg-\[\#0f172a\],
+  .bg-white\/5,
+  .bg-white\/\[0\.03\],
+  .bg-black\/20
+) {
+  background-color: var(--tt-surface) !important;
+}
+
+[data-tt-trade-detail-v2] :is(.border-white\/10, .border-white\/5, .border-white\/15) {
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-trade-detail-v2] :is(.text-white, .text-gray-100, .text-gray-200):not([data-preserve-color]) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-trade-detail-v2] :is(.text-gray-300, .text-gray-400, .text-gray-500) {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-trade-detail-v2] :is(.text-blue-300, .text-blue-400) {
+  color: var(--tt-link) !important;
+}
+
+[data-tt-trade-detail-v2] :is(.text-emerald-400, .text-green-400) {
+  color: var(--tt-positive) !important;
+}
+
+[data-tt-trade-detail-v2] :is(.text-red-400) {
+  color: var(--tt-negative) !important;
+}
+
+[data-tt-trade-detail-v2] .tt-trade-detail-v2-portaled-menu {
+  z-index: var(--tt-z-dropdown, 60);
+}
+
+[data-tt-trade-detail-v2] .tt-trades-v2-copy-badge {
+  border: 1px solid color-mix(in srgb, #8b5cf6 32%, var(--tt-border));
+  background-color: color-mix(in srgb, #8b5cf6 14%, var(--tt-surface-nested)) !important;
+  color: color-mix(in srgb, #4c1d95 72%, var(--tt-text)) !important;
+}
+
+html[data-tt-appearance="dark"] [data-tt-trade-detail-v2] .tt-trades-v2-copy-badge,
+html[data-tt-appearance="og"] [data-tt-trade-detail-v2] .tt-trades-v2-copy-badge {
+  color: #e9d5ff !important;
+  border-color: color-mix(in srgb, #a78bfa 40%, transparent);
+  background-color: color-mix(in srgb, #7c3aed 22%, transparent) !important;
+}

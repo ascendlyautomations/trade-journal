@@ -52,6 +52,8 @@ import {
   MobileWebViewport,
 } from "@/app/components/mobile/MobileWebViewport"
 import MobileWebTradeDetailSurface from "@/app/components/mobile/trade/MobileWebTradeDetailSurface"
+import JournalTradeDetailDesktop from "@/app/components/trade/detail/JournalTradeDetailDesktop"
+import "./tradeDetailV2Canvas.css"
 import {
   MOBILE_WEB_NEUTRAL_PAGE_BG,
   MOBILE_WEB_PAGE_PAD,
@@ -409,13 +411,16 @@ export default function TradeDetailPageClient({
     </div>
   ) : null
 
-  const pageShellClass = `min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white ${MOBILE_WEB_NEUTRAL_PAGE_BG}`
+  const pageShellClass = `tt-trade-detail-v2-page min-h-screen ${MOBILE_WEB_NEUTRAL_PAGE_BG}`
 
   if (!tradeId) {
     return (
       <>
-        <div className={`${pageShellClass} p-6 ${MOBILE_WEB_PAGE_PAD}`}>
-          <p className="text-center text-gray-400">Invalid trade link.</p>
+        <div
+          data-tt-trade-detail-v2
+          className={`${pageShellClass} p-6 ${MOBILE_WEB_PAGE_PAD}`}
+        >
+          <p className="text-center text-muted-foreground">Invalid trade link.</p>
         </div>
       </>
     )
@@ -424,8 +429,11 @@ export default function TradeDetailPageClient({
   if (loading) {
     return (
       <>
-        <div className={`flex items-center justify-center ${pageShellClass}`}>
-          <div>Loading trade…</div>
+        <div
+          data-tt-trade-detail-v2
+          className={`flex items-center justify-center ${pageShellClass}`}
+        >
+          <div className="text-muted-foreground">Loading trade…</div>
         </div>
       </>
     )
@@ -434,9 +442,12 @@ export default function TradeDetailPageClient({
   if (!trade) {
     return (
       <>
-        <div className={`${pageShellClass} p-6 ${MOBILE_WEB_PAGE_PAD}`}>
+        <div
+          data-tt-trade-detail-v2
+          className={`${pageShellClass} p-6 ${MOBILE_WEB_PAGE_PAD}`}
+        >
           <div className="mx-auto max-w-xl space-y-4 text-center">
-            <p className="text-gray-400">This trade is unavailable.</p>
+            <p className="text-muted-foreground">This trade is unavailable.</p>
             <button
               type="button"
               onClick={() => router.push("/trades")}
@@ -453,7 +464,10 @@ export default function TradeDetailPageClient({
   return (
     <>
       <MobileWebViewport>
-        <div className={`${pageShellClass} ${MOBILE_WEB_PAGE_PAD}`}>
+        <div
+          data-tt-trade-detail-v2
+          className={`${pageShellClass} ${MOBILE_WEB_PAGE_PAD}`}
+        >
           <MobileWebTradeDetailSurface
             trade={trade}
             tradeId={tradeId}
@@ -510,83 +524,127 @@ export default function TradeDetailPageClient({
         </div>
       </MobileWebViewport>
       <DesktopWebViewport>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-6 text-white">
-        <div className="mx-auto max-w-xl space-y-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="text-sm text-gray-400 hover:text-white max-md:hidden"
+        {isOwner ? (
+          <JournalTradeDetailDesktop
+            trade={trade}
+            tradeId={tradeId}
+            ownerAccounts={ownerAccounts}
+            imgSrc={imgSrc}
+            attachedReel={attachedReel}
+            onBack={() => router.back()}
+            onOpenLightbox={setLightboxUrl}
+            onViewReel={() => {
+              if (attachedReel) setSelectedReplay(attachedReel)
+            }}
+            onEdit={() => {
+              if (isExploreWriteBlocked()) {
+                requestDemoSignup("edit")
+                return
+              }
+              setEditingTrade({ ...trade })
+            }}
+            onDelete={() => handleDeleteTrade(tradeId)}
+            onShare={() => {
+              if (isExploreWriteBlocked()) {
+                requestDemoSignup("trade")
+                return
+              }
+              setSendTradeId(tradeId)
+            }}
+            onCopyLink={() => {
+              const url = `${window.location.origin}/trade/${tradeId}`
+              void navigator.clipboard?.writeText(url)
+            }}
+            onAnalyze={() => {
+              if (isExploreWriteBlocked()) {
+                requestDemoSignup("ai")
+                return
+              }
+              router.push(tradeAnalysisHref(tradeId))
+            }}
+          />
+        ) : (
+          <div
+            data-tt-trade-detail-v2
+            className="tt-trade-detail-v2-page min-h-screen p-6"
           >
-            ← Back
-          </button>
+            <div className="mx-auto tt-trade-detail-v2-visitor-card max-w-xl space-y-4">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="tt-trade-detail-v2-back text-sm"
+              >
+                ← Back
+              </button>
 
-          <div className="overflow-hidden rounded-xl border border-white/10 bg-white/5">
-            <TradeSocialProvider
-              tradeId={tradeId}
-              currentUserId={userId}
-              tradeOwnerUserId={trade.user_id}
-              enableRealtime
-            >
-              <MobileCommentFocusLayout
-                commentsFocused={commentsFocused}
-                header={
-                  ownerProfile ? (
-                    <FeedPostHeader
-                      userId={String(ownerProfile.id)}
-                      avatarUrl={ownerProfile.avatar_url ?? null}
-                      username={
-                        profileSeoDisplayName(ownerProfile) ||
-                        ownerProfile.username ||
-                        "User"
-                      }
-                      meta={
-                        <TradeDetailAuthorSubline
-                          username={ownerProfile.username}
-                          trade={trade}
+              <div className="tt-trade-detail-v2-section overflow-hidden p-0">
+                <TradeSocialProvider
+                  tradeId={tradeId}
+                  currentUserId={userId}
+                  tradeOwnerUserId={trade.user_id}
+                  enableRealtime
+                >
+                  <MobileCommentFocusLayout
+                    commentsFocused={commentsFocused}
+                    header={
+                      ownerProfile ? (
+                        <FeedPostHeader
+                          userId={String(ownerProfile.id)}
+                          avatarUrl={ownerProfile.avatar_url ?? null}
+                          username={
+                            profileSeoDisplayName(ownerProfile) ||
+                            ownerProfile.username ||
+                            "User"
+                          }
+                          meta={
+                            <TradeDetailAuthorSubline
+                              username={ownerProfile.username}
+                              trade={trade}
+                            />
+                          }
                         />
-                      }
-                    />
-                  ) : undefined
-                }
-                compactHeader={
-                  ownerProfile ? (
-                    <CommentFocusCompactStrip
-                      userId={ownerProfile.id}
-                      username={ownerProfile.username}
-                      avatarUrl={ownerProfile.avatar_url}
-                      meta={
-                        <>
-                          <TradeDetailAuthorSubline
-                            username={ownerProfile.username}
-                            trade={trade}
-                          />
-                          <div className="mt-0.5 truncate text-xs font-medium text-gray-300">
-                            {tradeCompactMeta}
-                          </div>
-                        </>
-                      }
-                      onExpand={() => setCommentsFocused(false)}
-                    />
-                  ) : undefined
-                }
-                mobileMedia={tradeImage ?? undefined}
-                engagement={
-                  <TradeSocialEngagementBar
-                    className="px-4 py-1"
-                    onCommentsFocus={() => setCommentsFocused(true)}
+                      ) : undefined
+                    }
+                    compactHeader={
+                      ownerProfile ? (
+                        <CommentFocusCompactStrip
+                          userId={ownerProfile.id}
+                          username={ownerProfile.username}
+                          avatarUrl={ownerProfile.avatar_url}
+                          meta={
+                            <>
+                              <TradeDetailAuthorSubline
+                                username={ownerProfile.username}
+                                trade={trade}
+                              />
+                              <div className="mt-0.5 truncate text-xs font-medium">
+                                {tradeCompactMeta}
+                              </div>
+                            </>
+                          }
+                          onExpand={() => setCommentsFocused(false)}
+                        />
+                      ) : undefined
+                    }
+                    mobileMedia={tradeImage ?? undefined}
+                    engagement={
+                      <TradeSocialEngagementBar
+                        className="px-4 py-1"
+                        onCommentsFocus={() => setCommentsFocused(true)}
+                      />
+                    }
+                    engagementClassName="shrink-0 border-t border-white/10"
+                    engagementAfterCollapsible
+                    collapsibleContent={tradeCollapsibleContent}
+                    comments={
+                      <TradeSocialCommentsSection className="border-t border-white/10 px-4 pb-4" />
+                    }
                   />
-                }
-                engagementClassName="shrink-0 border-t border-white/10"
-                engagementAfterCollapsible
-                collapsibleContent={tradeCollapsibleContent}
-                comments={
-                  <TradeSocialCommentsSection className="border-t border-white/10 px-4 pb-4" />
-                }
-              />
-            </TradeSocialProvider>
+                </TradeSocialProvider>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
       </DesktopWebViewport>
 
       {editingTrade ? (

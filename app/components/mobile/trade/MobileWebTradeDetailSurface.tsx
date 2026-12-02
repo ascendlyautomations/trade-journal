@@ -43,6 +43,8 @@ import { storedPlannedDollarRisk } from "@/lib/plannedTradeRisk"
 import { profilePath } from "@/lib/profileRoutes"
 import { profileSeoDisplayName } from "@/lib/publicSeo"
 import type { ReelRow } from "@/lib/reels"
+import JournalTradeDetailPsychology from "@/app/components/trade/detail/JournalTradeDetailPsychology"
+import JournalTradeDetailComparison from "@/app/components/trade/detail/JournalTradeDetailComparison"
 
 type OwnerProfile = {
   id: string
@@ -388,6 +390,8 @@ export default function MobileWebTradeDetailSurface({
           {stats}
           {media}
           {ownerPrivateNotes}
+          <JournalTradeDetailPsychology trade={trade} />
+          <JournalTradeDetailComparison />
           <TradeCopyTradingDetails
             trade={trade}
             accounts={ownerAccounts}
