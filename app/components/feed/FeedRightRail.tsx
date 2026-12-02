@@ -1,5 +1,6 @@
 "use client"
 
+import FeedLiveNow from "@/app/components/feed/FeedLiveNow"
 import FeedPopularRooms from "@/app/components/feed/FeedPopularRooms"
 import FeedSuggestedTraders from "@/app/components/feed/FeedSuggestedTraders"
 
@@ -20,7 +21,8 @@ export default function FeedRightRail({
   if (!discoveryActive) return null
 
   return (
-  <>
+    <>
+      <FeedLiveNow discoveryActive={discoveryActive} />
       <FeedSuggestedTraders
         viewerId={viewerId}
         followingIds={followingIds}

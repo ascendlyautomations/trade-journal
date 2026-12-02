@@ -366,6 +366,18 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail--
   color: var(--tt-text-tertiary);
 }
 
+[data-tt-feed-v2] .tt-feed-v2-rail-live-badge {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, #ef4444 92%, transparent);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
 [data-tt-feed-v2] .tt-feed-v2-rail-avatar {
   border: 1px solid var(--tt-border);
 }

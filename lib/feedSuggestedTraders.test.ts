@@ -5,7 +5,7 @@ import {
   selectSuggestedTraders,
   SUGGESTED_TRADERS_LIMIT,
   type SuggestedTrader,
-} from "./feedSuggestedTraders.ts"
+} from "./feedSuggestedTradersSelection.ts"
 
 function trader(id: string, extra: Partial<SuggestedTrader> = {}): SuggestedTrader {
   return {

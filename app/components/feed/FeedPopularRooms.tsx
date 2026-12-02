@@ -32,7 +32,7 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
         alt=""
         loading="lazy"
         decoding="async"
-        className="h-9 w-9 shrink-0 rounded-full border border-white/10 object-cover"
+        className="tt-feed-v2-rail-avatar h-9 w-9 shrink-0 rounded-full object-cover"
         onError={() => setImageFailed(true)}
       />
     )

@@ -39,6 +39,7 @@ export default function FeedSuggestedTraders({
 }: FeedSuggestedTradersProps) {
   const [pool, setPool] = useState<SuggestedTrader[] | null>(null)
   const [blockedIds, setBlockedIds] = useState<string[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!discoveryActive) return
@@ -52,6 +53,11 @@ export default function FeedSuggestedTraders({
         if (cancelled) return
         void fetchSuggestedTraderPool(supabase, viewerId).then((result) => {
           if (cancelled) return
+          setLoadError(
+            result.profiles.length === 0 && result.fetchFailed
+              ? "Couldn't load suggestions."
+              : null
+          )
           setPool(result.profiles)
           setBlockedIds(result.blockedIds)
         })
@@ -76,7 +82,7 @@ export default function FeedSuggestedTraders({
     })
   }, [pool, viewerId, followingIds, blockedIds])
 
-  if (pool && traders.length === 0) return null
+  if (pool && traders.length === 0 && !loadError) return null
 
   return (
     <section
@@ -94,7 +100,9 @@ export default function FeedSuggestedTraders({
         </Link>
       </div>
 
-      {pool == null ? (
+      {loadError ? (
+        <p className="text-xs text-[color:var(--tt-text-muted)]">{loadError}</p>
+      ) : pool == null ? (
         <div className="space-y-3" aria-hidden="true">
           {Array.from({ length: 5 }, (_, index) => (
             <div key={index} className="flex items-center gap-2.5">
