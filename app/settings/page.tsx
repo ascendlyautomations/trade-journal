@@ -340,10 +340,16 @@ export default function SettingsPage() {
     setStartedTrading,
   }
 
+  function syncPrivateFromProfileRow(row: Record<string, unknown> | null | undefined) {
+    if (!row || typeof row.is_private !== "boolean") return
+    setIsPrivate(row.is_private)
+  }
+
   function hydrateProfileRow(row: Record<string, unknown> | null | undefined) {
     if (!row) return
     applySettingsFormSeed(buildSettingsFormSeed(row), formSetters)
     setProfile(row)
+    syncPrivateFromProfileRow(row)
   }
 
   useLayoutEffect(() => {
@@ -383,6 +389,7 @@ export default function SettingsPage() {
             formSeededRef.current = true
           } else {
             setProfile(cached)
+            syncPrivateFromProfileRow(cached)
           }
           setSharedProfile((prev) => settingsSaveToSharedSlice(cached, prev))
           return
@@ -399,6 +406,7 @@ export default function SettingsPage() {
         formSeededRef.current = true
       } else {
         setProfile(data)
+        syncPrivateFromProfileRow(data)
       }
       setSharedProfile((prev) => settingsSaveToSharedSlice(data, prev))
       if (portalReturn) {
@@ -680,9 +688,12 @@ export default function SettingsPage() {
       }
     }
 
+    const resolvedIsPrivate =
+      typeof profile?.is_private === "boolean" ? profile.is_private : isPrivate
+
     const updatePayload = {
       name: name.trim() || null,
-      is_private: isPrivate,
+      is_private: resolvedIsPrivate,
       bio: constrainProfileBio(bio),
       avatar_url: avatarUrl,
       trading_style: tradingStyle,
@@ -703,7 +714,7 @@ export default function SettingsPage() {
     const nextProfile: Record<string, unknown> = {
       ...(profile ?? {}),
       name: name.trim() || null,
-      is_private: isPrivate,
+      is_private: resolvedIsPrivate,
       username: cleanUsername,
       username_change_count: usernameChanged ? changeCount + 1 : changeCount,
       bio: constrainProfileBio(bio),

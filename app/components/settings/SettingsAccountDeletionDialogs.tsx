@@ -10,7 +10,7 @@ import {
 
 const DELETE_ACCOUNT_FINAL_TITLE = "Are you absolutely sure?"
 const DELETE_ACCOUNT_FINAL_MESSAGE =
-  "This is your final warning. Holding the button permanently removes your trades, posts, messages, and account data. This cannot be undone. Deleting your TradeTraxs account does not automatically cancel Apple or Stripe subscriptions — manage billing in Plan & Billing first if needed."
+  "This is your final warning. Holding the button permanently removes your trades, posts, messages, and account data. This cannot be undone. Account deletion may cancel active Stripe subscriptions when a Stripe customer exists; App Store subscriptions must still be managed in Apple Settings. Manage billing in Plan & Billing if you are unsure."
 
 type ExplainerProps = {
   open: boolean
