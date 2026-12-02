@@ -1,7 +1,8 @@
 # TradeTraxs Web Modernization — Program Index
 
 **Investigation program:** Audits 00–08 — **complete** (2025-11-30)  
-**Implementation:** **IMP-01** (global shell) — *verification pending* — track in [09-implementation-progress](./09-implementation-progress.md)  
+**Implementation:** Pass 1 **conditionally complete** — track in [09-implementation-progress](./09-implementation-progress.md)  
+**Latest audit:** [74-master-audit-01](./74-master-audit-01-pass1-reconciliation-report.md) (2025-12-01)  
 **Product direction:** [Web V2 — full UX redesign, iOS V1.1 reference](./10-web-v2-product-direction.md) (**PD-WEB-V2**)
 
 **Master roadmap:** [08-implementation-roadmap](./08-implementation-roadmap.md)  
@@ -26,6 +27,9 @@ Program rules: [00-protection-rules](./00-protection-rules.md).
 | **11** | [11-web-v2-design-system](./11-web-v2-design-system.md) | Web V2 tokens, shell, preview (IMP-01.1) |
 | **12** | [12-imp-02a-dashboard-preflight](./12-imp-02a-dashboard-preflight.md) | Dashboard IMP-02A — iOS hierarchy & layout concepts |
 | **19–22** | [19 dashboard audit](./19-imp-02g-dashboard-final-audit.md), [20 retrospective](./20-dashboard-implementation-retrospective.md), [**21 playbook**](./21-web-v2-implementation-playbook.md), [22 refinement backlog](./22-web-v2-refinement-backlog.md) | IMP-02G — Pass 1 closure + canonical IMP methodology |
+| **74** | [**MASTER-AUDIT-01**](./74-master-audit-01-pass1-reconciliation-report.md) (+ matrices, Pass 1/2/3 plans, PO checklist) | **Pass 1 reconciliation** — audit-only, 2025-12-01 |
+| **75** | [**BUILD-01**](./75-build-01-stabilization-report.md) + MF-001/MF-016 clarifications + IMP-03C/18A/18B scopes | **Build stabilization + closure prep** — 2025-12-01 |
+| **76** | [**HYGIENE-01**](./76-hygiene-01-repository-reconciliation-report.md) + [**TEST-01**](./76-test-01-automated-test-stabilization-report.md) | Repo reconciliation + `test:lib-units` fix — 2025-12-01 |
 
 ### Unresolved before implementation
 
@@ -55,7 +59,7 @@ Program rules: [00-protection-rules](./00-protection-rules.md).
 
 ## Audit 04 headline
 
-1. **Measured:** Production `npm run build` succeeds (~35–38s); RPC benchmark scripts **blocked** without staging JWT.
+1. **Build:** **BUILD-01 (2025-12-01)** — `npm run build` and `tsc` **pass** on `web-modernization` ([75-build-01](./75-build-01-stabilization-report.md)). RPC benchmark scripts **blocked** without staging JWT.
 2. **Worst screens (source + archived HAR):** Trades (`fullHistory`), Dashboard (analytics history), Community, Feed, DM thread.
 3. **Top fix leverage:** Trades list V2 RPC, Analytics V3, session/dashboard bootstrap, messageThreads.
 4. **Browser perf:** Not captured — manual playbook in 04-runtime-verification; Playwright not configured.

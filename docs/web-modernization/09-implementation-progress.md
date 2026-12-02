@@ -1,7 +1,9 @@
 # TradeTraxs Web Modernization — Implementation Progress
 
 **Program baseline commit:** `f6ecada81beabd47547b0abdc81b19d8e669313f` (branch `web-modernization`, recorded IMP-01 preflight)  
-**Last updated:** 2025-12-01 (IMP-15G `FeedStoriesBar` regression verified; IMP-15H complete pending PO)
+**Last updated:** 2025-12-01 (HYGIENE-01 + TEST-01 — checkpoint prep)  
+**Authoritative audit:** [74-master-audit-01-pass1-reconciliation-report](./74-master-audit-01-pass1-reconciliation-report.md)  
+**Build stabilization:** [75-build-01-stabilization-report](./75-build-01-stabilization-report.md)
 
 **Status legend:** Not started · Blocked · Awaiting product approval · Ready · In progress · Implemented — verification pending · Verified · Approved for deployment · Deployed · Post-deployment verified · Rolled back · Deferred
 
@@ -29,7 +31,12 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | IMP-02J | Chart sizing stability & session/hour refinement | **Implemented — pending PO visual review** ([28-imp-02j](./28-imp-02j-chart-sizing-stability-report.md)) |
 | IMP-03A | Trades ecosystem preflight | **Complete — awaiting PO approval** |
 | IMP-03B | Trades list Pass 1 | **Implemented — verification pending (PO review)** |
-| IMP-03C | Trade detail Pass 1 | Not started |
+| IMP-03C | Trade detail Pass 1 | **Not started** — scope [75-imp-03c](./75-imp-03c-proposed-scope.md); PO approved; await impl auth |
+| BUILD-01 | Production build / TypeScript stabilization | **Complete** — [75-build-01](./75-build-01-stabilization-report.md) |
+| IMP-18A | Trading payouts Web V2 (`/withdrawals`) | Scope [75-imp-18a](./75-imp-18a-withdrawals-proposed-scope.md); PO approved; await impl auth |
+| IMP-18B | Expense tracker Web V2 (`/prop-firm-expenses`) | Scope [75-imp-18b](./75-imp-18b-expense-tracker-proposed-scope.md); PO approved; await impl auth |
+| HYGIENE-01 | Working tree reconciliation | **Complete (doc)** — [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md); **checkpoint uncommitted** |
+| TEST-01 | `test:lib-units` path alias runner | **Complete** — [76-test-01](./76-test-01-automated-test-stabilization-report.md) |
 | IMP-03D | Add / Edit trade Pass 1 | **Implemented — verification pending (PO review)** ([39-imp-03d](./39-imp-03d-add-edit-trade-report.md)) |
 | IMP-03D.1 | Trade entry appearance cleanup | **Implemented — verification pending (PO review)** ([40-imp-03d1](./40-imp-03d1-trade-entry-appearance-report.md)) |
 | IMP-03E | Calendar Pass 1 | **Implemented — verification pending (PO review)** ([29-imp-03e](./29-imp-03e-calendar-implementation-report.md)) |
@@ -53,9 +60,9 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | IMP-08B | Leaderboard Web V2 (Pass 1) | **Implemented — verification pending (PO review)** ([38-imp-08b](./38-imp-08b-leaderboard-web-v2-report.md)) |
 | IMP-04 | Calendar (optional alias of IMP-03E) | Superseded by split — see 03A |
 | IMP-09A | Create ecosystem (Post, Clip, Achievement, Withdrawal) | **Implemented — verification pending (PO review)** ([41-imp-09a](./41-imp-09a-create-ecosystem-report.md)) |
-| IMP-05 | Feed, stories, clips | Not started |
-| IMP-06 | Profiles, Leaderboard (Explore → IMP-08A) | Not started |
-| IMP-07 | Messaging | Not started |
+| IMP-05 | Feed, stories, clips | **Superseded** — see IMP-15A–15K |
+| IMP-06 | Profiles, Leaderboard (Explore → IMP-08A) | **Superseded** — see IMP-14, IMP-08A/B |
+| IMP-07 | Messaging | **Superseded** — see IMP-06A |
 | IMP-10A | Trade Rooms preflight (native parity investigation) | **Complete — awaiting PO approval** ([48-imp-10a](./48-imp-10a-trade-rooms-preflight-report.md)) |
 | IMP-10B | Trade Rooms workspace, navigation, appearance | **Implemented — awaiting PO visual review** ([49-imp-10b](./49-imp-10b-trade-rooms-workspace-report.md)) |
 | IMP-10C | Trade Rooms messaging (+ **10C.1** alignment, **10C.2** overflow/moderation) | **Implemented — awaiting PO visual review** ([51-imp-10c](./51-imp-10c-trade-rooms-messaging-report.md)) |
@@ -86,8 +93,10 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | IMP-15E | Feed clips, reels & playback | **Provisionally approved — browser RTV deferred** ([66-imp-15e](./66-imp-15e-feed-clips-playback-report.md)) |
 | IMP-15F | Feed engagement, comments & replies | **Provisionally approved** — preserve mutation ownership ([67-imp-15f](./67-imp-15f-feed-engagement-comments-report.md)) |
 | IMP-15G | Feed Stories carousel & viewer | **Provisionally approved** — `storiesByUser` strip wiring verified ([69-imp-15g](./69-imp-15g-feed-stories-carousel-viewer-report.md)) |
-| IMP-15H | Feed Story creation & editing | **Implemented — verification pending (PO review)** ([70-imp-15h](./70-imp-15h-feed-story-creation-editing-report.md)) |
-| IMP-15I–15K | Discovery, lifecycle packages | Not started — blocked on IMP-15H PO review |
+| IMP-15H | Feed Story creation & editing | **Provisionally approved** ([70-imp-15h](./70-imp-15h-feed-story-creation-editing-report.md)) |
+| IMP-15I | Feed discovery & livestreams | **Pass 1 approved** ([71-imp-15i](./71-imp-15i-feed-discovery-livestreams-report.md)) |
+| IMP-15J | Feed lifecycle & rotating ranking readiness | **Complete — Pass 3 readiness (PO approved)** ([72-imp-15j](./72-imp-15j-feed-lifecycle-ranking-readiness-report.md)) |
+| IMP-15K | Feed integrated regression & Pass 1 closure | **Pass 1 closed — runtime verification pending** ([73-imp-15k](./73-imp-15k-feed-integrated-regression-report.md)) |
 | IMP-16A | Settings Web V2 preflight audit | **Complete — awaiting PO approval** ([63-imp-16a](./63-imp-16a-settings-web-v2-preflight-report.md)) |
 | IMP-16B | Settings workspace & navigation (Web V2 Pass 1) | **Implemented — awaiting PO visual/functional review** ([64-imp-16b](./64-imp-16b-settings-web-v2-workspace-report.md)) |
 | IMP-16C | Settings account, privacy & preferences (Web V2) | **Implemented — awaiting PO visual/functional review** ([65-imp-16c](./65-imp-16c-settings-web-v2-account-privacy-report.md)) |
@@ -96,11 +105,12 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | IMP-16F | Settings trading rules (Web V2) | **Implemented — awaiting PO visual/functional review** ([68-imp-16f](./68-imp-16f-settings-web-v2-trading-rules-report.md)) |
 | IMP-16G | Settings billing & affiliate (Web V2) | **Implemented — awaiting PO visual/functional review** ([69-imp-16g](./69-imp-16g-settings-web-v2-billing-affiliate-report.md)) |
 | IMP-16H | Settings support, legal & destructive UX (Web V2) | **Implemented — awaiting PO review** ([70-imp-16h](./70-imp-16h-settings-web-v2-support-legal-destructive-report.md)) |
-| IMP-16I | Settings integrated regression | Not started — blocked on IMP-16H PO review |
+| IMP-16I | Settings integrated regression & Pass 1 sign-off | **Complete — Pass 1 with outstanding RTV** ([71-imp-16i](./71-imp-16i-settings-web-v2-integrated-regression-report.md)) |
 | IMP-17A | Notifications & Activity Web V2 preflight audit | **Complete** ([68-imp-17a](./68-imp-17a-notifications-activity-web-v2-preflight-report.md)) |
 | IMP-17B | Activity workspace & notification presentation (Web V2) | **Implemented — verification pending (PO review)** ([69-imp-17b](./69-imp-17b-activity-workspace-web-v2-report.md)) |
 | IMP-17C | Activity notification navigation & actions | **Implemented — verification pending (PO review)** ([70-imp-17c](./70-imp-17c-activity-notification-navigation-report.md)) |
-| IMP-17D–17E | Badge reconciliation, regression | Not started — blocked on IMP-17C PO review |
+| IMP-17D | Activity unread badge & read-state reconciliation | **Implemented — verification pending (PO review)** ([71-imp-17d](./71-imp-17d-activity-unread-badge-reconciliation-report.md)) |
+| IMP-17E | Activity integrated regression & Pass 1 sign-off | **Complete — PO verification pending** ([72-imp-17e](./72-imp-17e-activity-integrated-regression-report.md)) |
 | IMP-08 | Trade Rooms (legacy WP id) | Superseded by IMP-10A–10H |
 | IMP-09 | Extended journal & analytics | Not started |
 | IMP-10 | Settings, integrations, remaining pages | Not started |
@@ -228,6 +238,11 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | WP | Test / RTV | Result | Date | Link |
 |----|------------|--------|------|------|
 | IMP-01 | `npm run build` | Pass | 2025-11-30 | local |
+| MASTER-AUDIT-01 | `npm run build` | Fail | 2025-12-01 | pre-BUILD-01 |
+| BUILD-01 | `npm run build` | **Pass** | 2025-12-01 | [75-build-01](./75-build-01-stabilization-report.md) |
+| BUILD-01 | `npx tsc --noEmit` | **Pass** | 2025-12-01 | 0 errors |
+| TEST-01 | `npm run test:lib-units` | **241 pass** | 2025-12-01 | `tsx --test` |
+| TEST-01 | `npm run build` | **Pass** | 2025-12-01 | post TEST-01 |
 | IMP-01 | Browser matrix | **Pending** | | |
 | IMP-01 | Protected-path grep | Pass | 2025-11-30 | no protected dirs in app diff |
 

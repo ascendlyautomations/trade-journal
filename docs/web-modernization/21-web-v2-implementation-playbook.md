@@ -193,6 +193,26 @@ Pixel-perfect visual approval is **not** required to start the next page.
 
 Preview: `/dev/web-v2-design-system` → **Categorical analytics** section.
 
+## Build stabilization (BUILD-01)
+
+When multiple IMPs land on one branch, **project `tsc`** may fail outside the latest IMP’s touched files. Before Pass 1 closure or Pass 2 entry:
+
+1. Run **`npx tsc --noEmit`** and **`npm run build`** on the integration branch (not per-IMP grep excuses).  
+2. Prefer **normalization at boundaries** (`?? null`, `?? ""`) over prop type widening.  
+3. Align **local types** (`AvatarCropApi`, workspace props) with hook return types instead of assertions.  
+4. **Narrowed JSX:** when a guard is `showsStarters => phase !== "loading"`, use semantics-safe `disabled` (e.g. `false` in that branch) rather than fighting the checker.  
+5. **Filter-mode pickers:** empty `accounts` must be `TradeAccountOption[]`, not `as const []`.  
+
+Report: [75-build-01-stabilization-report.md](./75-build-01-stabilization-report.md).
+
+## Library unit tests (TEST-01)
+
+`npm run test:lib-units` uses **`tsx --test`** so imports that reach production modules with `@/*` (e.g. via `accountLifecycle`) resolve per `tsconfig` paths.
+
+- Do **not** assume `node --experimental-strip-types --test` passes for tests that import deep app graphs.  
+- New `lib/**/*.test.ts` files that import `@/` consumers: include in `test:lib-units` or run with `tsx --test`.  
+- Report: [76-test-01-automated-test-stabilization-report.md](./76-test-01-automated-test-stabilization-report.md).
+
 ## Scorecard lessons (IMP-04A)
 
 1. **Ring progress is eligibility UX** — port `scorecardVisualSupport.ts` from iOS `ScorecardVisualSupport` before styling; building fill must use tag gates after history gates pass.
@@ -329,6 +349,14 @@ Preview: `/dev/web-v2-design-system` → **Categorical analytics** section.
 5. **Scopes & templates** — pass `presentation` into `TradingRuleScopeField` and `TradingRuleTemplatesField`.
 6. **Protected** — no `tradingPreferencesStore`, compliance, or hash changes; `#rules` alias preserved.
 
+## Settings Pass 1 sign-off (IMP-16I)
+
+1. **Disposition** — implementation complete; browser RTV not substitute for `test:settings-nav`.
+2. **Privacy** — profile save must not stomp `profiles.is_private` after Privacy tab; sync `isPrivate` on profile row refresh.
+3. **Delete copy** — Stripe cleanup in `deleteUserAdmin`; Apple subscriptions remain user-managed.
+4. **Lazy tabs** — conditional render per `activeTab`; no duplicate desktop/mobile editors.
+5. **Pre-release** — run §15 checklist in `71-imp-16i` before calling Settings production-ready.
+
 ## Settings support, legal & destructive UX (IMP-16H)
 
 1. **Panels** — `support` and `legal` tabs; `#help` → support; destinations in `settingsSupportLegalDestinations.ts`.
@@ -413,11 +441,11 @@ Preview: `/dev/web-v2-design-system` → **Categorical analytics** section.
 
 1. **Canvas** — `feedV2Canvas.css` + `[data-tt-feed-v2]` on `/feed`; web drops root `tt-phase1-dark text-white` (native iOS keeps phase-1 for WebView parity).
 2. **Layout (Option C)** — `FeedV2Workspace`: primary timeline `max-width: 45rem` (~720px); discovery rail `17.5–20rem` with `1.5rem` gutter when **column** `≥ 66rem` (`@container feed-v2-column`), not raw `1280px` viewport.
-3. **Rail fetch gate** — `useFeedDiscoveryRailEligible` + `discoveryActive` on suggested traders / popular rooms — no extra requests when rail hidden (sidebar expanded on narrow laptop).
+3. **Rail fetch gate** — `useFeedDiscoveryRailEligible` + `discoveryActive` on all rail modules (live, traders, rooms) — no extra requests when rail hidden (sidebar expanded on narrow laptop).
 4. **Legacy grid** — V2 overrides `socialDesktopTheme.css` feed grid; do not re-enable viewport-only rail without container query.
 5. **Extraction** — `FeedV2Workspace` presentation only; timeline, ranking, engagement, RT stay in `feed/page.tsx`.
 6. **Protected** — Do not enable `feedRotatingRank` or impression recording in shell IMP; card interiors deferred IMP-15C–F.
-7. **Livestreams** — No placeholder rail slot; IMP-15I only.
+7. **Discovery rail content** — IMP-15I: Live Now → Suggested Traders → Popular Rooms (see Feed discovery IMP-15I).
 
 ## Feed trade cards (IMP-15C)
 
@@ -474,6 +502,37 @@ Preview: `/dev/web-v2-design-system` → **Categorical analytics** section.
 6. **Drafts** — In-memory only; `storyEditorHasUnsavedDraft` + discard confirm; no localStorage media drafts.
 7. **Do not** — Post-publish edit, DM viewer, archive redesign, or viewer timing changes.
 
+## Feed integrated regression & Pass 1 closure (IMP-15K)
+
+1. **Scope** — Verification + localized fixes only; no Pass 2/3 activation.
+2. **Closure line** — *Feed Web V2 Pass 1 implementation complete — runtime verification pending.*
+3. **Tests** — `node --test` Feed bundle (116); `tsx --test` for `@/activeStories` story ring/media tests.
+4. **Runner hygiene** — `feedSuggestedTradersSelection.ts` (pure); `feedLiveNowPresentation` avoids heavy import graph in unit tests.
+5. **Story gap** — 10s create cap vs 7s `STORY_SLIDE_MS` viewer (P3-Feed-008); DM viewer deferred.
+6. **Build** — Full `next build` blocked on unrelated Import typing until fixed elsewhere.
+7. **Next** — PO sign-off; Pass 2 RTV matrix; Pass 3 rank staging (15J plan) — not in 15K.
+
+## Feed lifecycle & ranking readiness (IMP-15J)
+
+1. **Readiness only** — Document flags, request lifecycle, fallback, impressions (gated OFF); **do not** enable `feedRotatingRank` or production impressions in Pass 1.
+2. **Authority** — `loadFeedBootstrapForUser` + `feed/page.tsx` `loadPosts`; stale work gated by `feedRequestGenerationRef`.
+3. **Session** — `feedSessionCache` per `user:mode:filter`; scroll restore; pagination cursor **not** in snapshot (Pass 3 gap IMP-15J-01).
+4. **Rank path** — `feedRotatingSession` + `rpc_v2_feed_bootstrap` when flag ON; fallback replaces timeline on v2 failure (never append incompatible cursors).
+5. **Impressions** — `useFeedImpressionTracker` + `recordsCreatorContentViewsEnabled()`; default web **records nothing**.
+6. **Tests** — `lib/feedLifecycleReadiness.test.ts` + existing bootstrap/rotating contract suites.
+7. **Activation** — Separate PO + WP-060 staging; see [72-imp-15j](./72-imp-15j-feed-lifecycle-ranking-readiness-report.md).
+
+## Feed discovery & livestreams (IMP-15I)
+
+1. **Rail order** — `FeedLiveNow` → `FeedSuggestedTraders` → `FeedPopularRooms` inside `FeedRightRail`.
+2. **Live Now** — Reuse `/api/explore/live-traders` → `fetchExploreLiveTradersNow`; **no** LiveKit connect, players, or preview streams on cards.
+3. **Navigation** — `feedLiveBroadcastHref` / `buildTradeRoomHref` → existing community broadcast viewer (IMP-10).
+4. **Traders** — `fetchSuggestedTraderPool` + `selectSuggestedTraders`; `FollowButton` unchanged; See All → `/explore`.
+5. **Rooms** — `fetchPopularTradeRooms` + `isPublicDiscoveryRoom`; See All → `/community`.
+6. **Fetch gate** — `discoveryActive` + deferred work; omit empty Live Now section (no empty panel).
+7. **Mobile** — Rail hidden below container breakpoint; discovery via Explore / Community (document gap; no new mobile feed sections).
+8. **No new** — ranking, polling, realtime, impression, or recommendation logic changes.
+
 ## Feed engagement & comments (IMP-15F)
 
 1. **Presentation only** — `surface="feed-v2"` on `PostInteractionsEngagement`; do not fork like/comment mutations.
@@ -495,6 +554,14 @@ Preview: `/dev/web-v2-design-system` → **Categorical analytics** section.
 7. **Navigation** — IMP-17C owns story/comment deep links; do not fix hrefs in 17B.
 8. **Badge** — Do not show authoritative unread in page header until IMP-17D.
 
+## Activity unread reconciliation (IMP-17D)
+
+1. **Authority** — `fetchSocialNotificationUnreadCount` (HEAD, inbox types); never derive shell badge from grouped cards or 200-row slice.
+2. **Hook** — `useSocialNotificationUnreadCount` for desktop top bar, Navbar, mobile dashboard, Activity mark-all affordance.
+3. **Events** — `tj-unread-notifications-refresh` and `notification-update` trigger HEAD refresh; session bootstrap used on mount only.
+4. **Inbox** — Activity refetches on `notification-update` only; avoid full refetch on badge refresh.
+5. **Mark-read** — `unreadNotificationIdsAmong` before optimistic update and DB write.
+
 ## Activity navigation (IMP-17C)
 
 1. **Resolver** — `resolveActivityEngagementHref` in `lib/activityNotificationNavigation.ts`; story before reel/post/trade; recipient `owner.id` as `storyOwner`.
@@ -502,6 +569,14 @@ Preview: `/dev/web-v2-design-system` → **Categorical analytics** section.
 3. **Comments** — `comment` query with `comments=1` for comment-likes; do not claim highlight until IMP-15F.
 4. **Join modal** — `ActivityV2JoinRequestModal`; stale `joinRequest` id guard on mutations.
 5. **No new stores** — href resolution only; preserve read-state and grouping contracts.
+
+## Activity Pass 1 sign-off (IMP-17E)
+
+1. **Disposition** — Implementation complete; browser RTV and cross-device checks required before production-ready.
+2. **Badge** — HEAD `NOTIFICATION_INBOX_TYPES`; never grouped-row count.
+3. **Events** — `tj-unread-notifications-refresh` = badge; `notification-update` = inbox refetch.
+4. **Integrations** — Story catalog + comment highlight = Feed owners; document gaps until RTV passes.
+5. **Flags** — Do not enable `backendV2.activity` in Pass 1.
 
 ## Explore lessons (IMP-08A)
 

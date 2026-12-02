@@ -32,8 +32,14 @@
 | ID | Page | Description | Source |
 |----|------|-------------|--------|
 | P2-SET-001 | Settings | Portaled modals (delete account, broker link, image crop) → token surfaces via `body:has([data-tt-settings-v2])` | IMP-16B |
-| P2-SET-002 | Settings | Domain panels replace inner glass with `.tt-settings-v2-card` | **Partial 16C** (Account category); **open** trading/membership IMP-16D–16G |
-| P2-SET-003 | Settings | Browser RTV Light/Dark/OG on all hash tabs + sidebar expanded/collapsed | IMP-16B |
+| P2-SET-002 | Settings | Domain panels replace inner glass with `.tt-settings-v2-card` | **Done** IMP-16C–16H (Vault/Story inner chrome **open** P2-SET-005) |
+| P2-SET-003 | Settings | Browser RTV Light/Dark/OG on all hash tabs + sidebar expanded/collapsed | **Mandatory pre-release** IMP-16I |
+| P2-SET-004 | Settings | Trading Rules unsaved dialog V2 skin | IMP-16F |
+| P2-SET-005 | Settings | Vault / Story Archive inner V2 chrome | IMP-16I |
+| P2-SET-006 | Settings | Standalone `/help` hub legacy glass | IMP-16H |
+| P2-SET-007 | Settings | CreateAccountModal / CopyTradingGroupEditor glass | IMP-16D |
+| P2-SET-008 | Settings | Rithmic nested panels polish | IMP-16E |
+| P2-SET-009 | Settings | Portaled dropdown alignment + minor spacing | IMP-16I |
 
 ### Pass 3 — Data / release
 
@@ -90,20 +96,26 @@
 | P2-Feed-002 | `/feed` | `EmptyState` default styling inside `[data-tt-feed-v2]` | IMP-15B |
 | P2-Feed-003 | `/feed` | Native filter bar scroll-collapsible parity | IMP-15A-015 |
 | P2-Feed-004 | `/feed` | Browser RTV: light/dark/OG, sidebar expanded/collapsed, rail at 66rem column | IMP-15B |
-| P2-Activity-001 | `/notifications` | Browser RTV: light/dark/OG, sidebar collapsed/expanded, prefs rail at 66rem column | IMP-17B |
-| P2-Activity-002 | `/notifications` | Clear-all confirm modal still legacy glass; join modal V2 done IMP-17C | Pass 2 |
-| P3-Activity-001 | `/notifications` | `rpc_v1_activity_bootstrap` + pagination (200-row cap) | Pass 3 / IMP-17E |
+| P2-Activity-001 | `/notifications` | Browser RTV: light/dark/OG, sidebar collapsed/expanded, prefs rail at 66rem column | **Required for Pass 1 sign-off** (IMP-17E) |
+| P2-Activity-002 | `/notifications` | Clear/join modals V2 (IMP-17D) | **Done** — RTV in P2-Activity-001 |
+| P2-Activity-003 | `/notifications` → Feed | `comment=` highlight consumption | IMP-17E-002 / Feed |
+| P2-Activity-004 | `/notifications` → Feed | Story deep link off-catalog | IMP-17E-003 / IMP-15G |
+| P2-Activity-005 | Shell | Consolidate social unread hook listeners | IMP-17E-001 optional |
+| P3-Activity-001 | `/notifications` | `rpc_v1_activity_bootstrap` + pagination (200-row cap) | Pass 3 |
 
 ### Pass 3 — Data & cross-platform
 
 | ID | Page | Description | Source |
 |----|------|-------------|--------|
-| P3-Feed-001 | `/feed` | `feedRotatingRank` staging + impression RTV | IMP-15J |
+| P3-Feed-001 | `/feed` | `feedRotatingRank` staging + impression RTV | IMP-15J — readiness doc complete; activation not authorized |
 | P3-Feed-002 | `/feed` | Engagement patch layer (MF-007) | IMP-15F |
 | P3-Feed-003 | `/feed` | DM-referenced story viewer (`/story/[id]`) | **Partial** IMP-15G — likes + owner insights on web; DM entry deferred Pass 3 |
 | P3-Feed-004 | `/create/story` | Server-side story `ContentDraft` parity (iOS) | IMP-15H deferred |
 | P2-Feed-006 | Story photo bake font metrics vs native | IMP-15H RTV |
-| P3-Feed-004 | `/feed` | Livestream discovery rail | IMP-15I |
+| P3-Feed-005 | Live Now / Explore broadcast list freshness | IMP-15I — shared Explore API |
+| P3-Feed-006 | Dedicated `/suggested-traders` web route vs Explore | IMP-15I deferred |
+| P3-Feed-007 | `/feed` | Persist `feedV2Cursor` + rank session in `feedSessionCache` on remount | IMP-15J-01 |
+| P3-Feed-008 | `/feed` | Story video viewer duration vs 10s create cap (`STORY_SLIDE_MS`) | **Functional** — IMP-15K-01 |
 
 ---
 

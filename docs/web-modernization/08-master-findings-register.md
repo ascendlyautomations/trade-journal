@@ -154,6 +154,17 @@
 | IMP-15H-02 | Video overlays not persisted on web | Source verified | **Mitigated** — `serializeStoryTextOverlays` + `publishStory` |
 | IMP-15H-03 | iOS ContentDraft story saves | Source verified | **Open** — Pass 3 (P3-Feed-004) |
 | IMP-15H-04 | Photo overlay font metrics RTV | Source verified | **Open** — P2 |
+| IMP-15I-01 | Feed rail missing Live Now | Source verified | **Mitigated** — `FeedLiveNow` + Explore API |
+| IMP-15I-02 | Live discovery freshness (Explore parity) | Source verified | **Open** — P3-Feed-005 |
+| IMP-15I-03 | Mobile feed discovery rail | Source verified | **By design** — Explore/Community; document only |
+| IMP-15J-01 | Session cache omits bootstrap pagination cursor | Source verified | **Open** — Pass 3 rank activation (P3-Feed-007) |
+| IMP-15J-02 | Web `feedRotatingRank` OFF vs iOS ON (MF-014) | Source verified | **Open** — staging gate P3-Feed-001 |
+| IMP-15J-03 | Deployed `rpc_v2_feed_bootstrap` not re-verified in IMP-15J | Not run | **Open** — WP-060 / staging SQL |
+| IMP-15J-04 | Feed lifecycle browser RTV | Not run | **Open** — Pass 2 matrix |
+| IMP-15K-01 | Story 10s create vs 7s viewer timer | Source verified | **Open** — P3-Feed-008 functional gap |
+| IMP-15K-02 | Integrated Feed browser RTV matrix | Not run 15K | **Open** — P2-Feed-004 |
+| IMP-15K-03 | Full `next build` (Import tsc) | Failed 15K | **Open** — outside Feed scope |
+| IMP-15K-04 | Feed Pass 1 closure | 15K audit | **Closed** — implementation complete |
 
 ---
 
@@ -187,7 +198,10 @@
 | IMP-16H-01 | Support/legal nav as external-only links | Nav + workspaces | **Mitigated** — `#support` / `#legal` panels + destination inventory |
 | IMP-16H-02 | Account delete modals legacy chrome | Extraction | **Mitigated** — `SettingsAccountDeletionDialogs` V2 cards |
 | IMP-16H-03 | Bug report only via `/help` | Source | **Mitigated** — Settings Support opens `BugReportModal` |
-| IMP-16H-04 | Delete + subscription cancellation clarity | Copy | **Open (documented)** — PO verify delete API vs Stripe/Apple |
+| IMP-16H-04 | Delete + subscription cancellation clarity | Copy | **Partial 16I** — Stripe cancel in `deleteUserAdmin`; Apple user-managed; RTV copy |
+| IMP-16I-001 | Profile save vs privacy `is_private` | Source + fix | **Fixed** — sync on refresh; save prefers `profile.is_private` |
+| IMP-16I-002 | Settings Pass 1 RTV | Process | **Open** — P2-SET-003 mandatory pre-release |
+| IMP-16I-003 | Full `tsc` / production build | CI | **Open** — unrelated blockers; settings has pre-existing TS on page |
 
 ## IMP-17 Notifications & Activity preflight (2025-12-01)
 
@@ -198,11 +212,11 @@
 | IMP-17A-003 | Story `story_id` rows without story deep link | `notificationsDisplay.ts` / page SELECT | **Mitigated** IMP-17C — `/feed?story=` + viewer index |
 | IMP-17A-004 | Comment navigation lacks `comment_id` in feed URL | `feedDeepLink.ts` | **Partial** IMP-17C — `comment=` query; highlight IMP-15F |
 | IMP-17A-005 | 200-row fetch; client filters on partial history | `app/notifications/page.tsx` | **Open** — pagination or copy |
-| IMP-17A-006 | Page unread uses grouped cards vs row HEAD badge | Page vs `socialNotificationUnreadCount` | **Open** — IMP-17D |
+| IMP-17A-006 | Page unread uses grouped cards vs row HEAD badge | Page vs `socialNotificationUnreadCount` | **Mitigated** IMP-17D — shell uses HEAD; mark-all uses authoritative count; no header badge |
 | IMP-17A-007 | No desktop notification dropdown (bell navigates) | IMP-01 `DesktopAppTopBar` | **Documented** — PO confirm intentional |
 | IMP-17A-008 | iOS date/type RPC filters vs web tabs only | Native filter models | **Open** — PO filter scope |
 | IMP-17A-009 | No web mark-as-unread row action | iOS `ActivityHomeView` menu | **Open** — PO optional |
-| IMP-17A-010 | Mobile Navbar duplicate notification badge fetch | `Navbar.tsx` + `useAppNavBadges` | **Open P2** — IMP-17D consolidate |
+| IMP-17A-010 | Mobile Navbar duplicate notification badge fetch | `Navbar.tsx` + `useAppNavBadges` | **Partial** IMP-17D — shared `useSocialNotificationUnreadCount`; shared RT listeners when multi-mount |
 
 ## IMP-17B Activity implementation notes (2025-12-01)
 
@@ -210,8 +224,17 @@
 |-----|-------|----------|--------|
 | IMP-17B-01 | Activity V2 shell + workspace (Option C) | Source + [69-imp-17b](./69-imp-17b-activity-workspace-web-v2-report.md) | **Mitigated** IMP-17A-002 |
 | IMP-17B-02 | 200-row filter disclosure in UI | `ActivityV2Filters` | **Documented** — Pass 3 pagination |
-| IMP-17B-03 | Join/clear modals legacy styling | Source | **Partial** IMP-17C — join modal V2; clear confirm legacy |
-| IMP-17B-04 | Browser RTV Activity appearances | Not run | **Open** — PO review |
+| IMP-17B-03 | Join/clear modals legacy styling | Source | **Mitigated** IMP-17D — join + clear V2 modals |
+| IMP-17B-04 | Browser RTV Activity appearances | Not run | **Open** — P2-Activity-001 (IMP-17E) |
+
+## IMP-17E Activity regression (2025-12-01)
+
+| ID | Sev | Finding | Evidence | Status |
+|----|-----|---------|----------|--------|
+| IMP-17E-001 | P2 | Multi-mount `useSocialNotificationUnreadCount` duplicates listeners | Source §12 72-imp-17e | **Open** — optional coordinator |
+| IMP-17E-002 | P1 | Feed ignores `comment=` highlight | feed/page vs feedDeepLink | **Open** — Feed IMP-15F |
+| IMP-17E-003 | P1 | Story deep link requires catalog presence | feed story effect | **Open** — IMP-15G Pass 3 |
+| IMP-17E-004 | Infra | Production build fails unrelated TS | ImportPageContent | **Open** — non-Activity |
 
 ## IMP-10 Trade Rooms implementation notes (2025-12-01)
 
@@ -230,3 +253,23 @@
 | TR-IMP-10H-02 | Desktop sidebar `router.push` on every room click | Source verified | **Fixed** IMP-10H `selectTradeRoom` |
 | TR-IMP-10H-03 | Favorite order lost in sidebar (owner-first re-sort) | Source verified | **Open P2** — Pass 2 |
 | TR-IMP-10H-04 | `effectiveJoinPolicy` unit test vs draft model | Test drift | **Open P3** — runtime `roomRequiresJoinApproval` still correct |
+
+---
+
+## MASTER-AUDIT-01 consolidated findings (2025-12-01)
+
+**Authority:** [74-master-audit-01](./74-master-audit-01-pass1-reconciliation-report.md)
+
+| ID | Title | Sev | Evidence | Pass | Status |
+|----|-------|-----|----------|------|--------|
+| MA-AUDIT-001 | Production build / `tsc` gate failure | **P1** | Resolved BUILD-01 2025-12-01 | BUILD-01 | **Resolved** — [75-build-01](./75-build-01-stabilization-report.md) |
+| MA-AUDIT-002 | IMP-03C Trade detail Pass 1 not started | **P1** | No `data-tt-*-v2` on `/trade/[id]`; 09-progress | IMP-03C | **Open** |
+| MA-AUDIT-003 | Withdrawals + expense tracker legacy V2 | **P2** | No V2 canvas; sidebar-linked | IMP-18A/B or defer | **Open** |
+| MA-AUDIT-004 | Tracker stale rows IMP-05/06/07 vs IMP-15/06A | **P3** | Doc drift | HYGIENE | **Open** |
+| MA-AUDIT-005 | Authenticated RTV not executed program-wide | **P1** | All IMP closure reports | IMP-11 / PO checklist | **Open** |
+| MA-AUDIT-006 | Uncommitted WIP overlaps IMP-15/17 sign-off | **P2** | [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md) | HYGIENE-01 | **Documented** — commit pending PO |
+| TEST-01-001 | lib-units `@/` resolution under strip-types | **P2** | 5 ERR_MODULE_NOT_FOUND | TEST-01 | **Resolved** — `tsx --test` |
+| MA-AUDIT-007 | README claims build success | **P3** | README §Audit 04 vs build fail | Doc fix | **Open** |
+| MA-AUDIT-008 | iOS marketing test scheme in web branch diff | **P2** | `f6ecada..HEAD` native-ios | PO merge scope | **Review** |
+
+**Revalidated (unchanged):** MF-001, MF-002, MF-007, MF-016, MF-031 (fixed), IMP-17E-002/003 (open), P3-Feed-008 story duration.
