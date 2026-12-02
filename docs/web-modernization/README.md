@@ -32,7 +32,8 @@ Program rules: [00-protection-rules](./00-protection-rules.md).
 | **76** | [**HYGIENE-01**](./76-hygiene-01-repository-reconciliation-report.md) + [**TEST-01**](./76-test-01-automated-test-stabilization-report.md) | Repo reconciliation + `test:lib-units` fix — 2025-12-01 |
 | **77** | [**CHECKPOINT-01**](./77-checkpoint-01-web-modernization-report.md) | Six implementation commits + clean tree at `ca91778e` |
 | **78–80** | [**IMP-18A**](./78-imp-18a-withdrawals-web-v2-report.md) · [**IMP-03C**](./79-imp-03c-trade-detail-implementation-report.md) · [**IMP-18B**](./80-imp-18b-expense-tracker-web-v2-report.md) | Final Pass 1 implementation packages (WIP uncommitted until CHECKPOINT-02) |
-| **81–88** | [**CLOSURE-01**](./81-closure-01-integrated-regression-report.md) + [reconciliation](./82-final-pass1-implementation-reconciliation-matrix.md) · [entitlement](./83-entitlement-sample-preview-assessment.md) · [MF-001 rollup](./84-consolidated-financial-correctness-inventory.md) · [protected deps](./85-remaining-protected-dependency-assessment.md) · [PO walkthrough](./86-integrated-po-runtime-walkthrough.md) · [CHECKPOINT-02 manifest](./87-proposed-checkpoint-02-manifest.md) · [remaining gates](./88-final-remaining-closure-requirements.md) | Integrated regression — **formal Pass 1 not closed** |
+| **81–88** | [**CLOSURE-01**](./81-closure-01-integrated-regression-report.md) + companions (82–88) | Integrated regression — **formal Pass 1 not closed** |
+| **89** | [**CHECKPOINT-02**](./89-checkpoint-02-web-modernization-report.md) | Pass 1 source baseline at `7a8b1a9b` — push pending PO |
 
 ### Unresolved before implementation
 

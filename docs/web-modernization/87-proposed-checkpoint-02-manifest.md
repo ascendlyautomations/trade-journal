@@ -1,7 +1,7 @@
 # Proposed CHECKPOINT-02 Manifest
 
-**Package:** CLOSURE-01 · **Status:** **Proposal only — not executed**  
-**Base:** `ca91778e` (CHECKPOINT-01)  
+**Package:** CHECKPOINT-02 · **Status:** **Executed** — see [89-checkpoint-02](./89-checkpoint-02-web-modernization-report.md)  
+**Base:** `ca91778e` (CHECKPOINT-01) · **Result HEAD:** `7a8b1a9b`  
 **Date:** 2025-12-02
 
 ---

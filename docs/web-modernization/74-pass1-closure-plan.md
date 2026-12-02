@@ -12,7 +12,8 @@
 | **IMP-18A** | **Implemented — verification pending** — [78-imp-18a](./78-imp-18a-withdrawals-web-v2-report.md) |
 | **IMP-18B** | **Implemented — verification pending** — [80-imp-18b](./80-imp-18b-expense-tracker-web-v2-report.md) |
 | **HYGIENE-01** | **Complete** — [CHECKPOINT-01](./77-checkpoint-01-web-modernization-report.md) |
-| **CLOSURE-01** | **Complete (docs + AV)** — [81](./81-closure-01-integrated-regression-report.md); **CHECKPOINT-02 commits not executed** |
+| **CLOSURE-01** | **Complete** — [81](./81-closure-01-integrated-regression-report.md) |
+| **CHECKPOINT-02** | **Complete (local commits)** — [89-checkpoint-02](./89-checkpoint-02-web-modernization-report.md); push pending PO |
 | **TEST-01** | **Complete** — [76-test-01](./76-test-01-automated-test-stabilization-report.md) |
 | **WP-000** | Open — [75-mf-016-staging-readiness-assessment](./75-mf-016-staging-readiness-assessment.md) |
 | **Integrated RTV** | PO checklist — [74-product-owner-manual-testing-checklist](./74-product-owner-manual-testing-checklist.md) |

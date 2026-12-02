@@ -282,7 +282,7 @@
 
 | ID | Title | Sev | Status |
 |----|-------|-----|--------|
-| CLOSURE-001 | Pass 1 source **conditionally complete** — 03C/18A/18B uncommitted at `ca91778e` | P1 | **Open** — CHECKPOINT-02 pending PO |
+| CLOSURE-001 | Pass 1 source baseline at `7a8b1a9b` (CHECKPOINT-02) | P1 | **Mitigated** — RTV / formal closure still open |
 | CLOSURE-002 | FIND-03A-010 comparison remains placeholder (not analytics) | P2 | **Open** — Pass 2/3 |
 | CLOSURE-003 | FIND-03A-013 copy-link does not change private visibility | P2 | **Open** — product decision |
 | CLOSURE-004 | IMP-18B free-tier expense workspace gating vs prior full UI | P2 | **Open** — [83](./83-entitlement-sample-preview-assessment.md) |
