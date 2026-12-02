@@ -13,13 +13,15 @@ import ActivityV2EmptyState from "@/app/components/activity/ActivityV2EmptyState
 import ActivityV2LoadingState from "@/app/components/activity/ActivityV2LoadingState"
 import ActivityV2PreferencesPanel from "@/app/components/activity/ActivityV2PreferencesPanel"
 import ActivityV2JoinRequestModal from "@/app/components/activity/ActivityV2JoinRequestModal"
+import ActivityV2ClearAllModal from "@/app/components/activity/ActivityV2ClearAllModal"
+import { unreadNotificationIdsAmong } from "@/lib/activityReadState"
+import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
 import { activityV2EmptyCopy } from "@/lib/activityV2Presentation"
 import { useActivityPreferencesRailEligible } from "@/lib/useActivityPreferencesRailEligible"
 import { supabase } from "../../lib/supabaseClient"
 import FollowRequestsPanel from "../components/FollowRequestsPanel"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
-import Modal from "../components/ui/Modal"
 import { clearAllNotifications, dismissNotifications } from "@/lib/followNotifications"
 import { NOTIFICATION_INBOX_TYPES } from "@/lib/notificationEngagementTypes"
 import { useUserProfile } from "@/lib/UserProfileProvider"
@@ -31,7 +33,6 @@ import { subscribeNotificationChanges } from "@/lib/notificationRealtime"
 import {
   fetchDemoNotifications,
   getDemoNotificationSenderProfiles,
-  getDemoUnreadNotificationCount,
 } from "@/lib/demo/demoNotifications"
 import {
   buildGroupedNotificationCards,
@@ -152,6 +153,11 @@ export default function NotificationsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const [markingAll, setMarkingAll] = useState(false)
+  const markAllGenerationRef = useRef(0)
+  const { count: authoritativeUnreadCount } = useSocialNotificationUnreadCount(
+    userId
+  )
   const [dismissingIds, setDismissingIds] = useState<Set<string>>(new Set())
   const [activeTab, setActiveTab] = useState<NotificationCenterTab>("all")
   const searchParams = useSearchParams()
@@ -338,14 +344,12 @@ export default function NotificationsPage() {
   }, [userId, ensureSenderProfiles])
 
   useEffect(() => {
-    const onRefresh = () => {
+    const onInboxRefresh = () => {
       void fetchNotifications()
     }
-    window.addEventListener("notification-update", onRefresh)
-    window.addEventListener("tj-unread-notifications-refresh", onRefresh)
+    window.addEventListener("notification-update", onInboxRefresh)
     return () => {
-      window.removeEventListener("notification-update", onRefresh)
-      window.removeEventListener("tj-unread-notifications-refresh", onRefresh)
+      window.removeEventListener("notification-update", onInboxRefresh)
     }
   }, [fetchNotifications])
 
@@ -462,11 +466,6 @@ export default function NotificationsPage() {
     [tabCards]
   )
 
-  const unreadCount = useMemo(
-    () => groupedCards.filter((card) => groupedCardIsUnread(card)).length,
-    [groupedCards]
-  )
-
   const ownerIsPrivateKnown = profile?.is_private != null
   const showFollowRequestsPanel = Boolean(
     userId &&
@@ -518,7 +517,10 @@ export default function NotificationsPage() {
   async function markIdsRead(ids: string[]) {
     if (!userId || ids.length === 0) return
 
-    const idSet = new Set(ids)
+    const unreadIds = unreadNotificationIdsAmong(notifications, ids)
+    if (unreadIds.length === 0) return
+
+    const idSet = new Set(unreadIds)
     const snapshot = notifications
     setNotifications((prev) =>
       prev.map((row) => (idSet.has(row.id) ? { ...row, read: true } : row))
@@ -531,7 +533,7 @@ export default function NotificationsPage() {
       .from("notifications")
       .update({ read: true })
       .eq("user_id", userId)
-      .in("id", ids)
+      .in("id", unreadIds)
       .eq("read", false)
 
     if (error) {
@@ -545,13 +547,18 @@ export default function NotificationsPage() {
   }
 
   async function markAllAsRead() {
-    if (!userId) return
+    if (!userId || markingAll) return
 
+    const generation = ++markAllGenerationRef.current
+    setMarkingAll(true)
     const snapshot = notifications
     setNotifications((prev) => prev.map((row) => ({ ...row, read: true })))
     window.dispatchEvent(new CustomEvent("tj-unread-notifications-refresh"))
 
-    if (isDemoUserId(userId)) return
+    if (isDemoUserId(userId)) {
+      setMarkingAll(false)
+      return
+    }
 
     const { error } = await supabase
       .from("notifications")
@@ -559,6 +566,11 @@ export default function NotificationsPage() {
       .eq("user_id", userId)
       .in("type", [...INBOX_TYPES])
       .eq("read", false)
+
+    if (generation !== markAllGenerationRef.current) {
+      setMarkingAll(false)
+      return
+    }
 
     if (error) {
       logNotificationsQueryError("mark all read", error, {
@@ -568,6 +580,8 @@ export default function NotificationsPage() {
       setNotifications(snapshot)
       window.dispatchEvent(new CustomEvent("tj-unread-notifications-refresh"))
     }
+
+    setMarkingAll(false)
   }
 
   async function clearAll() {
@@ -590,6 +604,7 @@ export default function NotificationsPage() {
       setNotifications(snapshot)
       setSendersById(sendersSnapshot)
       setClearing(false)
+      window.dispatchEvent(new CustomEvent("tj-unread-notifications-refresh"))
       return
     }
 
@@ -733,13 +748,14 @@ export default function NotificationsPage() {
             actions={
               hasAnyItems ? (
                 <>
-                  {unreadCount > 0 ? (
+                  {authoritativeUnreadCount > 0 ? (
                     <button
                       type="button"
+                      disabled={markingAll}
                       onClick={() => void markAllAsRead()}
                       className="tt-activity-v2-btn max-md:min-h-11"
                     >
-                      Mark all as read
+                      {markingAll ? "Marking…" : "Mark all as read"}
                     </button>
                   ) : null}
                   <button
@@ -814,38 +830,14 @@ export default function NotificationsPage() {
         onDecline={() => void respondToJoinRequest("decline")}
       />
 
-      <Modal
+      <ActivityV2ClearAllModal
         open={showClearConfirm}
         onClose={() => {
           if (!clearing) setShowClearConfirm(false)
         }}
-        title="Clear all notifications"
-        size="sm"
-        footer={
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              disabled={clearing}
-              onClick={() => setShowClearConfirm(false)}
-              className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={clearing}
-              onClick={() => void clearAll()}
-              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-500 disabled:opacity-50"
-            >
-              {clearing ? "Clearing…" : "Clear"}
-            </button>
-          </div>
-        }
-      >
-        <p className="text-sm text-gray-300">
-          Are you sure you want to clear all notifications? This cannot be undone.
-        </p>
-      </Modal>
+        clearing={clearing}
+        onConfirm={() => void clearAll()}
+      />
     </>
   )
 }

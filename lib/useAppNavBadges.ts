@@ -9,15 +9,12 @@ import {
 } from "@/lib/backendV2/sessionBootstrapCache.ts"
 import { MESSAGING_DM_UNREAD_LOCAL_PATCH } from "@/lib/backendV2/messagingInboxLocalPatch.ts"
 import { fetchTotalUnreadMessageCount } from "@/lib/messageUnread"
-import { fetchSocialNotificationUnreadCount } from "@/lib/socialNotificationUnreadCount"
-import { subscribeNotificationChanges } from "@/lib/notificationRealtime"
-import { isDemoUserId } from "@/lib/demo/constants"
-import { getDemoUnreadNotificationCount } from "@/lib/demo/demoNotifications"
-import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
+import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
 
 export function useAppNavBadges(userId: string | null | undefined) {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0)
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0)
+  const { count: unreadNotificationsCount } =
+    useSocialNotificationUnreadCount(userId)
 
   const fetchUnreadMessages = useCallback(async () => {
     if (!userId) return
@@ -35,33 +32,11 @@ export function useAppNavBadges(userId: string | null | undefined) {
     }
   }, [userId])
 
-  const fetchUnreadNotifications = useCallback(async () => {
-    if (!userId) return
-    if (isDemoUserId(userId)) {
-      setUnreadNotificationsCount(getDemoUnreadNotificationCount(userId))
-      return
-    }
-    if (isBackendV2Enabled("session")) {
-      const badges = getSessionBadges(userId)
-      if (badges) {
-        setUnreadNotificationsCount(badges.notifications_unread)
-        return
-      }
-    }
-    const next = await fetchSocialNotificationUnreadCount(userId)
-    setUnreadNotificationsCount(next)
-    if (isBackendV2Enabled("session")) {
-      patchSessionBadges(userId, { notifications_unread: next })
-    }
-  }, [userId])
-
   useEffect(() => {
     if (!userId) return
-    // Initial badge hydration mirrors Navbar mount fetches (presentation-only).
     // eslint-disable-next-line react-hooks/set-state-in-effect -- badge counts are async-derived UI state
     void fetchUnreadMessages()
-    void fetchUnreadNotifications()
-  }, [userId, fetchUnreadMessages, fetchUnreadNotifications])
+  }, [userId, fetchUnreadMessages])
 
   useEffect(() => {
     if (!userId) return
@@ -69,16 +44,8 @@ export function useAppNavBadges(userId: string | null | undefined) {
       const badges = getSessionBadges(userId)
       if (!badges) return
       setUnreadMessagesCount(badges.dm_unread)
-      setUnreadNotificationsCount(badges.notifications_unread)
     })
   }, [userId])
-
-  useEffect(() => {
-    if (!userId || isDemoSupabaseBlocked()) return
-    return subscribeNotificationChanges(userId, () => {
-      void fetchUnreadNotifications()
-    })
-  }, [userId, fetchUnreadNotifications])
 
   useEffect(() => {
     const onMessagesRefresh = () => {

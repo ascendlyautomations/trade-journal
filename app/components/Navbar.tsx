@@ -16,7 +16,7 @@ import { useUserProfile } from "../../lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
 import { getAdminCheckResultForUser } from "../../lib/adminUsers"
 import { fetchTotalUnreadMessageCount } from "../../lib/messageUnread"
-import { fetchSocialNotificationUnreadCount } from "@/lib/socialNotificationUnreadCount"
+import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags.ts"
 import { MESSAGING_DM_UNREAD_LOCAL_PATCH } from "@/lib/backendV2/messagingInboxLocalPatch.ts"
 import {
@@ -28,7 +28,6 @@ import {
 import { profilePath } from "../../lib/profileRoutes"
 import { prefetchCriticalAppRoutes } from "../../lib/routePrefetch"
 import { scheduleDeferredWork } from "../../lib/scheduleDeferredWork"
-import { subscribeNotificationChanges } from "../../lib/notificationRealtime"
 import { ProfileAvatarImg } from "./SafeProfileAvatar"
 import UserReviewModal from "./beta/UserReviewModal"
 import BugReportModal from "./BugReportModal"
@@ -40,7 +39,6 @@ import {
   isGuestExploreViewer,
   showcaseProfilePath,
 } from "@/lib/guestExplore"
-import { getDemoUnreadNotificationCount } from "@/lib/demo/demoNotifications"
 import { exitDemoMode, isDemoModeActive, disableDemoMode, subscribeDemoModeChanges } from "@/lib/demo/demoMode"
 import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
 import { isStandaloneFlowRoute } from "@/lib/authRoutes"
@@ -128,7 +126,8 @@ export default function Navbar() {
   const [reviewModalOpen, setReviewModalOpen] = useState(false)
   const [bugReportModalOpen, setBugReportModalOpen] = useState(false)
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const { count: unreadCount, refresh: refreshSocialUnread } =
+    useSocialNotificationUnreadCount(user?.id)
   const [isAdmin, setIsAdmin] = useState(false)
   const [hasFetchedNotifications, setHasFetchedNotifications] = useState(false)
   const [hasFetchedMessages, setHasFetchedMessages] = useState(false)
@@ -159,14 +158,12 @@ export default function Navbar() {
     setAccountMenuOpen(false)
     if (isExploreViewer) {
       void exitGuestExplore()
-      setUnreadCount(0)
       setUnreadMessagesCount(0)
       router.push("/")
       return
     }
     if (isDemoModeActive()) {
       exitDemoMode()
-      setUnreadCount(0)
       setUnreadMessagesCount(0)
     }
     router.push("/")
@@ -341,29 +338,6 @@ export default function Navbar() {
     }
   }, [user?.id])
 
-  const fetchUnread = useCallback(async () => {
-    if (!user?.id) return
-
-    if (isDemoUserId(user.id)) {
-      setUnreadCount(getDemoUnreadNotificationCount(user.id))
-      return
-    }
-
-    if (isBackendV2Enabled("session")) {
-      const badges = getSessionBadges(user.id)
-      if (badges) {
-        setUnreadCount(badges.notifications_unread)
-        return
-      }
-    }
-
-    const next = await fetchSocialNotificationUnreadCount(user.id)
-    setUnreadCount(next)
-    if (isBackendV2Enabled("session")) {
-      patchSessionBadges(user.id, { notifications_unread: next })
-    }
-  }, [user?.id])
-
   useEffect(() => {
     if (!user?.id) return
     const activity = unreadCount ?? 0
@@ -372,29 +346,6 @@ export default function Navbar() {
       void setNativeIosBadgeCount(activity + messages)
     })
   }, [user?.id, unreadCount, unreadMessagesCount])
-
-  useEffect(() => {
-    if (!user?.id) return
-    if (isDemoSupabaseBlocked()) return
-
-    const uid = user.id
-
-    return subscribeNotificationChanges(uid, () => {
-      void fetchUnread()
-    })
-  }, [user?.id, fetchUnread])
-
-  useEffect(() => {
-    const onRefresh = () => {
-      void fetchUnread()
-    }
-    window.addEventListener("tj-unread-notifications-refresh", onRefresh)
-    window.addEventListener("notification-update", onRefresh)
-    return () => {
-      window.removeEventListener("tj-unread-notifications-refresh", onRefresh)
-      window.removeEventListener("notification-update", onRefresh)
-    }
-  }, [fetchUnread])
 
   useEffect(() => {
     const onMessagesRefresh = () => {
@@ -433,7 +384,6 @@ export default function Navbar() {
       if (!isBackendV2Enabled("session") || !user?.id) return false
       const badges = getSessionBadges(user.id)
       if (!badges) return false
-      setUnreadCount(badges.notifications_unread)
       setUnreadMessagesCount(badges.dm_unread)
       setHasFetchedNotifications(true)
       setHasFetchedMessages(true)
@@ -458,10 +408,7 @@ export default function Navbar() {
     }
 
     scheduleDeferredWork(() => {
-      void (async () => {
-        await fetchUnread()
-        if (!cancelled) setHasFetchedNotifications(true)
-      })()
+      if (!cancelled) setHasFetchedNotifications(true)
 
       void (async () => {
         await fetchUnreadMessages()
@@ -472,7 +419,7 @@ export default function Navbar() {
     return () => {
       cancelled = true
     }
-  }, [user?.id, loading, membershipReconciling, fetchUnread, fetchUnreadMessages])
+  }, [user?.id, loading, membershipReconciling, fetchUnreadMessages])
 
   useEffect(() => {
     if (!user?.id || loading || membershipReconciling) return
@@ -560,15 +507,7 @@ export default function Navbar() {
 
   const handleToggleNotifications = async () => {
     if (hasFetchedNotifications) return
-    if (user?.id && isBackendV2Enabled("session")) {
-      const badges = getSessionBadges(user.id)
-      if (badges) {
-        setUnreadCount(badges.notifications_unread)
-        setHasFetchedNotifications(true)
-        return
-      }
-    }
-    await fetchUnread()
+    await refreshSocialUnread("event")
     setHasFetchedNotifications(true)
   }
 
