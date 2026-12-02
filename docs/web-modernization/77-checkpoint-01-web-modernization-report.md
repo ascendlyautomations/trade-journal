@@ -3,7 +3,8 @@
 **Date:** 2025-12-02  
 **Branch:** `web-modernization`  
 **Previous HEAD:** `1dd78f2411105ae68bda03baf93c9150dec08f27`  
-**New HEAD:** `a887aee7d52bf0b95bd5f74c3a17a71c1f294d65`
+**Checkpoint HEAD (manifest):** `a887aee7d52bf0b95bd5f74c3a17a71c1f294d65` (six core commits)  
+**Branch HEAD after manifest commits:** `af63ce7344cda52eb4fe857b25e7f8011042027b`
 
 ---
 
