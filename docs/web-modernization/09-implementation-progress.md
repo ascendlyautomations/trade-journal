@@ -35,7 +35,7 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | BUILD-01 | Production build / TypeScript stabilization | **Complete** — [75-build-01](./75-build-01-stabilization-report.md) |
 | IMP-18A | Trading payouts Web V2 (`/withdrawals`) | Scope [75-imp-18a](./75-imp-18a-withdrawals-proposed-scope.md); PO approved; await impl auth |
 | IMP-18B | Expense tracker Web V2 (`/prop-firm-expenses`) | Scope [75-imp-18b](./75-imp-18b-expense-tracker-proposed-scope.md); PO approved; await impl auth |
-| HYGIENE-01 | Working tree reconciliation | **Complete (doc)** — [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md); **checkpoint uncommitted** |
+| HYGIENE-01 | Working tree reconciliation | **Complete** — [76-hygiene-01](./76-hygiene-01-repository-reconciliation-report.md); [CHECKPOINT-01](./77-checkpoint-01-web-modernization-report.md) |
 | TEST-01 | `test:lib-units` path alias runner | **Complete** — [76-test-01](./76-test-01-automated-test-stabilization-report.md) |
 | IMP-03D | Add / Edit trade Pass 1 | **Implemented — verification pending (PO review)** ([39-imp-03d](./39-imp-03d-add-edit-trade-report.md)) |
 | IMP-03D.1 | Trade entry appearance cleanup | **Implemented — verification pending (PO review)** ([40-imp-03d1](./40-imp-03d1-trade-entry-appearance-report.md)) |
