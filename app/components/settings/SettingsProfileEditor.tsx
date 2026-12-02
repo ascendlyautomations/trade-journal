@@ -23,7 +23,7 @@ import {
 } from "@/app/components/settings/settingsV2Chrome"
 
 type AvatarCropApi = {
-  handleFileSelected: (file: File | null | undefined) => void
+  handleFileSelected: (file: File | undefined) => void
 }
 
 export type SettingsProfileEditorProps = {

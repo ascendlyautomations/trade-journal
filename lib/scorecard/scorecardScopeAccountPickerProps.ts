@@ -1,4 +1,5 @@
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
+import type { TradeAccountOption } from "@/app/components/TradeAccountPicker"
 
 export type ScorecardScopeAccountFilterOption = {
   value: string
@@ -20,7 +21,7 @@ export function scorecardScopeAccountPickerProps(args: {
   copyGroups?: CopyTradingGroup[]
 }) {
   return {
-    accounts: [] as const,
+    accounts: [] as TradeAccountOption[],
     filterLayout: "v2" as const,
     filterValue: args.accountFilter,
     onFilterChange: args.onAccountFilterChange,

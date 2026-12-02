@@ -46,7 +46,7 @@ type Props = {
   profile: Record<string, unknown> | null
   planAccess: ClientProAccess
   billingProvider: BillingProvider
-  billingLabel: string
+  billingLabel: string | null
   appleSubscriptionLive: boolean
   hasStripeCustomerId: boolean
   proPlanDisplay: TraxProSubscriptionDisplay | null

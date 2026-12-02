@@ -46,7 +46,7 @@ export function sumCompletedPayoutAmountCents(
   for (const cycles of Object.values(cyclesByAccountId)) {
     for (const cycle of cycles) {
       const amount = cycle.payout_amount
-      if (amount == null || amount === "") continue
+      if (amount == null) continue
       const parsed = Number(amount)
       if (!Number.isFinite(parsed) || parsed <= 0) continue
       if (cycle.ended_at == null || cycle.ended_at === "") continue

@@ -271,7 +271,7 @@ export default function PsychologyCoachChat({
                     <button
                       type="button"
                       onClick={() => void sendMessage(starter)}
-                      disabled={phase === "loading"}
+                      disabled={false}
                       className={
                         variant === "v2"
                           ? "tt-psych-coach-v2-starter disabled:opacity-50"

@@ -68,8 +68,8 @@ export default function ImportPageContent() {
         id: selectedAccount.id,
         name: selectedAccount.name,
         size: selectedAccount.size,
-        account_number: selectedAccount.account_number,
-        mode: selectedAccount.mode,
+        account_number: selectedAccount.account_number ?? null,
+        mode: selectedAccount.mode ?? "",
         category: selectedAccount.category ?? null,
       }
     : null
