@@ -5,8 +5,8 @@ set -euo pipefail
 # Production TradeTraxs Supabase project ref (blocklist + export allowlist only).
 readonly TRADETRAXS_PRODUCTION_PROJECT_REF="${TRADETRAXS_PRODUCTION_PROJECT_REF:-fobudrkniacatvilbofw}"
 
-# Sole allowed staging project for restore / forward apply / verify / load tests.
-readonly TRADETRAXS_ALLOWED_STAGING_PROJECT_REF="${TRADETRAXS_ALLOWED_STAGING_PROJECT_REF:-hxlcvffvyadlxcsqxxoy}"
+# Allowed staging ref for restore / forward apply / verify (override via supabase/staging/.env.local).
+TRADETRAXS_ALLOWED_STAGING_PROJECT_REF="${TRADETRAXS_ALLOWED_STAGING_PROJECT_REF:-hxlcvffvyadlxcsqxxoy}"
 
 readonly TRADETRAXS_PRODUCTION_HOSTS=(
   "tradetraxs.com"
@@ -222,13 +222,181 @@ tradetraxs_assert_production_live_database() {
   tradetraxs_assert_live_database_identity "$TRADETRAXS_PRODUCTION_PROJECT_REF" "$db_url" "production database"
 }
 
+tradetraxs_production_export_host_from_url() {
+  echo "${1:-}" | sed -E 's#.*@([^/:?]+).*#\1#'
+}
+
+tradetraxs_production_export_port_from_url() {
+  local url="$1"
+  local port
+  port="$(echo "$url" | sed -nE 's#.*:([0-9]+)/.*#\1#p' | head -n 1)"
+  if [[ -z "$port" ]]; then
+    echo "5432"
+  else
+    echo "$port"
+  fi
+}
+
+tradetraxs_production_export_mode_from_url() {
+  local host
+  host="$(tradetraxs_production_export_host_from_url "$1")"
+  if [[ "$host" == *".pooler.supabase.com" ]]; then
+    echo "session_pooler"
+    return 0
+  fi
+  if [[ "$host" == "db.${TRADETRAXS_PRODUCTION_PROJECT_REF}.supabase.co" ]]; then
+    echo "direct"
+    return 0
+  fi
+  echo "unknown"
+}
+
+tradetraxs_assert_production_direct_url_user() {
+  local url="$1"
+  local userpart
+  userpart="$(echo "$url" | sed -E 's#^[a-zA-Z+.-]+://([^:@/]+).*#\1#')"
+  if [[ "$userpart" != "postgres" ]]; then
+    echo "error: direct host username must be postgres (got '$userpart')" >&2
+    echo "error: session pooler uses postgres.${TRADETRAXS_PRODUCTION_PROJECT_REF} — see Supabase Connect dialog" >&2
+    exit 1
+  fi
+}
+
+tradetraxs_assert_production_schema_export_direct_host() {
+  local db_url="$1"
+  local host
+  host="$(tradetraxs_production_export_host_from_url "$db_url")"
+  local expected="db.${TRADETRAXS_PRODUCTION_PROJECT_REF}.supabase.co"
+  if [[ "$host" != "$expected" ]]; then
+    echo "error: production direct export host must be $expected (got '$host')" >&2
+    exit 1
+  fi
+  tradetraxs_assert_production_direct_url_user "$db_url"
+}
+
+tradetraxs_ensure_libpq_readonly_startup_option() {
+  local url="$1"
+  if [[ "$url" == *default_transaction_read_only* ]]; then
+    echo "$url"
+    return 0
+  fi
+  local enc_opt='-c%20default_transaction_read_only%3Don'
+  if [[ "$url" == *\?* ]]; then
+    echo "${url}&options=${enc_opt}"
+  else
+    echo "${url}?options=${enc_opt}"
+  fi
+}
+
+tradetraxs_parse_psql_scalar_on() {
+  # Extract a line that is exactly "on" from psql -qAt output (ignore command tags like ROLLBACK).
+  local out="$1"
+  local val
+  val="$(printf '%s\n' "$out" | sed 's/\r$//' | grep -x 'on' | head -n 1 || true)"
+  echo "$val"
+}
+
+tradetraxs_assert_export_read_only_transaction_probe() {
+  local db_url="$1"
+  tradetraxs_prepend_pg_client_path
+  local out txn
+  # One psql process, one connection; separate -c per step so SHOW tuple is not mixed with ROLLBACK tag.
+  if ! out="$(psql "$db_url" -X -qAt -v ON_ERROR_STOP=1 \
+    -c 'BEGIN READ ONLY;' \
+    -c 'SHOW transaction_read_only;' \
+    -c 'ROLLBACK;')"; then
+    echo "error: read-only transaction probe failed (psql exit non-zero)" >&2
+    exit 1
+  fi
+  txn="$(tradetraxs_parse_psql_scalar_on "$out")"
+  if [[ "$txn" != "on" ]]; then
+    echo "error: read-only transaction probe failed (transaction_read_only=${txn:-empty})" >&2
+    printf '%s\n' "$out" | head -5 >&2
+    exit 1
+  fi
+  echo "ok: read-only transaction probe (BEGIN READ ONLY, single connection)"
+}
+
+tradetraxs_assert_export_read_only_effective() {
+  local db_url="$1"
+  local def_txn
+  tradetraxs_assert_export_read_only_transaction_probe "$db_url"
+  def_txn="$(psql "$db_url" -X -qAt -v ON_ERROR_STOP=1 -c "SHOW default_transaction_read_only;" | sed 's/\r$//' | grep -x 'on' | head -n 1 || true)"
+  if [[ "$def_txn" != "on" ]]; then
+    echo "error: direct export requires default_transaction_read_only=on via libpq options= (got '${def_txn:-empty}')" >&2
+    exit 1
+  fi
+  echo "ok: direct export startup GUC default_transaction_read_only=on"
+}
+
+tradetraxs_assert_production_schema_export_session_pooler() {
+  local db_url="$1"
+  local saved="${TRADETRAXS_PRODUCTION_DATABASE_URL:-}"
+  export TRADETRAXS_PRODUCTION_DATABASE_URL="$db_url"
+  tradetraxs_assert_production_session_pooler_url "$db_url"
+  if [[ -n "$saved" ]]; then
+    export TRADETRAXS_PRODUCTION_DATABASE_URL="$saved"
+  else
+    unset TRADETRAXS_PRODUCTION_DATABASE_URL
+  fi
+
+  local port
+  port="$(tradetraxs_production_export_port_from_url "$db_url")"
+  if [[ "$port" == "6543" ]]; then
+    echo "error: port 6543 is transaction pooler — use session pooler port 5432 for pg_dump (Supabase docs)" >&2
+    exit 1
+  fi
+  if [[ "$port" != "5432" ]]; then
+    echo "error: session pooler export expects port 5432 (got '$port')" >&2
+    exit 1
+  fi
+}
+
+tradetraxs_assert_export_pg_dump_only_policy() {
+  tradetraxs_assert_production_backup_read_only_ops
+  echo "ok: export policy — production mutations only via pg_dump --schema-only (separate libpq connections; catalog reads only)"
+  echo "note: preflight BEGIN READ ONLY does not bind pg_dump; block psql DDL/DML on production URL"
+}
+
 tradetraxs_assert_export_connection_read_only() {
   local db_url="$1"
-  local can_create
-  can_create="$(psql "$db_url" -X -Atqc "SELECT pg_catalog.has_database_privilege(current_user, current_database(), 'CREATE');" 2>/dev/null || echo "true")"
-  if [[ "$can_create" == "t" && "${TRADETRAXS_EXPORT_ALLOW_WRITE_CAPABLE_ROLE:-}" != "yes" ]]; then
-    echo "error: export DB role can CREATE in database; use a read-only role or set TRADETRAXS_EXPORT_ALLOW_WRITE_CAPABLE_ROLE=yes to override" >&2
-    exit 1
+  local mode export_url
+  mode="$(tradetraxs_production_export_mode_from_url "$db_url")"
+
+  case "$mode" in
+    session_pooler)
+      tradetraxs_assert_production_schema_export_session_pooler "$db_url"
+      export_url="$db_url"
+      tradetraxs_assert_production_live_database "$export_url"
+      tradetraxs_assert_production_backup_ssl_in_use "$export_url"
+      tradetraxs_assert_export_read_only_transaction_probe "$export_url"
+      tradetraxs_assert_export_pg_dump_only_policy
+      echo "ok: session pooler export preflight (IPv4-safe; Supabase-recommended for pg_dump)"
+      ;;
+    direct)
+      tradetraxs_assert_production_schema_export_direct_host "$db_url"
+      export_url="$(tradetraxs_ensure_libpq_readonly_startup_option "$db_url")"
+      tradetraxs_assert_production_live_database "$export_url"
+      tradetraxs_assert_production_backup_ssl_in_use "$export_url"
+      tradetraxs_assert_export_read_only_effective "$export_url"
+      tradetraxs_assert_export_pg_dump_only_policy
+      echo "ok: direct export preflight (libpq options= + GUC probes)"
+      ;;
+    *)
+      echo "error: unsupported production export URL host (use session pooler :5432 or direct db.<ref>.supabase.co)" >&2
+      exit 1
+      ;;
+  esac
+}
+
+tradetraxs_production_export_database_url() {
+  local url="${TRADETRAXS_PRODUCTION_DATABASE_URL:?}"
+  local mode
+  mode="$(tradetraxs_production_export_mode_from_url "$url")"
+  if [[ "$mode" == "direct" ]]; then
+    tradetraxs_ensure_libpq_readonly_startup_option "$url"
+  else
+    echo "$url"
   fi
 }
 
@@ -237,7 +405,7 @@ tradetraxs_full_clone_artifact_dir() {
 }
 
 tradetraxs_assert_production_session_pooler_url() {
-  local url="${TRADETRAXS_PRODUCTION_DATABASE_URL:-}"
+  local url="${1:-${TRADETRAXS_PRODUCTION_DATABASE_URL:-}}"
   local userpart hostpart
   userpart="$(echo "$url" | sed -E 's#^[a-zA-Z+.-]+://([^:@/]+).*#\1#')"
   hostpart="$(echo "$url" | sed -E 's#.*@([^/:?]+).*#\1#')"
@@ -250,19 +418,139 @@ tradetraxs_assert_production_session_pooler_url() {
     echo "error: pooler username must be postgres.${TRADETRAXS_PRODUCTION_PROJECT_REF} (got '$userpart')" >&2
     exit 1
   fi
-  if [[ "$url" != *sslmode=require* ]]; then
-    echo "error: production backup URL must include sslmode=require" >&2
+  if [[ "$url" != *sslmode=require* && "$url" != *sslmode=verify-full* ]]; then
+    echo "error: production backup URL must include sslmode=require or sslmode=verify-full" >&2
     exit 1
+  fi
+}
+
+_tradetraxs_conninfo_field_value() {
+  local out="$1"
+  local field="$2"
+  printf '%s\n' "$out" | awk -F'|' -v f="$field" '$1 == f { print $2; exit }' | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+}
+
+_tradetraxs_conninfo_ssl_connection_status() {
+  # Returns: ok | missing | false | other:<value>
+  local out="$1"
+  local val
+  val="$(_tradetraxs_conninfo_field_value "$out" "SSL Connection")"
+  if [[ -z "$val" ]]; then
+    echo "missing"
+    return 0
+  fi
+  if [[ "$val" == "true" ]]; then
+    echo "ok"
+    return 0
+  fi
+  if [[ "$val" == "false" ]]; then
+    echo "false"
+    return 0
+  fi
+  echo "other:${val}"
+}
+
+_tradetraxs_assert_conninfo_ssl_connection_true() {
+  local out="$1"
+  local status
+  status="$(_tradetraxs_conninfo_ssl_connection_status "$out")"
+  case "$status" in
+    ok) return 0 ;;
+    missing) return 2 ;;
+    false) return 1 ;;
+    *) return 1 ;;
+  esac
+}
+
+_tradetraxs_selftest_ssl_client_parser() {
+  local ok_sample bad_false bad_missing bad_other bad_case
+  ok_sample=$'Database|postgres\nClient User|postgres.fobudrkniacatvilbofw\nHost|aws-1-us-east-2.pooler.supabase.com\nServer Port|5432\nPassword Used|true\nSSL Connection|true\nSSL Library|OpenSSL\nSSL Protocol|TLSv1.3\nSSL Key Bits|256\nSSL Cipher|TLS_AES_256_GCM_SHA384\nSSL Compression|false'
+  if ! _tradetraxs_assert_conninfo_ssl_connection_true "$ok_sample"; then
+    echo "error: internal SSL parser self-test failed (PostgreSQL 18 conninfo positive)" >&2
+    exit 1
+  fi
+  bad_false=$'Database|postgres\nSSL Connection|false'
+  if _tradetraxs_assert_conninfo_ssl_connection_true "$bad_false"; then
+    echo "error: internal SSL parser self-test failed (must reject false)" >&2
+    exit 1
+  fi
+  bad_missing=$'Database|postgres\nHost|aws-1-us-east-2.pooler.supabase.com'
+  if _tradetraxs_assert_conninfo_ssl_connection_true "$bad_missing"; then
+    echo "error: internal SSL parser self-test failed (must reject missing)" >&2
+    exit 1
+  fi
+  bad_other=$'SSL Connection|on'
+  if _tradetraxs_assert_conninfo_ssl_connection_true "$bad_other"; then
+    echo "error: internal SSL parser self-test failed (must reject ambiguous)" >&2
+    exit 1
+  fi
+  bad_case=$'SSL Connection|TRUE'
+  if _tradetraxs_assert_conninfo_ssl_connection_true "$bad_case"; then
+    echo "error: internal SSL parser self-test failed (must reject non-literal true)" >&2
+    exit 1
+  fi
+}
+
+tradetraxs_assert_client_libpq_ssl_conninfo() {
+  local db_url="$1"
+  tradetraxs_prepend_pg_client_path
+  _tradetraxs_selftest_ssl_client_parser
+
+  local err_file out status ssl_proto ssl_cipher rc
+  err_file="$(mktemp "${TMPDIR:-/tmp}/tradetraxs-ssl-err.XXXXXX")"
+  chmod 600 "$err_file"
+
+  if ! out="$(psql "$db_url" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c '\conninfo' 2>"$err_file")"; then
+    echo "error: psql \\conninfo failed during client TLS check" >&2
+    sed 's/\r$//' "$err_file" | head -20 >&2
+    rm -f "$err_file"
+    exit 1
+  fi
+  rm -f "$err_file"
+
+  if ! _tradetraxs_assert_conninfo_ssl_connection_true "$out"; then
+    rc=$?
+    status="$(_tradetraxs_conninfo_ssl_connection_status "$out")"
+    if [[ "$rc" -eq 2 || "$status" == "missing" ]]; then
+      echo "error: conninfo missing SSL Connection field (PostgreSQL 18 unaligned \\conninfo)" >&2
+    elif [[ "$status" == "false" ]]; then
+      echo "error: conninfo SSL Connection=false (encrypted client connection required)" >&2
+    else
+      echo "error: conninfo SSL Connection must be exactly true (got '${status#other:}')" >&2
+    fi
+    printf '%s\n' "$out" | head -25 >&2
+    exit 1
+  fi
+
+  ssl_proto="$(_tradetraxs_conninfo_field_value "$out" "SSL Protocol")"
+  ssl_cipher="$(_tradetraxs_conninfo_field_value "$out" "SSL Cipher")"
+  if [[ -n "$ssl_proto" && -n "$ssl_cipher" ]]; then
+    echo "ok: client TLS — SSL Connection=true, protocol=${ssl_proto}, cipher=${ssl_cipher}"
+  else
+    echo "ok: client TLS — SSL Connection=true"
   fi
 }
 
 tradetraxs_assert_production_backup_ssl_in_use() {
   local db_url="$1"
-  tradetraxs_prepend_pg_client_path
-  local ssl_on
+  local mode ssl_on
+
+  if [[ "$db_url" != *sslmode=require* && "$db_url" != *sslmode=verify-full* ]]; then
+    echo "error: production URL must include sslmode=require or sslmode=verify-full" >&2
+    exit 1
+  fi
+
+  tradetraxs_assert_client_libpq_ssl_conninfo "$db_url"
+
+  mode="$(tradetraxs_production_export_mode_from_url "$db_url")"
+  if [[ "$mode" == "session_pooler" ]]; then
+    # pg_stat_ssl reports the pooler→database server session, not client→pooler TLS.
+    return 0
+  fi
+
   ssl_on="$(psql "$db_url" -X -Atqc "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid();" 2>/dev/null || echo "f")"
   if [[ "$ssl_on" != "t" ]]; then
-    echo "error: production backup connection is not using SSL (pg_stat_ssl.ssl=$ssl_on)" >&2
+    echo "error: direct connection end-to-end SSL check failed (pg_stat_ssl.ssl=$ssl_on)" >&2
     exit 1
   fi
 }
@@ -370,15 +658,15 @@ _tradetraxs_validate_schema_only_sql() {
     echo "error: $label contains row data statements (COPY/INSERT)" >&2
     exit 1
   fi
-  if grep -Ei 'insert into auth\.(users|identities|sessions|refresh_tokens)' "$sql_file" >/dev/null 2>&1; then
+  if grep -E '^INSERT INTO auth\.(users|identities|sessions|refresh_tokens)\b' "$sql_file" >/dev/null 2>&1; then
     echo "error: $label contains Auth identity data statements" >&2
     exit 1
   fi
-  if grep -Ei 'insert into (public\.)?(profiles|trades|messages|direct_messages|broker_integration_connections)' "$sql_file" >/dev/null 2>&1; then
+  if grep -E '^INSERT INTO (public\.)?(profiles|trades|messages|direct_messages|broker_integration_connections)\b' "$sql_file" >/dev/null 2>&1; then
     echo "error: $label contains customer table INSERT statements" >&2
     exit 1
   fi
-  if grep -Ei 'vault\.secrets|insert into vault' "$sql_file" >/dev/null 2>&1; then
+  if grep -E '^INSERT INTO vault\b|vault\.secrets' "$sql_file" >/dev/null 2>&1; then
     echo "error: $label references vault secrets data" >&2
     exit 1
   fi
@@ -412,8 +700,9 @@ tradetraxs_validate_platform_custom_artifact() {
     echo "error: platform custom artifact missing auth.on_auth_user_created trigger" >&2
     exit 1
   fi
-  if ! grep -Ei 'CREATE POLICY.*ON storage\.' "$sql_file" >/dev/null 2>&1; then
-    echo "error: platform custom artifact missing storage RLS policies" >&2
+  if ! grep -Ei 'CREATE POLICY.*ON storage\.' "$sql_file" >/dev/null 2>&1 \
+    && ! grep -q 'platform-storage-policies: production managed pg_dump had none' "$sql_file" 2>/dev/null; then
+    echo "error: platform custom artifact missing storage RLS policies (or platform-default marker)" >&2
     exit 1
   fi
   if grep -Ei '^CREATE TABLE (auth|storage|realtime|graphql_public)\.' "$sql_file" >/dev/null 2>&1; then

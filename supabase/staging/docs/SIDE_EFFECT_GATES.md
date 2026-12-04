@@ -2,7 +2,7 @@
 
 Apply **before** staging app/workers receive traffic. Copied production data includes real users, tokens, and billing IDs.
 
-## Supabase Dashboard (staging `hxlcvffvyadlxcsqxxoy`)
+## Supabase Dashboard (staging branch `vasclfbyzwlhngbiwiaq`)
 
 - [ ] **Auth → Email:** disable SMTP or use a sink; block password reset / magic link emails to real addresses
 - [ ] **Auth → URL configuration:** Site URL and redirects → **staging host only** (never tradetraxs.com production)

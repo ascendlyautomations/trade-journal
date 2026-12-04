@@ -1,6 +1,7 @@
 # MF-016 / WP-000 — Staging Readiness Assessment
 
-**Date:** 2025-12-01 · **Audit-only** — no infra changes
+**Date:** 2025-12-01 (initial) · **Superseded for operational conclusions by** [90-wp-000-staging-isolation-report](./90-wp-000-staging-isolation-report.md) (2025-12-02)  
+**Historical audit-only** — no infra changes in either pass
 
 ## Current documented state
 
@@ -62,4 +63,4 @@
 | 5 | Eng | RTV-01: document effective `NEXT_PUBLIC_BACKEND_V2_*` per env |
 | 6 | PO | Sign **WP-000** in `09-implementation-progress.md` |
 
-**MF-016 status:** Remains **open** until step 6.
+**MF-016 status (2025-12-02):** **WP-000B/000C** — staging schema baseline + platform alignment on `vasclfbyzwlhngbiwiaq`; `run-verify.sh baseline` pass; zero prod users/objects. Vercel Preview + app env matrix **still unverified**. Formal sign-off **partial** — DB baseline ready; hosting/env gates open. See [96](./96-staging-schema-parity-verification.md).

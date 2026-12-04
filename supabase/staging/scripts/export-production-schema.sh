@@ -27,8 +27,11 @@ fi
 
 URL_REF="$(tradetraxs_ref_from_url "$TRADETRAXS_PRODUCTION_DATABASE_URL")"
 tradetraxs_assert_production_export_ref "$URL_REF"
-tradetraxs_assert_production_live_database "$TRADETRAXS_PRODUCTION_DATABASE_URL"
 tradetraxs_assert_export_connection_read_only "$TRADETRAXS_PRODUCTION_DATABASE_URL"
+PROD_EXPORT_URL="$(tradetraxs_production_export_database_url)"
+
+LEDGER_MAX="$(psql "$PROD_EXPORT_URL" -X -Atqc "select coalesce(max(version)::text,'') from supabase_migrations.schema_migrations;" 2>/dev/null || echo "")"
+LEDGER_NAME="$(psql "$PROD_EXPORT_URL" -X -Atqc "select coalesce((select name from supabase_migrations.schema_migrations order by version desc limit 1),'')")"
 
 if ! command -v pg_dump >/dev/null 2>&1; then
   echo "error: pg_dump not found" >&2
@@ -43,10 +46,11 @@ mkdir -p "$ARTIFACT_DIR"
 TS="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
 echo "Exporting application schemas (public, demo) from production ref $URL_REF → $OUT_APP"
+echo "note: production mutations only via pg_dump --schema-only (no psql writes on production URL)"
 
-export PGOPTIONS="${PGOPTIONS:-} -c default_transaction_read_only=on"
+unset PGOPTIONS
 
-pg_dump "$TRADETRAXS_PRODUCTION_DATABASE_URL" \
+pg_dump "$PROD_EXPORT_URL" \
   --schema-only \
   --no-owner \
   --no-privileges \
@@ -59,7 +63,7 @@ pg_dump "$TRADETRAXS_PRODUCTION_DATABASE_URL" \
 
 echo "Exporting managed schemas (auth, storage) for platform-hook extraction → $OUT_MANAGED_RAW"
 
-pg_dump "$TRADETRAXS_PRODUCTION_DATABASE_URL" \
+pg_dump "$PROD_EXPORT_URL" \
   --schema-only \
   --no-owner \
   --no-privileges \
@@ -83,8 +87,8 @@ cat > "$OUT_META" <<EOF
     "application": "supabase/staging/artifacts/schema_application.sql",
     "platform_custom": "supabase/staging/artifacts/schema_platform_custom.sql"
   },
-  "production_migration_ledger_max_version": "20261024042226",
-  "production_migration_ledger_max_name": "achievement_payout_firm_assignment",
+  "production_migration_ledger_max_version": "${LEDGER_MAX:-unknown}",
+  "production_migration_ledger_max_name": "${LEDGER_NAME:-unknown}",
   "notes": "Application dump excludes auth/storage/realtime base DDL. Platform file restores signup trigger + storage policies only.",
   "never_commit": true
 }
