@@ -1,5 +1,6 @@
 import crypto from "crypto"
 import http2 from "http2"
+import { stagingExternalIntegrationsDisabled } from "@/lib/env/stagingExternalIntegrations.ts"
 import { NATIVE_IOS_APP_ID } from "@/lib/nativeIosIdentity"
 import { redactDeviceToken } from "@/lib/server/push/deviceTokenRedaction"
 import {
@@ -22,6 +23,7 @@ type ApnsConfig = {
 }
 
 function readApnsConfig(): ApnsConfig | null {
+  if (stagingExternalIntegrationsDisabled()) return null
   const keyId = process.env.APNS_KEY_ID?.trim()
   const teamId = process.env.APNS_TEAM_ID?.trim()
   const bundleId =

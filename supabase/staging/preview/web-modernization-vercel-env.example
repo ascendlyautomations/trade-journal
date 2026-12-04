@@ -1,0 +1,29 @@
+# WP-000D — Vercel *branch* env for `web-modernization` only (set in Dashboard or CLI).
+# Do not attach these to Production target. Names only — fetch values from Supabase staging dashboard.
+#
+# vercel env add <NAME> preview web-modernization
+
+# --- Fail-closed runtime guards (required) ---
+NEXT_PUBLIC_TRADETRAXS_RUNTIME_SUPABASE_PROJECT_REF=vasclfbyzwlhngbiwiaq
+TRADETRAXS_BLOCK_PRODUCTION_SUPABASE=1
+TRADETRAXS_STAGING_EXTERNAL_INTEGRATIONS=disabled
+
+# --- Supabase (staging branch vasclfbyzwlhngbiwiaq) ---
+NEXT_PUBLIC_SUPABASE_URL=https://vasclfbyzwlhngbiwiaq.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+
+# --- Explicitly omit or blank on staging preview (do not inherit Production values) ---
+# STRIPE_SECRET_KEY
+# STRIPE_WEBHOOK_SECRET
+# NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+# OPENAI_API_KEY
+# RESEND_API_KEY
+# LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET LIVEKIT_OUTBOX_WEBHOOK_SECRET
+# CRON_SECRET
+# APNS_* (or APNS_PRODUCTION=0 with sandbox keys only)
+# TRADOVATE_* RITHMIC_*
+# INTEGRATION_CREDENTIALS_ENCRYPTION_KEY
+
+# --- Do NOT copy Production Backend V2 embed flags until PO approves parity RTV ---
+# NEXT_PUBLIC_BACKEND_V2_*

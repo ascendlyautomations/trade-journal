@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "./database.types"
+import { assertTradetraxsSupabaseProjectAllowed } from "./env/tradetraxsRuntimeIsolation.ts"
 import { instrumentedSupabaseFetch } from "./supabaseHttpTelemetry.ts"
 
 const globalForSupabase = globalThis as typeof globalThis & {
@@ -7,6 +8,7 @@ const globalForSupabase = globalThis as typeof globalThis & {
 }
 
 function createBrowserSupabase(): SupabaseClient<Database> {
+  assertTradetraxsSupabaseProjectAllowed(process.env.NEXT_PUBLIC_SUPABASE_URL)
   return createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

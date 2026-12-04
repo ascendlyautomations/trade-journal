@@ -1,7 +1,7 @@
 # TradeTraxs Web Modernization — Implementation Progress
 
 **Program baseline commit:** `f6ecada81beabd47547b0abdc81b19d8e669313f` (branch `web-modernization`, recorded IMP-01 preflight)  
-**Last updated:** 2025-12-02 (CHECKPOINT-02 — see [89](./89-checkpoint-02-web-modernization-report.md) for HEAD)  
+**Last updated:** 2025-12-03 (CHECKPOINT-03A/B local commits; CHECKPOINT-02 [89](./89-checkpoint-02-web-modernization-report.md); [91](./91-environment-and-integration-verification-matrix.md))  
 **Checkpoint baseline:** [89-checkpoint-02](./89-checkpoint-02-web-modernization-report.md)  
 **Authoritative audit:** [74-master-audit-01-pass1-reconciliation-report](./74-master-audit-01-pass1-reconciliation-report.md)  
 **Build stabilization:** [75-build-01-stabilization-report](./75-build-01-stabilization-report.md)
@@ -146,7 +146,7 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | Protected-path diff | **Pass** — no `native-ios/`, `supabase/migrations`, BFF, or flag changes in IMP-01 scope |
 | Build | `npm run build` — **pass** (2025-11-30) |
 | Browser RTV | **Not run** — manual checklist below |
-| Staging isolation | **Not verified** (SEC-ENV-001 still open) |
+| Staging isolation | **Hosting wired (WP-000D.2)** — authenticated RTV still **BLK-ENV** (`92` fixtures) |
 
 **Note:** IMP-01 reused Web V1 **route inventory** for navigation completeness. **IMP-02+** follow [10-web-v2-product-direction](./10-web-v2-product-direction.md) — full page redesigns aligned to **iOS V1.1**, not incremental Web V1 layout preservation.
 
@@ -164,7 +164,11 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 
 | WP ID | Title | Phase | Status | Start | End | Commit | Notes |
 |-------|-------|-------|--------|-------|-----|--------|-------|
-| WP-000 | Staging isolation & baseline | 0 | **In progress** | 2025-11-30 | | f6ecada8 | Baseline SHA recorded; isolation **not** confirmed |
+| WP-000 | Staging isolation & baseline | 0 | **Complete (docs)** — [90-wp-000](./90-wp-000-staging-isolation-report.md) | 2025-11-30 | 2025-12-02 | 0ea1a414 | Isolation **not verified** — authenticated RTV **not ready** |
+| WP-000A | Staging branch recovery investigation | 0 | **Complete** — [94](./94-wp-000a-staging-branch-schema-recovery-investigation.md) | 2025-12-02 | 2025-12-02 | — | No restore |
+| WP-000B | Controlled staging schema restore | 0 | **Committed (CHECKPOINT-03A)** — [95](./95-wp-000b-staging-schema-restoration-report.md) | 2025-12-02 | 2025-12-03 | CHECKPOINT-03A | Baseline on `vasclfbyzwlhngbiwiaq`; destructive restore gated |
+| WP-000C | Staging platform alignment | 0 | **Committed (CHECKPOINT-03A)** — [96](./96-staging-schema-parity-verification.md) | 2025-12-02 | 2025-12-03 | CHECKPOINT-03A | Buckets/policies/realtime; baseline verify PASS |
+| WP-000D / D.1 / D.2 | Vercel preview env + hardening | 0 | **Committed (CHECKPOINT-03B)** — [91](./91-environment-and-integration-verification-matrix.md) | 2025-12-02 | 2025-12-03 | CHECKPOINT-03B | Vercel branch env applied on host; runtime guards + tests; **no push/deploy** |
 | WP-001 | CI protection | 0 | Not started | | | | |
 | WP-002 | Perf/RPC baseline | 0 | Deferred (UI-first) | | | | |
 

@@ -27,10 +27,11 @@ import { resolveCheckoutTrialPeriodDays } from "@/lib/checkoutTrial"
 import { toUserFacingErrorMessage, USER_FACING_ERROR_MESSAGES } from "@/lib/userFacingError"
 import { getRequestOrigin } from "@/lib/requestOrigin"
 import type { Database } from "@/lib/database.types"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { getStripeServer } from "@/lib/stripeServer"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 
 export const runtime = "nodejs"
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,7 +42,10 @@ export async function POST(req: Request) {
   try {
     devLog("🚀 /api/create-checkout-session hit")
 
-    if (!process.env.STRIPE_SECRET_KEY) {
+    const blocked = guardStagingExternalRoute("stripe_checkout")
+    if (blocked) return blocked
+
+    if (!readStagingSafeIntegrationEnv("STRIPE_SECRET_KEY")) {
       return Response.json(
         { error: USER_FACING_ERROR_MESSAGES.BILLING_UNAVAILABLE },
         { status: 500 }
@@ -217,7 +221,7 @@ export async function POST(req: Request) {
       devLog("🆕 Creating Stripe customer (no stripe_customer_id on profile)")
 
       try {
-        const customer = await stripe.customers.create({
+        const customer = await getStripeServer().customers.create({
           email: userEmail,
           metadata: {
             user_id: user.id,
@@ -328,7 +332,7 @@ export async function POST(req: Request) {
 
     if (affiliateForCheckout && attributionMeta && customerId) {
       try {
-        await stripe.customers.update(customerId, {
+        await getStripeServer().customers.update(customerId, {
           metadata: {
             user_id: user.id,
             ...attributionMeta,
@@ -356,7 +360,7 @@ export async function POST(req: Request) {
     let effectiveTrialDays = trialPeriodDays
     if (effectiveTrialDays != null && customerId) {
       try {
-        const priorSubs = await stripe.subscriptions.list({
+        const priorSubs = await getStripeServer().subscriptions.list({
           customer: customerId,
           status: "all",
           limit: 20,
@@ -423,7 +427,7 @@ export async function POST(req: Request) {
       },
     }
 
-    const session = await stripe.checkout.sessions.create(sessionConfig)
+    const session = await getStripeServer().checkout.sessions.create(sessionConfig)
 
     devLog("🔥 SESSION CREATED:", session.id, session.metadata)
 

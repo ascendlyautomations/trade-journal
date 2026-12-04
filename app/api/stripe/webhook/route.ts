@@ -23,13 +23,14 @@ import { resolveTraxProBillingIntervalFromStripePriceId } from "@/lib/traxProBil
 import { mirrorBillingAccountsStripeCustomerId } from "@/lib/profileSplitMirrorWrites"
 import { enableAllAccountsForTradeEntry } from "@/lib/enableAllAccountsForTradeEntry"
 import { devLog } from "@/lib/devLog"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { getStripeServer } from "@/lib/stripeServer"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import type { Database } from "@/lib/database.types"
 
 export const runtime = "nodejs"
 
 type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"]
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -321,7 +322,7 @@ async function trackAffiliateFromManualCheckoutDiscount(params: {
 
   let sessionWithDiscounts: Stripe.Checkout.Session
   try {
-    sessionWithDiscounts = await stripe.checkout.sessions.retrieve(sessionId, {
+    sessionWithDiscounts = await getStripeServer().checkout.sessions.retrieve(sessionId, {
       expand: ["total_details.breakdown.discounts", "discounts"],
     })
   } catch (e) {
@@ -408,7 +409,7 @@ async function trackAffiliateFromManualCheckoutDiscount(params: {
       affiliate = byPromo as AffiliateRow
     } else {
       try {
-        const promoObj = await stripe.promotionCodes.retrieve(promoId)
+        const promoObj = await getStripeServer().promotionCodes.retrieve(promoId)
         const customerFacingCode = promoObj.code
         if (customerFacingCode) {
           const { data: byCode } = await supabase
@@ -439,6 +440,9 @@ async function trackAffiliateFromManualCheckoutDiscount(params: {
 }
 
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("stripe_webhook")
+  if (blocked) return blocked
+
   devLog("🔥 WEBHOOK HIT")
   try {
     const body = await req.text()
@@ -457,12 +461,12 @@ export async function POST(req: Request) {
     try {
       devLog(
         "🔐 Webhook secret exists:",
-        !!process.env.STRIPE_WEBHOOK_SECRET
+        !!readStagingSafeIntegrationEnv("STRIPE_WEBHOOK_SECRET")
       )
-      event = stripe.webhooks.constructEvent(
+      event = getStripeServer().webhooks.constructEvent(
         body,
         sig,
-        process.env.STRIPE_WEBHOOK_SECRET as string
+        readStagingSafeIntegrationEnv("STRIPE_WEBHOOK_SECRET") as string
       )
     } catch (err) {
       console.error(
@@ -546,7 +550,7 @@ export async function POST(req: Request) {
             if (subscriptionId) {
               try {
                 const subscription =
-                  await stripe.subscriptions.retrieve(subscriptionId)
+                  await getStripeServer().subscriptions.retrieve(subscriptionId)
                 subscriptionPayload = {
                   ...buildSubscriptionProfileUpdatePayload(subscription),
                   ...(customerId ? { stripe_customer_id: customerId } : {}),
@@ -595,7 +599,7 @@ export async function POST(req: Request) {
         if (userId && session.id) {
           try {
             await trackAffiliateAttributionFromCheckout({
-              stripe,
+              stripe: getStripeServer(),
               supabase,
               session,
               buyerProfileId: userId,
@@ -754,7 +758,7 @@ export async function POST(req: Request) {
 
         try {
           if (subscriptionId) {
-            const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+            const subscription = await getStripeServer().subscriptions.retrieve(subscriptionId)
             await syncSubscriptionToProfile({
               supabase,
               subscription,
@@ -786,7 +790,7 @@ export async function POST(req: Request) {
 
         if (!referredBy && subscriptionId) {
           try {
-            const subscription = await stripe.subscriptions.retrieve(subscriptionId)
+            const subscription = await getStripeServer().subscriptions.retrieve(subscriptionId)
             subscriptionMetadata = subscription.metadata ?? null
           } catch (subMetaErr) {
             console.error("[invoice.paid] subscription metadata retrieve failed:", subMetaErr)
@@ -795,7 +799,7 @@ export async function POST(req: Request) {
 
         if (!referredBy) {
           try {
-            const customer = await stripe.customers.retrieve(customerId)
+            const customer = await getStripeServer().customers.retrieve(customerId)
             if (customer && !("deleted" in customer && customer.deleted)) {
               customerMetadata = customer.metadata ?? null
             }

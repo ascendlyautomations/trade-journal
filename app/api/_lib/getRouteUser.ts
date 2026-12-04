@@ -3,7 +3,10 @@ import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import type { User } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
+import { assertTradetraxsSupabaseProjectAllowed } from "@/lib/env/tradetraxsRuntimeIsolation.ts"
 import { instrumentedSupabaseFetch } from "@/lib/supabaseHttpTelemetry.ts"
+
+assertTradetraxsSupabaseProjectAllowed(process.env.NEXT_PUBLIC_SUPABASE_URL)
 
 const supabaseService = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

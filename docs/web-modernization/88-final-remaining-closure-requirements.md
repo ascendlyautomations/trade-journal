@@ -11,7 +11,7 @@
 |---|-------------|-------|----------|
 | G1 | PO review CLOSURE-01 deliverables (81–88) | PO | Yes |
 | G2 | **CHECKPOINT-02** local commits — [89](./89-checkpoint-02-web-modernization-report.md) | PO | **Done** — push to `origin` pending |
-| G3 | Execute **WP-000** staging isolation verification | Ops/PO | Yes for mutation RTV |
+| G3 | **WP-000** verification — [90](./90-wp-000-staging-isolation-report.md) + matrices 91–93 | Ops/PO | **Docs done** — **remediation + sign-off** still required for mutation RTV |
 | G4 | Integrated **browser RTV** per [86](./86-integrated-po-runtime-walkthrough.md) | PO | Yes |
 | G5 | **MF-001** numeric scenarios per [84](./84-consolidated-financial-correctness-inventory.md) | PO/Eng | Yes for financial sign-off |
 | G6 | **IMP-18B entitlement** product decision (free historical read/export) | PO | Conditional |

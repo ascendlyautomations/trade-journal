@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { getRouteUser, supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { buildRithmicServerConfigForVerification } from "@/lib/integrations/rithmic/rithmicConnectionConfig"
 import { persistVerifiedRithmicUserConnection } from "@/lib/integrations/rithmic/persistRithmicUserConnection"
 import { runRithmicConnectionVerification } from "@/lib/integrations/rithmic/runRithmicConnectionVerification"
@@ -27,6 +28,9 @@ export const maxDuration = 120
 const integrationDb = supabaseServiceRole as SupabaseClient
 
 export async function GET(req: Request) {
+  const blocked = guardStagingExternalRoute("rithmic_connect")
+  if (blocked) return blocked
+
   const user = await getRouteUser(req)
   if (!user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
@@ -54,6 +58,9 @@ type ConnectResponse =
     }
 
 export async function POST(req: Request): Promise<Response> {
+  const blocked = guardStagingExternalRoute("rithmic_connect")
+  if (blocked) return blocked
+
   const user = await getRouteUser(req)
   if (!user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })

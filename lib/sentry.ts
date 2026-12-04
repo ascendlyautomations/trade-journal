@@ -1,8 +1,12 @@
 import type { BrowserOptions, EdgeOptions, NodeOptions } from "@sentry/nextjs"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { sanitizeSentrySpanForSupabase } from "./supabaseHttpTelemetry.ts"
 
 export function getSentryDsn(): string | undefined {
-  return process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN
+  return (
+    readStagingSafeIntegrationEnv("SENTRY_DSN") ??
+    readStagingSafeIntegrationEnv("NEXT_PUBLIC_SENTRY_DSN")
+  )
 }
 
 export function getSentryEnvironment(): string {

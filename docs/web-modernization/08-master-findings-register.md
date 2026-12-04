@@ -27,7 +27,7 @@
 | MF-013 | Explore/activity/leaderboard gaps | P-07, P-08, RF-012, RTV-10 | P2 | Source verified | WP-072, WP-110 | Open |
 | MF-014 | Feed rank v2 OFF | P-09, RTV-09 | P2 | Suspected | WP-060 | Open |
 | MF-015 | Messaging unread sync | SM-031, ST-031 | P0 | Source verified | WP-052 | Open |
-| MF-016 | Staging/prod isolation unknown | SEC-ENV-001 | P1 | Blocked | WP-000 | **Blocker** |
+| MF-016 | Staging/prod isolation unknown | SEC-ENV-001 | P1 | Partially verified | WP-000B/C/D | **Partial** — DB baseline verified [96](./96-staging-schema-parity-verification.md); Vercel branch env + guards **uncommitted** [91](./91-environment-and-integration-verification-matrix.md); live preview **not** staging-connected until redeploy |
 | MF-017 | Admin UI client gate | SEC-002 | P1 | Suspected | WP-110, RTV | Open |
 | MF-018 | Multi-tab cache | ST-008, SEC-081 | P1 | Suspected | WP-021 | Open |
 | MF-019 | Rithmic web readiness | P-11, SEC-060 | P1 | Product decision | PD-RITHMIC, WP-102 | Open |
@@ -77,8 +77,8 @@
 | Field | Value |
 |-------|-------|
 | Original | SEC-ENV-001 |
-| Status | **Blocked** until Vercel env documented |
-| WP | WP-000 |
+| Status | **Partially verified (2025-12-02)** — authorized staging branch `vasclfbyzwlhngbiwiaq` confirmed empty; schema restore **blocked on local DB URLs**; Vercel Preview → prod Supabase still **unverified** |
+| WP | WP-000, WP-000A, WP-000B — [95](./95-wp-000b-staging-schema-restoration-report.md) |
 
 ---
 

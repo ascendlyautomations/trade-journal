@@ -1,4 +1,5 @@
 import { getRouteUser, supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 
 type RegisterBody = {
   deviceToken?: string
@@ -25,6 +26,9 @@ type RegisterBody = {
  * - Preserves other devices' rows for the same user
  */
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("apns_register")
+  if (blocked) return blocked
+
   const user = await getRouteUser(req)
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })

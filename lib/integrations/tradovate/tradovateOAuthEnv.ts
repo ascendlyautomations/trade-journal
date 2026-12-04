@@ -1,3 +1,6 @@
+import { stagingExternalIntegrationsDisabled } from "@/lib/env/stagingExternalIntegrations.ts"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
+
 export type TradovateApiEnvironment = "demo" | "live"
 
 /** Keep in sync with `TRADOVATE_OAUTH_REDIRECT_URI` in tradovateOAuthCallback.ts (avoid @/ imports here for node tests). */
@@ -46,7 +49,7 @@ export function getTradovateRestBaseUrl(apiEnvironment: TradovateApiEnvironment)
 }
 
 export function readServerDefaultTradovateApiEnvironment(): TradovateApiEnvironment {
-  const raw = process.env.TRADOVATE_API_ENV?.trim().toLowerCase()
+  const raw = readStagingSafeIntegrationEnv("TRADOVATE_API_ENV")?.toLowerCase()
   if (raw === "live") return "live"
   return "demo"
 }
@@ -65,10 +68,14 @@ export function readTradovateOAuthConnectDefaultEnvironment(): TradovateApiEnvir
 export function getTradovateOAuthConfigForEnvironment(
   apiEnvironment: TradovateApiEnvironment
 ) {
-  const clientId = process.env.TRADOVATE_CLIENT_ID?.trim()
-  const clientSecret = process.env.TRADOVATE_CLIENT_SECRET?.trim()
+  if (stagingExternalIntegrationsDisabled()) {
+    throw new Error("tradovate_oauth_disabled_staging_runtime")
+  }
+  const clientId = readStagingSafeIntegrationEnv("TRADOVATE_CLIENT_ID")
+  const clientSecret = readStagingSafeIntegrationEnv("TRADOVATE_CLIENT_SECRET")
   const redirectUri =
-    process.env.TRADOVATE_OAUTH_REDIRECT_URI?.trim() || DEFAULT_OAUTH_REDIRECT_URI
+    readStagingSafeIntegrationEnv("TRADOVATE_OAUTH_REDIRECT_URI") ||
+    DEFAULT_OAUTH_REDIRECT_URI
 
   if (!clientId || !clientSecret) {
     throw new Error("tradovate_oauth_config_missing")

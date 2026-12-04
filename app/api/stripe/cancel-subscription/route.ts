@@ -1,10 +1,16 @@
 import Stripe from "stripe"
 import { createClient } from "@supabase/supabase-js"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import type { Database } from "@/lib/database.types"
 
 export const runtime = "nodejs"
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
+function stripeForCancel(): Stripe | null {
+  const key = readStagingSafeIntegrationEnv("STRIPE_SECRET_KEY")
+  if (!key) return null
+  return new Stripe(key)
+}
 
 const supabaseAdmin = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -12,7 +18,15 @@ const supabaseAdmin = createClient<Database>(
 )
 
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("stripe_cancel_subscription")
+  if (blocked) return blocked
+
   try {
+    const stripe = stripeForCancel()
+    if (!stripe) {
+      return Response.json({ error: "Billing unavailable" }, { status: 503 })
+    }
+
     const authHeader = req.headers.get("authorization")
     const token = authHeader?.startsWith("Bearer ")
       ? authHeader.slice(7).trim()

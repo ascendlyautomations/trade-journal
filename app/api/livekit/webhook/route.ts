@@ -1,5 +1,6 @@
 import { after } from "next/server"
 import { supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { handleLiveKitWebhookForBroadcast } from "@/lib/livekit/processLiveKitWebhook.ts"
 import {
   BROADCAST_DISCONNECT_GRACE_MS,
@@ -14,6 +15,9 @@ function sleep(ms: number): Promise<void> {
 }
 
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("livekit_webhook")
+  if (blocked) return blocked
+
   const rawBody = await req.text()
   const authorizationHeader = req.headers.get("Authorization")
 

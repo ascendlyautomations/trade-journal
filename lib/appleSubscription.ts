@@ -11,6 +11,7 @@ import {
 } from "@apple/app-store-server-library"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "./database.types.ts"
+import { readStagingSafeIntegrationEnv } from "./env/stagingIntegrationEnv.ts"
 import {
   resolveAppleSubscriptionStatus,
   resolveEffectiveExpiresAt,
@@ -95,15 +96,15 @@ export function isAppleSubscriptionActive(
 
 export function appleCredentialsConfigured(): boolean {
   return Boolean(
-    process.env.APPLE_APP_STORE_ISSUER_ID?.trim() &&
-      process.env.APPLE_APP_STORE_KEY_ID?.trim() &&
-      process.env.APPLE_APP_STORE_PRIVATE_KEY?.trim() &&
-      process.env.APPLE_BUNDLE_ID?.trim()
+    readStagingSafeIntegrationEnv("APPLE_APP_STORE_ISSUER_ID") &&
+      readStagingSafeIntegrationEnv("APPLE_APP_STORE_KEY_ID") &&
+      readStagingSafeIntegrationEnv("APPLE_APP_STORE_PRIVATE_KEY") &&
+      readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID")
   )
 }
 
 function readApplePrivateKeyPem(): string {
-  const raw = process.env.APPLE_APP_STORE_PRIVATE_KEY?.trim() ?? ""
+  const raw = readStagingSafeIntegrationEnv("APPLE_APP_STORE_PRIVATE_KEY") ?? ""
   if (!raw) return ""
   if (raw.includes("BEGIN PRIVATE KEY")) {
     return raw.replace(/\\n/g, "\n")
@@ -170,7 +171,7 @@ export function buildAppleSyncRequestDiagnostics(input: {
   const certificate = signed
     ? readJWSCertificateStage(signed)
     : { certificateStage: "missing_jws" as const }
-  const configuredBundleId = process.env.APPLE_BUNDLE_ID?.trim()
+  const configuredBundleId = readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID")
   const claimedBundleId = claims?.bundleId
   const bundleIdMatchesConfig =
     claimedBundleId && configuredBundleId
@@ -376,11 +377,11 @@ function readJWSCertificateStage(jws: string): {
 }
 
 function verifierUnavailableReason(environment: Environment): string | null {
-  if (!process.env.APPLE_BUNDLE_ID?.trim() || !appleCredentialsConfigured()) {
+  if (!readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID") || !appleCredentialsConfigured()) {
     return "credentials_or_bundle_missing"
   }
   if (environment === Environment.PRODUCTION) {
-    const appAppleId = Number(process.env.APPLE_APP_APPLE_ID?.trim())
+    const appAppleId = Number(readStagingSafeIntegrationEnv("APPLE_APP_APPLE_ID"))
     if (!Number.isFinite(appAppleId)) return "production_app_apple_id_missing"
   }
   try {
@@ -397,8 +398,8 @@ function createVerifier(
   environment: Environment,
   enableOnlineChecks: boolean
 ): SignedDataVerifier | null {
-  const bundleId = process.env.APPLE_BUNDLE_ID?.trim()
-  const appAppleIdRaw = process.env.APPLE_APP_APPLE_ID?.trim()
+  const bundleId = readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID")
+  const appAppleIdRaw = readStagingSafeIntegrationEnv("APPLE_APP_APPLE_ID")
   const appAppleId = appAppleIdRaw ? Number(appAppleIdRaw) : undefined
 
   if (!bundleId || !appleCredentialsConfigured()) return null
@@ -470,9 +471,9 @@ function createAppStoreServerClient(
   environment: Environment
 ): AppStoreServerAPIClient | null {
   const signingKey = readApplePrivateKeyPem()
-  const keyId = process.env.APPLE_APP_STORE_KEY_ID?.trim()
-  const issuerId = process.env.APPLE_APP_STORE_ISSUER_ID?.trim()
-  const bundleId = process.env.APPLE_BUNDLE_ID?.trim()
+  const keyId = readStagingSafeIntegrationEnv("APPLE_APP_STORE_KEY_ID")
+  const issuerId = readStagingSafeIntegrationEnv("APPLE_APP_STORE_ISSUER_ID")
+  const bundleId = readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID")
   if (!signingKey || !keyId || !issuerId || !bundleId) return null
 
   try {
@@ -584,7 +585,7 @@ async function verifyDecodedAppleTransaction(
       appleEnvironment: environment,
       productId: claims?.productId,
       bundleId: claims?.bundleId,
-      configuredBundleId: process.env.APPLE_BUNDLE_ID?.trim(),
+      configuredBundleId: readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID"),
       transactionId: claims?.transactionId,
       certificateStage: certificate.certificateStage,
       x5cCount: certificate.x5cCount,
@@ -603,7 +604,7 @@ async function verifyDecodedAppleTransaction(
         appleEnvironment: mapEnvironment(environment),
         productId,
         bundleId: decoded.bundleId,
-        configuredBundleId: process.env.APPLE_BUNDLE_ID?.trim(),
+        configuredBundleId: readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID"),
         transactionId: decoded.transactionId,
         onlineChecks: enableOnlineChecks,
       })
@@ -631,7 +632,7 @@ async function verifyDecodedAppleTransaction(
       appleEnvironment: environment,
       productId: claims?.productId,
       bundleId: claims?.bundleId,
-      configuredBundleId: process.env.APPLE_BUNDLE_ID?.trim(),
+      configuredBundleId: readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID"),
       transactionId: claims?.transactionId,
       certificateStage: certificate.certificateStage,
       x5cCount: certificate.x5cCount,
@@ -685,7 +686,7 @@ export async function verifyAppleSignedTransactionInfo(
   }
 
   const claims = readUnverifiedAppleTransactionClaims(jws)
-  const configuredBundleId = process.env.APPLE_BUNDLE_ID?.trim()
+  const configuredBundleId = readStagingSafeIntegrationEnv("APPLE_BUNDLE_ID")
   if (
     claims?.bundleId &&
     configuredBundleId &&

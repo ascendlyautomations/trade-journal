@@ -1,4 +1,5 @@
 import { supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { isLiveKitOutboxProcessorAuthorized } from "@/lib/livekit/outboxProcessorAuth.ts"
 import { processLiveKitBroadcastDisconnectChecks } from "@/lib/livekit/processBroadcastDisconnectChecks.ts"
 
@@ -28,6 +29,9 @@ function parseBody(raw: unknown): Body {
 
 /** Secured processor for Supabase pg_cron (and optional manual ops). */
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("livekit_broadcast_bff")
+  if (blocked) return blocked
+
   if (!isLiveKitOutboxProcessorAuthorized(req)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
   }

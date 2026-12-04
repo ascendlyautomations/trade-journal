@@ -1,10 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "crypto"
+import { stagingExternalIntegrationsDisabled } from "@/lib/env/stagingExternalIntegrations.ts"
 
 const ALGORITHM = "aes-256-gcm"
 const IV_BYTES = 12
 const VERSION_PREFIX = "v1"
 
 function encryptionKey(): Buffer {
+  if (stagingExternalIntegrationsDisabled()) {
+    throw new Error("integration_credentials_encryption_disabled_staging")
+  }
   const raw = process.env.INTEGRATION_CREDENTIALS_ENCRYPTION_KEY?.trim()
   if (!raw) {
     throw new Error("integration_credentials_encryption_key_missing")

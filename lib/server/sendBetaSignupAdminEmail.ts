@@ -1,3 +1,5 @@
+import { stagingExternalIntegrationsDisabled } from "@/lib/env/stagingExternalIntegrations.ts"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { BETA_REFERRAL_CODE } from "@/lib/betaReferralCode"
 import { NOTIFICATIONS_FROM_EMAIL, SUPPORT_EMAIL } from "@/lib/contactEmails"
 import { SITE_URL } from "@/lib/site"
@@ -74,7 +76,10 @@ export async function sendBetaSignupAdminEmail(
   | { ok: true; emailId: string | null }
   | { ok: false; skipped?: boolean; error?: string }
 > {
-  const apiKey = process.env.RESEND_API_KEY?.trim()
+  if (stagingExternalIntegrationsDisabled()) {
+    return { ok: false, skipped: true }
+  }
+  const apiKey = readStagingSafeIntegrationEnv("RESEND_API_KEY")
   if (!apiKey) {
     console.warn("[admin-email/beta-signup] RESEND_API_KEY not set; skipping notification email")
     return { ok: false, skipped: true }

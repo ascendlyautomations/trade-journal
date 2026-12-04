@@ -1,4 +1,5 @@
 import OpenAI from "openai"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 
 const DEFAULT_OPENAI_MODEL = "gpt-6-luna"
 
@@ -9,7 +10,7 @@ export function openAiAnalystModel(): string {
 }
 
 export function openAiApiKey(): string | null {
-  const key = process.env.OPENAI_API_KEY?.trim()
+  const key = readStagingSafeIntegrationEnv("OPENAI_API_KEY")
   return key && key.length > 0 ? key : null
 }
 

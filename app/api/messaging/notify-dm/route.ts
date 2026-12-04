@@ -1,10 +1,14 @@
 import { getRouteUser } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { notify } from "@/lib/server/notifications/NotificationService"
 
 /**
  * Direct Message / conversation push — Messaging only (never Activity).
  */
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("dm_push_apns")
+  if (blocked) return blocked
+
   const user = await getRouteUser(req)
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })

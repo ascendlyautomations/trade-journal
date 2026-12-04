@@ -25,6 +25,7 @@ import {
   TRADOVATE_NATIVE_OAUTH_CLIENT_HEADER,
   TRADOVATE_NATIVE_OAUTH_REDIRECT_AFTER,
 } from "@/lib/integrations/tradovate/tradovateAuthorizePost"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { resolveAppUrl } from "@/lib/stripeServer"
 
 export const runtime = "nodejs"
@@ -163,6 +164,9 @@ async function beginTradovateOAuthRedirect(
 }
 
 export async function POST(request: NextRequest) {
+  const blocked = guardStagingExternalRoute("tradovate_oauth")
+  if (blocked) return blocked
+
   const user = await getRouteUser(request)
   if (!user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -264,6 +268,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const blocked = guardStagingExternalRoute("tradovate_oauth")
+  if (blocked) return blocked
+
   const handoff = await resolveAuthorizeHandoff(request)
   if (!handoff) {
     return loginRedirect(request)

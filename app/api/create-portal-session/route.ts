@@ -6,8 +6,8 @@ import { devLog } from "@/lib/devLog"
 import { toUserFacingErrorMessage, USER_FACING_ERROR_MESSAGES } from "@/lib/userFacingError"
 import { getRequestOrigin } from "@/lib/requestOrigin"
 import type { Database } from "@/lib/database.types"
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { getStripeServer } from "@/lib/stripeServer"
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -17,6 +17,9 @@ const supabase = createClient<Database>(
 export async function POST(req: Request) {
   try {
     devLog("🚀 /api/create-portal-session hit")
+
+    const blocked = guardStagingExternalRoute("stripe_customer_portal")
+    if (blocked) return blocked
 
     const cookieStore = await cookies()
     const supabaseAuth = createServerClient<Database>(
@@ -85,7 +88,7 @@ export async function POST(req: Request) {
     const baseUrl =
       process.env.NEXT_PUBLIC_BASE_URL?.trim() || getRequestOrigin(req)
 
-    const session = await stripe.billingPortal.sessions.create({
+    const session = await getStripeServer().billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
       return_url: `${baseUrl}/settings?portal=return#subscription`,
     })

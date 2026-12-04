@@ -1,3 +1,5 @@
+import { stagingExternalIntegrationsDisabled } from "@/lib/env/stagingExternalIntegrations.ts"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { NOTIFICATIONS_FROM_EMAIL, SUPPORT_EMAIL } from "@/lib/contactEmails"
 import {
   ADMIN_SUBMISSION_EMAIL_SUBJECTS,
@@ -157,7 +159,11 @@ export function buildAdminSubmissionEmailHtml(ctx: AdminSubmissionEmailContext):
 export async function sendAdminSubmissionEmail(
   ctx: AdminSubmissionEmailContext
 ): Promise<{ ok: true } | { ok: false; skipped?: boolean; error?: string }> {
-  const apiKey = process.env.RESEND_API_KEY?.trim()
+  if (stagingExternalIntegrationsDisabled()) {
+    console.warn("[admin-email] staging integration disabled; skipping notification email")
+    return { ok: false, skipped: true }
+  }
+  const apiKey = readStagingSafeIntegrationEnv("RESEND_API_KEY")
   if (!apiKey) {
     console.warn("[admin-email] RESEND_API_KEY not set; skipping notification email")
     return { ok: false, skipped: true }

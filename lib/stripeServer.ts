@@ -1,4 +1,6 @@
 import Stripe from "stripe"
+import { stagingExternalIntegrationsDisabled } from "@/lib/env/stagingExternalIntegrations.ts"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { getRequestOrigin } from "@/lib/requestOrigin"
 
 let stripeSingleton: Stripe | null = null
@@ -12,7 +14,10 @@ export function isStripeSecretKeyTestMode(
 }
 
 export function getStripeServer(): Stripe {
-  const key = process.env.STRIPE_SECRET_KEY?.trim()
+  if (stagingExternalIntegrationsDisabled()) {
+    throw new Error("stripe_disabled_staging_runtime")
+  }
+  const key = readStagingSafeIntegrationEnv("STRIPE_SECRET_KEY")
   if (!key) {
     throw new Error("Missing STRIPE_SECRET_KEY")
   }

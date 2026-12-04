@@ -1,4 +1,5 @@
 import { supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { isLiveKitOutboxProcessorAuthorized } from "@/lib/livekit/outboxProcessorAuth.ts"
 import { processLiveKitDisconnectOutbox } from "@/lib/livekit/processDisconnectOutbox.ts"
 
@@ -11,6 +12,9 @@ export const dynamic = "force-dynamic"
  * `/api/internal/livekit/process-outbox` instead (same Bearer secret).
  */
 async function runProcessor(req: Request) {
+  const blocked = guardStagingExternalRoute("vercel_cron_livekit_outbox")
+  if (blocked) return blocked
+
   if (!isLiveKitOutboxProcessorAuthorized(req)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
   }

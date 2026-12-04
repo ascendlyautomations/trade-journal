@@ -1,4 +1,5 @@
 import { getRouteUser, supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import {
   assertAppleTransactionNotBoundToOtherUser,
   buildAppleSyncRequestDiagnostics,
@@ -25,6 +26,9 @@ type SyncBody = {
  * Client must submit Apple's signed JWS — never client-computed entitlement flags.
  */
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("apple_subscription_sync")
+  if (blocked) return blocked
+
   const user = await getRouteUser(req)
   if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })

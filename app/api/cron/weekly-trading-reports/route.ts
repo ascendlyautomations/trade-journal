@@ -1,3 +1,5 @@
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import {
   runWeeklyTradingReportPushCron,
   runWeeklyTradingReportPushForUser,
@@ -7,7 +9,7 @@ export const runtime = "nodejs"
 export const maxDuration = 60
 
 function isAuthorizedCron(req: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim()
+  const secret = readStagingSafeIntegrationEnv("CRON_SECRET")
   if (!secret) return false
   const auth = req.headers.get("authorization") ?? ""
   return auth === `Bearer ${secret}`
@@ -15,6 +17,9 @@ function isAuthorizedCron(req: Request): boolean {
 
 /** Supabase pg_cron (Sat 17:00 and 18:00 UTC) — weekly trading report push. */
 export async function GET(req: Request) {
+  const blocked = guardStagingExternalRoute("vercel_cron_weekly_trading_reports")
+  if (blocked) return blocked
+
   if (!isAuthorizedCron(req)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
   }

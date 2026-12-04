@@ -1,4 +1,5 @@
 import { supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { processAppleSubscriptionNotification } from "@/lib/appleSubscriptionNotifications"
 
 export const runtime = "nodejs"
@@ -12,6 +13,9 @@ type NotificationBody = {
  * Authenticated by Apple's signed JWS — no TradeTraxs user session.
  */
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("apple_subscription_notifications")
+  if (blocked) return blocked
+
   let body: NotificationBody
   try {
     body = (await req.json()) as NotificationBody

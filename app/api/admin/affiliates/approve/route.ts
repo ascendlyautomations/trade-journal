@@ -1,4 +1,6 @@
 import { supabaseServiceRole, getRouteUser } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { adminApproveAffiliateApplication } from "@/lib/affiliateAdmin"
 import { createAffiliatePromotionCode } from "@/lib/affiliateStripeDiscount"
 import { getStripeServer } from "@/lib/stripeServer"
@@ -15,6 +17,9 @@ export const runtime = "nodejs"
  * against the shared 10%-off-once coupon (unless a promo ID is supplied).
  */
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("affiliate_stripe_promo")
+  if (blocked) return blocked
+
   try {
     const user = await getRouteUser(req)
     if (!user?.id) {
@@ -37,7 +42,7 @@ export async function POST(req: Request) {
       )
     }
 
-    if (!process.env.STRIPE_SECRET_KEY) {
+    if (!readStagingSafeIntegrationEnv("STRIPE_SECRET_KEY")) {
       return Response.json(
         { error: USER_FACING_ERROR_MESSAGES.BILLING_UNAVAILABLE },
         { status: 503 }

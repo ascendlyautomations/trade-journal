@@ -10,6 +10,7 @@ import {
   type PublicContactCategory,
 } from "@/lib/publicContact"
 import { profilePath } from "@/lib/profileRoutes"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { sendAdminSubmissionEmail } from "@/lib/server/sendAdminSubmissionEmail"
 import { SITE_URL } from "@/lib/site"
 
@@ -24,6 +25,9 @@ const VALID_CATEGORIES = new Set<PublicContactCategory>([
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("public_contact_resend")
+  if (blocked) return blocked
+
   const ip = clientIpFromRequest(req)
   const rate = checkSimpleRouteRateLimit(`contact:${ip}`, 5, 60 * 60 * 1000)
   if (!rate.allowed) {

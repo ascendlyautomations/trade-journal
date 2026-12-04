@@ -1,11 +1,13 @@
 import { supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { processAppleSignInRevokeQueue } from "@/lib/appleSignInRevokeQueueWorker"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
 
 function isAuthorizedCron(req: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim()
+  const secret = readStagingSafeIntegrationEnv("CRON_SECRET")
   if (!secret) return false
   const auth = req.headers.get("authorization") ?? ""
   return auth === `Bearer ${secret}`
@@ -13,6 +15,9 @@ function isAuthorizedCron(req: Request): boolean {
 
 /** Vercel Cron — drains apple_sign_in_revoke_queue (service role, bounded batch). */
 export async function GET(req: Request) {
+  const blocked = guardStagingExternalRoute("vercel_cron_apple_sign_in_revoke")
+  if (blocked) return blocked
+
   if (!isAuthorizedCron(req)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
   }
