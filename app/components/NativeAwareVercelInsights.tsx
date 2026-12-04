@@ -5,6 +5,7 @@ import {
   COOKIE_CONSENT_CHANGED_EVENT,
   isAnalyticsAllowed,
 } from "@/lib/cookieConsent"
+import { isTradetraxsStagingPreviewRuntime } from "@/lib/env/tradetraxsRuntimeIsolation"
 import { isNativePlatform } from "@/lib/nativePlatform"
 
 function isVercelHostedRuntime(): boolean {
@@ -21,6 +22,7 @@ function isVercelHostedRuntime(): boolean {
  * Skips native shells and local `next start` (avoids /_vercel/* 404 noise).
  */
 export default function NativeAwareVercelInsights() {
+  const stagingPreview = isTradetraxsStagingPreviewRuntime()
   const [analyticsAllowed, setAnalyticsAllowed] = useState(false)
   const [Insights, setInsights] = useState<{
     Analytics: ComponentType
@@ -28,6 +30,7 @@ export default function NativeAwareVercelInsights() {
   } | null>(null)
 
   useEffect(() => {
+    if (stagingPreview) return
     if (isNativePlatform()) return
     if (!isVercelHostedRuntime()) return
 
@@ -42,9 +45,10 @@ export default function NativeAwareVercelInsights() {
       window.removeEventListener(COOKIE_CONSENT_CHANGED_EVENT, syncAllowed)
       window.removeEventListener("storage", syncAllowed)
     }
-  }, [])
+  }, [stagingPreview])
 
   useEffect(() => {
+    if (stagingPreview) return
     if (!analyticsAllowed) {
       setInsights(null)
       return
@@ -66,9 +70,9 @@ export default function NativeAwareVercelInsights() {
     return () => {
       cancelled = true
     }
-  }, [analyticsAllowed])
+  }, [analyticsAllowed, stagingPreview])
 
-  if (!analyticsAllowed || !Insights) return null
+  if (stagingPreview || !analyticsAllowed || !Insights) return null
 
   const { Analytics, SpeedInsights } = Insights
   return (

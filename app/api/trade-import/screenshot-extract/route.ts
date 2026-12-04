@@ -16,10 +16,14 @@ import {
 } from "@/lib/server/durableUserRateLimit"
 import { requireAIFeatureEntitlement } from "@/lib/server/requireAIFeatureEntitlement"
 import type { Database } from "@/lib/database.types"
+import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-})
+function openAiClient(): OpenAI | null {
+  const apiKey = readStagingSafeIntegrationEnv("OPENAI_API_KEY")
+  if (!apiKey) return null
+  return new OpenAI({ apiKey })
+}
 
 const MAX_IMAGE_BYTES = 2_500_000
 const MAX_TOTAL_BYTES = 12_000_000
@@ -55,6 +59,19 @@ function buildImageContent(request: ScreenshotTradeExtractRequestV1) {
 }
 
 export async function POST(req: Request) {
+  const blocked = guardStagingExternalRoute("openai_screenshot_trade_extract")
+  if (blocked) {
+    return NextResponse.json(
+      { error: "staging_integration_disabled", integration: "openai_screenshot_trade_extract" },
+      { status: 503 }
+    )
+  }
+
+  const openai = openAiClient()
+  if (!openai) {
+    return NextResponse.json({ error: "AI extraction unavailable" }, { status: 503 })
+  }
+
   const token = req.headers.get("authorization")?.replace("Bearer ", "")
 
   const supabase = createClient<Database>(

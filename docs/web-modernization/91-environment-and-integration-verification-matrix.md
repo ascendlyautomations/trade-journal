@@ -70,11 +70,31 @@ Automated tests: `npm run test:wp000d-isolation` (16 tests — runtime, neutrali
 | APNS | **B** | Safe key reads + push route guard |
 | Vercel crons | **B** | 503 on gated routes |
 | Sentry | **B** | DSN stripped (`NEXT_PUBLIC_SENTRY_DSN` neutralized) |
-| Vercel Web Analytics | **B** | No third-party secret; project-scoped traffic only |
+| Vercel Web Analytics | **B** | Disabled on staging preview runtime (`isTradetraxsStagingPreviewRuntime`) |
 | Edge Function `guest-session` | **B** | **ACTIVE** on `vasclfbyzwlhngbiwiaq`, `verify_jwt: true` — optional for web guest flows; **does not** call external paid APIs; showcase user must exist on staging before use |
 | pg_net / DB cron (staging) | **B** | Unscheduled / empty private config |
 
-**Client bundle note:** Hardcoded **public** production storage URLs for demo/showcase assets (e.g. `lib/guestShowcaseAccount.ts`) may appear in `.next/static` — **not** secrets; no `sk_live`, `service_role`, or staging service role in client chunks (verified grep 2025-12-03).
+**Showcase media:** `resolveShowcaseAvatarUrl()` uses `NEXT_PUBLIC_SUPABASE_URL` + runtime ref lock (CHECKPOINT-03C); no production storage host in app source paths.
+
+---
+
+## Dashboard configuration (WP-000 pre-deploy)
+
+| Setting | Source | Status |
+|---------|--------|--------|
+| Vercel Standard Protection (Preview), no bypass secrets / shareable links / exceptions | **PO confirmed** | Recorded 2025-12-03 |
+| Staging Site URL = `web-modernization` preview alias | **PO confirmed** | Not independently re-checked in this session |
+| Redirect allowlist = preview alias `/**` | **PO confirmed** | — |
+| Public signup disabled | **PO confirmed** | Aligns with WP-000E-before-auth RTV |
+| Apple + Google auth disabled on staging | **PO confirmed** | — |
+| Email auth retained | **PO confirmed** | — |
+| Production custom SMTP disabled on staging | **PO confirmed** | Synthetic users: confirm Auth “secure email change” + no custom SMTP before WP-000E (`92`) |
+| No dashboard database webhooks | **PO confirmed** | Does not rule out `pg_net` SQL paths — see DB isolation row below |
+| Only `guest-session` Edge Function on staging | **PO confirmed** | MCP: `verify_jwt: true`; uses project `SUPABASE_*` secrets (staging-injected); **0** `auth.users` → returns `showcase_unavailable` until fixture |
+
+**DB outbound (agent verified, read-only):** `pg_net` extension present; `pg_cron` **not** installed; `private.livekit_outbox_processor_config` **0** rows; `private.weekly_report_push_config` **0** rows; WP-000C revokes private config DML.
+
+**guest-session disable (if needed before deploy):** Supabase → Edge Functions → `guest-session` → **Disable**; or set function secret `SHOWCASE_USER_ID` only after WP-000E showcase user exists.
 
 ---
 
@@ -87,18 +107,9 @@ Automated tests: `npm run test:wp000d-isolation` (16 tests — runtime, neutrali
 
 ---
 
-## Manual dashboard gates (not automatable via authorized MCP)
+## Manual dashboard gates
 
-Execute **before** first protected preview deploy:
-
-1. **Vercel → Project → Settings → Deployment Protection** — enable authentication (or IP allowlist) for **Preview** deployments.  
-2. **Supabase → Project `vasclfbyzwlhngbiwiaq` → Authentication → URL configuration** — Site URL = preview alias; Redirect URLs = preview origins only.  
-3. **Auth → Providers / Signups** — restrict public signup until `92` fixtures approved.  
-4. **Auth → SMTP** — staging sink (no production Resend/SMTP relay).  
-5. **Database → Webhooks** — remove or point to preview-only endpoints (none should hit production).  
-6. **Edge Functions** — confirm `guest-session` secrets use **staging** `SUPABASE_SERVICE_ROLE` only; disable function if guest RTV not needed.  
-
-Detail: `supabase/staging/docs/SIDE_EFFECT_GATES.md`
+**PO completed (2025-12-03)** — see table above. Re-verify Site URL/host after first protected preview deploy (network tab only).
 
 ---
 

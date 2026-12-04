@@ -5,6 +5,7 @@ import {
   deleteUserAdmin,
 } from "@/lib/deleteUserAdmin"
 import { requireAdminApiUser } from "@/lib/requireAdminApi"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { getStripeServer } from "@/lib/stripeServer"
 
 export const runtime = "nodejs"
@@ -38,7 +39,7 @@ export async function POST(req: Request, context: RouteContext) {
   try {
     let stripe: ReturnType<typeof getStripeServer> | null = null
     try {
-      if (process.env.STRIPE_SECRET_KEY) {
+      if (readStagingSafeIntegrationEnv("STRIPE_SECRET_KEY")) {
         stripe = getStripeServer()
       }
     } catch (stripeInitErr) {

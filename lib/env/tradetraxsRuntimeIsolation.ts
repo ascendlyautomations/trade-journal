@@ -9,6 +9,13 @@ export const TRADETRAXS_PRODUCTION_SUPABASE_PROJECT_REF =
 export const TRADETRAXS_STAGING_SUPABASE_PROJECT_REF =
   "vasclfbyzwlhngbiwiaq" as const
 
+/** True on Vercel preview when branch env locks the web app to the staging Supabase project. */
+export function isTradetraxsStagingPreviewRuntime(): boolean {
+  const locked =
+    process.env.NEXT_PUBLIC_TRADETRAXS_RUNTIME_SUPABASE_PROJECT_REF?.trim()
+  return locked === TRADETRAXS_STAGING_SUPABASE_PROJECT_REF
+}
+
 export class TradetraxsSupabaseIsolationError extends Error {
   constructor(message: string) {
     super(message)

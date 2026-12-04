@@ -9,7 +9,7 @@ import {
 import { DEMO_FEED_ITEMS } from "@/lib/demo/demoFeed"
 import { DEMO_TRADES } from "@/lib/demo/fixtures"
 import {
-  SHOWCASE_AVATAR_URL,
+  resolveShowcaseAvatarUrl,
   SHOWCASE_USERNAME,
 } from "@/lib/guestShowcaseAccount"
 import { buildWeeklyTopPerformersPayload } from "@/lib/weeklyTopPerformersBuild"
@@ -122,7 +122,7 @@ export function getMarketingJournalFeedPost(): FeedItem | null {
     created_at: String(trade.exit_time ?? trade.created_at),
     profiles: {
       username: SHOWCASE_USERNAME,
-      avatar_url: SHOWCASE_AVATAR_URL,
+      avatar_url: resolveShowcaseAvatarUrl() ?? undefined,
     },
     trades: marketingTradeJoinFromDemo(trade),
   }

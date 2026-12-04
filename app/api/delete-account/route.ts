@@ -6,6 +6,7 @@ import {
   AdminUserDeletionStepError,
   deleteUserAdmin,
 } from "@/lib/deleteUserAdmin"
+import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { getStripeServer } from "@/lib/stripeServer"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 
@@ -15,7 +16,7 @@ import { toUserFacingErrorMessage } from "@/lib/userFacingError"
  * Only difference: selfService=true (authorization + skip admin audit log).
  */
 function resolveStripeForAccountDelete(): Stripe | null {
-  if (!process.env.STRIPE_SECRET_KEY) return null
+  if (!readStagingSafeIntegrationEnv("STRIPE_SECRET_KEY")) return null
   try {
     return getStripeServer()
   } catch (err) {

@@ -2,11 +2,23 @@
 
 Apply **before** staging app/workers receive traffic. Copied production data includes real users, tokens, and billing IDs.
 
+## PO-confirmed (2025-12-03) — `vasclfbyzwlhngbiwiaq` + `web-modernization` preview
+
+- [x] **Vercel:** Standard Protection on Preview; no bypass secrets / shareable links / exceptions (PO)
+- [x] **Auth → URL configuration:** Site URL + redirect allowlist = preview alias `/**` (PO)
+- [x] **Signups:** public signup disabled (PO)
+- [x] **OAuth:** Apple + Google disabled on staging; email auth retained (PO)
+- [x] **Auth → Email:** production custom SMTP disabled on staging (PO)
+- [x] **Database webhooks (dashboard):** none configured (PO)
+- [x] **Edge Functions:** only `guest-session` deployed (PO)
+
+**Still verify after deploy:** network host `vasclfbyzwlhngbiwiaq`; Resend/app email paths remain 503-skipped on preview (`TRADETRAXS_STAGING_EXTERNAL_INTEGRATIONS=disabled`).
+
 ## Supabase Dashboard (staging branch `vasclfbyzwlhngbiwiaq`)
 
-- [ ] **Auth → Email:** disable SMTP or use a sink; block password reset / magic link emails to real addresses
-- [ ] **Auth → URL configuration:** Site URL and redirects → **staging host only** (never tradetraxs.com production)
-- [ ] **OAuth:** staging Apple/Google client IDs and secrets (do not reuse production OAuth apps)
+- [x] **Auth → Email:** custom SMTP off (PO) — re-check before WP-000E account creation
+- [x] **Auth → URL configuration:** staging preview alias (PO)
+- [x] **OAuth:** Apple/Google off (PO)
 - [ ] **API keys:** use staging anon/service keys only in deployments
 - [ ] **Network restrictions:** limit DB/API to operator IPs or VPN
 - [ ] **Database webhooks / Edge Function hooks:** disable until reviewed
