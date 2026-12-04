@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-
-const CANONICAL_HOST = "www.tradetraxs.com"
+import {
+  isLocalDevelopmentHost,
+  PRODUCTION_CANONICAL_HOST,
+  shouldRedirectToProductionCanonicalHost,
+} from "@/lib/proxyHostPolicy"
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
@@ -9,22 +12,6 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy":
     "camera=(self), microphone=(self), geolocation=()",
-}
-
-function isPrivateLanIpv4(hostWithoutPort: string): boolean {
-  return /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.)\d/.test(hostWithoutPort)
-}
-
-function isLocalHost(host: string): boolean {
-  const lower = host.toLowerCase()
-  const hostWithoutPort = lower.split(":")[0] ?? lower
-  return (
-    lower.startsWith("localhost") ||
-    lower.startsWith("127.0.0.1") ||
-    lower.endsWith(".local") ||
-    // Capacitor physical-device dev loads http://<Mac-LAN-IP>:3000
-    isPrivateLanIpv4(hostWithoutPort)
-  )
 }
 
 function isNativeShellRequest(request: NextRequest): boolean {
@@ -50,9 +37,14 @@ export function proxy(request: NextRequest) {
   // paths — both tradetraxs.com and www.tradetraxs.com must serve AASA directly.
   const aasaPath = isAppleAppSiteAssociationPath(url.pathname)
 
-  if (!isLocalHost(host) && !aasaPath) {
-    if (host !== CANONICAL_HOST) {
-      url.host = CANONICAL_HOST
+  const hostPolicyCtx = {
+    host,
+    vercelEnv: process.env.VERCEL_ENV,
+  }
+
+  if (!isLocalDevelopmentHost(host) && !aasaPath) {
+    if (shouldRedirectToProductionCanonicalHost(hostPolicyCtx)) {
+      url.host = PRODUCTION_CANONICAL_HOST
       url.protocol = "https:"
       return NextResponse.redirect(url, 308)
     }
@@ -63,7 +55,7 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  if (aasaPath && !isLocalHost(host) && forwardedProto === "http") {
+  if (aasaPath && !isLocalDevelopmentHost(host) && forwardedProto === "http") {
     url.protocol = "https:"
     return NextResponse.redirect(url, 308)
   }
