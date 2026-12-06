@@ -91,8 +91,9 @@ These remain **technically valid** as technical content but **mislabel the progr
 | — | [138-i2-005-runtime-fixture-guide](./138-i2-005-runtime-fixture-guide.md) (**I2-005 browser handoff**) |
 | — | [139-i2-005-functional-acceptance-report](./139-i2-005-functional-acceptance-report.md) (**I2-005 conditional acceptance**) |
 | — | [140-i2-006-performance-native-parity-report](./140-i2-006-performance-native-parity-report.md) (**I2-006 performance + parity — conditional**) |
+| — | [141-i2-007-phase-2-closure-report](./141-i2-007-phase-2-closure-report.md) (**I2-007 Phase 2 closure + Phase 3 handoff**) |
 
-**Integration branch (local):** `phase2/backend-integration` @ worktree `trade-journal-phase2-integration` (parents: main `276a744a` + Batch 3 `bfa038b3`).
+**Integration branch (local):** `phase2/backend-integration` @ worktree `trade-journal-phase2-integration` (parents: main `276a744a` + Batch 3 `bfa038b3`). Closure HEAD — doc **141** §22.
 
 **Staging RPC inventory export (database-verified):** `supabase/staging/artifacts/wp000e-staging-rpc-inventory.txt` (86 `rpc_v1` / `rpc_v2` overload rows).
 

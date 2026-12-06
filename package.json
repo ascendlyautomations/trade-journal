@@ -41,6 +41,7 @@
     "staging:i2-006-rpc-parity": "node supabase/staging/scripts/i2-006-rpc-contract-parity.mjs",
     "staging:i2-006-probes": "node supabase/staging/scripts/i2-006-acceptance-probes.mjs",
     "staging:i2-006-browser": "node supabase/staging/scripts/i2-006-browser-routes.mjs",
+    "staging:i2-007-closure": "node supabase/staging/scripts/i2-007-closure-verify.mjs",
     "staging:p2-001-harden": "bash supabase/staging/scripts/apply-p2-001-hardening.sh",
     "staging:p2-001-verify": "node supabase/staging/scripts/p2-001-verify.mjs",
     "staging:p2-001-closure": "node supabase/staging/scripts/p2-001-closure-verify.mjs",

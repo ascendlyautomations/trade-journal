@@ -1,6 +1,7 @@
 # Audit 06 — State Ownership Inventory
 
 **Date:** 2025-11-30  
+**Phase 2 exit:** As-built ownership + logout union — [141-i2-007](./141-i2-007-phase-2-closure-report.md) §4–5, §19, §21 (supersedes pre-integration assumptions).  
 **Verification:** **S** source · **M** manual RTV · **A** assumption
 
 Companion: [06-state-realtime.md](./06-state-realtime.md)

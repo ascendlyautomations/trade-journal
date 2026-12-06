@@ -1,6 +1,7 @@
 # Audit 03 — RPC & Remote Procedure Inventory
 
 **Date:** 2025-11-30  
+**Phase 2 exit:** Closure RPC/legacy status — [141-i2-007](./141-i2-007-phase-2-closure-report.md) §5–6; staging export `supabase/staging/artifacts/wp000e-staging-rpc-inventory.txt`.  
 **Scope:** Postgres RPCs and closely related remote functions used by native iOS or web for authenticated product behavior.
 
 **Legend**
