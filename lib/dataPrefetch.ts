@@ -96,11 +96,10 @@ export function warmAppDataCaches(
     const sessionOn = isBackendV2Enabled("session")
     const dashboardOn = isBackendV2Enabled("dashboard")
     if (sessionOn && dashboardOn) return
+    if (sessionOn) return
     void Promise.all([
       ensureTradingAccountsSettingsLoaded(supabase, id).catch(() => []),
-      sessionOn
-        ? Promise.resolve(null)
-        : ensureNotificationPreferencesLoaded(supabase, id).catch(() => null),
+      ensureNotificationPreferencesLoaded(supabase, id).catch(() => null),
     ])
   }, 2000)
 }

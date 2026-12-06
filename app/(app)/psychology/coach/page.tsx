@@ -8,6 +8,7 @@ import PsychologyCoachV2Assessment from "@/app/components/psychology/PsychologyC
 import PsychologyCoachV2RelatedLinks from "@/app/components/psychology/PsychologyCoachV2RelatedLinks"
 import PsychologyAnalyticsV2ScopeToolbar from "@/app/components/psychology/PsychologyAnalyticsV2ScopeToolbar"
 import { usePsychologyAnalyticsScopeHydration } from "@/lib/psychology/usePsychologyAnalyticsScopeHydration"
+import { usePsychologyCoachRecovery } from "@/lib/aiCoach/usePsychologyCoachRecovery"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 
@@ -25,6 +26,7 @@ function PsychologyCoachPageContent() {
     scopeLabel,
     scope,
   } = usePsychologyAnalyticsScopeHydration()
+  const coachRecovery = usePsychologyCoachRecovery(facts?.factsHash)
 
   if (!ready) {
     return (
@@ -91,17 +93,30 @@ function PsychologyCoachPageContent() {
       <section>
         <h2 className="tt-psych-coach-v2-section-title mb-2 px-0.5">Ask your coach</h2>
         <p className="mb-2 text-xs text-[color:var(--tt-text-muted)]">
-          Follow-up questions use your scoped journal facts. Each send calls the existing
-          Psychology Coach API — nothing is generated automatically on page load.
+          Follow-up questions use your scoped journal facts. Saved threads for this scope
+          are restored when available; new sends use the existing Psychology Coach API only.
         </p>
-        <PsychologyCoachChat
-          key={facts.factsHash}
-          variant="v2"
-          showScopeHeader={false}
-          facts={facts}
-          scopePrefs={prefs}
-          copyGroups={copyGroups}
-        />
+        {coachRecovery.loading ? (
+          <section
+            className="tt-psych-coach-v2-card"
+            data-testid="psychologyCoach.recoveryLoading"
+          >
+            <p className="text-sm text-[color:var(--tt-text-muted)]">
+              Checking for a saved coach conversation…
+            </p>
+          </section>
+        ) : (
+          <PsychologyCoachChat
+            key={`${facts.factsHash}:${coachRecovery.conversationId ?? "new"}`}
+            variant="v2"
+            showScopeHeader={false}
+            facts={facts}
+            scopePrefs={prefs}
+            copyGroups={copyGroups}
+            initialConversationId={coachRecovery.conversationId}
+            initialMessages={coachRecovery.messages}
+          />
+        )}
       </section>
       <PsychologyCoachV2RelatedLinks />
     </div>

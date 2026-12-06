@@ -15,6 +15,9 @@ import {
 } from "@/lib/dashboardLiveAccountValue"
 import { supabase } from "@/lib/supabaseClient"
 import { useCachedTrades } from "@/lib/useAppDataCache"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
+import { useAccountLifetimeRealizedPnL } from "@/lib/analytics/useAccountLifetimeRealizedPnL"
+import { sumLifetimeRealizedPnLForAccount } from "@/lib/dashboardLiveAccountValue"
 import {
   getWithdrawalsLedgerGeneration,
   subscribeWithdrawalsLedger,
@@ -36,6 +39,7 @@ export type DashboardLiveAccountLedgerState =
       account: DashboardLiveAccountSource
       trades: ReturnType<typeof useCachedTrades>["trades"]
       ledgerEntries: ManualPayoutLedgerEntry[]
+      lifetimeRealizedPnL: number
       status: "ready"
     }
 
@@ -63,10 +67,18 @@ export function useDashboardLiveAccountLedger({
     [userId, accountFilter, accountById, propFirmAccountId]
   )
 
-  const loadFullHistory = accountId != null
+  const loadFullHistory =
+    accountId != null && !isBackendV2Enabled("dashboardAnalyticsV3")
   const { trades, loading: tradesLoading } = useCachedTrades(userId, {
     fullHistory: loadFullHistory,
   })
+
+  const tradeLifetime =
+    accountId != null
+      ? sumLifetimeRealizedPnLForAccount(trades, accountId)
+      : 0
+  const { lifetimePnL: v3Lifetime, loading: v3LifetimeLoading } =
+    useAccountLifetimeRealizedPnL(userId, accountId, tradeLifetime)
 
   const tradesHistoryComplete = useSyncExternalStore(
     subscribeAppDataCache,
@@ -119,11 +131,20 @@ export function useDashboardLiveAccountLedger({
       ledgerEntries,
     }
 
-    if (tradesLoading || !tradesHistoryComplete || ledgerLoading) {
+    if (
+      tradesLoading ||
+      v3LifetimeLoading ||
+      !tradesHistoryComplete ||
+      ledgerLoading
+    ) {
       return { ...base, status: "loading" }
     }
 
-    return { ...base, status: "ready" }
+    return {
+      ...base,
+      status: "ready",
+      lifetimeRealizedPnL: v3Lifetime,
+    }
   }, [
     accountById,
     accountId,
@@ -132,5 +153,7 @@ export function useDashboardLiveAccountLedger({
     trades,
     tradesHistoryComplete,
     tradesLoading,
+    v3LifetimeLoading,
+    v3Lifetime,
   ])
 }

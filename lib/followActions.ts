@@ -18,6 +18,7 @@ import {
 } from "@/lib/demo/demoProfile"
 import { hapticLight } from "@/lib/nativeHaptics"
 import { isUniqueViolation } from "@/lib/optimisticMutation"
+import { applySocialRelationshipCacheInvalidation } from "@/lib/backendV2/socialCacheInvalidation.ts"
 
 export type FollowUiState = "none" | "following" | "requested"
 
@@ -140,6 +141,7 @@ export async function followOrRequest(
     }
 
     await createFollowRequestNotification(supabase, followerId, target.id)
+    applySocialRelationshipCacheInvalidation(followerId)
     hapticLight("follow")
     return { ok: true, state: "requested" }
   }
@@ -160,6 +162,7 @@ export async function followOrRequest(
 
   await createFollowNotification(supabase, followerId, target.id)
   notifyGettingStartedChecklistMaybeCompleted()
+  applySocialRelationshipCacheInvalidation(followerId)
   hapticLight("follow")
   return { ok: true, state: "following" }
 }
@@ -192,6 +195,7 @@ export async function unfollowOrCancelRequest(
     }
 
     await removeFollowNotification(supabase, followerId, targetId)
+    applySocialRelationshipCacheInvalidation(followerId)
     hapticLight("unfollow")
     return { ok: true, state: "none" }
   }
@@ -210,6 +214,7 @@ export async function unfollowOrCancelRequest(
     }
 
     await removeFollowRequestNotification(supabase, followerId, targetId)
+    applySocialRelationshipCacheInvalidation(followerId)
     hapticLight("unfollow")
     return { ok: true, state: "none" }
   }

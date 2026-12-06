@@ -43,9 +43,15 @@ import { clearConversationSessionsForUser } from "./conversationSessionCache"
 import { clearImageUrlCache } from "./imageUrlCache"
 import { invalidateStoriesSession } from "./storiesSessionCache"
 import { clearStoryViewerSession } from "./storyViewerSession"
+import { clearStorySignedMediaCache } from "./storySignedMediaCache"
+import { clearAllTradeSocialCache } from "./tradeSocialCache"
 import { resetRoutePrefetchSession } from "./routePrefetch"
 import { warmAppDataCaches, resetDataPrefetchSession } from "./dataPrefetch"
 import { resetNotificationRealtimeSession } from "./notificationRealtime"
+import {
+  resetMessagingRealtimeSession,
+  retainMessagingRealtimeSession,
+} from "./messaging/messagingRealtimeSession.ts"
 import { clearAllNotificationsSessions } from "./notificationsSessionCache"
 import { clearAllLeaderboardSessions } from "./leaderboardSessionCache"
 import { clearAllNativeSilentCache } from "./nativeSilentCacheBridge"
@@ -96,6 +102,11 @@ import { clearThreadScrollSessions } from "./conversationThreadScroll.ts"
 import { clearPropFirmBootstrapCache } from "./backendV2/propFirmBootstrapCache.ts"
 import { invalidateDailyCheckInSessionCache } from "./dailyCheckIn/sessionCache.ts"
 import { patchSessionProfileSlice } from "./backendV2/sessionBootstrapCache.ts"
+import type { SessionBootstrapV1 } from "./backendV2/contracts.ts"
+import {
+  sessionProfileRowFromBootstrap,
+  userProfileSliceFromSessionBootstrap,
+} from "./backendV2/userProfileFromSessionBootstrap.ts"
 import { usePathname } from "next/navigation"
 import { shouldWarmAppDataCachesForPath } from "./appWarmPaths"
 
@@ -377,6 +388,19 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
     if (!userId) return
     if (isDemoUserId(userId)) return
 
+    if (isBackendV2Enabled("session")) {
+      const loaded = await loadSessionBootstrapForUser(supabase, userId, {
+        force: true,
+        caller: "UserProfileProvider.refreshProfile",
+      })
+      const row = sessionProfileRowFromBootstrap(loaded.bootstrap)
+      const picked = userProfileSliceFromSessionBootstrap(loaded.bootstrap)
+      writeSettingsProfileCache(userId, row)
+      writeUserBootstrapProfile(userId, row)
+      setProfileState(picked)
+      return
+    }
+
     const row = await fetchSettingsProfileRow(supabase, userId, { force: true })
     const picked = pickUserProfileFields(row)
     if (picked) {
@@ -401,6 +425,23 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
 
       if (reconciled && slice) {
         setProfileState(slice)
+        if (isBackendV2Enabled("session")) {
+          try {
+            const loaded = await loadSessionBootstrapForUser(supabase, userId, {
+              force: true,
+              caller: "UserProfileProvider.stripeReconcile",
+            })
+            const fromSession = userProfileSliceFromSessionBootstrap(
+              loaded.bootstrap
+            )
+            setProfileState(fromSession)
+            const row = sessionProfileRowFromBootstrap(loaded.bootstrap)
+            writeSettingsProfileCache(userId, row)
+            writeUserBootstrapProfile(userId, row)
+          } catch (err) {
+            console.warn("[UserProfileProvider] session re-bootstrap after Stripe:", err)
+          }
+        }
         clearStripeReconciliationSignals()
         warmAppDataCaches(supabase, userId)
         dispatchStripeReconciliationComplete()
@@ -430,13 +471,20 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       invalidateExploreSession()
       invalidateStoriesSession()
       clearStoryViewerSession()
+      clearStorySignedMediaCache()
+      clearAllTradeSocialCache()
       clearImageUrlCache()
       resetRoutePrefetchSession()
       resetDataPrefetchSession()
       resetNotificationRealtimeSession()
+      resetMessagingRealtimeSession(signedOutUserId ?? undefined)
       clearAllMessagesInboxSessions()
       clearAllRoomSessions()
       clearAllSessionUserDataCaches()
+      void import("./backendV2/e2Batch4CacheInvalidation.ts").then(
+        ({ invalidateBackendV2Batch4Caches }) =>
+          invalidateBackendV2Batch4Caches(signedOutUserId ?? undefined)
+      )
       clearSessionBootstrapCache()
       clearDashboardBootstrapCache()
       clearFeedBootstrapCache()
@@ -606,6 +654,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       }
 
       let resolvedProfile: Record<string, unknown> | null = null
+      let sessionBootstrapPayload: SessionBootstrapV1 | null = null
       const sessionFlag = resolveBackendV2Flag("session")
       const isDemo = isDemoUserId(sessionUser.id)
 
@@ -619,10 +668,8 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
               caller: "UserProfileProvider.applyAuthSession",
             }
           )
-          resolvedProfile = {
-            ...loaded.bootstrap.data.session_profile,
-            name: loaded.bootstrap.data.viewer.display_name,
-          }
+          sessionBootstrapPayload = loaded.bootstrap
+          resolvedProfile = sessionProfileRowFromBootstrap(loaded.bootstrap)
           writeSettingsProfileCache(sessionUser.id, resolvedProfile)
           writeUserBootstrapProfile(sessionUser.id, resolvedProfile)
         } else {
@@ -689,7 +736,9 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
 
       if (!mounted || generation !== loadGeneration) return
 
-      const picked = pickUserProfileFields(resolvedProfile)
+      const picked = sessionBootstrapPayload
+        ? userProfileSliceFromSessionBootstrap(sessionBootstrapPayload)
+        : pickUserProfileFields(resolvedProfile)
       if (picked) {
         setProfileState(picked)
         writeUserBootstrapProfile(sessionUser.id, picked)
@@ -851,6 +900,12 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
     warmAppDataCaches(supabase, uid)
     ensureProfileRealtimeSubscription(uid)
   }, [ensureProfileRealtimeSubscription, pathname, realtimeTopicSuffix])
+
+  useEffect(() => {
+    const uid = user?.id
+    if (!uid || isDemoUserId(uid)) return
+    return retainMessagingRealtimeSession(uid)
+  }, [user?.id])
 
   useEffect(() => {
     captureStripeCheckoutSuccessFromUrl()

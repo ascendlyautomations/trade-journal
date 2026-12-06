@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabaseClient"
 import { useRouter } from "next/navigation"
 import { profilePath } from "@/lib/profileRoutes"
 import { devLog } from "@/lib/devLog"
+import { buildExploreProfileSearchFilter } from "@/lib/exploreSearchQuery"
 
 export default function SearchPage() {
   const [search, setSearch] = useState("")
@@ -27,10 +28,18 @@ export default function SearchPage() {
     setLoading(true)
     setSearchError(null)
 
+    const filter = buildExploreProfileSearchFilter(value)
+    if (!filter) {
+      setUsers([])
+      setLoading(false)
+      return
+    }
+
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, username")
-      .ilike("username", `%${value}%`)
+      .select("id, username, name, avatar_url")
+      .or(filter)
+      .not("username", "is", null)
       .limit(10)
 
     if (error) {

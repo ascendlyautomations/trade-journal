@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { createAnalystTradeRequestGuard } from "./analystRequestGuard"
+import { createAnalystTradeRequestGuard } from "./analystRequestGuard.ts"
 
 describe("analystRequestGuard", () => {
   it("invalidates prior generation when trade changes", () => {

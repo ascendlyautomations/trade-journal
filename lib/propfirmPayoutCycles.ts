@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { handleSupabaseError } from "@/lib/handleSupabaseError"
-import { invalidateWithdrawalsLedger } from "@/lib/withdrawalsLedgerInvalidate"
+import { handleSupabaseError } from "./handleSupabaseError.ts"
 import type {
   PayoutDrawdownBehavior,
   PropfirmEquityPayoutEventInput,
@@ -300,7 +299,8 @@ export async function recordAccountPayout(
   supabase: SupabaseClient,
   accountId: string | number,
   input: RecordAccountPayoutInput,
-  nextCycleNumber: number
+  nextCycleNumber: number,
+  ownerUserId?: string | null
 ): Promise<RecordAccountPayoutResult> {
   const startedAt = new Date().toISOString()
 
@@ -327,7 +327,7 @@ export async function recordAccountPayout(
     }
   }
 
-  return {
+  const result: RecordAccountPayoutResult = {
     cycle: createActivePayoutCycleLocal(
       accountId,
       input,
@@ -343,13 +343,23 @@ export async function recordAccountPayout(
       : null,
     error: null,
   }
+  void import("./backendV2/financialCacheInvalidation.ts").then(
+    ({ invalidateBackendV2FinancialCaches }) =>
+      invalidateBackendV2FinancialCaches(ownerUserId, [
+        "prop_firm_bootstrap",
+        "withdrawals_ledger",
+        "payout_assignments",
+      ])
+  )
+  return result
 }
 
 /** Remove a completed prop payout and put the amount back on the open cycle. */
 export async function deletePropPayout(
   supabase: SupabaseClient,
   cycleId: string,
-  drawdownBehavior: PayoutDrawdownBehavior
+  drawdownBehavior: PayoutDrawdownBehavior,
+  ownerUserId?: string | null
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const id = String(cycleId).trim()
   if (!id) return { ok: false, message: "Payout could not be deleted." }
@@ -366,7 +376,14 @@ export async function deletePropPayout(
     return { ok: false, message: handleSupabaseError(error) }
   }
 
-  invalidateWithdrawalsLedger()
+  void import("./backendV2/financialCacheInvalidation.ts").then(
+    ({ invalidateBackendV2FinancialCaches }) =>
+      invalidateBackendV2FinancialCaches(ownerUserId, [
+        "prop_firm_bootstrap",
+        "withdrawals_ledger",
+        "payout_assignments",
+      ])
+  )
   return { ok: true }
 }
 

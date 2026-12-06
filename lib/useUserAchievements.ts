@@ -44,7 +44,7 @@ export function useUserAchievements(userId: string | null | undefined) {
   useEffect(() => {
     if (!userId) return
     void ensureOwnAchievementsLoaded(supabase, userId)
-  }, [userId, achievements])
+  }, [userId])
 
   const refresh = useCallback(async () => {
     if (!userId) return EMPTY

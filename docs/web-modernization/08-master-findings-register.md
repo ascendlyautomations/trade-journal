@@ -1,5 +1,15 @@
 # Audit 08 — Master Findings Register
 
+**Update (2026-12-04, E2-007):** Batch 4 integrated acceptance — `e2Batch4CacheInvalidation`, `staging:e2-007-verify`, prop firm H1 test import fix, phase-H1 trades ownership assertion; consolidated DB register P1-PROP-001 / P1-PROF-001 / P1-ROOM-001 — [128-e2-007-batch4-closure-report.md](./128-e2-007-batch4-closure-report.md). **Batch 4 client complete; integrated prod rollout blocked on §10 DB plan.**
+
+**Update (2026-12-04, E2-006):** User progression mutation reconciliation (achievements, streaks, getting-started refresh, profile tab cache) wired to trade/import/settings mutations; `useUserAchievements` duplicate-fetch fix — [127-e2-006-implementation-report.md](./127-e2-006-implementation-report.md).
+
+**Update (2026-12-04, E2-005):** Settings profile/privacy/subscription mutation reconciliation, profile save guard, billing client logout cleanup, affiliate repository on settings tab — [126-e2-005-implementation-report.md](./126-e2-005-implementation-report.md). Guest-visible profile billing columns on staging flagged for RLS/PO review (no DB change in package).
+
+**Update (2026-12-04, E2-004):** Broker integrations session cache, link-eligible account loader, import stale-guard, and unified import reconciliation (broker + CSV + dashboard batch) — [125-e2-004-implementation-report.md](./125-e2-004-implementation-report.md). Tradovate preview/confirm and broker OAuth fixtures remain **PO**; Rithmic web prod gate unchanged (**MF-019**).
+
+**Update (2026-12-04, E2-001):** Prop firm V2 client wiring + financial invalidation complete — [122-e2-001-implementation-report.md](./122-e2-001-implementation-report.md). Staging `rpc_v1_prop_firm_bootstrap` still **permission denied for table trades** (MF / P1-PROP-001 class); legacy fallback required on staging until DB grant/definer fix (PO).
+
 **Date:** 2025-11-30
 
 **Consolidated ID:** `MF-###` maps one or more original IDs to a single implementation theme.
@@ -35,10 +45,10 @@
 | MF-021 | Client auth gates only | F-01, SEC-001 | P2 | Source verified | Document | Accepted risk |
 | MF-022 | Performance unmeasured | RF-004, RTV-03, no HAR | P1 | Blocked | WP-000, WP-002 | Open |
 | MF-023 | Monolith page files | RF-003, RF-010, F-03 | P1 | Source verified | WP-033+, WP-082 | Open |
-| MF-024 | Trade mutation propagation gaps | SM-001, SM-010 | P1 | Partially verified | WP-034 | Open |
+| MF-024 | Trade mutation propagation gaps | SM-001, SM-010 | P1 | Partially verified | WP-034 | **Partial** — broker/CSV import + trade invalidation → achievements (E2-004/006/007 [128](./128-e2-007-batch4-closure-report.md)); payout/settings paths documented |
 | MF-025 | Stories cross-device | SM-025 | P2 | Source verified | WP-062 | Open |
 | MF-026 | Backtest web chart depth vs native | — | P2 | Source verified | IMP-12B | Open (Pass 3) |
-| MF-027 | Web AI Analyst lacks `trade_ai_messages` history | IMP-12A parity | P1 | Source verified | IMP-12A P3 | Open |
+| MF-027 | Web AI Analyst lacks `trade_ai_messages` history | IMP-12A parity | P1 | Mitigated (E2-002) | [123](./123-e2-002-implementation-report.md) | **Mitigated** — BFF trade messages + `persist-turn` reconcile; `trade_ai_messages` not read directly on web |
 | MF-028 | Achievements page owner actions (inline vs iOS overflow) | IMP-12C | P2 | Source verified | IMP-12C P2 | Open |
 | MF-029 | Dashboard/iOS win-loss streak semantics vs `/streaks` winning streak (break-even) | IMP-12D | P1 | Source verified | IMP-12D P3 | Open |
 | MF-030 | iOS CSV manual mapping phase vs web auto-map only | IMP-12E | P2 | Source verified | IMP-12E P3 | Open |
@@ -71,6 +81,18 @@
 | Files | `trades/page.tsx`, `appDataCache.ts` |
 | Deps | MF-001 coord; consumers audit for raw trades |
 | Verify | T2/T3 dataset RTV; request count |
+| **P2-003 (2026-12-04)** | **Mitigated on `/trades`** when `tradesList` + `tradeJournalSummaryV2` ON — see [111](./111-p2-003-implementation-report.md). |
+| **P2-004 (2026-12-04)** | Dashboard/calendar/scorecard/analyst/withdrawals retire automatic full-history where flags ON — see [112](./112-p2-004-implementation-report.md) §4 for justified remainder. |
+| **P2-005 (2026-12-04)** | Owner comparison RPC wired; psychology V2 scope; analyst on-demand pagination — [113](./113-p2-005-implementation-report.md). FIND-03A-010 comparison placeholder **closed** for owner trades. |
+
+### MF-007 / MF-014 / MF-015 — S2-001 (2026-12-04)
+
+| MF | S2-001 outcome |
+|----|----------------|
+| MF-007 | Feed RPC path hydrates engagement from bootstrap (no per-page `fetchFeedEngagementMaps` when `feed` ON). Profile/detail parallel stores remain. |
+| MF-014 | `rpc_v2_feed_bootstrap` + impression tables on staging; web integration behind `feedRotatingRank` (default OFF). |
+| MF-015 | `rpc_v2_messaging_bootstrap` inbox + `dm_unread_total` badge patch verified; `messageThreads` still OFF. |
+| **S2-002–005 (2026-12-04)** | Profile tab RPC pagination, explore bootstrap wiring, social cache invalidation on follow — [116](./116-s2-batch2-implementation-report.md). Staging `rpc_v1_profile_bootstrap` blocked by `trades_public_read` grant debt (tab posts RPC OK). |
 
 ### MF-016 — Staging isolation (BLOCKER)
 
@@ -143,12 +165,12 @@
 | IMP-15E-02 | Feed reel cards legacy glass | Source verified | **Mitigated** — V2 `FeedReelCard` shell |
 | IMP-15E-03 | Stale pager `play()` after fast scroll | Source verified | **Mitigated** — `playbackGeneration` guard |
 | IMP-15F-01 | Engagement bar Light contrast (P2-Feed-005) | Source verified | **Mitigated** — `surface="feed-v2"` Lucide + tokens |
-| IMP-15F-02 | MF-007 engagement store fragmentation | Source verified | **Open** — presentation only; P3-Feed-002 |
+| IMP-15F-02 | MF-007 engagement store fragmentation | Source verified | **Mitigated (Batch 2)** — Feed V2 bootstrap + `tradeSocialCache` hub for profile/reels/trade detail; UI `likesByPost` as projection — [119](./119-s2-005-batch2-completion-report.md) |
 | IMP-15F-03 | Comment composer legacy slate on feed modals | Source verified | **Mitigated** — `tt-feed-v2-comments-section` |
 | IMP-15G-01 | Story like button missing on web | Source verified | **Mitigated** — `toggleStoryLike` + reply row heart |
 | IMP-15G-02 | Owner story analytics missing on web | Source verified | **Mitigated** — `StoryAnalyticsSheet` + `rpc_v1_story_insights` on demand |
 | IMP-15G-03 | Unviewed vs viewed story rings | Source verified | **Mitigated** — `authorHasUnviewedStories` on carousel |
-| IMP-15G-04 | DM-referenced story viewer | Source verified | **Open** — `/story/[id]` not `dmReferencedStory` catalog (P3-Feed-003) |
+| IMP-15G-04 | DM-referenced story viewer | Source verified | **Mitigated (S2-003)** — `DmReferencedStoryViewer` + `loadDmReferencedStory`; `/story/[id]` route retained for deep links — [117](./117-s2-003-implementation-report.md) |
 | IMP-15G-05 | Video story timer uses fixed 7s | Source verified | **Open** — Pass 3 duration from metadata |
 | IMP-15H-01 | Web story editor chrome / compose parity | Source verified | **Mitigated** — `StoryCreateWorkspace` + unified publish path |
 | IMP-15H-02 | Video overlays not persisted on web | Source verified | **Mitigated** — `serializeStoryTextOverlays` + `publishStory` |
@@ -158,8 +180,8 @@
 | IMP-15I-02 | Live discovery freshness (Explore parity) | Source verified | **Open** — P3-Feed-005 |
 | IMP-15I-03 | Mobile feed discovery rail | Source verified | **By design** — Explore/Community; document only |
 | IMP-15J-01 | Session cache omits bootstrap pagination cursor | Source verified | **Open** — Pass 3 rank activation (P3-Feed-007) |
-| IMP-15J-02 | Web `feedRotatingRank` OFF vs iOS ON (MF-014) | Source verified | **Open** — staging gate P3-Feed-001 |
-| IMP-15J-03 | Deployed `rpc_v2_feed_bootstrap` not re-verified in IMP-15J | Not run | **Open** — WP-060 / staging SQL |
+| IMP-15J-02 | Web `feedRotatingRank` OFF vs iOS ON (MF-014) | Source verified | **Partial (S2-001)** — staging 7-arg RPC + tables verified; flag default OFF until fixture RTV — [115](./115-s2-001-implementation-report.md) |
+| IMP-15J-03 | Deployed `rpc_v2_feed_bootstrap` not re-verified in IMP-15J | Staging verify | **Closed (S2-001)** — `staging:s2-001-verify` |
 | IMP-15J-04 | Feed lifecycle browser RTV | Not run | **Open** — Pass 2 matrix |
 | IMP-15K-01 | Story 10s create vs 7s viewer timer | Source verified | **Open** — P3-Feed-008 functional gap |
 | IMP-15K-02 | Integrated Feed browser RTV matrix | Not run 15K | **Open** — P2-Feed-004 |

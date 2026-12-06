@@ -154,7 +154,9 @@ import {
   PROFILE_WALL_POST_SELECT,
   fetchProfileWallPostById,
   fetchProfileWallPostsPage,
+  PROFILE_WALL_POSTS_PAGE_SIZE,
   sliceProfileWallPostsPage,
+  type ProfileWallPostPageRow,
   isCurrentProfileWallPostsRequest,
   mergeProfileWallPosts,
   patchProfileWallPost,
@@ -190,6 +192,7 @@ import {
   REEL_COMMENT_INSERT_SELECT,
   insertReelCommentNotifications,
   loadReelEngagementMaps,
+  reelLikeMetaFromTradeSocialCache,
   fetchReelLikeMetaByIds,
   toggleReelLike,
   withInsertedReelParentCommentId,
@@ -263,6 +266,10 @@ import { canViewPrivateProfileContent } from "@/lib/profileVisibility.ts"
 import { useProfileStatistics } from "./useProfileStatistics"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags.ts"
+import {
+  loadProfileTabPage,
+  profileTabRpcEligible,
+} from "@/lib/profileBootstrap/profileTabRepository.ts"
 import {
   loadProfileBootstrapWithResilience,
   type ProfileBootstrapLoadResult,
@@ -469,6 +476,7 @@ function ProfilePageContent() {
       setAllTrades(boot.trades)
       setVisibleTradeCount(boot.trades.length)
       setTradeHasMore(boot.tradeHasMore)
+      tradeListCursorRef.current = boot.tradeNextCursor
       setTradesReady(boot.canViewTrades)
       setTradesLoading(false)
       if (boot.publicStats) {
@@ -500,6 +508,8 @@ function ProfilePageContent() {
   const wallPostsHasMoreRef = useRef(false)
   const wallPostsLoadingRef = useRef(false)
   const wallPostsGenRef = useRef(0)
+  const tradeListCursorRef = useRef<string | null>(null)
+  const profilePostsRpcCursorRef = useRef<string | null>(null)
   const [profileReels, setProfileReels] = useState<ReelRow[]>([])
   const [profileReelsReady, setProfileReelsReady] = useState(false)
   const [tradeReelsByTradeId, setTradeReelsByTradeId] = useState<
@@ -629,8 +639,18 @@ function ProfilePageContent() {
       return getDemoProfileReels(userId)
     }
 
+    if (profileTabRpcEligible()) {
+      const page = await loadProfileTabPage(supabase, {
+        tab: "reels",
+        profileId: userId,
+        limit: 24,
+        isOwner:
+          currentUserId != null && String(currentUserId) === String(userId),
+      })
+      return page.items as ReelRow[]
+    }
     return fetchUserProfileReels(supabase, userId)
-  }, [])
+  }, [currentUserId])
 
   /** Profile Stats equity chart: Recharts props tuned below ~sm breakpoint. */
   const [equityChartNarrow, setEquityChartNarrow] = useState(false)
@@ -1098,6 +1118,30 @@ function ProfilePageContent() {
     if (!profile?.id || tradesLoading || !tradeHasMore) return
     setTradesLoading(true)
     try {
+      if (profileTabRpcEligible()) {
+        const isOwner =
+          currentUserId != null &&
+          String(currentUserId) === String(profile.id)
+        const page = await loadProfileTabPage(supabase, {
+          tab: "trades",
+          profileId: String(profile.id),
+          cursor: tradeListCursorRef.current,
+          limit: resolveProfileTradesPageSize(),
+          isOwner,
+        })
+        tradeListCursorRef.current = page.nextCursor
+        const merged = mergeUniqueById(allTrades, page.items)
+        setAllTrades(merged)
+        setVisibleTradeCount(merged.length)
+        setTradeHasMore(page.hasMore)
+        patchProfileSession(profileId, {
+          allTrades: merged,
+          visibleTradeCount: merged.length,
+          tradeHasMore: page.hasMore,
+          tradesReady: true,
+        })
+        return
+      }
       const page = await fetchTradesForProfile(String(profile.id), allTrades.length)
       const merged = mergeUniqueById(allTrades, page.rows)
       setAllTrades(merged)
@@ -1119,6 +1163,7 @@ function ProfilePageContent() {
     profileId,
     tradeHasMore,
     tradesLoading,
+    currentUserId,
   ])
 
   const publicTradesByDate = useMemo(
@@ -1335,11 +1380,13 @@ function ProfilePageContent() {
     void (async () => {
       const page = await fetchTradesForProfile(profile.id, 0)
       if (cancelled) return
-      const tradeIds = page.rows.map((t) => String(t.id)).filter(Boolean)
-      if (tradeIds.length > 0) {
-        await batchLoadProfileTradeEngagement(supabase, tradeIds, currentUserId, {
-          seedCommentPreviews: false,
-        })
+      if (!profileTabRpcEligible()) {
+        const tradeIds = page.rows.map((t) => String(t.id)).filter(Boolean)
+        if (tradeIds.length > 0) {
+          await batchLoadProfileTradeEngagement(supabase, tradeIds, currentUserId, {
+            seedCommentPreviews: false,
+          })
+        }
       }
       setAllTrades(page.rows)
       setVisibleTradeCount(page.rows.length)
@@ -1584,7 +1631,22 @@ function ProfilePageContent() {
                 }>,
                 null
               )
-            : await fetchProfileWallPostsPage(supabase, requestProfileId, null)
+            : profileTabRpcEligible()
+              ? await (async () => {
+                  profilePostsRpcCursorRef.current = null
+                  const tab = await loadProfileTabPage(supabase, {
+                    tab: "posts",
+                    profileId: requestProfileId,
+                    limit: PROFILE_WALL_POSTS_PAGE_SIZE,
+                  })
+                  profilePostsRpcCursorRef.current = tab.nextCursor
+                  return {
+                    rows: tab.items as ProfileWallPostPageRow[],
+                    hasMore: tab.hasMore,
+                    cursor: null as ProfileWallPostsCursor | null,
+                  }
+                })()
+              : await fetchProfileWallPostsPage(supabase, requestProfileId, null)
 
         if (
           cancelled ||
@@ -1651,11 +1713,26 @@ function ProfilePageContent() {
               }>,
               wallPostsCursorRef.current
             )
-          : await fetchProfileWallPostsPage(
-              supabase,
-              requestProfileId,
-              wallPostsCursorRef.current
-            )
+          : profileTabRpcEligible()
+            ? await (async () => {
+                const tab = await loadProfileTabPage(supabase, {
+                  tab: "posts",
+                  profileId: requestProfileId,
+                  cursor: profilePostsRpcCursorRef.current,
+                  limit: PROFILE_WALL_POSTS_PAGE_SIZE,
+                })
+                profilePostsRpcCursorRef.current = tab.nextCursor
+                return {
+                  rows: tab.items as ProfileWallPostPageRow[],
+                  hasMore: tab.hasMore,
+                  cursor: null as ProfileWallPostsCursor | null,
+                }
+              })()
+            : await fetchProfileWallPostsPage(
+                supabase,
+                requestProfileId,
+                wallPostsCursorRef.current
+              )
       if (
         generation !== wallPostsGenRef.current ||
         !isCurrentProfileWallPostsRequest(requestProfileId, profile?.id)
@@ -1688,14 +1765,21 @@ function ProfilePageContent() {
       setProfileReels(data)
       if (data.length > 0) {
         const reelIds = data.map((row) => String(row.id))
-        const { likesMap, commentsMap } = await loadReelEngagementMaps(
-          supabase,
-          reelIds,
-          currentUserId
-        )
-        if (!cancelled) {
-          setLikesByPost((prev) => ({ ...prev, ...likesMap }))
-          setCommentsByPost((prev) => ({ ...prev, ...commentsMap }))
+        if (profileTabRpcEligible()) {
+          const likesMap = reelLikeMetaFromTradeSocialCache(reelIds)
+          if (!cancelled) {
+            setLikesByPost((prev) => ({ ...prev, ...likesMap }))
+          }
+        } else {
+          const { likesMap, commentsMap } = await loadReelEngagementMaps(
+            supabase,
+            reelIds,
+            currentUserId
+          )
+          if (!cancelled) {
+            setLikesByPost((prev) => ({ ...prev, ...likesMap }))
+            setCommentsByPost((prev) => ({ ...prev, ...commentsMap }))
+          }
         }
       }
       setProfileReelsReady(true)
@@ -4395,6 +4479,7 @@ function ProfilePageContent() {
 
       {profileStoryOpen && profile?.id && profileCurrentStory ? (
         <LazyFeedStoryViewer
+          entryKind="profile"
           activeStoryUser={String(profile.id)}
           users={profileStoryBarUsers}
           storiesByUser={profileStoriesByUser}

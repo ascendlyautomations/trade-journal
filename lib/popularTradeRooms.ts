@@ -6,6 +6,7 @@ import {
   getDemoPopularTradeRooms,
   searchDemoPopularTradeRooms,
 } from "@/lib/demo/demoRooms"
+import { sanitizeExploreIlikeTerm } from "@/lib/exploreSearchQuery"
 
 export type PopularTradeRoom = {
   id: string
@@ -159,6 +160,44 @@ export async function fetchPopularTradeRooms(
     .filter((row): row is PopularTradeRoom => row != null)
 }
 
+async function searchTradeRoomsV1(
+  supabase: SupabaseClient,
+  query: string,
+  limit: number
+): Promise<PopularTradeRoom[] | null> {
+  const trimmed = sanitizeExploreIlikeTerm(query)
+  if (!trimmed) return []
+
+  const { data, error } = await supabase.rpc("rpc_v1_search_trade_rooms", {
+    p_query: trimmed,
+    p_limit: limit,
+  })
+  if (error) {
+    console.warn("[popularTradeRooms] v1 search fallback:", error.message)
+    return null
+  }
+  const block =
+    data && typeof data === "object"
+      ? (data as { data?: { rooms?: unknown } }).data
+      : null
+  const rows = Array.isArray(block?.rooms) ? block.rooms : []
+  const mapped = rows
+    .map((row) =>
+      mapRoomRow(
+        row as {
+          id: string
+          name: string
+          description?: string | null
+          slug?: string | null
+          member_count?: number | null
+          image_url?: string | null
+        }
+      )
+    )
+    .filter((row): row is PopularTradeRoom => row != null)
+  return mapped
+}
+
 /** Public discovery search by room name or slug (debounce in UI). */
 export async function searchPublicTradeRooms(
   supabase: SupabaseClient,
@@ -173,6 +212,11 @@ export async function searchPublicTradeRooms(
   if (!trimmed) return []
 
   const capped = Math.max(1, Math.min(limit, 50))
+
+  const v1Rooms = await searchTradeRoomsV1(supabase, trimmed, capped)
+  if (v1Rooms != null) {
+    return v1Rooms
+  }
 
   const { data: rpcRows, error: rpcError } = await supabase.rpc(
     "search_public_trade_rooms",

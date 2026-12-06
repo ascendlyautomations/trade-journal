@@ -33,6 +33,7 @@ type Props = {
   requestedIds: Set<string>
   followsYouIds: Set<string>
   memberRoomIds: Set<string>
+  seedSuggestedRooms?: PopularTradeRoom[] | null
   onFollowingChange: (userId: string, following: boolean) => void
   onRequestedChange: (userId: string, requested: boolean) => void
   onJoinSearchRoom: (room: PopularTradeRoom) => Promise<void>
@@ -68,6 +69,7 @@ export default function MobileWebExploreHome({
   requestedIds,
   followsYouIds,
   memberRoomIds,
+  seedSuggestedRooms,
   onFollowingChange,
   onRequestedChange,
   onJoinSearchRoom,
@@ -228,7 +230,10 @@ export default function MobileWebExploreHome({
                 onRetryLiveTraders={onRetryLiveTraders}
               />
               <div className="mt-5">
-                <ExploreSuggestedRoomsSection memberRoomIds={memberRoomIds} />
+                <ExploreSuggestedRoomsSection
+                  memberRoomIds={memberRoomIds}
+                  seedRooms={seedSuggestedRooms}
+                />
               </div>
             </>
           )}

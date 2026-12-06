@@ -42,6 +42,12 @@ import EmptyState from "@/app/components/ui/EmptyState"
 import MessagesTradeRoomsLink from "@/app/components/messages/MessagesTradeRoomsLink"
 import DmSendTradePickerModal from "@/app/components/messages/DmSendTradePickerModal"
 import { useParams, useRouter } from "next/navigation"
+import dynamic from "next/dynamic"
+
+const DmReferencedStoryViewer = dynamic(
+  () => import("@/app/components/story/DmReferencedStoryViewer"),
+  { ssr: false }
+)
 import { followMobileWebBack } from "@/lib/mobileWebInAppHistory"
 import { realtimeChannelsToReplace } from "@/lib/messages/realtimeChannelTopic"
 import {
@@ -1278,6 +1284,9 @@ export default function DMPage() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     null
   )
+  const [dmReferencedStoryId, setDmReferencedStoryId] = useState<string | null>(
+    null
+  )
 
   const [messages, setMessages] = useState<any[]>([])
   const sharedMediaRefreshKey = useMemo(() => {
@@ -1832,7 +1841,7 @@ export default function DMPage() {
   function viewSharedStory(storyId: string) {
     const trimmed = storyId.trim()
     if (!trimmed) return
-    router.push(`/story/${encodeURIComponent(trimmed)}`)
+    setDmReferencedStoryId(trimmed)
   }
 
   useEffect(() => {
@@ -4890,6 +4899,16 @@ export default function DMPage() {
           }
           onSelectReaction={(emoji) =>
             void toggleDmMessageReaction(String(actionMenuMessage.id), emoji)
+          }
+        />
+      ) : null}
+      {dmReferencedStoryId ? (
+        <DmReferencedStoryViewer
+          storyId={dmReferencedStoryId}
+          currentUserId={user?.id}
+          onClose={() => setDmReferencedStoryId(null)}
+          onUnavailable={(message) =>
+            showPopup({ type: "error", message })
           }
         />
       ) : null}

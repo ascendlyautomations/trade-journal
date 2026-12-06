@@ -64,6 +64,16 @@ import {
 import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { useUserProfile } from "@/lib/UserProfileProvider"
+import {
+  exploreBootstrapEligible,
+  exploreTraderOffsetFromCursor,
+  loadExploreBootstrap,
+} from "@/lib/backendV2/exploreBootstrapRepository.ts"
+import {
+  applyExploreBootstrapTraderPage,
+  applyExploreBootstrapV1,
+} from "@/lib/exploreBootstrapApply.ts"
+import { buildExploreProfileSearchFilter } from "@/lib/exploreSearchQuery"
 import { scheduleDeferredWork } from "@/lib/scheduleDeferredWork"
 import {
   ExploreLiveTradersFetchError,
@@ -90,6 +100,8 @@ export default function ExplorePage() {
   const { user, loading: authLoading } = useUserProfile()
   const initialLoadDone = useRef(false)
   const searchGenerationRef = useRef(0)
+  const exploreTradersNextCursorRef = useRef<string | null>(null)
+  const exploreUsesBootstrapRef = useRef(false)
   const [loading, setLoading] = useState(true)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set())
@@ -139,6 +151,9 @@ export default function ExplorePage() {
   const liveTradersVisitFetchedRef = useRef(false)
   const liveTradersInFlightRef = useRef(false)
   const [memberRoomIds, setMemberRoomIds] = useState<Set<string>>(new Set())
+  const [bootstrapSuggestedRooms, setBootstrapSuggestedRooms] = useState<
+    PopularTradeRoom[] | null
+  >(null)
 
   const suggestedBatchSize = useMemo(
     () => exploreSuggestedVisibleBatch(gridColumns),
@@ -389,22 +404,36 @@ export default function ExplorePage() {
       return
     }
 
-    const [profilesRes, rooms] = await Promise.all([
-      supabase
+    const profileFilter = buildExploreProfileSearchFilter(term)
+    type SearchProfileRow = Pick<
+      ExploreProfile,
+      "id" | "username" | "name" | "avatar_url" | "is_private"
+    >
+    let searchProfiles: SearchProfileRow[] = []
+    let profileSearchError: { message: string } | null = null
+    if (profileFilter) {
+      let profileReq = supabase
         .from("profiles")
         .select(SEARCH_PROFILE_FIELDS)
-        .or(`username.ilike.%${term}%,name.ilike.%${term}%`)
+        .or(profileFilter)
         .not("username", "is", null)
-        .limit(12),
-      searchPublicTradeRooms(supabase, term, 12),
-    ])
+        .limit(12)
+      if (currentUserId) {
+        profileReq = profileReq.neq("id", currentUserId)
+      }
+      const profilesRes = await profileReq
+      profileSearchError = profilesRes.error
+      searchProfiles = (profilesRes.data ?? []) as SearchProfileRow[]
+    }
+
+    const rooms = await searchPublicTradeRooms(supabase, term, 12)
 
     if (isExploreSearchGenerationStale(generation, searchGenerationRef.current)) {
       return
     }
 
-    if (profilesRes.error) {
-      console.error("[explore] search error:", profilesRes.error)
+    if (profileSearchError) {
+      console.error("[explore] search error:", profileSearchError)
       setResults([])
       setRoomResults([])
       setExploreSearchError("Couldn't run search. Please try again.")
@@ -413,13 +442,11 @@ export default function ExplorePage() {
       return
     }
 
-    setResults(
-      sortExploreProfileSearchResults(profilesRes.data || [], term)
-    )
+    setResults(sortExploreProfileSearchResults(searchProfiles, term))
     setRoomResults(sortExploreRoomSearchResults(rooms, term))
     setLoadingSearch(false)
     setSearchFinished(true)
-  }, [])
+  }, [currentUserId])
 
   useEffect(() => {
     const term = search.trim()
@@ -484,6 +511,54 @@ export default function ExplorePage() {
     }
 
     setCurrentUserId(user?.id ?? null)
+
+    if (exploreBootstrapEligible()) {
+      try {
+        const { bootstrap } = await loadExploreBootstrap(supabase, {
+          traderLimit: EXPLORE_PAGE_SIZE,
+          roomLimit: 8,
+          traderOffset: 0,
+        })
+        const applied = applyExploreBootstrapV1(bootstrap)
+        exploreUsesBootstrapRef.current = true
+        exploreTradersNextCursorRef.current = applied.tradersNextCursor
+        setProfiles(applied.profiles)
+        setTradeMetaPayload(applied.tradeMetaPayload)
+        setBootstrapSuggestedRooms(applied.bootstrapRooms)
+        setFollowingIds(new Set(applied.followingIds))
+        setRequestedIds(new Set())
+        setFollowsYouIds(new Set())
+        setHasMoreProfiles(applied.tradersNextCursor != null)
+        setExploreLoadError(null)
+        writeExploreSession({
+          currentUserId: user?.id ?? null,
+          profiles: applied.profiles,
+          followingIds: applied.followingIds,
+          requestedIds: [],
+          followsYouIds: [],
+          tradesByView: {},
+          topView: "30D",
+          scrollY: 0,
+        })
+        initialLoadDone.current = true
+        setLoading(false)
+        void loadMemberRoomIds(user?.id ?? null)
+        scheduleDeferredWork(() => {
+          if (
+            typeof window !== "undefined" &&
+            window.matchMedia("(min-width: 768px)").matches
+          ) {
+            void loadWeeklyTopPerformers()
+          }
+        }, 400)
+        return
+      } catch (err) {
+        console.warn("[explore] bootstrap RPC failed; legacy explore load", err)
+        exploreUsesBootstrapRef.current = false
+        exploreTradersNextCursorRef.current = null
+        setBootstrapSuggestedRooms(null)
+      }
+    }
 
     const [
       [followingRes, requestsRes, followsYouRes],
@@ -637,6 +712,42 @@ export default function ExplorePage() {
         return
       }
 
+      if (exploreUsesBootstrapRef.current && exploreBootstrapEligible()) {
+        const offset = exploreTraderOffsetFromCursor(
+          exploreTradersNextCursorRef.current
+        )
+        const { bootstrap } = await loadExploreBootstrap(supabase, {
+          traderLimit: EXPLORE_PAGE_SIZE,
+          traderOffset: offset,
+          roomLimit: 8,
+        })
+        const page = applyExploreBootstrapTraderPage(bootstrap)
+        exploreTradersNextCursorRef.current = page.tradersNextCursor
+        if (page.traders.length > 0) {
+          setProfiles((prev) => {
+            const merged = mergeExploreProfiles(prev, page.traders)
+            const cached = readExploreSession()
+            if (cached) {
+              writeExploreSession({ ...cached, profiles: merged })
+            }
+            return merged
+          })
+          setTradeMetaPayload((prev) => ({
+            tradeSummaries: {
+              ...prev.tradeSummaries,
+              ...page.tradeMetaPayload.tradeSummaries,
+            },
+            tradeMetaByUserId: {
+              ...prev.tradeMetaByUserId,
+              ...page.tradeMetaPayload.tradeMetaByUserId,
+            },
+          }))
+        }
+        setHasMoreProfiles(page.tradersNextCursor != null)
+        setVisibleCount((count) => count + suggestedBatchSize)
+        return
+      }
+
       const { added, hasMore } = await fetchProfileBatch(profiles.length)
       if (added.length > 0) {
         setProfiles((prev) => {
@@ -740,6 +851,7 @@ export default function ExplorePage() {
       requestedIds={requestedIds}
       followsYouIds={followsYouIds}
       memberRoomIds={memberRoomIds}
+      seedSuggestedRooms={bootstrapSuggestedRooms}
       onFollowingChange={handleFollowingChange}
       onRequestedChange={handleRequestedChange}
       onJoinSearchRoom={handleJoinSearchRoom}
@@ -1011,7 +1123,10 @@ export default function ExplorePage() {
                 ) : null}
               </section>
             )}
-            <ExploreSuggestedRoomsSection memberRoomIds={memberRoomIds} />
+            <ExploreSuggestedRoomsSection
+              memberRoomIds={memberRoomIds}
+              seedRooms={bootstrapSuggestedRooms}
+            />
           </>
         ) : null}
       </div>

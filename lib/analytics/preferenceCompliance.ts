@@ -1,6 +1,8 @@
 import { COMPARATIVE_MIN_PER_SIDE, knownPnl } from "@/lib/analytics/knownPnl"
 import {
   emptyResolvedTradingPreferences,
+  firstGlobalRuleEffectiveAtMs,
+  resolvedTradingPreferencesHasActiveChecks,
   resolveTradingPreferences,
   tradingPreferencesActiveAt,
   type ResolvedTradingPreferences,
@@ -187,13 +189,30 @@ export function rulesActiveAt(
   accountId: string | null
 ): ResolvedTradingPreferences {
   if (!context) return emptyResolvedTradingPreferences()
-  if (context.revisions.length > 0) {
-    return tradingPreferencesActiveAt(context.revisions, new Date(atMs), accountId)
+  if (context.revisions.length === 0) {
+    return emptyResolvedTradingPreferences()
   }
-  if (!context.global) return emptyResolvedTradingPreferences()
-  const override =
-    context.overrides.find((row) => row.accountId === accountId) ?? null
-  return resolveTradingPreferences(context.global, override)
+
+  const historical = tradingPreferencesActiveAt(
+    context.revisions,
+    new Date(atMs),
+    accountId
+  )
+
+  const firstGlobalMs = firstGlobalRuleEffectiveAtMs(context.revisions)
+  if (firstGlobalMs != null && atMs < firstGlobalMs) {
+    if (context.global?.applyRulesToPastTrades) {
+      const override =
+        context.overrides.find((row) => row.accountId === accountId) ?? null
+      const current = resolveTradingPreferences(context.global, override)
+      if (resolvedTradingPreferencesHasActiveChecks(current)) {
+        return current
+      }
+    }
+    return historical
+  }
+
+  return historical
 }
 
 export function psychologyRulesAt(

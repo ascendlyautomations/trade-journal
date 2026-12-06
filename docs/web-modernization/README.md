@@ -6,7 +6,7 @@
 **Product direction:** [Web V2 — full UX redesign, iOS V1.1 reference](./10-web-v2-product-direction.md) (**PD-WEB-V2**)
 
 **Master roadmap:** [08-implementation-roadmap](./08-implementation-roadmap.md)  
-**Current focus:** UI/UX-first shell ([IMP-01](./09-implementation-progress.md#imp-01--global-shell-maps-to-wp-040-family)); parallel readiness [WP-000](./08-implementation-work-packages.md#wp-000--modernization-readiness--staging-isolation) (staging isolation still open)
+**Current focus:** **Phase 2** — backend architecture, RPC adoption, iOS functional parity ([99–108](./99-phase-2-program-reconciliation.md)); Phase 1 visuals preserved unless data plumbing requires rebind. Staging WP-000E fixtures operational on `vasclfbyzwlhngbiwiaq`.
 
 Program rules: [00-protection-rules](./00-protection-rules.md).
 
@@ -34,14 +34,16 @@ Program rules: [00-protection-rules](./00-protection-rules.md).
 | **78–80** | [**IMP-18A**](./78-imp-18a-withdrawals-web-v2-report.md) · [**IMP-03C**](./79-imp-03c-trade-detail-implementation-report.md) · [**IMP-18B**](./80-imp-18b-expense-tracker-web-v2-report.md) | Final Pass 1 implementation packages (WIP uncommitted until CHECKPOINT-02) |
 | **81–88** | [**CLOSURE-01**](./81-closure-01-integrated-regression-report.md) + companions (82–88) | Integrated regression — **formal Pass 1 not closed** |
 | **89** | [**CHECKPOINT-02**](./89-checkpoint-02-web-modernization-report.md) | Pass 1 source baseline — pushed `web-modernization` |
-| **90–93** | [**WP-000**](./90-wp-000-staging-isolation-report.md) · [env matrix](./91-environment-and-integration-verification-matrix.md) · [fixtures](./92-staging-test-account-and-fixture-plan.md) · [RTV auth](./93-runtime-verification-authorization-matrix.md) | Staging isolation **not verified** — no infra changes |
-| **94–98** | [WP-000A](./94-wp-000a-staging-branch-schema-recovery-investigation.md) · [**WP-000B**](./95-wp-000b-staging-schema-restoration-report.md) · [parity](./96-staging-schema-parity-verification.md) · [side effects](./97-staging-side-effect-isolation-assessment.md) · [forward manifest](./98-proposed-staging-forward-migration-manifest.md) | Branch `vasclfbyzwlhngbiwiaq` — restore **blocked on DB URLs** |
+| **90–93** | [**WP-000**](./90-wp-000-staging-isolation-report.md) · [env matrix](./91-environment-and-integration-verification-matrix.md) · [fixtures](./92-staging-test-account-and-fixture-plan.md) · [RTV auth](./93-runtime-verification-authorization-matrix.md) | Staging isolation + WP-000E fixtures — **operational** on preview |
+| **94–98** | [WP-000A](./94-wp-000a-staging-branch-schema-recovery-investigation.md) · [**WP-000B**](./95-wp-000b-staging-schema-restoration-report.md) · [parity](./96-staging-schema-parity-verification.md) · [side effects](./97-staging-side-effect-isolation-assessment.md) · [forward manifest](./98-proposed-staging-forward-migration-manifest.md) | Baseline restored; forward apply **PO-approved only** |
+| **99–116** | [Phase 2 index](./99-phase-2-program-reconciliation.md) · [**Batch 2 social report**](./116-s2-batch2-implementation-report.md) · [packages](./108-phase-2-implementation-packages.md) | P2-001–P2-005 + **S2-001–S2-005 complete** |
 
 ### Unresolved before implementation
 
 | Item | Doc |
 |------|-----|
-| Staging ≠ prod Supabase (**SEC-ENV-001**) | [WP-000 / MF-016](./90-wp-000-staging-isolation-report.md) — **open** |
+| Staging ≠ prod Supabase (**SEC-ENV-001**) | Preview ref lock + WP-000E — **mitigated on preview**; re-verify each release |
+| Phase 2 implementation sequence | [108-packages](./108-phase-2-implementation-packages.md) — **awaiting PO approval** |
 | Effective prod feature flags (**RTV-01**) | [08-verification-release-plan](./08-verification-release-plan.md) |
 | Analytics numeric parity (**RTV-05/06**) | Same |
 | Product: desktop nav (**PD-NAV**) | **Approved** — collapsible sidebar — [08-product-decisions](./08-product-decisions.md) |

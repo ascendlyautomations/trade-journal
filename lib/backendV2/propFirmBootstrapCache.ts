@@ -14,6 +14,7 @@ type Entry = {
 type CacheStore = {
   entry: Entry | null
   listeners: Set<() => void>
+  invalidateEpoch: number
 }
 
 function store(): CacheStore {
@@ -21,9 +22,18 @@ function store(): CacheStore {
     [GLOBAL_KEY]?: CacheStore
   }
   if (!g[GLOBAL_KEY]) {
-    g[GLOBAL_KEY] = { entry: null, listeners: new Set() }
+    g[GLOBAL_KEY] = { entry: null, listeners: new Set(), invalidateEpoch: 0 }
   }
   return g[GLOBAL_KEY]
+}
+
+export function getPropFirmBootstrapInvalidateEpoch(): number {
+  return store().invalidateEpoch
+}
+
+export function subscribePropFirmBootstrapCache(listener: () => void): () => void {
+  store().listeners.add(listener)
+  return () => store().listeners.delete(listener)
 }
 
 function notifyListeners() {
@@ -64,10 +74,12 @@ export function invalidatePropFirmBootstrap(userId?: string | null): void {
     const entry = store().entry
     if (entry?.userId === userId) {
       store().entry = null
-      notifyListeners()
     }
+    store().invalidateEpoch += 1
     clearPropFirmBootstrapFlights(userId)
+    notifyListeners()
     return
   }
+  store().invalidateEpoch += 1
   clearPropFirmBootstrapCache()
 }

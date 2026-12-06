@@ -443,6 +443,8 @@ export type UseDashboardAnalyticsParams = {
   accountById: Record<string, DashboardAccountRow>
   copyGroupAccountIds: string[] | null
   userId?: string | null
+  copyGroups?: readonly import("@/lib/copyTradingGroups").CopyTradingGroup[]
+  accountShowInDropdowns?: Record<string, boolean>
 }
 
 export type DashboardAnalyticsResult = {

@@ -18,6 +18,7 @@ import {
   rollbackSocialMutationIfCurrent,
   socialMutationKey,
 } from "./socialMutationEpoch.ts"
+import { likeMetaFromTradeSocialCache } from "./tradeSocialCache.ts"
 
 export type ReelLikeMeta = { count: number; liked: boolean }
 
@@ -296,6 +297,13 @@ export async function insertReelCommentNotifications(
 export type ReelEngagementMaps = {
   likesMap: Record<string, { count: number; liked: boolean }>
   commentsMap: Record<string, any[]>
+}
+
+/** Like meta hydrated by `rpc_v1_profile_tab_reels` via `tradeSocialCache`. */
+export function reelLikeMetaFromTradeSocialCache(
+  reelIds: string[]
+): Record<string, { count: number; liked: boolean }> {
+  return likeMetaFromTradeSocialCache(reelIds)
 }
 
 export async function loadReelEngagementMaps(

@@ -60,15 +60,29 @@ import MobileWebCalendarMonthSummary from "@/app/components/mobile/calendar/Mobi
 import CalendarV2YearView from "@/app/components/calendar/CalendarV2YearView"
 import { buildMobileWebCalendarYearOverview } from "@/lib/mobileWebCalendarYear"
 import { tradeVisibleInCalendarFilters } from "@/lib/calendarTradeVisibility"
+import { calendarAnalyticsV2Eligible } from "@/lib/analytics/dashboardAnalyticsV3Eligibility"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
+import { useCalendarV2MonthData } from "@/lib/calendar/useCalendarV2MonthData"
+import { useCalendarV2YearData } from "@/lib/calendar/useCalendarV2YearData"
+import { analyticsCalendarDay } from "@/lib/analytics/analyticsCalendarDay"
+
 export default function CalendarPage() {
   useScrollPageTopOnMount()
   const router = useRouter()
   const { user, profile: shareProfile, loading: profileLoading } = useUserProfile()
   const { access } = useProGate(shareProfile)
   const isPro = access !== "free"
+  const [accountFilter, setAccountFilter] = useState("all")
+  const [selectedMode, setSelectedMode] = useState("all")
+  const calendarV2Eligible =
+    calendarAnalyticsV2Eligible({
+      userId: user?.id,
+      accountFilter,
+      isDemo: isDemoModeActive(),
+    }) && isBackendV2Enabled("calendarAnalyticsV2")
   const { trades, loading: tradesLoading, refresh: refreshTrades } = useCachedTrades(
     user?.id,
-    { analyticsHistory: true }
+    { analyticsHistory: !calendarV2Eligible }
   )
   const {
     accounts: accountRows,
@@ -79,8 +93,6 @@ export default function CalendarPage() {
     !profileLoading &&
     !(tradesLoading && trades.length === 0 && getCachedTrades(user?.id) == null) &&
     !(accountsLoading && accountRows.length === 0)
-  const [accountFilter, setAccountFilter] = useState("all")
-  const [selectedMode, setSelectedMode] = useState("all")
   const [currentDate, setCurrentDate] = useState(new Date())
   const [calendarScope, setCalendarScope] = useState<"month" | "year">("month")
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -104,6 +116,14 @@ export default function CalendarPage() {
     const m: Record<string, any> = {}
     accountRows.forEach((acc) => {
       m[String(acc.id)] = acc
+    })
+    return m
+  }, [accountRows])
+
+  const accountShowInDropdowns = useMemo(() => {
+    const m: Record<string, boolean> = {}
+    accountRows.forEach((acc) => {
+      m[String(acc.id)] = acc.show_in_account_dropdowns !== false
     })
     return m
   }, [accountRows])
@@ -260,7 +280,13 @@ export default function CalendarPage() {
     [trades, calendarScopeInput]
   )
 
-  const tradingTodayKey = useMemo(() => getTradingDayKey(new Date()), [])
+  const tradingTodayKey = useMemo(
+    () =>
+      calendarV2Eligible
+        ? analyticsCalendarDay({ createdAt: new Date() }) ?? getTradingDayKey(new Date())
+        : getTradingDayKey(new Date()),
+    [calendarV2Eligible]
+  )
 
   useEffect(() => {
     if (!selectedDate) return
@@ -301,13 +327,48 @@ export default function CalendarPage() {
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
 
+  const {
+    v2Active: calendarV2Active,
+    v2Loading: calendarV2Loading,
+    dailyData: calendarV2DailyData,
+    loadDayTrades,
+  } = useCalendarV2MonthData({
+    userId: user?.id,
+    year,
+    monthZeroBased: month,
+    accountFilter,
+    selectedMode,
+    accountShowInDropdowns,
+    copyGroups,
+    enabled: calendarV2Eligible,
+  })
+
+  const {
+    v2YearActive: calendarV2YearActive,
+    v2YearLoading: calendarV2YearLoading,
+    yearOverview: calendarV2YearOverview,
+    yearlyStats: calendarV2YearlyStats,
+  } = useCalendarV2YearData({
+    userId: user?.id,
+    year,
+    accountFilter,
+    selectedMode,
+    accountShowInDropdowns,
+    copyGroups,
+    enabled: calendarV2Eligible && calendarScope === "year",
+  })
+
   const firstDayOfMonth = new Date(year, month, 1).getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
 
-  const dailyData = useMemo(
+  const legacyDailyData = useMemo(
     () => buildCalendarDailyDataForMonth(filteredTrades, year, month),
     [filteredTrades, year, month]
   )
+  const dailyData =
+    calendarV2Active && calendarV2DailyData
+      ? calendarV2DailyData
+      : legacyDailyData
 
   const monthTrades = useMemo(
   () => Object.values(dailyData).flatMap((d) => d.trades),
@@ -333,7 +394,11 @@ export default function CalendarPage() {
     [yearTradeScope]
   )
   const scopePeriodStats =
-    calendarScope === "year" ? yearlyStats : monthlyStats
+    calendarScope === "year"
+      ? calendarV2YearActive && calendarV2YearlyStats
+        ? calendarV2YearlyStats
+        : yearlyStats
+      : monthlyStats
 
   const calendarDays = []
   for (let i = 0; i < 42; i++) {
@@ -375,10 +440,14 @@ export default function CalendarPage() {
     setSelectedTrades([])
   }
 
-  const yearOverview = useMemo(
+  const legacyYearOverview = useMemo(
     () => buildMobileWebCalendarYearOverview(filteredTrades, year),
     [filteredTrades, year]
   )
+  const yearOverview =
+    calendarV2YearActive && calendarV2YearOverview
+      ? calendarV2YearOverview
+      : legacyYearOverview
 
   function handleDaySelect(dayNum: number) {
     const key = toDateKey(year, month, dayNum)
@@ -388,6 +457,12 @@ export default function CalendarPage() {
       return
     }
     setSelectedDate(key)
+    if (calendarV2Active) {
+      void loadDayTrades(key).then((list) => {
+        setSelectedTrades(list)
+      })
+      return
+    }
     const list = filteredTrades.filter((trade) => {
       const resolved = resolveTradingTimeSourceForKey(trade)
       if (!resolved) return false

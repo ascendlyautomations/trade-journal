@@ -8,19 +8,22 @@ import { buildTradovateCreateAccountInitialValues } from "@/lib/integrations/tra
 import { startTradovateOAuthConnect } from "@/lib/startTradovateOAuthConnect"
 import { supabase } from "@/lib/supabaseClient"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
-import { invalidateTradesCache } from "@/lib/appDataCache"
 import { ensureAccountsLoaded } from "@/lib/appDataCache"
 import { invalidateTradingAccountsSettingsCache } from "@/lib/tradingAccountsSettingsCache"
-import { loadTradingAccounts } from "@/lib/tradingAccounts"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import type { TradovateListenerSnapshot } from "@/lib/integrations/tradovate/tradovateListenerStatus"
-import { queueBrokerEnrichment } from "@/lib/brokerEnrichment/queueBrokerEnrichment"
-import { invalidateBrokerEnrichmentPendingCount } from "@/lib/brokerEnrichment/brokerEnrichmentPendingCount"
-import { useCallback, useEffect, useState } from "react"
+import { loadBrokerLinkEligibleAccounts } from "@/lib/integrations/brokerLinkEligibleAccounts"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { createBrokerImportRequestGuard } from "@/lib/integrations/brokerImportRequestGuard"
+import { reconcileBrokerImportMutation } from "@/lib/integrations/brokerImportReconciliation"
+import {
+  loadBrokerConnectionsCached,
+  readBrokerConnectionAccountsCache,
+  writeBrokerConnectionAccountsCache,
+  invalidateBrokerConnectionAccountsCache,
+} from "@/lib/integrations/brokerIntegrationsSessionCache"
 import BrokerLinkExistingModal from "@/app/components/settings/broker/BrokerLinkExistingModal"
 import { maskBrokerIdentifier } from "@/lib/integrations/rithmic/rithmicSyncLogger"
-import { filterAccountsForTradeEntry } from "@/lib/freePlanAccountSlots"
-import { tradingAccountDisplayTitle } from "@/lib/tradingAccounts"
 import {
   SETTINGS_V2_BTN_DESTRUCTIVE,
   SETTINGS_V2_BTN_PRIMARY,
@@ -94,9 +97,20 @@ export default function TradovateIntegrationSettingsSection({
   const [disconnectTargetId, setDisconnectTargetId] = useState<string | null>(null)
   const [linkAccountsLoading, setLinkAccountsLoading] = useState(false)
   const [linkAccountsError, setLinkAccountsError] = useState<string | null>(null)
+  const importGuardRef = useRef(createBrokerImportRequestGuard())
 
   const loadConnectionAccounts = useCallback(
     async (connectionId: string, refresh?: boolean) => {
+      if (userId && !refresh) {
+        const cached = readBrokerConnectionAccountsCache<ConnectionAccountsPayload>(
+          userId,
+          connectionId
+        )
+        if (cached) {
+          setAccountsByConnection((prev) => ({ ...prev, [connectionId]: cached }))
+          return
+        }
+      }
       const headers = await supabaseBearerHeaders()
       const qs = refresh ? "?refresh=1" : ""
       const res = await fetch(
@@ -107,12 +121,15 @@ export default function TradovateIntegrationSettingsSection({
         throw new Error("Could not load broker accounts for this connection.")
       }
       const body = (await res.json()) as ConnectionAccountsPayload
+      if (userId) {
+        writeBrokerConnectionAccountsCache(userId, connectionId, body)
+      }
       setAccountsByConnection((prev) => ({ ...prev, [connectionId]: body }))
     },
-    []
+    [userId]
   )
 
-  const loadConnections = useCallback(async () => {
+  const loadConnections = useCallback(async (opts?: { force?: boolean }) => {
     if (!userId) {
       setConnections([])
       setLoading(false)
@@ -121,14 +138,22 @@ export default function TradovateIntegrationSettingsSection({
     setLoading(true)
     setError(null)
     try {
-      const headers = await supabaseBearerHeaders()
-      const res = await fetch("/api/integrations/tradovate/connections", { headers })
-      if (res.status === 401) {
-        setConnections([])
-        return
-      }
-      if (!res.ok) throw new Error("Could not load Tradovate connections.")
-      const body = (await res.json()) as { connections: TradovateConnection[] }
+      const body = await loadBrokerConnectionsCached({
+        userId,
+        provider: "tradovate",
+        force: opts?.force === true,
+        fetch: async () => {
+          const headers = await supabaseBearerHeaders()
+          const res = await fetch("/api/integrations/tradovate/connections", {
+            headers,
+          })
+          if (res.status === 401) {
+            return { connections: [] as TradovateConnection[] }
+          }
+          if (!res.ok) throw new Error("Could not load Tradovate connections.")
+          return (await res.json()) as { connections: TradovateConnection[] }
+        },
+      })
       const list = body.connections ?? []
       setConnections(list)
       await Promise.all(
@@ -174,7 +199,10 @@ export default function TradovateIntegrationSettingsSection({
       )
       if (!res.ok) throw new Error("Could not disconnect this Tradovate connection.")
       setDisconnectTargetId(null)
-      await loadConnections()
+      if (userId) {
+        invalidateBrokerConnectionAccountsCache(userId, connectionId)
+      }
+      await loadConnections({ force: true })
     } catch (err) {
       setError(toUserFacingErrorMessage(err, "Could not disconnect Tradovate."))
     } finally {
@@ -193,9 +221,13 @@ export default function TradovateIntegrationSettingsSection({
       )
       if (!res.ok) throw new Error("Could not refresh accounts.")
       const body = (await res.json()) as ConnectionAccountsPayload & { connectionId: string }
+      const payload = { state: body.state, accounts: body.accounts }
+      if (userId) {
+        writeBrokerConnectionAccountsCache(userId, connectionId, payload)
+      }
       setAccountsByConnection((prev) => ({
         ...prev,
-        [connectionId]: { state: body.state, accounts: body.accounts },
+        [connectionId]: payload,
       }))
     } catch (err) {
       setError(toUserFacingErrorMessage(err, "Could not refresh accounts."))
@@ -215,25 +247,20 @@ export default function TradovateIntegrationSettingsSection({
     }
     setLinkAccountsLoading(true)
     setOwnedAccounts([])
-    try {
-      const { accounts, error } = await loadTradingAccounts(supabase, userId)
-      if (error) {
-        throw error
-      }
-      const eligible = filterAccountsForTradeEntry(accounts)
-      setOwnedAccounts(
-        eligible.map((a) => ({
-          id: a.id,
-          name: tradingAccountDisplayTitle(a),
-        }))
-      )
-    } catch (err) {
+    const { accounts, error: loadErr } = await loadBrokerLinkEligibleAccounts(
+      supabase,
+      userId
+    )
+    setOwnedAccounts(accounts)
+    if (loadErr) {
       setLinkAccountsError(
-        toUserFacingErrorMessage(err, "Could not load eligible trading accounts.")
+        toUserFacingErrorMessage(
+          new Error(loadErr),
+          "Could not load eligible trading accounts."
+        )
       )
-    } finally {
-      setLinkAccountsLoading(false)
     }
+    setLinkAccountsLoading(false)
   }
 
   function toggleConnectionExpanded(connectionId: string) {
@@ -249,6 +276,8 @@ export default function TradovateIntegrationSettingsSection({
 
   async function handleSyncTrades(connectionId: string, account: BrokerAccount) {
     if (!account.tradetraxsAccountId) return
+    if (syncingMappingId === account.id) return
+    const importGen = importGuardRef.current.beginImport(account.id)
     setSyncingMappingId(account.id)
     setSyncFeedback(null)
     setError(null)
@@ -284,6 +313,8 @@ export default function TradovateIntegrationSettingsSection({
           data.summary?.error ?? data.error ?? "Could not sync trades."
         )
       }
+      if (!importGuardRef.current.isCurrent(account.id, importGen)) return
+
       if (
         data.code === "BROKER_NO_AVAILABLE_TRADE_HISTORY" ||
         data.summary?.syncOutcome === "no_available_trade_history"
@@ -292,8 +323,11 @@ export default function TradovateIntegrationSettingsSection({
           "No trades are currently available to import from Tradovate. Import a Tradovate Performance CSV from Add Trade → CSV to add older trades."
         )
         if (userId) {
-          invalidateTradesCache(userId)
-          void ensureAccountsLoaded(supabase, userId, { force: true })
+          await reconcileBrokerImportMutation({
+            userId,
+            client: supabase,
+            connectionId,
+          })
         }
         return
       }
@@ -321,19 +355,29 @@ export default function TradovateIntegrationSettingsSection({
                 : "Import complete."
         )
       }
-      if (userId) {
-        invalidateTradesCache(userId)
-        invalidateBrokerEnrichmentPendingCount(userId)
-        void ensureAccountsLoaded(supabase, userId, { force: true })
-      }
-      const newIds = s?.newTradeIds ?? []
-      if (newIds.length > 0) {
-        queueBrokerEnrichment(newIds)
+      if (userId && importGuardRef.current.isCurrent(account.id, importGen)) {
+        const newIds = s?.newTradeIds ?? []
+        const created = s?.tradesCreated ?? 0
+        const updated = s?.tradesUpdated ?? 0
+        if (created > 0 || updated > 0) {
+          await reconcileBrokerImportMutation({
+            userId,
+            client: supabase,
+            connectionId,
+            newTradeIds: newIds,
+          })
+        } else {
+          invalidateBrokerConnectionAccountsCache(userId, connectionId)
+        }
       }
     } catch (err) {
-      setError(toUserFacingErrorMessage(err, "Could not sync trades."))
+      if (importGuardRef.current.isCurrent(account.id, importGen)) {
+        setError(toUserFacingErrorMessage(err, "Could not sync trades."))
+      }
     } finally {
-      setSyncingMappingId(null)
+      if (importGuardRef.current.isCurrent(account.id, importGen)) {
+        setSyncingMappingId(null)
+      }
     }
   }
 

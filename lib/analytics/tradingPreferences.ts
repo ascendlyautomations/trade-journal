@@ -74,6 +74,9 @@ export type TradingPreferenceGlobal = {
   dailyLossLimitScope: TradingRuleScope
   dailyProfitRulesScope: TradingRuleScope
   maxWeeklyLossScope: TradingRuleScope
+  /** When true, current globals may apply to trades before first rule save (native parity). */
+  applyRulesToPastTrades: boolean
+  personalComplianceTargetPercent: number | null
   updatedAt: string | null
 }
 
@@ -204,8 +207,48 @@ export function emptyTradingPreferenceGlobal(userId: string): TradingPreferenceG
     dailyLossLimitScope: "combined",
     dailyProfitRulesScope: "combined",
     maxWeeklyLossScope: "combined",
+    applyRulesToPastTrades: false,
+    personalComplianceTargetPercent: null,
     updatedAt: null,
   }
+}
+
+export function firstGlobalRuleEffectiveAtMs(
+  revisions: readonly TradingPreferenceRevision[]
+): number | null {
+  let min: number | null = null
+  for (const row of revisions) {
+    if (row.accountId != null) continue
+    const ms = Date.parse(row.effectiveFrom)
+    if (!Number.isFinite(ms)) continue
+    if (min == null || ms < min) min = ms
+  }
+  return min
+}
+
+export function resolvedTradingPreferencesHasActiveChecks(
+  rules: ResolvedTradingPreferences
+): boolean {
+  return (
+    rules.tradingStyle != null ||
+    rules.preferredSessions.length > 0 ||
+    rules.primaryInstruments.length > 0 ||
+    rules.targetRr != null ||
+    rules.maxTradesPerDay != null ||
+    rules.dailyLossLimit != null ||
+    rules.consecutiveLossPause != null ||
+    rules.breakevenTolerance != null ||
+    rules.dailyProfitTarget != null ||
+    rules.maxDrawdownGoal != null ||
+    rules.plannedHours != null ||
+    rules.waitAfterLossMinutes != null ||
+    rules.maxRiskPerTrade != null ||
+    rules.minAcceptableRr != null ||
+    rules.allowedTradingDays.length > 0 ||
+    rules.maxContractsPerTrade != null ||
+    rules.maxWeeklyLoss != null ||
+    rules.stopAfterDailyProfitTarget
+  )
 }
 
 function plannedHours(
@@ -314,6 +357,8 @@ function revisionToGlobal(row: TradingPreferenceRevision): TradingPreferenceGlob
     dailyLossLimitScope: row.dailyLossLimitScope,
     dailyProfitRulesScope: row.dailyProfitRulesScope,
     maxWeeklyLossScope: row.maxWeeklyLossScope,
+    applyRulesToPastTrades: false,
+    personalComplianceTargetPercent: null,
     updatedAt: row.effectiveFrom,
   }
 }

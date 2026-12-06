@@ -25,5 +25,8 @@ SUPABASE_SERVICE_ROLE_KEY=
 # TRADOVATE_* RITHMIC_*
 # INTEGRATION_CREDENTIALS_ENCRYPTION_KEY
 
-# --- Do NOT copy Production Backend V2 embed flags until PO approves parity RTV ---
-# NEXT_PUBLIC_BACKEND_V2_*
+# --- Backend V2 (enable per package on preview only; production unchanged until PO sign-off) ---
+# P2-001 session foundation (required for session bootstrap on preview RTV):
+# NEXT_PUBLIC_BACKEND_V2_SESSION=1
+# P2-002+ (do not enable until those packages ship):
+# NEXT_PUBLIC_BACKEND_V2_DASHBOARD=1

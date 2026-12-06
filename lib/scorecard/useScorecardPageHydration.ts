@@ -1,7 +1,12 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { useDashboardAnalytics } from "@/app/(app)/dashboard/useDashboardAnalytics"
+import { useDashboardAnalyticsSource } from "@/app/(app)/dashboard/useDashboardAnalyticsSource"
+import { dashboardSkipAnalyticsHistory } from "@/lib/analytics/dashboardAnalyticsV3Eligibility"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
+import { resolveTradesListV2Mode, tradesListV2Active } from "@/lib/trades/tradesListV2Eligibility"
+import { useTradesListV2 } from "@/lib/trades/useTradesListV2"
+import { DEFAULT_TRADES_PAGE_ADVANCED_FILTERS } from "@/lib/tradesPageFilters"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 import {
   buildDashboardScorecardFingerprint,
@@ -39,9 +44,47 @@ export function useScorecardPageHydration(
 ): ScorecardPageHydration {
   const [snapshot] = useState(() => readScorecardSession())
 
-  const { trades, loading: tradesLoading } = useCachedTrades(userId, {
-    analyticsHistory: true,
+  const skipAnalyticsHistory = dashboardSkipAnalyticsHistory({
+    userId,
+    accountFilter: scopeFilters.accountFilter,
+    accountTypeFilter: scopeFilters.accountTypeFilter,
+    timeFilter: scopeFilters.timeFilter,
+    selectedDate: scopeFilters.selectedDate,
+    customRangeStart: scopeFilters.customRangeStart,
+    customRangeEnd: scopeFilters.customRangeEnd,
+    showPublicOnly: scopeFilters.showPublicOnly,
   })
+  const { trades: cacheTrades, loading: tradesLoading } = useCachedTrades(userId, {
+    analyticsHistory: !(skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")),
+  })
+  const scorecardV2Active = tradesListV2Active(
+    resolveTradesListV2Mode({
+      userId,
+      chartDrilldown: null,
+      accountFilter: scopeFilters.accountFilter,
+      selectedDate: scopeFilters.selectedDate,
+      advancedFilters: DEFAULT_TRADES_PAGE_ADVANCED_FILTERS,
+    })
+  )
+  const { trades: scopedV2Trades, loading: scopedV2Loading } = useTradesListV2({
+    userId,
+    enabled: skipAnalyticsHistory && scorecardV2Active,
+    /** Scorecard page only — complete scoped journal rows for rule metrics. */
+    fetchAllPages: true,
+    accountFilter: scopeFilters.accountFilter,
+    accountTypeFilter: scopeFilters.accountTypeFilter,
+    showPublicOnly: scopeFilters.showPublicOnly,
+    timeframe: scopeFilters.timeFilter,
+    customRangeStart: scopeFilters.customRangeStart,
+    customRangeEnd: scopeFilters.customRangeEnd,
+    selectedDate: scopeFilters.selectedDate,
+    resultFilter: "all",
+    sortBy: "newest",
+    searchQuery: "",
+    advancedFilters: DEFAULT_TRADES_PAGE_ADVANCED_FILTERS,
+  })
+  const trades =
+    skipAnalyticsHistory && scorecardV2Active ? scopedV2Trades : cacheTrades
   const tradesLoadError = useTradesLoadError(userId)
   const { accounts: accountRows, loading: accountsLoading } = useCachedAccounts(userId)
 
@@ -75,7 +118,8 @@ export function useScorecardPageHydration(
     avgWin,
     avgLoss,
     periodTradingDayCount,
-  } = useDashboardAnalytics({
+  } = useDashboardAnalyticsSource({
+    userId,
     deferredTradesExcludingBacktest: tradesExcludingBacktest,
     showPublicOnly: scopeFilters.showPublicOnly,
     accountFilter: scopeFilters.accountFilter,
@@ -115,6 +159,7 @@ export function useScorecardPageHydration(
   const tradesReady =
     Boolean(userId) &&
     !tradesLoading &&
+    !(skipAnalyticsHistory && scorecardV2Active && scopedV2Loading) &&
     (!accountsLoading || accountRows.length > 0)
 
   const dashboardRows = useMemo(

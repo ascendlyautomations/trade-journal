@@ -23,10 +23,16 @@ function normalizeUserIds(userIds: string[]): string[] {
  * Phase 3: no postgres_changes on `stories` (table not in `supabase_realtime`).
  * Feed/profile bootstrap + `loadStories` + local create/delete keep state correct.
  */
+export type UseActiveStoriesOptions = {
+  /** Feed carousel: use `rpc_v1_viewer_active_stories` when author count is large. */
+  preferFollowingCatalog?: boolean
+}
+
 export function useActiveStories(
   userIds: string[],
   enabled = true,
-  autoLoad = true
+  autoLoad = true,
+  options?: UseActiveStoriesOptions
 ) {
   const userIdsKey = useMemo(
     () => normalizeUserIds(userIds).sort().join(","),
@@ -47,7 +53,8 @@ export function useActiveStories(
 
     const { storiesByUser: next, error } = await fetchActiveStoriesForUserIds(
       supabase,
-      ids
+      ids,
+      { preferFollowingCatalog: options?.preferFollowingCatalog }
     )
 
     if (error) {
@@ -58,7 +65,7 @@ export function useActiveStories(
     setStoriesByUser(next)
     writeStoriesSession(userIdsKey, next)
     return next
-  }, [userIdsKey])
+  }, [options?.preferFollowingCatalog, userIdsKey])
 
   const userIdsRef = useRef(userIds)
   userIdsRef.current = userIds

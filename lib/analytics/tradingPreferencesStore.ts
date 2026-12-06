@@ -40,6 +40,8 @@ const GLOBAL_SELECT = `
   daily_loss_limit_scope,
   daily_profit_rules_scope,
   max_weekly_loss_scope,
+  apply_rules_to_past_trades,
+  personal_compliance_target_percent,
   updated_at
 `
 
@@ -136,6 +138,10 @@ export function mapTradingPreferenceGlobal(
     maxWeeklyLossScope: normalizeTradingRuleScope(
       row.max_weekly_loss_scope == null ? null : String(row.max_weekly_loss_scope)
     ),
+    applyRulesToPastTrades: row.apply_rules_to_past_trades === true,
+    personalComplianceTargetPercent: numericFromDatabase(
+      row.personal_compliance_target_percent
+    ),
     updatedAt: row.updated_at == null ? null : String(row.updated_at),
   }
 }
@@ -227,6 +233,8 @@ export function globalToRow(prefs: TradingPreferenceGlobal): Record<string, unkn
     daily_loss_limit_scope: prefs.dailyLossLimitScope,
     daily_profit_rules_scope: prefs.dailyProfitRulesScope,
     max_weekly_loss_scope: prefs.maxWeeklyLossScope,
+    apply_rules_to_past_trades: prefs.applyRulesToPastTrades,
+    personal_compliance_target_percent: prefs.personalComplianceTargetPercent,
   }
 }
 

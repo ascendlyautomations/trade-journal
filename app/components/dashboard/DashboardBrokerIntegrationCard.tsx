@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { useRouter } from "next/navigation"
 import BrokerImportModalShell from "@/app/components/brokerImport/BrokerImportModalShell"
-import { invalidateTradesCache } from "@/lib/appDataCache"
-import { invalidateBrokerEnrichmentPendingCount } from "@/lib/brokerEnrichment/brokerEnrichmentPendingCount"
-import { queueBrokerEnrichment } from "@/lib/brokerEnrichment/queueBrokerEnrichment"
+import { reconcileBrokerImportMutation } from "@/lib/integrations/brokerImportReconciliation"
+import { supabase } from "@/lib/supabaseClient"
 import { isDemoUserId } from "@/lib/demo/constants"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
@@ -178,14 +177,16 @@ export default function DashboardBrokerIntegrationCard({
       if (!res.ok) throw new Error(data.error ?? "Import failed.")
       const ids = data.newTradeIds ?? []
       const created = data.totalTradesCreated ?? ids.length
-      invalidateTradesCache(userId)
-      invalidateBrokerEnrichmentPendingCount(userId)
       if (created === 0 || ids.length === 0) {
         setSheetNotice("No new trades to import.")
         return
       }
+      await reconcileBrokerImportMutation({
+        userId,
+        client: supabase,
+        newTradeIds: ids,
+      })
       setOpen(false)
-      queueBrokerEnrichment(ids)
     } catch (error) {
       setSheetError(
         error instanceof Error ? error.message : "Could not import trades."

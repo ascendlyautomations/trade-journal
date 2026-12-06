@@ -27,6 +27,11 @@ export function subscribePropFirmPayoutAssignments(listener: () => void): () => 
   return () => listeners.delete(listener)
 }
 
+export function invalidatePropFirmPayoutAssignmentsCache(): void {
+  assignmentCache = null
+  for (const listener of listeners) listener()
+}
+
 function publish(userId: string, names: Record<string, string>) {
   assignmentCache = { userId, names }
   for (const listener of listeners) listener()

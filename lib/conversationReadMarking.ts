@@ -3,6 +3,12 @@ import { isDemoSupabaseBlocked } from "./demo/demoSupabaseGuard"
 import {
   dispatchUnreadMessagesRefresh,
 } from "./messageUnread"
+import { isBackendV2Enabled } from "./backendV2/flags.ts"
+import {
+  messagingBootstrapCacheKey,
+  readMessagingBootstrapCache,
+} from "./backendV2/messagingBootstrapCache.ts"
+import { patchMessagingInboxAfterThreadRead } from "./backendV2/messagingInboxLocalPatch.ts"
 
 const RECENT_MARK_MS = 8_000
 const recentMarks = new Map<string, number>()
@@ -25,6 +31,12 @@ function markKey(userId: string, conversationId: string): string {
   return `${userId}:${conversationId}`
 }
 
+function shouldPatchLocalUnreadAfterMarkRead(): boolean {
+  return (
+    isBackendV2Enabled("messageThreads") || isBackendV2Enabled("messages")
+  )
+}
+
 /** Mark inbound conversation messages as seen by the viewer (deduped per conversation). */
 export async function markConversationMessagesSeen(
   userId: string,
@@ -38,8 +50,9 @@ export async function markConversationMessagesSeen(
   if (last != null && Date.now() - last < RECENT_MARK_MS) {
     const pendingRecent = inFlight.get(key)
     if (pendingRecent) return pendingRecent
-    // Cursor already advanced; still refresh Navbar in case it missed the prior event.
-    dispatchUnreadMessagesRefresh()
+    if (!shouldPatchLocalUnreadAfterMarkRead()) {
+      dispatchUnreadMessagesRefresh()
+    }
     return
   }
 
@@ -63,8 +76,20 @@ export async function markConversationMessagesSeen(
     }
 
     recentMarks.set(key, Date.now())
-    // Navbar listens for this event (same path as mark-unread / mute / block).
-    dispatchUnreadMessagesRefresh()
+    if (shouldPatchLocalUnreadAfterMarkRead()) {
+      const cacheKey = messagingBootstrapCacheKey({ userId })
+      const cached = readMessagingBootstrapCache(cacheKey)
+      const previous =
+        cached?.data.conversations.find((c) => c.id === conversationId)
+          ?.unread_count ?? 0
+      patchMessagingInboxAfterThreadRead({
+        userId,
+        conversationId,
+        previousConversationUnread: previous,
+      })
+    } else {
+      dispatchUnreadMessagesRefresh()
+    }
   })()
 
   inFlight.set(key, pending)
@@ -73,6 +98,17 @@ export async function markConversationMessagesSeen(
   } finally {
     inFlight.delete(key)
   }
+}
+
+export function isConversationReadMarkInFlightOrRecent(
+  userId: string,
+  conversationId: string
+): boolean {
+  if (!userId || !conversationId) return false
+  const key = markKey(userId, conversationId)
+  if (inFlight.has(key)) return true
+  const last = recentMarks.get(key)
+  return last != null && Date.now() - last < RECENT_MARK_MS
 }
 
 export function resetConversationReadMarkingForTests() {

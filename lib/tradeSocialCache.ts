@@ -66,9 +66,31 @@ export function patchTradeSocialLikes(
   const key = String(tradeId).trim()
   const prev = sessions.get(key)
   if (!prev) return
-  sessions.set(key, { ...prev, likes, liked, fetchedAt: Date.now() })
+  sessions.set(key, {
+    ...prev,
+    likes: Math.max(0, likes),
+    liked,
+    fetchedAt: Date.now(),
+  })
 }
 
 export function invalidateTradeSocial(tradeId: string) {
   sessions.delete(String(tradeId).trim())
+}
+
+export function clearAllTradeSocialCache(): void {
+  sessions.clear()
+}
+
+export function likeMetaFromTradeSocialCache(
+  contentIds: string[]
+): Record<string, { count: number; liked: boolean }> {
+  const map: Record<string, { count: number; liked: boolean }> = {}
+  for (const id of contentIds) {
+    const snap = readTradeSocial(id)
+    map[id] = snap
+      ? { count: Math.max(0, snap.likes), liked: snap.liked }
+      : { count: 0, liked: false }
+  }
+  return map
 }

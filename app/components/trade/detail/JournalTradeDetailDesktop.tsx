@@ -225,7 +225,7 @@ export default function JournalTradeDetailDesktop({
               </section>
             ) : null}
 
-            <JournalTradeDetailComparison />
+            <JournalTradeDetailComparison trade={trade} />
 
             {privateNotes ? (
               <section className="tt-trade-detail-v2-section">

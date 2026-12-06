@@ -383,6 +383,11 @@ export type ActivityBootstrapV1 = {
   }
 }
 
+export type ExploreActivityMetaV1 = {
+  trade_count?: number
+  last_trade_at?: string | null
+}
+
 export type ExploreBootstrapV1 = {
   meta: BootstrapMetaV1
   data: {
@@ -391,7 +396,8 @@ export type ExploreBootstrapV1 = {
     rooms: Record<string, unknown>[]
     social_counts: Record<string, { followers: number; following: number }>
     following_ids: string[]
-    activity_meta: Record<string, unknown>
+    activity_meta: Record<string, ExploreActivityMetaV1>
+    traders_next_cursor?: string | null
   }
 }
 

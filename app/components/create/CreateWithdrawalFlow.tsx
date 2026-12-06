@@ -35,6 +35,8 @@ import {
 } from "@/lib/tradeAccountDisplay"
 import { getLocalTodayDateInputValue } from "@/lib/tradeDateValidation"
 import { useCachedAccounts, useCachedTrades } from "@/lib/useAppDataCache"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
+import { useAccountLifetimeRealizedPnL } from "@/lib/analytics/useAccountLifetimeRealizedPnL"
 import {
   READABLE_FIELD_LABEL_CLASS,
   READABLE_HELPER_CLASS,
@@ -81,12 +83,14 @@ export default function CreateWithdrawalFlow({
 }: CreateWithdrawalFlowProps) {
   const router = useRouter()
   const { accounts, loading: loadingAccounts } = useCachedAccounts(userId)
+  const useV3Lifetime = isBackendV2Enabled("dashboardAnalyticsV3")
   const { trades, loading: loadingTrades } = useCachedTrades(userId, {
-    fullHistory: true,
+    fullHistory: !useV3Lifetime,
   })
   const tradesHistoryComplete = useSyncExternalStore(
     subscribeAppDataCache,
-    () => isTradesHistoryComplete(userId),
+    () =>
+      useV3Lifetime ? true : isTradesHistoryComplete(userId),
     () => false
   )
 
@@ -124,7 +128,7 @@ export default function CreateWithdrawalFlow({
     [selectedAccount]
   )
 
-  const lifetimeRealizedPnL = useMemo(() => {
+  const tradeScopedLifetime = useMemo(() => {
     if (!selectedAccountId) return 0
     return trades
       .filter(
@@ -133,6 +137,13 @@ export default function CreateWithdrawalFlow({
       )
       .reduce((sum, trade) => sum + (Number(trade.pnl) || 0), 0)
   }, [selectedAccountId, trades])
+
+  const { lifetimePnL: lifetimeRealizedPnL, loading: lifetimePnLLoading } =
+    useAccountLifetimeRealizedPnL(
+      userId,
+      selectedAccountId,
+      tradeScopedLifetime
+    )
 
   const startingBalance = useMemo(() => {
     if (!selectedAccount) return 0
@@ -161,6 +172,7 @@ export default function CreateWithdrawalFlow({
 
   const balancePreviewLoading =
     loadingTrades ||
+    lifetimePnLLoading ||
     !tradesHistoryComplete ||
     loadingLedger
 

@@ -55,6 +55,7 @@ import {
   isConversationThreadRpcCachedUnavailable,
   markConversationThreadRpcUnavailable,
 } from "./conversationThreadV1Availability.ts"
+import { isBackendV2AuthorizationError } from "./roomRpcCompat.ts"
 
 export const CONVERSATION_THREAD_MESSAGE_LIMIT = 50
 
@@ -434,6 +435,7 @@ export async function loadConversationThreadBootstrap(
         pagination: isPagination,
       }
     } catch (err) {
+      if (isBackendV2AuthorizationError(err)) throw err
       if (err instanceof ConversationThreadStaleError) throw err
       if (err instanceof ConversationThreadContractError) {
         throw new ConversationThreadLoadError(err.message, err)

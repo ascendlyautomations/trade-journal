@@ -3,7 +3,12 @@ import path from "node:path"
 import { describe, it, beforeEach } from "node:test"
 import { beginThreadOpenLifecycle, resolveThreadBootstrapMarkRead, markThreadReadInFlight, commitThreadMarkRead, clearThreadReadLifecycle, __resetThreadReadLifecycleForTests, } from "./conversationThreadReadLifecycle.ts"
 import { messagingBootstrapCacheKey, readMessagingBootstrapCache, writeMessagingBootstrapCache, clearMessagingBootstrapCache, } from "./messagingBootstrapCache.ts"
-import { patchMessagingInboxAfterThreadRead, MESSAGING_INBOX_CONVERSATION_UNREAD_PATCH, MESSAGING_DM_UNREAD_LOCAL_PATCH, } from "./messagingInboxLocalPatch.ts"
+import {
+  patchMessagingInboxAfterIncomingMessage,
+  patchMessagingInboxAfterThreadRead,
+  MESSAGING_INBOX_CONVERSATION_UNREAD_PATCH,
+  MESSAGING_DM_UNREAD_LOCAL_PATCH,
+} from "./messagingInboxLocalPatch.ts"
 import { conversationThreadContractFixtures } from "./conversationThreadContractFixtures.ts"
 import { decodeConversationThreadBootstrapV1 } from "./conversationThreadContracts.ts"
 import { applyConversationThreadBootstrap } from "./conversationThreadBootstrapApply.ts"
@@ -240,6 +245,53 @@ describe("Phase G cleanup — local inbox unread patch", () => {
     assert.equal(second.dmUnreadTotal, 0)
   })
 
+  it("incoming message patch increments bootstrap unread without REST", () => {
+    writeMessagingBootstrapCache(
+      messagingBootstrapCacheKey({ userId: "u1" }),
+      "u1",
+      {
+        meta: {
+          contract_version: "v1",
+          server_time: new Date().toISOString(),
+          viewer_id: "u1",
+        },
+        data: {
+          conversations: [
+            {
+              id: "c1",
+              is_group: false,
+              is_pinned: false,
+              name: null,
+              avatar_url: null,
+              last_message_id: null,
+              last_message_sender_id: null,
+              last_message_type: null,
+              last_message: "hi",
+              last_message_at: null,
+              unread_count: 1,
+              muted: false,
+              participants: [],
+            },
+          ],
+          peers: {},
+          dm_unread_total: 1,
+          muted_ids: [],
+          next_cursor: null,
+          page_meta: { limit: 40, returned: 1, has_more: false },
+        },
+      },
+      "cache"
+    )
+    const detail = patchMessagingInboxAfterIncomingMessage({
+      userId: "u1",
+      conversationId: "c1",
+      lastMessagePreview: "new",
+      incrementUnread: true,
+    })
+    assert.equal(detail?.unreadCount, 2)
+    assert.equal(detail?.dmUnreadTotal, 2)
+  })
+
   it("dispatches local inbox + dm unread events", () => {
     const events: string[] = []
     const previousWindow = globalThis.window
@@ -370,8 +422,40 @@ describe("Phase G cleanup — navbar avoids full unread refetch on local patch",
     assert.match(src, /MESSAGING_DM_UNREAD_LOCAL_PATCH/)
     assert.match(
       src,
-      /if \(isBackendV2Enabled\("messageThreads"\)\) return/
+      /isBackendV2Enabled\("messageThreads"\)[\s\S]*isBackendV2Enabled\("messages"\)/
     )
+  })
+
+  it("messages shell defers inbox realtime patch to shared messaging realtime session", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "app/(app)/messages/MessagesShell.tsx"),
+      "utf8"
+    )
+    assert.match(src, /subscribeMessagingInboxMessageInserts/)
+    assert.doesNotMatch(src, /inbox-messages-\$\{/)
+  })
+
+  it("dm-read realtime session matches iOS conversation_member_preferences filter", () => {
+    const src = fs.readFileSync(
+      path.join(
+        process.cwd(),
+        "lib/messaging/messagingRealtimeSession.ts"
+      ),
+      "utf8"
+    )
+    assert.match(src, /conversation_member_preferences/)
+    assert.match(src, /user_id=eq\.\$\{userId\}/)
+    assert.match(src, /patchMessagingInboxAfterThreadRead/)
+    assert.match(src, /retainMessagingRealtimeSession/)
+  })
+
+  it("user profile retains messaging realtime for off-route badge updates", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "lib/UserProfileProvider.tsx"),
+      "utf8"
+    )
+    assert.match(src, /retainMessagingRealtimeSession/)
+    assert.match(src, /resetMessagingRealtimeSession/)
   })
 })
 export {}

@@ -6,7 +6,7 @@ import {
 } from "@/lib/livePersonalDrawdownNote"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
 import { getLocalTodayDateInputValue } from "@/lib/tradeDateValidation"
-import { invalidateWithdrawalsLedger } from "@/lib/withdrawalsLedgerInvalidate"
+import { invalidateBackendV2FinancialCaches } from "@/lib/backendV2/financialCacheInvalidation.ts"
 
 export const ACCOUNT_PAYOUT_ENTRY_SELECT =
   "id,account_id,user_id,amount,payout_date,note,image_url,created_at,updated_at" as const
@@ -178,7 +178,10 @@ export async function createAccountPayoutEntry(
     return { ok: false, message: "Withdrawal could not be saved. Please try again." }
   }
 
-  invalidateWithdrawalsLedger()
+  invalidateBackendV2FinancialCaches(userId, [
+    "withdrawals_ledger",
+    "prop_firm_bootstrap",
+  ])
   return { ok: true, entryId }
 }
 
@@ -333,7 +336,10 @@ export async function updateAccountPayoutEntry(
     return { ok: false, message: "Withdrawal could not be updated." }
   }
 
-  invalidateWithdrawalsLedger()
+  invalidateBackendV2FinancialCaches(ownerId, [
+    "withdrawals_ledger",
+    "prop_firm_bootstrap",
+  ])
   return { ok: true, entry }
 }
 
@@ -356,7 +362,10 @@ export async function deleteAccountPayoutEntry(
     return { ok: false, message: handleSupabaseError(error) }
   }
 
-  invalidateWithdrawalsLedger()
+  invalidateBackendV2FinancialCaches(userId, [
+    "withdrawals_ledger",
+    "prop_firm_bootstrap",
+  ])
   return { ok: true }
 }
 

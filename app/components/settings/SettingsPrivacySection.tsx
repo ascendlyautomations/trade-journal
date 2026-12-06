@@ -24,6 +24,7 @@ import {
   type MutedDmPeerListRow,
 } from "@/lib/settingsPrivacy"
 import { setUserBlocked } from "@/lib/userBlocks"
+import { applySocialRelationshipCacheInvalidation } from "@/lib/backendV2/socialCacheInvalidation.ts"
 import {
   noteUnblockedPeer,
   subscribeBlockedPeerList,
@@ -171,6 +172,7 @@ export default function SettingsPrivacySection({
       return
     }
     noteUnblockedPeer(blockedId)
+    applySocialRelationshipCacheInvalidation(userId)
     setBlocked((prev) => prev.filter((row) => row.blocked_id !== blockedId))
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(USER_BLOCK_LIST_CHANGED_EVENT))

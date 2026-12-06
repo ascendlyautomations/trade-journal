@@ -25,7 +25,7 @@ import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { tradeAnalysisHref } from "@/lib/tradeAnalysisNavigation"
 import { getDemoBacktestTrades } from "@/lib/demo/demoBacktest"
 import { DEMO_PROFILE } from "@/lib/demo/fixtures"
-import { rpcTradesOwnerRows } from "@/lib/tradeOwnerRead"
+import { loadBacktestLabOwnerTrades } from "@/lib/backtest/backtestLabTradeCache"
 import { mapProjectedRows } from "@/lib/supabaseProjectedQuery"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { SkeletonBacktestPageContent } from "../components/ui/skeletons"
@@ -135,7 +135,7 @@ export default function BacktestPage() {
   )
   const [reviewBusyId, setReviewBusyId] = useState<string | null>(null)
 
-  const loadBacktests = useCallback(async () => {
+  const loadBacktests = useCallback(async (options?: { force?: boolean }) => {
     if (isDemoSupabaseBlocked() && user?.id) {
       setShareProfile({ referral_code: DEMO_PROFILE.referral_code })
       setAllBacktestTrades(getDemoBacktestTrades() as BacktestTrade[])
@@ -173,11 +173,16 @@ export default function BacktestPage() {
 
     const loadToken = loadGuardRef.current.bump()
 
-    const [{ rows, error: tradesError }, accountRows] = await Promise.all([
-      rpcTradesOwnerRows(supabase),
-      getCachedAccounts(user.id) ??
-        ensureAccountsLoaded(supabase, user.id).catch(() => []),
-    ])
+    const [{ backtestRows, error: tradesError }, accountRows] =
+      await Promise.all([
+        loadBacktestLabOwnerTrades({
+          client: supabase,
+          userId: user.id,
+          force: options?.force === true,
+        }),
+        getCachedAccounts(user.id) ??
+          ensureAccountsLoaded(supabase, user.id).catch(() => []),
+      ])
 
     if (!loadGuardRef.current.isCurrent(loadToken)) return
 
@@ -187,12 +192,12 @@ export default function BacktestPage() {
       return
     }
 
-    const backtestRows = selectBacktestTrades(rows).sort(
+    const sortedBacktest = [...backtestRows].sort(
       (a, b) => -compareDashboardTradesChronological(a, b)
     )
 
     setAllBacktestTrades(
-      mapProjectedRows(backtestRows, (row) => row as BacktestTrade)
+      mapProjectedRows(sortedBacktest, (row) => row as BacktestTrade)
     )
     setAccounts(Array.isArray(accountRows) ? accountRows : [])
     setLoading(false)
@@ -526,7 +531,7 @@ export default function BacktestPage() {
               setShowLogTrade(false)
               return
             }
-            void loadBacktests()
+            void loadBacktests({ force: true })
             setShowLogTrade(false)
           }}
         />
@@ -546,7 +551,7 @@ export default function BacktestPage() {
               setEditingTrade(null)
               return
             }
-            void loadBacktests()
+            void loadBacktests({ force: true })
             setEditingTrade(null)
           }}
         />

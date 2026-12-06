@@ -27,19 +27,37 @@ export function reconcilePinnedIdsWithPendingWrites(
  * Authoritative personal pins, row reconciliation, and pinned-thread hydration.
  * Failed pin fetch preserves incoming row flags (cached / legacy).
  */
+export type SyncPersonalInboxPinsOptions = {
+  /** RPC inbox already returned `is_pinned` — skip prefs SELECT when no pending writes. */
+  trustBootstrapPinFlags?: boolean
+}
+
 export async function syncPersonalInboxPins<T extends { id: string; is_pinned: boolean }>(
   userId: string,
   rows: T[],
   client: SupabaseClient = supabase,
   pendingPinWrites?: ReadonlyMap<string, boolean>,
-  mapHydratedDmRow?: (row: DmConversationRow) => T
+  mapHydratedDmRow?: (row: DmConversationRow) => T,
+  options?: SyncPersonalInboxPinsOptions
 ): Promise<{
   rows: T[]
   pinnedIds: Set<string>
 }> {
   let pinnedIds: Set<string>
+  const bootstrapPins =
+    options?.trustBootstrapPinFlags === true
+      ? new Set(rows.filter((row) => row.is_pinned).map((row) => row.id))
+      : null
+
   try {
-    pinnedIds = await fetchPinnedConversationIds(userId, undefined, client)
+    if (
+      bootstrapPins &&
+      (!pendingPinWrites || pendingPinWrites.size === 0)
+    ) {
+      pinnedIds = bootstrapPins
+    } else {
+      pinnedIds = await fetchPinnedConversationIds(userId, undefined, client)
+    }
     if (pendingPinWrites?.size) {
       pinnedIds = reconcilePinnedIdsWithPendingWrites(pinnedIds, pendingPinWrites)
     }

@@ -59,7 +59,8 @@ export function useDashboardLiveAccountBundle(
       ledger.account,
       ledger.trades,
       ledger.accountId,
-      ledger.ledgerEntries
+      ledger.ledgerEntries,
+      ledger.lifetimeRealizedPnL
     )
 
     return {

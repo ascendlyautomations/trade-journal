@@ -391,7 +391,7 @@ export default function MobileWebTradeDetailSurface({
           {media}
           {ownerPrivateNotes}
           <JournalTradeDetailPsychology trade={trade} />
-          <JournalTradeDetailComparison />
+          <JournalTradeDetailComparison trade={trade} />
           <TradeCopyTradingDetails
             trade={trade}
             accounts={ownerAccounts}

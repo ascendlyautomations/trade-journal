@@ -6,7 +6,15 @@ import "../../../propFirmDesktop.css"
 import "@/app/components/propfirm/propfirmV2Canvas.css"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react"
 import { supabase } from "@/lib/supabaseClient"
 import {
   buildPropfirmEquityCurveData,
@@ -117,9 +125,11 @@ import { resolveAccountModeForSave } from "@/lib/createAccountForm"
 import { invalidateAccountsCache } from "@/lib/appDataCache"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import {
-  invalidatePropFirmBootstrap,
+  getPropFirmBootstrapInvalidateEpoch,
   readPropFirmBootstrapCache,
+  subscribePropFirmBootstrapCache,
 } from "@/lib/backendV2/propFirmBootstrapCache"
+import { invalidateBackendV2FinancialCaches } from "@/lib/backendV2/financialCacheInvalidation.ts"
 import type { PropFirmBootstrapV1 } from "@/lib/backendV2/propFirmBootstrapContracts"
 import {
   loadPropFirmBootstrapForUser,
@@ -266,6 +276,11 @@ export default function PropFirmPage() {
   const propFirmBootstrapRef = useRef<PropFirmBootstrapV1 | null>(null)
   const propFirmLoadGenerationRef = useRef(0)
   const appliedPropFirmAccountRef = useRef<string | null>(null)
+  const propFirmBootstrapInvalidateEpoch = useSyncExternalStore(
+    subscribePropFirmBootstrapCache,
+    getPropFirmBootstrapInvalidateEpoch,
+    getPropFirmBootstrapInvalidateEpoch
+  )
 
   const isAllAccountsView = accountFilter === PROPFIRM_ALL_ACCOUNTS_VALUE
 
@@ -592,7 +607,13 @@ export default function PropFirmPage() {
     return () => {
       cancelled = true
     }
-  }, [propFirmV2Active, planChecked, hasProAccess, user?.id])
+  }, [
+    propFirmV2Active,
+    planChecked,
+    hasProAccess,
+    user?.id,
+    propFirmBootstrapInvalidateEpoch,
+  ])
 
   useEffect(() => {
     if (propFirmV2Active) return
@@ -994,7 +1015,11 @@ export default function PropFirmPage() {
       })
       setAccountFilter(String(funded.id))
       invalidateAccountsCache(user.id)
-      invalidatePropFirmBootstrap(user.id)
+      invalidateBackendV2FinancialCaches(user.id, [
+        "prop_firm_bootstrap",
+        "expenses",
+        "withdrawals_ledger",
+      ])
       propFirmBootstrapRef.current = null
       closeEvalMilestoneFlow()
       showPopup({

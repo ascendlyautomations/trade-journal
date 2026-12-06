@@ -37,6 +37,10 @@ export const BackendV2FlagKeys = [
   "tradeDetail",
   "settings",
   "propFirm",
+  "dashboardAnalyticsV3",
+  "calendarAnalyticsV2",
+  "tradesList",
+  "tradeJournalSummaryV2",
 ] as const
 
 export type BackendV2FlagKey = (typeof BackendV2FlagKeys)[number]
@@ -60,6 +64,10 @@ export const BackendV2FlagNames: Record<BackendV2FlagKey, string> = {
   tradeDetail: "backendV2.tradeDetail",
   settings: "backendV2.settings",
   propFirm: "backendV2.propFirm",
+  dashboardAnalyticsV3: "backendV2.dashboardAnalyticsV3",
+  calendarAnalyticsV2: "backendV2.calendarAnalyticsV2",
+  tradesList: "backendV2.tradesList",
+  tradeJournalSummaryV2: "backendV2.tradeJournalSummaryV2",
 }
 
 const DEFAULTS: Record<BackendV2FlagKey, boolean> = {
@@ -80,6 +88,10 @@ const DEFAULTS: Record<BackendV2FlagKey, boolean> = {
   tradeDetail: false,
   settings: false,
   propFirm: false,
+  dashboardAnalyticsV3: false,
+  calendarAnalyticsV2: false,
+  tradesList: false,
+  tradeJournalSummaryV2: false,
 }
 
 /**
@@ -125,6 +137,14 @@ function envRaw(flag: BackendV2FlagKey): string | undefined {
       return process.env.NEXT_PUBLIC_BACKEND_V2_SETTINGS
     case "propFirm":
       return process.env.NEXT_PUBLIC_BACKEND_V2_PROP_FIRM
+    case "dashboardAnalyticsV3":
+      return process.env.NEXT_PUBLIC_BACKEND_V2_DASHBOARD_ANALYTICS_V3
+    case "calendarAnalyticsV2":
+      return process.env.NEXT_PUBLIC_BACKEND_V2_CALENDAR_ANALYTICS_V2
+    case "tradesList":
+      return process.env.NEXT_PUBLIC_BACKEND_V2_TRADES_LIST
+    case "tradeJournalSummaryV2":
+      return process.env.NEXT_PUBLIC_BACKEND_V2_TRADE_JOURNAL_SUMMARY_V2
     default:
       return undefined
   }

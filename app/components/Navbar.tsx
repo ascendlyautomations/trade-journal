@@ -349,7 +349,12 @@ export default function Navbar() {
 
   useEffect(() => {
     const onMessagesRefresh = () => {
-      if (isBackendV2Enabled("messageThreads")) return
+      if (
+        isBackendV2Enabled("messageThreads") ||
+        isBackendV2Enabled("messages")
+      ) {
+        return
+      }
       void fetchUnreadMessages()
     }
     window.addEventListener("tj-unread-messages-refresh", onMessagesRefresh)

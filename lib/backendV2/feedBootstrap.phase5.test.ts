@@ -51,6 +51,16 @@ describe("Backend V2 feed cutover (Phase 5)", () => {
       engagementIdx > restIdx,
       "engagement fallback must stay on the legacy path after the V2 return"
     )
+    const dedupeAfterRpc = src.indexOf("dedupeFeedItems", rpcLoadIdx)
+    assert.ok(
+      dedupeAfterRpc > rpcLoadIdx && dedupeAfterRpc < restIdx,
+      "V2 pagination must dedupe appended items before legacy REST fan-out"
+    )
+    const engMapsIdx = src.indexOf("feedBootstrapEngagementMaps(bootstrap)")
+    assert.ok(
+      engMapsIdx > rpcLoadIdx && engMapsIdx < restIdx,
+      "V2 path must hydrate engagement from bootstrap without loadEngagementForPosts"
+    )
   })
 })
 export {}

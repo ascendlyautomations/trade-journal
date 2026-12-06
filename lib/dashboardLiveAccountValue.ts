@@ -447,10 +447,14 @@ export function computeLiveLedgerAccountValue(
   account: { account_size?: unknown },
   trades: readonly { account_id?: unknown; pnl?: unknown }[],
   accountId: string,
-  ledgerEntries: ReadonlyArray<{ amount: number }>
+  ledgerEntries: ReadonlyArray<{ amount: number }>,
+  lifetimeRealizedPnLOverride?: number | null
 ): number {
   const startingBalance = parseAccountSizeToNumber(account)
-  const lifetimeRealizedPnL = sumLifetimeRealizedPnLForAccount(trades, accountId)
+  const lifetimeRealizedPnL =
+    typeof lifetimeRealizedPnLOverride === "number"
+      ? lifetimeRealizedPnLOverride
+      : sumLifetimeRealizedPnLForAccount(trades, accountId)
   return ledgerTrackedBalance(
     startingBalance,
     lifetimeRealizedPnL,

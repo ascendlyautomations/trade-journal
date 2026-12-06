@@ -35,11 +35,20 @@ export const BackendV2RpcNames = {
   leaderboard: "rpc_v1_leaderboard_bootstrap",
   calendar: "rpc_v1_calendar_bootstrap",
   tradesList: "rpc_v1_trades_list_bootstrap",
+  tradesListV2: "rpc_v1_trades_list_bootstrap_v2",
   tradeDetail: "rpc_v1_trade_detail_bootstrap",
   postDetail: "rpc_v1_post_detail_bootstrap",
   settings: "rpc_v1_settings_bootstrap",
   gettingStarted: "rpc_v1_getting_started_signals",
   propFirm: "rpc_v1_prop_firm_bootstrap",
+  analyticsDashboardBootstrapV3: "rpc_v1_analytics_dashboard_bootstrap_v3",
+  analyticsDashboardAccountChartsV3:
+    "rpc_v1_analytics_dashboard_account_charts_v3",
+  analyticsDashboardAggregateChartsV3:
+    "rpc_v1_analytics_dashboard_aggregate_charts_v3",
+  analyticsDailyRangeBootstrap: "rpc_v1_analytics_daily_range_bootstrap",
+  analyticsCalendarDayTrades: "rpc_v1_analytics_calendar_day_trades",
+  analyticsRevision: "rpc_v1_analytics_revision",
 } as const
 
 export type BackendV2RpcName =

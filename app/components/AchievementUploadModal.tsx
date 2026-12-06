@@ -669,7 +669,8 @@ export default function AchievementUploadModal({
                 supabase,
                 payoutToRecord.accountId,
                 payoutToRecord.input,
-                payoutToRecord.nextCycleNumber
+                payoutToRecord.nextCycleNumber,
+                userId
               )
 
             if (payoutError || !cycle) {

@@ -129,7 +129,12 @@ import {
 } from "@/lib/appDataCache"
 import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
 import { useDashboardModals } from "./useDashboardModals"
-import { useDashboardAnalytics } from "./useDashboardAnalytics"
+import { useDashboardAnalyticsSource } from "./useDashboardAnalyticsSource"
+import {
+  dashboardAnalyticsV3Eligible,
+  dashboardSkipAnalyticsHistory,
+} from "@/lib/analytics/dashboardAnalyticsV3Eligibility"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import DashboardLiveAccountValueMetric from "../../components/dashboard/DashboardLiveAccountValueMetric"
 import { useDashboardLiveAccountBundle } from "../../components/dashboard/useDashboardLiveAccountBundle"
 import { resolveDashboardLiveSingleAccountId } from "@/lib/dashboardLiveAccountValue"
@@ -257,9 +262,6 @@ export default function Dashboard() {
     setProfile,
     refreshProfile,
   } = useUserProfile()
-  const { trades, loading: tradesLoading } = useCachedTrades(user?.id, {
-    analyticsHistory: true,
-  })
   const tradesLoadError = useTradesLoadError(user?.id)
   const { accounts: accountRows, loading: accountsLoading } =
     useCachedAccounts(user?.id)
@@ -329,6 +331,21 @@ export default function Dashboard() {
   const [customRangeEnd, setCustomRangeEnd] = useState("")
   const [selectedDate, setSelectedDate] = useState("")
   const [showPublicOnly, setShowPublicOnly] = useState(false)
+  const v3EligibilityInput = {
+    userId: user?.id,
+    accountFilter,
+    accountTypeFilter,
+    timeFilter,
+    selectedDate,
+    customRangeStart,
+    customRangeEnd,
+    showPublicOnly,
+    isDemo: isDashboardDemoExperience(user?.id),
+  }
+  const skipAnalyticsHistory = dashboardSkipAnalyticsHistory(v3EligibilityInput)
+  const { trades, loading: tradesLoading } = useCachedTrades(user?.id, {
+    analyticsHistory: !(skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")),
+  })
   const [showControls, setShowControls] = useState(false)
   const [equityDrawdownSheetOpen, setEquityDrawdownSheetOpen] = useState(false)
   const [showEquity, setShowEquity] = useState(true)
@@ -373,6 +390,14 @@ export default function Dashboard() {
     const m: Record<string, DashboardAccountRow> = {}
     accountRows.forEach((acc) => {
       m[String(acc.id)] = acc
+    })
+    return m
+  }, [accountRows])
+
+  const accountShowInDropdowns = useMemo(() => {
+    const m: Record<string, boolean> = {}
+    accountRows.forEach((acc) => {
+      m[String(acc.id)] = acc.show_in_account_dropdowns !== false
     })
     return m
   }, [accountRows])
@@ -570,14 +595,18 @@ export default function Dashboard() {
     const currentUserId = user?.id
     if (!currentUserId) return
 
+    const refreshTrades =
+      skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")
+        ? ensureTradesLoaded(supabase, currentUserId, { force: true })
+        : ensureTradesLoaded(supabase, currentUserId, {
+            force: true,
+            analyticsHistory: true,
+          })
     await Promise.all([
-      ensureTradesLoaded(supabase, currentUserId, {
-        force: true,
-        analyticsHistory: true,
-      }),
+      refreshTrades,
       ensureAccountsLoaded(supabase, currentUserId, { force: true }),
     ])
-  }, [user?.id])
+  }, [user?.id, skipAnalyticsHistory])
 
   const handleImportModalComplete = useCallback(async () => {
     closeImport()
@@ -924,7 +953,7 @@ export default function Dashboard() {
     insightBestWeekday,
     insightBestWeekdayAvg,
     hasTradingDayTimeSource,
-  } = useDashboardAnalytics({
+  } = useDashboardAnalyticsSource({
     deferredTradesExcludingBacktest,
     showPublicOnly,
     accountFilter,
@@ -936,6 +965,8 @@ export default function Dashboard() {
     accountById,
     copyGroupAccountIds,
     userId: user?.id,
+    copyGroups,
+    accountShowInDropdowns,
   })
 
   const handleChartDrilldown = useCallback(

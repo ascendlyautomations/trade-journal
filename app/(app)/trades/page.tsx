@@ -63,6 +63,12 @@ import {
   type TradesResultFilter,
 } from "@/lib/tradesPageFilters"
 import { buildTradesPageDisplayPipeline } from "@/lib/tradesPagePipeline"
+import { groupTradesForTradesPageDisplay } from "@/lib/copyTradePresentation"
+import {
+  resolveTradesListV2Mode,
+  tradesListV2Eligible,
+} from "@/lib/trades/tradesListV2Eligibility"
+import { useTradesListV2 } from "@/lib/trades/useTradesListV2"
 
 const QuickTradeModal = dynamic(
   () => import("../../components/QuickTradeModal"),
@@ -71,44 +77,13 @@ const QuickTradeModal = dynamic(
 
 export default function TradesPage() {
   const { user, profile: gateProfile, loading: profileLoading } = useUserProfile()
-  const { trades: cachedTrades, loading: tradesLoading, refresh: refreshTrades } =
-    useCachedTrades(user?.id, { fullHistory: true })
   const tradesLoadErrorRaw = useTradesLoadError(user?.id)
-  const tradesLoadError = useMemo(
-    () => mobileWebTradesLoadErrorMessage(tradesLoadErrorRaw),
-    [tradesLoadErrorRaw]
-  )
   const [tradesRetrying, setTradesRetrying] = useState(false)
   const {
     accounts: accountRows,
     loading: accountsLoading,
     refresh: refreshAccounts,
   } = useCachedAccounts(user?.id)
-  const trades = useMemo(
-    () => excludeBacktestTrades([...cachedTrades]),
-    [cachedTrades]
-  )
-  const tradesHasCachedData =
-    user?.id != null && getCachedTrades(user.id) != null
-  const accountsHasCachedData =
-    user?.id != null && getCachedAccounts(user.id) != null
-
-  const loading =
-    (profileLoading && !gateProfile) ||
-    (tradesLoading &&
-      cachedTrades.length === 0 &&
-      !tradesHasCachedData &&
-      !tradesLoadError) ||
-    (accountsLoading && accountRows.length === 0 && !accountsHasCachedData)
-
-  const handleRetryTradesLoad = useCallback(async () => {
-    setTradesRetrying(true)
-    try {
-      await Promise.all([refreshTrades(), refreshAccounts()])
-    } finally {
-      setTradesRetrying(false)
-    }
-  }, [refreshAccounts, refreshTrades])
 
   const { presentFeature, access, proFeatureUnlocked } = useProGate(gateProfile)
   const isPro = access !== "free"
@@ -144,6 +119,91 @@ export default function TradesPage() {
   const [sortBy, setSortBy] = useState<TradesSortKey>("newest")
   const [chartDrilldown, setChartDrilldown] =
     useState<DashboardChartDrilldownSeed | null>(null)
+
+  const tradesV2Mode = resolveTradesListV2Mode({
+    userId: user?.id,
+    isDemo: isDemoModeActive(),
+    chartDrilldown,
+    accountFilter,
+    selectedDate,
+    advancedFilters,
+  })
+  const tradesV2Eligible = tradesListV2Eligible({
+    userId: user?.id,
+    isDemo: isDemoModeActive(),
+    chartDrilldown,
+    accountFilter,
+    selectedDate,
+    advancedFilters,
+  })
+  const tradesV2FetchAll = tradesV2Mode === "fetch_all"
+
+  const {
+    trades: v2Trades,
+    loading: v2Loading,
+    error: v2Error,
+    hasMore: v2HasMore,
+    loadMore: v2LoadMore,
+    refresh: v2Refresh,
+  } = useTradesListV2({
+    userId: user?.id,
+    enabled: tradesV2Eligible,
+    fetchAllPages: tradesV2FetchAll,
+    accountFilter,
+    accountTypeFilter,
+    showPublicOnly,
+    timeframe,
+    customRangeStart,
+    customRangeEnd,
+    selectedDate,
+    resultFilter,
+    sortBy,
+    searchQuery,
+    advancedFilters,
+  })
+
+  const {
+    trades: legacyCachedTrades,
+    loading: legacyTradesLoading,
+    refresh: legacyRefreshTrades,
+  } = useCachedTrades(user?.id, { fullHistory: !tradesV2Eligible })
+
+  const cachedTrades = tradesV2Eligible ? v2Trades : legacyCachedTrades
+  const tradesLoading = tradesV2Eligible ? v2Loading : legacyTradesLoading
+  const refreshTrades = tradesV2Eligible ? v2Refresh : legacyRefreshTrades
+
+  const tradesLoadError = useMemo(() => {
+    if (tradesV2Eligible && v2Error) return v2Error
+    return mobileWebTradesLoadErrorMessage(tradesLoadErrorRaw)
+  }, [tradesV2Eligible, v2Error, tradesLoadErrorRaw])
+
+  const trades = useMemo(
+    () => excludeBacktestTrades([...cachedTrades]),
+    [cachedTrades]
+  )
+  const tradesHasCachedData = tradesV2Eligible
+    ? cachedTrades.length > 0
+    : user?.id != null && getCachedTrades(user.id) != null
+  const accountsHasCachedData =
+    user?.id != null && getCachedAccounts(user.id) != null
+
+  const loading =
+    (profileLoading && !gateProfile) ||
+    (tradesLoading &&
+      cachedTrades.length === 0 &&
+      !tradesHasCachedData &&
+      !tradesLoadError) ||
+    (accountsLoading && accountRows.length === 0 && !accountsHasCachedData)
+
+  const handleRetryTradesLoad = useCallback(async () => {
+    setTradesRetrying(true)
+    try {
+      await Promise.all([refreshTrades(), refreshAccounts()])
+    } finally {
+      setTradesRetrying(false)
+    }
+  }, [refreshAccounts, refreshTrades])
+
   const [tradeReelsByTradeId, setTradeReelsByTradeId] = useState<
     Record<string, ReelRow>
   >({})
@@ -365,8 +425,9 @@ export default function TradesPage() {
         return
       }
       await deleteUserTrade(supabase, id, { userId: user?.id })
+      if (tradesV2Eligible) await v2Refresh()
     },
-    [user?.id]
+    [user?.id, tradesV2Eligible, v2Refresh]
   )
 
   const { requestDelete: handleDeleteTrade, confirmModalProps } =
@@ -491,7 +552,8 @@ export default function TradesPage() {
       return
     }
     setEditingTrade(null)
-  }, [])
+    void refreshTrades()
+  }, [refreshTrades])
 
   const handleTimeframeChange = useCallback((value: string) => {
     setTimeframe(value)
@@ -571,6 +633,7 @@ export default function TradesPage() {
   )
 
   const dateScopedTrades = useMemo(() => {
+    if (tradesV2Eligible) return accountScopedTrades
     const now = new Date()
     return accountScopedTrades.filter((trade) => {
       if (selectedDate?.trim()) {
@@ -585,6 +648,7 @@ export default function TradesPage() {
       )
     })
   }, [
+    tradesV2Eligible,
     accountScopedTrades,
     timeframe,
     selectedDate,
@@ -592,9 +656,13 @@ export default function TradesPage() {
     customRangeEnd,
   ])
 
-  const { eligibleTrades, tradeListItems } = useMemo(
-    () =>
-      buildTradesPageDisplayPipeline({
+  const { eligibleTrades, tradeListItems } = useMemo(() => {
+    if (tradesV2Eligible && !tradesV2FetchAll) {
+      const items = groupTradesForTradesPageDisplay(dateScopedTrades)
+      return { eligibleTrades: dateScopedTrades, tradeListItems: items }
+    }
+    if (tradesV2Eligible && tradesV2FetchAll) {
+      return buildTradesPageDisplayPipeline({
         trades: dateScopedTrades,
         chartDrilldown,
         advancedFilters,
@@ -602,17 +670,46 @@ export default function TradesPage() {
         searchQuery,
         sortBy,
         accountById,
-      }),
-    [
-      dateScopedTrades,
+      })
+    }
+    return buildTradesPageDisplayPipeline({
+      trades: dateScopedTrades,
       chartDrilldown,
       advancedFilters,
       resultFilter,
       searchQuery,
       sortBy,
       accountById,
-    ]
-  )
+    })
+  }, [
+    tradesV2Eligible,
+    tradesV2FetchAll,
+    dateScopedTrades,
+    chartDrilldown,
+    advancedFilters,
+    resultFilter,
+    searchQuery,
+    sortBy,
+    accountById,
+  ])
+
+  const handleLoadMoreWithV2 = useCallback(() => {
+    handleLoadMore()
+    if (
+      tradesV2Eligible &&
+      visibleCount + 10 >= tradeListItems.length &&
+      v2HasMore
+    ) {
+      void v2LoadMore()
+    }
+  }, [
+    handleLoadMore,
+    tradesV2Eligible,
+    visibleCount,
+    tradeListItems.length,
+    v2HasMore,
+    v2LoadMore,
+  ])
 
   useEffect(() => {
     if (!selectedTrade?.id) return
@@ -792,7 +889,7 @@ export default function TradesPage() {
             onSendTrade={handleSendTrade}
             onAnalyzeTrade={handleAnalyzeTrade}
             onImageClick={handleImageClick}
-            onLoadMore={handleLoadMore}
+            onLoadMore={handleLoadMoreWithV2}
             onImportCsv={handleImportCsv}
             tradesLoadError={tradesLoadError}
             onRetryTradesLoad={() => void handleRetryTradesLoad()}

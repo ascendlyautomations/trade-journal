@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabaseClient"
-import { createStorySignedMediaUrl } from "@/lib/storySignedMedia"
+import { getStorySignedMediaUrlCached } from "@/lib/storySignedMediaCache"
 type StoryMediaLike = {
   image_url?: string | null
   storage_path?: string | null
@@ -21,7 +21,7 @@ export function useStorySignedPlaybackUrl(
         setUrl(null)
         return
       }
-      const signed = await createStorySignedMediaUrl(supabase, story)
+      const signed = await getStorySignedMediaUrlCached(supabase, story)
       if (!cancelled) {
         setUrl(signed)
       }

@@ -288,6 +288,7 @@ export function applyBrokerImportedTradeToCache(
       : [...current, row]
   setTradesCache(userId, next.slice().sort(compareTradesNewestFirst))
   notifyStreaksInvalidated(userId)
+  notifyAchievementsInvalidated(userId)
   notifyTradingReportsInvalidated(userId)
   return { needsWindowLoad: false }
 }
@@ -371,9 +372,45 @@ function notifyStreaksInvalidated(userId: string) {
     .catch(() => {})
 }
 
+function notifyAchievementsInvalidated(userId: string) {
+  void import("./userAchievementsCache")
+    .then(({ invalidateUserAchievementsCache }) =>
+      invalidateUserAchievementsCache(userId)
+    )
+    .catch(() => {})
+}
+
 function notifyTradingReportsInvalidated(userId: string) {
   void import("./tradingReports/tradingReportCache")
     .then(({ invalidateTradingReportsCache }) => invalidateTradingReportsCache(userId))
+    .catch(() => {})
+}
+
+function notifyBackendV2AnalyticsInvalidated(userId: string) {
+  void import("./backendV2/analyticsCacheInvalidation")
+    .then(({ invalidateBackendV2AnalyticsCaches }) =>
+      invalidateBackendV2AnalyticsCaches(userId)
+    )
+    .catch(() => {})
+}
+
+function notifyBackendV2FinancialInvalidated(userId: string) {
+  void import("./backendV2/financialCacheInvalidation")
+    .then(({ invalidateBackendV2FinancialCaches }) =>
+      invalidateBackendV2FinancialCaches(userId, ["prop_firm_bootstrap"])
+    )
+    .catch(() => {})
+}
+
+function notifyBackendV2AiInvalidated(userId: string) {
+  void import("./backendV2/aiCacheInvalidation")
+    .then(({ invalidateBackendV2AiCaches }) => invalidateBackendV2AiCaches(userId))
+    .catch(() => {})
+}
+
+function notifyBackendV2ToolsInvalidated(userId: string) {
+  void import("./backendV2/e2ToolsCacheInvalidation.ts")
+    .then(({ invalidateBackendV2ToolsCaches }) => invalidateBackendV2ToolsCaches(userId))
     .catch(() => {})
 }
 
@@ -381,20 +418,34 @@ export function invalidateTradesCache(userId: string) {
   const entry = tradesByUser.get(userId)
   if (!entry || entry.invalidated) {
     notifyStreaksInvalidated(userId)
+    notifyAchievementsInvalidated(userId)
     notifyTradingReportsInvalidated(userId)
+    notifyBackendV2AnalyticsInvalidated(userId)
+    notifyBackendV2FinancialInvalidated(userId)
+    notifyBackendV2AiInvalidated(userId)
+    notifyBackendV2ToolsInvalidated(userId)
     return
   }
   tradesByUser.set(userId, { ...entry, invalidated: true })
   notify()
   notifyStreaksInvalidated(userId)
+  notifyAchievementsInvalidated(userId)
   notifyTradingReportsInvalidated(userId)
+  notifyBackendV2AnalyticsInvalidated(userId)
+  notifyBackendV2FinancialInvalidated(userId)
+  notifyBackendV2AiInvalidated(userId)
+  notifyBackendV2ToolsInvalidated(userId)
 }
 
 export function invalidateAccountsCache(userId: string) {
   const entry = accountsByUser.get(userId)
-  if (!entry || entry.invalidated) return
+  if (!entry || entry.invalidated) {
+    notifyBackendV2FinancialInvalidated(userId)
+    return
+  }
   accountsByUser.set(userId, { ...entry, invalidated: true })
   notify()
+  notifyBackendV2FinancialInvalidated(userId)
 }
 
 export function invalidateAllAppDataForUser(userId: string) {
@@ -409,6 +460,12 @@ export function clearAppDataCache() {
   analyticsHistoryInFlight.clear()
   richRowsByIdInFlight.clear()
   brokerPatchesByUser.clear()
+  void import("./backendV2/aiCacheInvalidation")
+    .then(({ invalidateBackendV2AiCaches }) => invalidateBackendV2AiCaches())
+    .catch(() => {})
+  void import("./backendV2/e2ToolsCacheInvalidation.ts")
+    .then(({ invalidateBackendV2ToolsCaches }) => invalidateBackendV2ToolsCaches())
+    .catch(() => {})
   notify()
 }
 

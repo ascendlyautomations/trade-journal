@@ -12,9 +12,8 @@ import {
   markTradovateLoginImportDismissedThisSession,
   markTradovateLoginImportPromptShown,
 } from "@/lib/brokerImport/tradovateLoginImportSession"
-import { queueBrokerEnrichment } from "@/lib/brokerEnrichment/queueBrokerEnrichment"
-import { invalidateBrokerEnrichmentPendingCount } from "@/lib/brokerEnrichment/brokerEnrichmentPendingCount"
-import { invalidateTradesCache } from "@/lib/appDataCache"
+import { reconcileBrokerImportMutation } from "@/lib/integrations/brokerImportReconciliation"
+import { supabase } from "@/lib/supabaseClient"
 import BrokerImportModalShell, {
   BrokerImportLoadingBody,
   brokerImportFooterActionsClass,
@@ -146,16 +145,18 @@ export default function BrokerTradovateLoginImportGate() {
         }
         const ids = data.newTradeIds ?? []
         const created = data.totalTradesCreated ?? ids.length
-        invalidateTradesCache(user.id)
-        invalidateBrokerEnrichmentPendingCount(user.id)
 
         if (created === 0 || ids.length === 0) {
           setStep("caught_up")
           return
         }
 
+        await reconcileBrokerImportMutation({
+          userId: user.id,
+          client: supabase,
+          newTradeIds: ids,
+        })
         closeAll()
-        queueBrokerEnrichment(ids)
       } catch (err) {
         setImportError(
           err instanceof Error ? err.message : "Could not import trades."

@@ -8,6 +8,7 @@ import {
   readMessagingBootstrapCache,
   writeMessagingBootstrapCache,
 } from "./messagingBootstrapCache.ts"
+import { isBackendV2Enabled } from "./flags.ts"
 import { patchSessionBadges } from "./sessionBootstrapCache.ts"
 
 export const MESSAGING_INBOX_CONVERSATION_UNREAD_PATCH =
@@ -122,4 +123,93 @@ export function patchMessagingInboxAfterThreadRead(input: {
   }
 
   return detail
+}
+
+export type MessagingInboxIncomingPatchInput = {
+  userId: string
+  conversationId: string
+  lastMessagePreview?: string | null
+  lastMessageAt?: string | null
+  /** When false, only reorder / update preview (active thread). */
+  incrementUnread: boolean
+}
+
+/** Inbox + badge patch for realtime INSERT without `get_conversation_unread_counts`. */
+export function patchMessagingInboxAfterIncomingMessage(
+  input: MessagingInboxIncomingPatchInput
+): MessagingInboxUnreadPatchDetail | null {
+  const userId = input.userId.trim()
+  const conversationId = input.conversationId.trim()
+  if (!userId || !conversationId) return null
+
+  const cacheKey = messagingBootstrapCacheKey({ userId })
+  const cached = readMessagingBootstrapCache(cacheKey)
+
+  let dmUnreadTotal = cached?.data.dm_unread_total ?? 0
+  let conversationUnread = 0
+
+  if (cached) {
+    const row = cached.data.conversations.find((c) => c.id === conversationId)
+    conversationUnread = row?.unread_count ?? 0
+    if (input.incrementUnread) {
+      conversationUnread += 1
+      dmUnreadTotal += 1
+    }
+
+    const conversations = cached.data.conversations.map((c) => {
+      if (c.id !== conversationId) return c
+      return {
+        ...c,
+        unread_count: conversationUnread,
+        last_message: input.lastMessagePreview ?? c.last_message,
+        last_message_at: input.lastMessageAt ?? c.last_message_at,
+      }
+    })
+
+    writeMessagingBootstrapCache(
+      cacheKey,
+      userId,
+      {
+        ...cached,
+        data: {
+          ...cached.data,
+          conversations,
+          dm_unread_total: dmUnreadTotal,
+        },
+      },
+      "cache"
+    )
+  } else if (input.incrementUnread) {
+    dmUnreadTotal += 1
+    conversationUnread = 1
+  }
+
+  patchSessionBadges(userId, { dm_unread: dmUnreadTotal })
+  patchInboxSessionConversations(userId, conversationId, conversationUnread)
+
+  const detail: MessagingInboxUnreadPatchDetail = {
+    userId,
+    conversationId,
+    unreadCount: conversationUnread,
+    dmUnreadTotal,
+  }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(MESSAGING_INBOX_CONVERSATION_UNREAD_PATCH, { detail })
+    )
+    window.dispatchEvent(
+      new CustomEvent(MESSAGING_DM_UNREAD_LOCAL_PATCH, {
+        detail: { userId, dmUnread: dmUnreadTotal },
+      })
+    )
+  }
+
+  return detail
+}
+
+export function shouldUseMessagingLocalUnreadPatch(): boolean {
+  return (
+    isBackendV2Enabled("messageThreads") || isBackendV2Enabled("messages")
+  )
 }

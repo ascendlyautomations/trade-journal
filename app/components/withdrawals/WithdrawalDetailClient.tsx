@@ -185,7 +185,12 @@ export default function WithdrawalDetailClient({
     const cycleId = item.id.replace(/^cycle:/, "")
     setDeleteBusy(true)
     setActionError(null)
-    const result = await deletePropPayout(supabase, cycleId, drawdownBehavior)
+    const result = await deletePropPayout(
+      supabase,
+      cycleId,
+      drawdownBehavior,
+      user.id
+    )
     setDeleteBusy(false)
     if (!result.ok) {
       setActionError(result.message)

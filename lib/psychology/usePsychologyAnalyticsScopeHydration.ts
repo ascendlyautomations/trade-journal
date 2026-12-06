@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { isProActive } from "@/lib/subscription"
 import { useCachedAccounts, useCachedTrades } from "@/lib/useAppDataCache"
+import { usePsychologyScopedTrades } from "./usePsychologyScopedTrades.ts"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import { useCopyTradingGroups } from "@/lib/useCopyTradingGroups"
 import type { AccountRowForDisplay } from "@/lib/tradeAccountDisplay"
 import {
@@ -38,12 +40,21 @@ import { computeScopePsychologyTradeMetrics } from "./scopePsychologyTradeMetric
 export function usePsychologyAnalyticsScopeHydration() {
   const { user, profile } = useUserProfile()
   const isPro = isProActive(profile)
-  const { trades: ownerTrades, loading: tradesLoading } = useCachedTrades(user?.id)
-  const tradesReady = !tradesLoading
   const { accounts } = useCachedAccounts(user?.id)
   const [prefs, setPrefs] = useState<PsychologyAnalyticsScopePrefs>(() =>
     initialPsychologyAnalyticsScopePrefs()
   )
+  const psychologyV2 =
+    isBackendV2Enabled("tradesList") &&
+    isBackendV2Enabled("tradeJournalSummaryV2")
+  const scoped = usePsychologyScopedTrades(user?.id, prefs)
+  const { trades: legacyTrades, loading: legacyTradesLoading } = useCachedTrades(
+    user?.id
+  )
+  const ownerTrades = psychologyV2 && scoped.v2Active ? scoped.trades : legacyTrades
+  const tradesLoading =
+    psychologyV2 && scoped.v2Active ? scoped.loading : legacyTradesLoading
+  const tradesReady = !tradesLoading
   const [copyGroupsRequested, setCopyGroupsRequested] = useState(false)
   useEffect(() => {
     if (isCopyGroupFilterValue(prefs.accountFilter)) {

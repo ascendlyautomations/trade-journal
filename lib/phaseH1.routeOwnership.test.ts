@@ -41,7 +41,7 @@ describe("Phase H1 — Trades ownership", () => {
     )
     assert.match(src, /useCachedTrades/)
     assert.match(src, /useCachedAccounts/)
-    assert.match(src, /displayedTrades/)
+    assert.match(src, /tradeListItems\.slice\(0, visibleCount\)/)
     assert.match(src, /fetchReelsByTradeIds/)
     assert.doesNotMatch(src, /rpc_v1_trades_page_bootstrap/)
     assert.doesNotMatch(src, /\.from\("trades"\)/)

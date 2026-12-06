@@ -2,7 +2,14 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import PropFirmExpenseEditorModal from "@/app/components/propFirmExpenses/PropFirmExpenseEditorModal"
 import PropFirmExpenseTaxExportModal from "@/app/components/propFirmExpenses/PropFirmExpenseTaxExportModal"
 import TrackerIncomeEditorModal from "@/app/components/propFirmExpenses/TrackerIncomeEditorModal"
@@ -28,13 +35,16 @@ import {
   filterPropFirmExpenses,
   formatCents,
   loadExpenseCategories,
+  getPropFirmExpenseCacheGeneration,
   loadPropFirmExpenses,
   saveExpenseCategory,
+  subscribePropFirmExpenseCache,
   summarizeExpenseTracker,
   updatePropFirmExpense,
   type PropFirmExpenseDraft,
   type PropFirmExpenseRecord,
 } from "@/lib/propFirmExpenses"
+import { FINANCIAL_INVALIDATION_EVENT } from "@/lib/backendV2/financialCacheInvalidation.ts"
 import {
   DEFAULT_TAX_RESERVE_PERCENT,
   TAX_RESERVE_PRESETS,
@@ -124,6 +134,11 @@ export default function PropFirmExpensesPageContent() {
   const [assignments, setAssignments] = useState<Record<string, string>>({})
   const reserveSaveTimer = useRef<number | null>(null)
   const didAutoPresentGate = useRef(false)
+  const expenseCacheGeneration = useSyncExternalStore(
+    subscribePropFirmExpenseCache,
+    getPropFirmExpenseCacheGeneration,
+    getPropFirmExpenseCacheGeneration
+  )
 
   const applyPreviewSample = useCallback(() => {
     setExpenses(demoBundle.expenses)
@@ -173,8 +188,23 @@ export default function PropFirmExpensesPageContent() {
   )
 
   useEffect(() => {
-    void reload(false)
-  }, [reload])
+    void reload(expenseCacheGeneration > 0)
+  }, [reload, expenseCacheGeneration])
+
+  useEffect(() => {
+    if (previewSampleOnly) return
+    const onFinancialInvalidation = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId?: string | null }>).detail
+      if (user?.id && detail?.userId && detail.userId !== user.id) return
+      void reload(true)
+    }
+    window.addEventListener(FINANCIAL_INVALIDATION_EVENT, onFinancialInvalidation)
+    return () =>
+      window.removeEventListener(
+        FINANCIAL_INVALIDATION_EVENT,
+        onFinancialInvalidation
+      )
+  }, [previewSampleOnly, reload, user?.id])
 
   useEffect(() => {
     if (previewSampleOnly) return

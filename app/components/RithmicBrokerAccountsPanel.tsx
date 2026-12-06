@@ -6,16 +6,22 @@ import CreateAccountModal, {
 import ActionButton from "@/app/components/ui/ActionButton"
 import { buildRithmicCreateAccountInitialValues } from "@/lib/integrations/rithmic/rithmicBrokerAccountFormDefaults"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
-import { invalidateTradesCache } from "@/lib/appDataCache"
 import { ensureAccountsLoaded } from "@/lib/appDataCache"
 import { invalidateTradingAccountsSettingsCache } from "@/lib/tradingAccountsSettingsCache"
-import { loadTradingAccounts } from "@/lib/tradingAccounts"
+import { loadBrokerLinkEligibleAccounts } from "@/lib/integrations/brokerLinkEligibleAccounts"
+import { createBrokerImportRequestGuard } from "@/lib/integrations/brokerImportRequestGuard"
+import { reconcileBrokerImportMutation } from "@/lib/integrations/brokerImportReconciliation"
+import {
+  loadBrokerConnectionsCached,
+  writeBrokerConnectionAccountsCache,
+  readBrokerConnectionAccountsCache,
+  invalidateBrokerConnectionAccountsCache,
+} from "@/lib/integrations/brokerIntegrationsSessionCache"
+import BrokerLinkExistingModal from "@/app/components/settings/broker/BrokerLinkExistingModal"
 import { supabase } from "@/lib/supabaseClient"
 import { formatRithmicConnectionStatusLabel } from "@/lib/integrations/rithmic/rithmicConnectionStatusLabel"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
-import { queueBrokerEnrichment } from "@/lib/brokerEnrichment/queueBrokerEnrichment"
-import { invalidateBrokerEnrichmentPendingCount } from "@/lib/brokerEnrichment/brokerEnrichmentPendingCount"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 type RithmicConnection = {
   id: string
@@ -79,8 +85,21 @@ export default function RithmicBrokerAccountsPanel({
   const [ownedAccounts, setOwnedAccounts] = useState<{ id: string; name: string }[]>([])
   const [selectedAccountId, setSelectedAccountId] = useState("")
   const [creatingAndLinking, setCreatingAndLinking] = useState(false)
+  const [linkAccountsLoading, setLinkAccountsLoading] = useState(false)
+  const [linkAccountsError, setLinkAccountsError] = useState<string | null>(null)
+  const importGuardRef = useRef(createBrokerImportRequestGuard())
 
   const loadConnectionAccounts = useCallback(async (connectionId: string) => {
+    if (userId) {
+      const cached = readBrokerConnectionAccountsCache<{
+        state: string
+        accounts: BrokerAccount[]
+      }>(userId, connectionId)
+      if (cached) {
+        setAccountsByConnection((prev) => ({ ...prev, [connectionId]: cached }))
+        return
+      }
+    }
     try {
       const headers = await supabaseBearerHeaders()
       const res = await fetch(
@@ -89,6 +108,9 @@ export default function RithmicBrokerAccountsPanel({
       )
       if (!res.ok) throw new Error("Could not load Rithmic accounts.")
       const body = (await res.json()) as { state: string; accounts: BrokerAccount[] }
+      if (userId) {
+        writeBrokerConnectionAccountsCache(userId, connectionId, body)
+      }
       setAccountsByConnection((prev) => ({ ...prev, [connectionId]: body }))
     } catch {
       setAccountsByConnection((prev) => ({
@@ -96,7 +118,7 @@ export default function RithmicBrokerAccountsPanel({
         [connectionId]: { state: "error", accounts: [] },
       }))
     }
-  }, [])
+  }, [userId])
 
   const loadConnections = useCallback(async () => {
     if (!userId) {
@@ -107,14 +129,21 @@ export default function RithmicBrokerAccountsPanel({
     setLoading(true)
     setError(null)
     try {
-      const headers = await supabaseBearerHeaders()
-      const res = await fetch("/api/integrations/rithmic/connections", { headers })
-      if (res.status === 401) {
-        setConnections([])
-        return
-      }
-      if (!res.ok) throw new Error("Could not load Rithmic connections.")
-      const body = (await res.json()) as { connections: RithmicConnection[] }
+      const body = await loadBrokerConnectionsCached({
+        userId,
+        provider: "rithmic",
+        fetch: async () => {
+          const headers = await supabaseBearerHeaders()
+          const res = await fetch("/api/integrations/rithmic/connections", {
+            headers,
+          })
+          if (res.status === 401) {
+            return { connections: [] as RithmicConnection[] }
+          }
+          if (!res.ok) throw new Error("Could not load Rithmic connections.")
+          return (await res.json()) as { connections: RithmicConnection[] }
+        },
+      })
       const list = body.connections ?? []
       setConnections(list)
       await Promise.all(list.map((c) => loadConnectionAccounts(c.id)))
@@ -157,10 +186,26 @@ export default function RithmicBrokerAccountsPanel({
     setLinkTarget({ connectionId, account })
     setLinkMode(account.tradetraxsAccountId ? "link" : "create")
     setSelectedAccountId(account.tradetraxsAccountId ?? "")
-    if (userId) {
-      const { accounts } = await loadTradingAccounts(supabase, userId)
-      setOwnedAccounts(accounts.map((a) => ({ id: a.id, name: a.name })))
+    setLinkAccountsError(null)
+    if (!userId) {
+      setOwnedAccounts([])
+      return
     }
+    setLinkAccountsLoading(true)
+    const { accounts, error: loadErr } = await loadBrokerLinkEligibleAccounts(
+      supabase,
+      userId
+    )
+    setOwnedAccounts(accounts)
+    if (loadErr) {
+      setLinkAccountsError(
+        toUserFacingErrorMessage(
+          new Error(loadErr),
+          "Could not load eligible trading accounts."
+        )
+      )
+    }
+    setLinkAccountsLoading(false)
   }
 
   async function submitCreateAndLink(acc: CreateAccountSavePayload) {
@@ -260,6 +305,8 @@ export default function RithmicBrokerAccountsPanel({
     transientPassword?: string | null
   ) {
     if (!account.tradetraxsAccountId || !userId) return
+    if (syncingMappingId === account.id) return
+    const importGen = importGuardRef.current.beginImport(account.id)
     setSyncingMappingId(account.id)
     setSyncFeedback(null)
     setError(null)
@@ -307,6 +354,7 @@ export default function RithmicBrokerAccountsPanel({
       if (!res.ok) {
         throw new Error(data.summary?.error ?? data.error ?? "Could not import trades.")
       }
+      if (!importGuardRef.current.isCurrent(account.id, importGen)) return
       setImportPasswordPrompt(null)
       setImportPassword("")
       if (data.accounts) {
@@ -328,9 +376,18 @@ export default function RithmicBrokerAccountsPanel({
             : "You're all caught up — no new Rithmic trades."
         )
       }
-      invalidateTradesCache(userId)
-      invalidateBrokerEnrichmentPendingCount(userId)
-      if (newIds.length > 0) queueBrokerEnrichment(newIds)
+      const created = s?.tradesCreated ?? 0
+      const updated = s?.tradesUpdated ?? 0
+      if (created > 0 || updated > 0) {
+        await reconcileBrokerImportMutation({
+          userId,
+          client: supabase,
+          connectionId,
+          newTradeIds: newIds,
+        })
+      } else {
+        invalidateBrokerConnectionAccountsCache(userId, connectionId)
+      }
     } catch (err) {
       setError(toUserFacingErrorMessage(err, "Could not import Rithmic trades."))
     } finally {
@@ -536,48 +593,19 @@ export default function RithmicBrokerAccountsPanel({
       ) : null}
 
       {linkTarget && linkMode === "link" ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f172a] p-5 shadow-xl">
-            <h4 className="text-sm font-semibold text-white">Link Rithmic account</h4>
-            <p className="mt-1 text-sm text-gray-400">{brokerDisplayName}</p>
-            <select
-              className="mt-4 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
-              value={selectedAccountId}
-              onChange={(e) => setSelectedAccountId(e.target.value)}
-            >
-              <option value="">Select account…</option>
-              {ownedAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-lg px-3 py-2 text-sm text-gray-400"
-                onClick={() => setLinkTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50"
-                disabled={!selectedAccountId || busy}
-                onClick={() => void submitLinkExisting()}
-              >
-                Link
-              </button>
-            </div>
-            <button
-              type="button"
-              className="mt-3 text-xs text-blue-300"
-              onClick={() => setLinkMode("create")}
-            >
-              Create new TradeTraxs account instead
-            </button>
-          </div>
-        </div>
+        <BrokerLinkExistingModal
+          brokerLabel="Rithmic"
+          brokerAccountLabel={brokerDisplayName}
+          accounts={ownedAccounts}
+          loading={linkAccountsLoading}
+          loadError={linkAccountsError}
+          selectedAccountId={selectedAccountId}
+          onSelectAccountId={setSelectedAccountId}
+          busy={busy}
+          onSwitchToCreate={() => setLinkMode("create")}
+          onClose={() => setLinkTarget(null)}
+          onConfirm={() => void submitLinkExisting()}
+        />
       ) : null}
     </div>
   )

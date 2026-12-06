@@ -44,7 +44,7 @@ import {
 import { constrainProfileBio } from "@/lib/profileBio"
 import { mirrorAccountSettingsUsernameChangeCount } from "@/lib/profileSplitMirrorWrites"
 
-import { fetchLatestAffiliateApplication, type AffiliateApplicationRow } from "@/lib/affiliateApplication"
+import type { AffiliateApplicationRow } from "@/lib/affiliateApplication"
 import {
   ensureAffiliateConnectLoaded,
   patchAffiliateApplicationCache,
@@ -77,7 +77,13 @@ import type { TradingRulesDraftApi } from "@/app/components/settings/tradingRule
 import CreatePasswordModal from "@/app/components/CreatePasswordModal"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { disableDemoMode, isDemoModeActive } from "@/lib/demo/demoMode"
-import { getAdminCheckResultForUser } from "@/lib/adminUsers"
+import { isUserAdmin } from "@/lib/adminUsers"
+import { createSettingsProfileSaveGuard } from "@/lib/settings/settingsProfileSaveGuard"
+import {
+  reconcileSettingsProfileMutation,
+  reconcileSubscriptionEntitlementMutation,
+} from "@/lib/settings/settingsMutationReconciliation"
+import { ensureAffiliateApplicationLoaded } from "@/lib/affiliateDataRepository"
 import UserReviewModal from "../components/beta/UserReviewModal"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import {
@@ -262,6 +268,7 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
   const savingProfileRef = useRef(false)
+  const profileSaveGuardRef = useRef(createSettingsProfileSaveGuard())
   const formSeededRef = useRef(false)
   const [savingPassword, setSavingPassword] = useState(false)
   const [showCreatePasswordModal, setShowCreatePasswordModal] = useState(false)
@@ -411,6 +418,7 @@ export default function SettingsPage() {
       setSharedProfile((prev) => settingsSaveToSharedSlice(data, prev))
       if (portalReturn) {
         persistSettingsProfileEverywhere(user.id, data)
+        reconcileSubscriptionEntitlementMutation(user.id)
         clearStripePortalReturnParam()
       }
     })()
@@ -436,7 +444,10 @@ export default function SettingsPage() {
     const params = new URLSearchParams(window.location.search)
     if (params.get("checkout") !== "success") return
     if (!user?.id) return
-    void fetchProfile(user.id, { force: true })
+    void (async () => {
+      await fetchProfile(user.id, { force: true })
+      reconcileSubscriptionEntitlementMutation(user.id)
+    })()
   }, [user?.id])
 
   useEffect(() => {
@@ -511,8 +522,8 @@ export default function SettingsPage() {
       return
     }
     let cancelled = false
-    void getAdminCheckResultForUser(user.id, user.email).then((check) => {
-      if (!cancelled) setIsAdmin(check.isAdmin)
+    void isUserAdmin(user.id).then((admin) => {
+      if (!cancelled) setIsAdmin(admin)
     })
     return () => {
       cancelled = true
@@ -581,7 +592,7 @@ export default function SettingsPage() {
   }
 
   async function refreshAffiliateState(userId: string) {
-    const latest = await fetchLatestAffiliateApplication(supabase, userId)
+    const latest = await ensureAffiliateApplicationLoaded(supabase, userId)
     setLatestApp(latest)
   }
 
@@ -619,6 +630,7 @@ export default function SettingsPage() {
 
     savingProfileRef.current = true
     setSavingProfile(true)
+    const saveGen = profileSaveGuardRef.current.begin()
 
     try {
 
@@ -727,6 +739,12 @@ export default function SettingsPage() {
     }
     const previousProfile = profile
     const previousShared = sharedProfile
+    const previousAvatar = String(previousProfile?.avatar_url ?? "")
+    const avatarChanged =
+      Boolean(avatarFile) || String(avatarUrl ?? "") !== previousAvatar
+    const identitySurfaceChanged =
+      (name.trim() || null) !== (previousProfile?.name ?? null) ||
+      constrainProfileBio(bio) !== constrainProfileBio(String(previousProfile?.bio ?? ""))
     setUsername(cleanUsername)
     setProfile(nextProfile)
     persistSettingsProfileEverywhere(user.id, nextProfile)
@@ -765,8 +783,23 @@ export default function SettingsPage() {
       }
     }
 
+    if (!profileSaveGuardRef.current.isCurrent(saveGen)) return
+
     setAvatarFile(null)
     showPopup(feedbackPresets.profileSaveSuccess())
+    reconcileSettingsProfileMutation({
+      userId: user.id,
+      usernameChanged,
+      avatarChanged,
+      identitySurfaceChanged,
+      sessionProfilePatch: {
+        username: cleanUsername,
+        avatar_url: avatarUrl,
+        bio: constrainProfileBio(bio),
+        is_private: resolvedIsPrivate,
+        name: name.trim() || null,
+      },
+    })
     } finally {
       savingProfileRef.current = false
       setSavingProfile(false)
@@ -1086,7 +1119,7 @@ export default function SettingsPage() {
     setShowAffiliateModal(false)
     const [, latest] = await Promise.all([
       fetchProfile(user.id, { force: true }),
-      fetchLatestAffiliateApplication(supabase, user.id, { force: true }),
+      ensureAffiliateApplicationLoaded(supabase, user.id, { force: true }),
     ])
     setLatestApp(latest)
     patchAffiliateApplicationCache(user.id, latest)
@@ -1214,6 +1247,13 @@ export default function SettingsPage() {
                   setSharedProfile((prev) =>
                     settingsSaveToSharedSlice(nextProfile, prev)
                   )
+                  if (typeof patch.is_private === "boolean") {
+                    reconcileSettingsProfileMutation({
+                      userId: user.id,
+                      isPrivateChanged: true,
+                      sessionProfilePatch: { is_private: patch.is_private },
+                    })
+                  }
                 }}
                 showError={(message) =>
                   showPopup({ type: "error", message })

@@ -10,6 +10,11 @@ import { rpcTradeOwnerReadResult } from "@/lib/tradeOwnerRead"
 import { achievementFromPost } from "@/lib/achievementPostEngagement"
 import type { VaultItem } from "./types"
 import { vaultRefKey } from "./types"
+import {
+  getVaultPreviewCache,
+  setVaultPreviewCache,
+  vaultPreviewCacheScope,
+} from "./vaultPreviewSessionCache"
 import type { VaultPresentationKind, VaultLinkedBadge } from "./vaultContentPresentation"
 import {
   buildVaultAchievementPresentation,
@@ -138,9 +143,14 @@ export async function hydrateVaultContentPreviews(
   items: readonly VaultItem[],
   viewerUserId?: string | null
 ): Promise<Map<string, VaultContentPreview>> {
+  vaultPreviewCacheScope(viewerUserId)
   const pairs = await mapPool(items, async (item) => {
+    const refKey = vaultRefKey(item.ref)
+    const cached = getVaultPreviewCache(refKey, viewerUserId)
+    if (cached) return [refKey, cached] as const
     const preview = await previewForItem(client, item, viewerUserId)
-    return [vaultRefKey(item.ref), preview] as const
+    setVaultPreviewCache(refKey, preview, viewerUserId)
+    return [refKey, preview] as const
   })
   return new Map(pairs)
 }

@@ -96,9 +96,14 @@ import {
   preferredStoryEntryIndex,
   recordStoryView,
   removeStoryFromStoriesByUser,
+  STORY_BOUNDED_AUTHOR_FETCH_MAX,
   userHasActiveStory,
 } from "@/lib/activeStories"
 import { STORY_SLIDE_MS } from "@/lib/storyViewerPresentation"
+import {
+  applySocialRelationshipCacheInvalidation,
+  invalidateBackendV2SocialCaches,
+} from "@/lib/backendV2/socialCacheInvalidation.ts"
 import { useActiveStories } from "@/lib/useActiveStories"
 import {
   FEED_PAGE_SIZE,
@@ -341,6 +346,7 @@ function FeedPageContent() {
         prev.filter((post) => !isAuthorBlocked(feedContentOwnerUserId(post)))
       )
       setBlockedListRevision((n) => n + 1)
+      applySocialRelationshipCacheInvalidation(userIdRef.current)
     })
   }, [])
 
@@ -646,7 +652,12 @@ function FeedPageContent() {
       followingStoryUserIds.length > 0 &&
       // When Feed RPC owns stories, wait until bootstrap seeded storiesSessionCache
       // so useActiveStories does not fan-out a parallel stories REST on cold load.
-      (!isBackendV2Enabled("feed") || feedReady)
+      (!isBackendV2Enabled("feed") || feedReady),
+    true,
+    {
+      preferFollowingCatalog:
+        followingStoryUserIds.length > STORY_BOUNDED_AUTHOR_FETCH_MAX,
+    }
   )
 
   const currentStories = useMemo(
@@ -914,6 +925,7 @@ function FeedPageContent() {
         writeStoriesSession(userIdsKey, next)
         return next
       })
+      invalidateBackendV2SocialCaches({ userId: ownerId })
 
       return true
     },
@@ -1559,10 +1571,14 @@ function FeedPageContent() {
             setFeedEmptyState("no_posts")
           }
 
+          const viewerFiltered = excludeViewerOwnFeedItems(list, userId)
           const painted =
             result.rotatingRankFallback || currentPage === 0
-              ? list
-              : [...postsRef.current, ...list]
+              ? viewerFiltered
+              : excludeViewerOwnFeedItems(
+                  dedupeFeedItems([...postsRef.current, ...viewerFiltered]),
+                  userId
+                )
           const { likesMap, commentCountsMap } =
             feedBootstrapEngagementMaps(bootstrap)
           const mergedLikes = { ...likesByPostRef.current, ...likesMap }
@@ -3791,6 +3807,7 @@ function FeedPageContent() {
 
       {activeStoryUser && currentStory ? (
         <FeedStoryViewer
+          entryKind="feedCarousel"
           activeStoryUser={activeStoryUser}
           users={users}
           storiesByUser={storiesByUser}

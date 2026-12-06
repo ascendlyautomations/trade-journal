@@ -7,6 +7,8 @@ import { useProGate } from "@/lib/useProGate"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useCachedTrades } from "@/lib/useAppDataCache"
 import { getCachedTrades, upsertTradeInCache } from "@/lib/appDataCache"
+import { useAnalystTradeCatalog } from "@/lib/trades/useAnalystTradeCatalog"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import { SkeletonAnalystPanel } from "@/app/components/ui/skeletons"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
 import LockedFeature from "@/app/components/LockedFeature"
@@ -27,6 +29,11 @@ import {
   parseAnalyzeTradeResponse,
 } from "@/lib/analyst/analystApi"
 import { createAnalystTradeRequestGuard } from "@/lib/analyst/analystRequestGuard"
+import {
+  loadTradeAnalysisHistory,
+  patchTradeAnalysisHistoryCache,
+} from "@/lib/analyst/tradeAnalysisHistoryCache"
+import { reconcileAnalystPersistence } from "@/lib/analyst/analystCoachPersist"
 
 const MOBILE_ANALYST_MQ = "(max-width: 1023px)"
 
@@ -46,9 +53,22 @@ export default function AnalystPageContent() {
     refreshEntitlement,
   } = useProGate(profile)
   const canUseAnalyst = proFeatureUnlocked
-  const { trades, loading: tradesLoading } = useCachedTrades(user?.id, {
-    fullHistory: true,
-  })
+  const analystCatalogV2 =
+    isBackendV2Enabled("tradesList") &&
+    isBackendV2Enabled("tradeJournalSummaryV2")
+  const {
+    trades: catalogV2Trades,
+    loading: catalogV2Loading,
+    hasMore: catalogV2HasMore,
+    loadMore: catalogV2LoadMore,
+    loadingMore: catalogV2LoadingMore,
+  } = useAnalystTradeCatalog(user?.id)
+  const { trades: legacyTrades, loading: legacyTradesLoading } = useCachedTrades(
+    user?.id,
+    { fullHistory: !analystCatalogV2 }
+  )
+  const trades = analystCatalogV2 ? catalogV2Trades : legacyTrades
+  const tradesLoading = analystCatalogV2 ? catalogV2Loading : legacyTradesLoading
   const pageReady =
     (!profileLoading || profile != null) &&
     !(tradesLoading && trades.length === 0 && getCachedTrades(user?.id) == null)
@@ -63,6 +83,7 @@ export default function AnalystPageContent() {
   const [progressLabel, setProgressLabel] = useState("Preparing analysis...")
   const analysisRunningRef = useRef(false)
   const requestGuardRef = useRef(createAnalystTradeRequestGuard())
+  const coachConversationIdRef = useRef<string | null>(null)
   const [tradePanelExpanded, setTradePanelExpanded] = useState(true)
   const [mobileAnalysisOpen, setMobileAnalysisOpen] = useState(false)
   const searchParams = useSearchParams()
@@ -76,23 +97,32 @@ export default function AnalystPageContent() {
 
   const selectTradeForReview = useCallback(
     (trade: AnalystTradeRow) => {
-      if (!canUseAnalyst) return
+      if (!canUseAnalyst || !user?.id) return
       const tradeId = String(trade.id)
-      requestGuardRef.current.beginTrade(tradeId)
+      const generation = requestGuardRef.current.beginTrade(tradeId)
+      coachConversationIdRef.current = null
       setSelectedTrade(trade)
       setInput("")
-      if (trade.ai_feedback) {
-        setMessages([{ role: "assistant", content: trade.ai_feedback }])
-        setTradePanelExpanded(false)
-      } else {
-        setMessages([])
-        setTradePanelExpanded(true)
-      }
+      setMessages([])
+      setTradePanelExpanded(true)
       if (isMobileAnalystViewport()) {
         setMobileAnalysisOpen(true)
       }
+
+      void loadTradeAnalysisHistory({
+        userId: user.id,
+        tradeId,
+        aiFeedback: trade.ai_feedback,
+      }).then((history) => {
+        if (!requestGuardRef.current.isCurrent(tradeId, generation)) return
+        coachConversationIdRef.current = history.conversationId
+        setMessages(history.messages)
+        if (history.messages.length > 0) {
+          setTradePanelExpanded(false)
+        }
+      })
     },
-    [canUseAnalyst]
+    [canUseAnalyst, user?.id]
   )
 
   const closeMobileAnalysis = useCallback(() => {
@@ -185,9 +215,26 @@ export default function AnalystPageContent() {
       }
 
       const reply = data.reply
-      setMessages([{ role: "assistant", content: reply }])
+      const thread: AnalystChatMessage[] = [
+        { role: "assistant", content: reply },
+      ]
+      setMessages(thread)
       if (user?.id) {
         upsertTradeInCache(user.id, { ...trade, ai_feedback: reply })
+        const conversationId = await reconcileAnalystPersistence({
+          tradeId,
+          conversationId: coachConversationIdRef.current,
+          thread: [],
+          assistantReply: reply,
+        })
+        if (conversationId) coachConversationIdRef.current = conversationId
+        patchTradeAnalysisHistoryCache({
+          userId: user.id,
+          tradeId,
+          conversationId: coachConversationIdRef.current,
+          messages: thread,
+          aiFeedback: reply,
+        })
       }
       setSelectedTrade((s) =>
         s && String(s.id) === tradeId ? { ...s, ai_feedback: reply } : s
@@ -288,6 +335,22 @@ export default function AnalystPageContent() {
     setSelectedTrade((s) =>
       s && String(s.id) === tradeId ? { ...s, ai_feedback: data.reply } : s
     )
+    if (user?.id) {
+      const conversationId = await reconcileAnalystPersistence({
+        tradeId,
+        conversationId: coachConversationIdRef.current,
+        thread: newMessages,
+        assistantReply: data.reply,
+      })
+      if (conversationId) coachConversationIdRef.current = conversationId
+      patchTradeAnalysisHistoryCache({
+        userId: user.id,
+        tradeId,
+        conversationId: coachConversationIdRef.current,
+        messages: fullThread,
+        aiFeedback: data.reply,
+      })
+    }
     setLoading(false)
   }
 
@@ -362,6 +425,16 @@ export default function AnalystPageContent() {
                     selectedTradeId={selectedTrade?.id ?? null}
                     onSelect={selectTradeForReview}
                   />
+                  {analystCatalogV2 && catalogV2HasMore ? (
+                    <button
+                      type="button"
+                      className="tt-analyst-v2-btn-primary mt-3 w-full"
+                      disabled={catalogV2LoadingMore}
+                      onClick={() => void catalogV2LoadMore()}
+                    >
+                      {catalogV2LoadingMore ? "Loading…" : "Load more trades"}
+                    </button>
+                  ) : null}
                 </div>
               </aside>
 

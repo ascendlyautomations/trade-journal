@@ -12,3 +12,17 @@ export function storyViewerAllowsCrossAuthorNavigation(
 ): boolean {
   return entry === "feedCarousel"
 }
+
+export function storyViewerRetainsExpiredStories(
+  entry: StoryViewerEntryKind
+): boolean {
+  return entry === "storyArchive" || entry === "dmReferencedStory"
+}
+
+export function storyViewerProfileAuthorId(
+  entry: StoryViewerEntryKind,
+  authorUserId?: string | null
+): string | null {
+  if (entry !== "profile" || !authorUserId) return null
+  return String(authorUserId)
+}

@@ -20,7 +20,11 @@ import { optimizeStorageImageUrl } from "@/lib/optimizedStorageImage"
 import type { StoryTextOverlay } from "@/lib/activeStories"
 import { storyMediaIsVideo } from "@/lib/activeStories"
 import { useStorySignedPlaybackUrl } from "@/lib/useStorySignedPlaybackUrl"
-import { STORY_SLIDE_MS } from "@/lib/storyViewerPresentation"
+import {
+  STORY_SLIDE_MS,
+  storyViewerAllowsCrossAuthorNavigation,
+  type StoryViewerEntryKind,
+} from "@/lib/storyViewerPresentation"
 import { EMPTY_LIKE_META } from "@/app/components/feed/FeedPostCard"
 import {
   fetchStoryLikedByViewer,
@@ -37,6 +41,7 @@ type StorySlide = {
 }
 
 type FeedStoryViewerProps = {
+  entryKind?: StoryViewerEntryKind
   activeStoryUser: string
   users: StoryBarProfile[]
   storiesByUser: Record<string, StorySlide[]>
@@ -206,6 +211,7 @@ function StoryViewerOverflowMenu({
 }
 
 function FeedStoryViewer({
+  entryKind = "feedCarousel",
   activeStoryUser,
   users,
   storiesByUser,
@@ -226,6 +232,10 @@ function FeedStoryViewer({
   onDeleteStory,
   onAutoAdvancePausedChange,
 }: FeedStoryViewerProps) {
+  const crossAuthor = storyViewerAllowsCrossAuthorNavigation(entryKind)
+  const allowPrevUser = canGoPrevUser && crossAuthor
+  const allowNextUser = canGoNextUser && crossAuthor
+
   const phoneWeb = useSyncExternalStore(
     subscribePhoneWebMedia,
     isPhoneWebTouchTarget,
@@ -402,10 +412,10 @@ function FeedStoryViewer({
 
     if (deltaX < 0) {
       if (canGoNextSlide) onNextSlide()
-      else if (canGoNextUser) onNextUser()
+      else if (allowNextUser) onNextUser()
     } else if (canGoPrevSlide) {
       onPrevSlide()
-    } else if (canGoPrevUser) {
+    } else if (allowPrevUser) {
       onPrevUser()
     }
   }
@@ -420,30 +430,34 @@ function FeedStoryViewer({
         aria-modal="true"
         aria-label="Stories"
       >
-        <button
-          type="button"
-          aria-label="Previous user's story"
-          onClick={onPrevUser}
-          disabled={!canGoPrevUser}
-          className={`absolute left-2 top-1/2 z-[10003] -translate-y-1/2 md:left-4 ${userNavButtonClass}`}
-        >
-          <ChevronLeftIcon className="h-5 w-5" />
-          <span className="hidden sm:inline">Previous</span>
-        </button>
+        {crossAuthor ? (
+          <button
+            type="button"
+            aria-label="Previous user's story"
+            onClick={onPrevUser}
+            disabled={!allowPrevUser}
+            className={`absolute left-2 top-1/2 z-[10003] -translate-y-1/2 md:left-4 ${userNavButtonClass}`}
+          >
+            <ChevronLeftIcon className="h-5 w-5" />
+            <span className="hidden sm:inline">Previous</span>
+          </button>
+        ) : null}
 
-        <button
-          type="button"
-          aria-label="Next user's story"
-          onClick={onNextUser}
-          disabled={!canGoNextUser}
-          className={`absolute right-2 top-1/2 z-[10003] -translate-y-1/2 md:right-4 ${userNavButtonClass}`}
-        >
-          <span className="hidden sm:inline">Next</span>
-          <ChevronRightIcon className="h-5 w-5" />
-        </button>
+        {crossAuthor ? (
+          <button
+            type="button"
+            aria-label="Next user's story"
+            onClick={onNextUser}
+            disabled={!allowNextUser}
+            className={`absolute right-2 top-1/2 z-[10003] -translate-y-1/2 md:right-4 ${userNavButtonClass}`}
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRightIcon className="h-5 w-5" />
+          </button>
+        ) : null}
 
         <div className="flex max-w-[min(100vw,920px)] items-center justify-center gap-2 md:gap-4">
-          {prevProfile ? (
+          {crossAuthor && prevProfile ? (
             <NeighborStoryPreview
               profile={prevProfile}
               coverUrl={prevCoverUrl}
@@ -515,7 +529,7 @@ function FeedStoryViewer({
                 aria-label="Previous slide"
                 onClick={() => {
                   if (canGoPrevSlide) onPrevSlide()
-                  else if (canGoPrevUser) onPrevUser()
+                  else if (allowPrevUser) onPrevUser()
                 }}
                 className="absolute inset-y-0 left-0 w-[30%] cursor-pointer"
               />
@@ -524,14 +538,14 @@ function FeedStoryViewer({
                 aria-label="Next slide"
                 onClick={() => {
                   if (canGoNextSlide) onNextSlide()
-                  else if (canGoNextUser) onNextUser()
+                  else if (allowNextUser) onNextUser()
                 }}
                 className="absolute inset-y-0 right-0 w-[30%] cursor-pointer"
               />
             </div>
           </StoryFrame>
 
-          {nextProfile ? (
+          {crossAuthor && nextProfile ? (
             <NeighborStoryPreview
               profile={nextProfile}
               coverUrl={nextCoverUrl}

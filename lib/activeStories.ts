@@ -39,6 +39,7 @@ export type ActiveStoryRow = {
   user_id: string
   image_url: string
   created_at: string
+  storage_path?: string | null
   text_overlays?: StoryTextOverlay[] | null
   /** Durable per-viewer flag from `story_views` (optional on older payloads). */
   viewer_has_seen?: boolean
@@ -284,9 +285,70 @@ export async function fetchViewerActiveStoriesFromRpc(
   return { stories: filterActiveStories(rows), error: null }
 }
 
+/** Profile rings and single-author loads should not pull the full following catalog. */
+export const STORY_BOUNDED_AUTHOR_FETCH_MAX = 12
+
+async function enrichActiveStoriesWithViewerSeen(
+  client: SupabaseClient,
+  stories: ActiveStoryRow[],
+  viewerId: string | null
+): Promise<ActiveStoryRow[]> {
+  if (!viewerId || stories.length === 0) return stories
+  const ids = stories.map((s) => String(s.id))
+  const { data, error } = await client
+    .from("story_views")
+    .select("story_id")
+    .eq("viewer_id", viewerId)
+    .in("story_id", ids)
+  if (error) {
+    return stories.map((s) => ({
+      ...s,
+      viewer_has_seen:
+        s.viewer_has_seen === true || isStoryViewedInSession(String(s.id)),
+    }))
+  }
+  const seen = new Set((data ?? []).map((row) => String(row.story_id)))
+  return stories.map((s) => ({
+    ...s,
+    viewer_has_seen:
+      s.viewer_has_seen === true ||
+      seen.has(String(s.id)) ||
+      isStoryViewedInSession(String(s.id)),
+  }))
+}
+
+async function fetchActiveStoriesBoundedForAuthors(
+  client: SupabaseClient,
+  authorIds: string[],
+  viewerId: string | null
+): Promise<{
+  storiesByUser: StoriesByUserMap
+  error: PostgrestError | null
+}> {
+  const { data, error } = await client
+    .from("stories")
+    .select(ACTIVE_STORIES_SELECT)
+    .in("user_id", authorIds)
+    .gt("created_at", activeStoryCreatedAfterISO())
+    .order("created_at", { ascending: false })
+
+  if (error) {
+    return { storiesByUser: {}, error }
+  }
+
+  const active = filterActiveStories((data ?? []) as ActiveStoryRow[])
+  const enriched = await enrichActiveStoriesWithViewerSeen(
+    client,
+    active,
+    viewerId
+  )
+  return { storiesByUser: groupActiveStoriesByUser(enriched), error: null }
+}
+
 export async function fetchActiveStoriesForUserIds(
   client: SupabaseClient,
-  userIds: string[]
+  userIds: string[],
+  options?: { preferFollowingCatalog?: boolean }
 ): Promise<{
   storiesByUser: StoriesByUserMap
   error: PostgrestError | null
@@ -305,7 +367,13 @@ export async function fetchActiveStoriesForUserIds(
   const {
     data: { session },
   } = await client.auth.getSession()
-  if (session) {
+  const viewerId = session?.user?.id ? String(session.user.id) : null
+
+  const useFollowingCatalog =
+    options?.preferFollowingCatalog === true ||
+    ids.length > STORY_BOUNDED_AUTHOR_FETCH_MAX
+
+  if (session && useFollowingCatalog) {
     const { stories: rpcStories, error: rpcError } =
       await fetchViewerActiveStoriesFromRpc(client)
     if (!rpcError) {
@@ -316,6 +384,10 @@ export async function fetchActiveStoriesForUserIds(
         error: null,
       }
     }
+  }
+
+  if (session && ids.length <= STORY_BOUNDED_AUTHOR_FETCH_MAX) {
+    return fetchActiveStoriesBoundedForAuthors(client, ids, viewerId)
   }
 
   const { data, error } = await client
@@ -330,7 +402,12 @@ export async function fetchActiveStoriesForUserIds(
   }
 
   const active = filterActiveStories((data ?? []) as ActiveStoryRow[])
-  return { storiesByUser: groupActiveStoriesByUser(active), error: null }
+  const enriched = await enrichActiveStoriesWithViewerSeen(
+    client,
+    active,
+    viewerId
+  )
+  return { storiesByUser: groupActiveStoriesByUser(enriched), error: null }
 }
 
 export type StoryBarProfile = {

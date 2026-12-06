@@ -263,6 +263,21 @@ export function invalidateProfileBootstrapCache(options?: {
   if (options.viewerKey) clearProfileBootstrapFlights(options.viewerKey)
 }
 
+/** Drop every bootstrap entry for a viewer (e.g. after follow graph changes). */
+export function invalidateProfileBootstrapCacheForViewer(
+  viewerKey: string
+): void {
+  const vk = String(viewerKey)
+  const s = store()
+  for (const [k, entry] of s.byCanonicalKey) {
+    if (entry.viewerKey === vk) s.byCanonicalKey.delete(k)
+  }
+  for (const [alias] of [...s.aliasToProfileId]) {
+    if (alias.startsWith(`${vk}|`)) s.aliasToProfileId.delete(alias)
+  }
+  clearProfileBootstrapFlights(vk)
+}
+
 /** @internal */
 export function __resetProfileBootstrapCacheForTests(): void {
   const s = store()

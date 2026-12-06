@@ -82,15 +82,37 @@ type ExpenseInsert = Database["public"]["Tables"]["prop_firm_expenses"]["Insert"
 type ExpenseUpdate = Database["public"]["Tables"]["prop_firm_expenses"]["Update"]
 
 let cacheGeneration = 0
+const expenseCacheListeners = new Set<() => void>()
 let expenseCache: {
   userId: string
   generation: number
   rows: PropFirmExpenseRecord[]
 } | null = null
 
+export function getPropFirmExpenseCacheGeneration(): number {
+  return cacheGeneration
+}
+
+export function subscribePropFirmExpenseCache(listener: () => void): () => void {
+  expenseCacheListeners.add(listener)
+  return () => expenseCacheListeners.delete(listener)
+}
+
 export function invalidatePropFirmExpenseCache() {
   cacheGeneration += 1
   expenseCache = null
+  for (const listener of expenseCacheListeners) listener()
+}
+
+function notifyFinancialExpenseMutation(userId: string): void {
+  void import("./backendV2/financialCacheInvalidation.ts")
+    .then(({ invalidateBackendV2FinancialCaches }) =>
+      invalidateBackendV2FinancialCaches(userId, [
+        "expenses",
+        "prop_firm_bootstrap",
+      ])
+    )
+    .catch(() => invalidatePropFirmExpenseCache())
 }
 
 export function propFirmExpenseTypeLabel(type: PropFirmExpenseType): string {
@@ -514,7 +536,7 @@ export async function createPropFirmExpense(
     .single()
 
   if (error) return { expense: null, error: expenseWriteError(error.message, error.code) }
-  invalidatePropFirmExpenseCache()
+  notifyFinancialExpenseMutation(userId)
   return { expense: mapExpenseRow(data as Record<string, unknown>), error: null }
 }
 
@@ -548,7 +570,7 @@ export async function updatePropFirmExpense(
     .single()
 
   if (error) return { expense: null, error: expenseWriteError(error.message, error.code) }
-  invalidatePropFirmExpenseCache()
+  notifyFinancialExpenseMutation(userId)
   return { expense: mapExpenseRow(data as Record<string, unknown>), error: null }
 }
 
@@ -563,7 +585,7 @@ export async function deletePropFirmExpense(
     .eq("id", expenseId)
     .eq("user_id", userId)
   if (error) return { error: error.message }
-  invalidatePropFirmExpenseCache()
+  notifyFinancialExpenseMutation(userId)
   return { error: null }
 }
 
@@ -607,7 +629,7 @@ export async function syncPropFirmAccountPurchaseExpense(
   if (!data) {
     return { ok: false, message: "Couldn't record the account purchase cost." }
   }
-  invalidatePropFirmExpenseCache()
+  notifyFinancialExpenseMutation(userId)
   return { ok: true, recorded: true }
 }
 

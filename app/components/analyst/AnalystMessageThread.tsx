@@ -5,6 +5,7 @@ import AnalystProse from "./AnalystProse"
 export type AnalystChatMessage = {
   role: "user" | "assistant"
   content: string
+  id?: string
 }
 
 type AnalystMessageThreadProps = {

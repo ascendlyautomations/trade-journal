@@ -73,7 +73,12 @@ export default function NativeIosBottomNav() {
 
     if (applyFromSession()) {
       const onRefresh = () => {
-        if (isBackendV2Enabled("messageThreads")) return
+        if (
+          isBackendV2Enabled("messageThreads") ||
+          isBackendV2Enabled("messages")
+        ) {
+          return
+        }
         void fetchTotalUnreadMessageCount(user.id).then((count) => {
           if (cancelled) return
           setUnreadMessages(count)
@@ -106,7 +111,12 @@ export default function NativeIosBottomNav() {
       refresh()
     }
     const onRefresh = () => {
-      if (isBackendV2Enabled("messageThreads")) return
+      if (
+        isBackendV2Enabled("messageThreads") ||
+        isBackendV2Enabled("messages")
+      ) {
+        return
+      }
       refresh()
     }
     window.addEventListener("tj-unread-messages-refresh", onRefresh)

@@ -344,6 +344,23 @@ export type ExploreTradeMetaPayload = {
   tradeMetaByUserId: Record<string, TraderTradeMeta>
 }
 
+/** Rank/filter summaries from `rpc_v1_explore_bootstrap` `activity_meta` (iOS parity). */
+export function tradeMetaPayloadFromActivityMeta(
+  activity: Record<string, { trade_count?: number; last_trade_at?: string | null }>
+): ExploreTradeMetaPayload {
+  const tradeSummaries: Record<string, UserTradeSummary> = {}
+  for (const [userId, meta] of Object.entries(activity)) {
+    if (!userId) continue
+    tradeSummaries[userId] = {
+      tradeCount: Number(meta.trade_count) || 0,
+      winCount: 0,
+      totalPnl: 0,
+      lastTradeAt: meta.last_trade_at ?? null,
+    }
+  }
+  return { tradeSummaries, tradeMetaByUserId: {} }
+}
+
 type ExploreTradeMetaAggregateRow = {
   row_kind: string
   user_id: string

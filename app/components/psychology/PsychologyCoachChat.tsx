@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { createAiCoachRequestGuard } from "@/lib/aiCoach/aiCoachRequestGuard"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
 import { buildPsychologyCoachDeterministicSummary } from "@/lib/psychology/reports/coach"
@@ -64,6 +65,11 @@ export default function PsychologyCoachChat({
   )
   const [messages, setMessages] = useState<CoachMessage[]>(initialMessages)
   const [question, setQuestion] = useState("")
+  const requestGuardRef = useRef(createAiCoachRequestGuard())
+
+  useEffect(() => {
+    requestGuardRef.current.beginConversation(initialConversationId)
+  }, [initialConversationId])
 
   const callCoach = useCallback(
     async (
@@ -72,8 +78,12 @@ export default function PsychologyCoachChat({
         createConversation?: boolean
         userTurn?: { id: string; displayContent: string }
         assistantMessageId?: string
+        guardConversationId?: string | null
+        guardGeneration?: number
       }
     ) => {
+      const convAtStart = options?.guardConversationId ?? conversationId
+      const gen = options?.guardGeneration
       setPhase("loading")
       try {
         const headers = await supabaseBearerHeaders()
@@ -106,6 +116,12 @@ export default function PsychologyCoachChat({
           }),
         })
         const data = (await res.json()) as CoachApiResponse
+        if (
+          gen != null &&
+          !requestGuardRef.current.isCurrent(convAtStart, gen)
+        ) {
+          return null
+        }
         if (!res.ok) {
           throw new Error(data.error ?? "Coach unavailable")
         }
@@ -125,6 +141,7 @@ export default function PsychologyCoachChat({
   )
 
   function startNewConversation() {
+    requestGuardRef.current.beginConversation(null)
     setConversationId(null)
     setMessages([])
     setFacts(initialFacts)
@@ -133,6 +150,8 @@ export default function PsychologyCoachChat({
 
   async function sendMessage(trimmed: string) {
     if (!trimmed || phase === "loading") return
+    const convAtStart = conversationId
+    const generation = requestGuardRef.current.beginConversation(convAtStart)
     const userId = crypto.randomUUID()
     const userMessage: CoachMessage = { role: "user", content: trimmed, id: userId }
     const nextThread = [...messages, userMessage]
@@ -142,7 +161,15 @@ export default function PsychologyCoachChat({
       createConversation: conversationId == null,
       userTurn: { id: userId, displayContent: trimmed },
       assistantMessageId: crypto.randomUUID(),
+      guardConversationId: convAtStart,
+      guardGeneration: generation,
     })
+    if (
+      result &&
+      !requestGuardRef.current.isCurrent(convAtStart, generation)
+    ) {
+      return
+    }
     if (result) {
       setMessages((prev) => [
         ...prev,

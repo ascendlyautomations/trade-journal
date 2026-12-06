@@ -48,6 +48,7 @@ import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
 import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import { markProfileCsvImportUsed } from "@/lib/csvImportGate"
+import { reconcileBrokerImportMutation } from "@/lib/integrations/brokerImportReconciliation"
 
 export type CsvImportPanelProps = {
   /** Smaller preview + less chrome (e.g. onboarding modal) */
@@ -436,6 +437,7 @@ export default function CsvImportPanel({
 
           let error: { message?: string; details?: string; hint?: string } | null =
             null
+          let insertedTradeIds: string[] = []
 
           if (selectedAccount) {
             const res = await insertCsvTradesWithAccount(
@@ -445,6 +447,10 @@ export default function CsvImportPanel({
               { isInitialImport: isInitialImportOnRows }
             )
             error = res.error
+            const rows = res.data as { id: string }[] | null
+            if (!error && rows?.length) {
+              insertedTradeIds = rows.map((r) => r.id).filter(Boolean)
+            }
           } else {
             const rowsToInsert = tradesInsertRowsPrivate(tradesToInsert, {
               isInitialImport: isInitialImportOnRows,
@@ -472,6 +478,9 @@ export default function CsvImportPanel({
             } else {
               const ins = await supabase.from("trades").insert(novelRows).select("id")
               error = ins.error
+              if (!ins.error && ins.data?.length) {
+                insertedTradeIds = ins.data.map((r) => r.id).filter(Boolean)
+              }
             }
           }
 
@@ -484,6 +493,14 @@ export default function CsvImportPanel({
           }
 
           report({ percent: 85, stage: "Finishing…" })
+
+          if (insertedTradeIds.length > 0) {
+            await reconcileBrokerImportMutation({
+              userId: user.id,
+              client: supabase,
+              newTradeIds: insertedTradeIds,
+            })
+          }
 
           if (!hasUsedInitialImport) {
             const { error: initialImportFlagErr } = await supabase

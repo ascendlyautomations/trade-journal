@@ -92,6 +92,7 @@ export type ProfileBootstrapLoadResult = {
   canViewTrades: boolean
   trades: Record<string, unknown>[]
   tradeHasMore: boolean
+  tradeNextCursor: string | null
   publicStats: ProfileBootstrapV1["data"]["public_stats"]
   sectionCounts: ProfileBootstrapSectionCounts | null
 }
@@ -129,6 +130,7 @@ export function mapProfileBootstrapToLoadResult(
     canViewTrades: data.viewer.can_view_trades,
     trades,
     tradeHasMore: data.trades_page?.page_meta.has_more ?? false,
+    tradeNextCursor: data.trades_page?.page_meta.next_cursor ?? null,
     publicStats: data.public_stats,
     sectionCounts: (data.section_counts ?? null) as ProfileBootstrapSectionCounts | null,
   }

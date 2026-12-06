@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient"
 import type { LeaderboardAccountTypeFilter, LeaderboardView } from "./leaderboardChart.ts"
+import { isBackendV2Enabled } from "./backendV2/flags.ts"
 
 export const LEADERBOARD_BOOTSTRAP_PAGE_SIZE = 100
 
@@ -116,6 +117,11 @@ export function usesLeaderboardBootstrapRankings(
   accountType: LeaderboardAccountTypeFilter
 ): boolean {
   return timeframe.kind === "rpc" && accountType === "all"
+}
+
+/** iOS production ships `backendV2.leaderboard` ON; web defaults OFF but rankings RPC is the primary path for standard timeframes. */
+export function leaderboardBootstrapFlagEnabled(): boolean {
+  return isBackendV2Enabled("leaderboard")
 }
 
 export function leaderboardChartEligible(

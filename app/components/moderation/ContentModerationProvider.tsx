@@ -12,6 +12,8 @@ import ContentReportModal from "@/app/components/moderation/ContentReportModal"
 import type { ContentReportRequest } from "@/lib/feedContentReport"
 import { noteBlockedPeer } from "@/lib/blockedPeersClient"
 import { setUserBlocked } from "@/lib/userBlocks"
+import { applySocialRelationshipCacheInvalidation } from "@/lib/backendV2/socialCacheInvalidation.ts"
+import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useToast } from "@/app/components/ui"
 
 type ContentModerationContextValue = {
@@ -41,6 +43,7 @@ export default function ContentModerationProvider({
   children: ReactNode
 }) {
   const toast = useToast()
+  const { user } = useUserProfile()
   const [reportOpen, setReportOpen] = useState(false)
   const [reportRequest, setReportRequest] =
     useState<ContentReportRequest | null>(null)
@@ -56,7 +59,8 @@ export default function ContentModerationProvider({
       throw new Error(result.message)
     }
     noteBlockedPeer(userId)
-  }, [])
+    applySocialRelationshipCacheInvalidation(user?.id)
+  }, [user?.id])
 
   const confirmBlockUser = useCallback(
     async (userId: string, displayName?: string | null) => {

@@ -59,9 +59,14 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
 
 type Props = {
   memberRoomIds: ReadonlySet<string>
+  /** When explore bootstrap already hydrated rooms, skip discovery RPC fan-out. */
+  seedRooms?: PopularTradeRoom[] | null
 }
 
-export default function ExploreSuggestedRoomsSection({ memberRoomIds }: Props) {
+export default function ExploreSuggestedRoomsSection({
+  memberRoomIds,
+  seedRooms,
+}: Props) {
   const { user } = useUserProfile()
   const [allRooms, setAllRooms] = useState<PopularTradeRoom[]>([])
   const [visibleCount, setVisibleCount] = useState(
@@ -72,6 +77,13 @@ export default function ExploreSuggestedRoomsSection({ memberRoomIds }: Props) {
   const [joiningId, setJoiningId] = useState<string | null>(null)
 
   const loadInitial = useCallback(async () => {
+    if (seedRooms && seedRooms.length > 0) {
+      setAllRooms(seedRooms)
+      setVisibleCount(EXPLORE_COMMUNITY_ROOMS_PAGE_SIZE)
+      setLoading(false)
+      setError(null)
+      return
+    }
     setLoading(true)
     setError(null)
     try {
@@ -92,7 +104,7 @@ export default function ExploreSuggestedRoomsSection({ memberRoomIds }: Props) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [seedRooms])
 
   useEffect(() => {
     void loadInitial()

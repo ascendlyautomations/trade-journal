@@ -55,7 +55,10 @@ import {
 } from "@/lib/conversationInboxSync"
 import { markConversationOpenFromInbox } from "@/lib/conversationOpenIntent"
 import { usePathname, useRouter } from "next/navigation"
-import { realtimeChannelsToReplace } from "@/lib/messages/realtimeChannelTopic"
+import {
+  setMessagingRealtimeActiveConversation,
+  subscribeMessagingInboxMessageInserts,
+} from "@/lib/messaging/messagingRealtimeSession.ts"
 import MessagesConversationList from "../../components/messages/MessagesConversationList"
 import MessagesDesktopInbox from "../../components/messages/MessagesDesktopInbox"
 import { MobileWebViewport } from "@/app/components/mobile/MobileWebViewport"
@@ -108,6 +111,7 @@ import {
 import { patchSessionBadges } from "@/lib/backendV2/sessionBootstrapCache.ts"
 import {
   MESSAGING_INBOX_CONVERSATION_UNREAD_PATCH,
+  shouldUseMessagingLocalUnreadPatch,
   type MessagingInboxUnreadPatchDetail,
 } from "@/lib/backendV2/messagingInboxLocalPatch.ts"
 
@@ -500,7 +504,8 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
           convoData,
           supabase,
           pendingPinWritesRef.current,
-          (row) => mapDmRowToInboxConversation(row, userId, 0)
+          (row) => mapDmRowToInboxConversation(row, userId, 0),
+          { trustBootstrapPinFlags: true }
         )
 
         const sorted = omitOrphanedDirectConversations(
@@ -710,71 +715,55 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user?.id || isDemoSupabaseBlocked()) return
     const uid = user.id
-    const topic = `inbox-messages-${uid}`
-    let cancelled = false
-    let channel: ReturnType<typeof supabase.channel> | null = null
 
-    void (async () => {
-      const stale = realtimeChannelsToReplace(supabase.getChannels(), topic)
-      await Promise.all(stale.map((existing) => supabase.removeChannel(existing)))
-      if (cancelled) return
-
-      channel = supabase.channel(topic)
-      channel.on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
-        (payload) => {
-          const row = payload.new as {
-            conversation_id?: string
-            sender_id?: string
-            content?: string | null
-            created_at?: string | null
-            image_url?: string | null
-            audio_url?: string | null
-            type?: string | null
-          }
-          const conversationId = row.conversation_id?.trim()
-          if (!conversationId || row.sender_id === uid) return
-          if (viewingConversationIdRef.current === conversationId) return
-          if (!conversationIdsRef.current.has(conversationId)) {
-            void fetchConversations(uid, "realtime-insert")
-            dispatchUnreadMessagesRefresh()
-            return
-          }
-
-          const preview = previewFromMessage(row)
-          setConversations((prev) =>
-            sortConversationsDesc(
-              prev.map((item) =>
-                item.id === conversationId
-                  ? {
-                      ...item,
-                      unreadCount: (item.unreadCount ?? 0) + 1,
-                      lastMessage: preview
-                        ? sanitizeInboxLastMessagePreview(preview)
-                        : item.lastMessage,
-                      last_message_at: row.created_at ?? item.last_message_at,
-                    }
-                  : item
-              )
-            )
-          )
-          dispatchUnreadMessagesRefresh()
-        }
-      )
-      if (cancelled) {
-        void supabase.removeChannel(channel)
-        channel = null
+    return subscribeMessagingInboxMessageInserts(uid, (row) => {
+      const conversationId = row.conversation_id?.trim()
+      if (!conversationId || row.sender_id === uid) return
+      if (viewingConversationIdRef.current === conversationId) return
+      if (!conversationIdsRef.current.has(conversationId)) {
+        void fetchConversations(uid, "realtime-insert")
         return
       }
-      channel.subscribe()
-    })()
 
-    return () => {
-      cancelled = true
-      if (channel) void supabase.removeChannel(channel)
-    }
+      const preview = previewFromMessage(row)
+      const sanitized = preview
+        ? sanitizeInboxLastMessagePreview(preview)
+        : null
+      setConversations((prev) =>
+        sortConversationsDesc(
+          prev.map((item) =>
+            item.id === conversationId
+              ? {
+                  ...item,
+                  lastMessage: sanitized ?? item.lastMessage,
+                  last_message_at: row.created_at ?? item.last_message_at,
+                }
+              : item
+          )
+        )
+      )
+    })
   }, [fetchConversations, user?.id])
+
+  useEffect(() => {
+    if (!user?.id) return
+    const onThread = isDmConversationPath(pathname)
+    const activeSegment = onThread
+      ? decodeURIComponent(pathname.split("/").filter(Boolean)[1] ?? "")
+      : ""
+    const activeConversationId =
+      conversations.find((conversation) => {
+        if (!activeSegment) return false
+        if (conversation.id === activeSegment) return true
+        const username = normalizeProfileUsername(conversation.username ?? "")
+        return (
+          username.length > 0 &&
+          username === normalizeProfileUsername(activeSegment)
+        )
+      })?.id ?? null
+    setMessagingRealtimeActiveConversation(user.id, activeConversationId)
+    return () => setMessagingRealtimeActiveConversation(user.id, null)
+  }, [conversations, pathname, user?.id])
 
   const openConversation = useCallback(
     (conversationId: string, options?: { replace?: boolean }) => {

@@ -1,6 +1,14 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+import { createTradingRulesSaveGuard } from "@/lib/settings/tradingRulesSaveGuard"
 import { supabase } from "@/lib/supabaseClient"
 import {
   TRADING_STYLE_OPTIONS,
@@ -130,6 +138,7 @@ export default function TradingAnalyticsPreferencesSection({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const saveGuardRef = useRef(createTradingRulesSaveGuard())
 
   useEffect(() => {
     if (!userId) {
@@ -226,32 +235,45 @@ export default function TradingAnalyticsPreferencesSection({
   const saveAll = useCallback(async (): Promise<boolean> => {
     if (!userId || !globalPrefs) return true
     if (!hasUnsavedChanges) return true
+    const saveToken = saveGuardRef.current.begin()
+    const snapshotGlobal = globalPrefs
+    const snapshotOverrides = overrides
     setSaving(true)
     setError(null)
     try {
-      const persistedGlobal = await saveTradingPreferenceGlobal(supabase, globalPrefs)
-      setGlobalPrefs(persistedGlobal)
-      setSavedGlobalPrefs(persistedGlobal)
+      const persistedGlobal = await saveTradingPreferenceGlobal(
+        supabase,
+        snapshotGlobal
+      )
+      if (!saveGuardRef.current.isCurrent(saveToken)) return false
 
       let nextSaved = [...savedOverrides]
-      for (const row of overrides) {
+      for (const row of snapshotOverrides) {
         const baseline =
           savedOverrides.find((item) => item.accountId === row.accountId) ??
           emptyAccountOverride(userId, row.accountId)
         if (JSON.stringify(baseline) === JSON.stringify(row)) continue
         const persisted = await saveTradingPreferenceOverride(supabase, row)
+        if (!saveGuardRef.current.isCurrent(saveToken)) return false
         nextSaved = nextSaved.filter((item) => item.accountId !== persisted.accountId)
         nextSaved.push(persisted)
       }
+      if (!saveGuardRef.current.isCurrent(saveToken)) return false
+      setGlobalPrefs(persistedGlobal)
+      setSavedGlobalPrefs(persistedGlobal)
       setOverrides(nextSaved)
       setSavedOverrides(nextSaved)
       void recordTradingPreferenceDiscovery(supabase, userId, "completed").catch(() => undefined)
       return true
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save preferences.")
+      if (saveGuardRef.current.isCurrent(saveToken)) {
+        setError(cause instanceof Error ? cause.message : "Could not save preferences.")
+      }
       return false
     } finally {
-      setSaving(false)
+      if (saveGuardRef.current.isCurrent(saveToken)) {
+        setSaving(false)
+      }
     }
   }, [globalPrefs, hasUnsavedChanges, overrides, savedOverrides, userId])
 
