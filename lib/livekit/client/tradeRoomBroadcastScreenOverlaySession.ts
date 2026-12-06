@@ -1,9 +1,16 @@
 import {
+  LocalAudioTrack,
   LocalVideoTrack,
   Track,
   isLocalTrack,
   type Room,
 } from "livekit-client"
+import {
+  DisplayCaptureSwapUnsupportedError,
+  isBroadcastScreenShareCancelled,
+  isConcurrentBrowserDisplayCaptureBlocked,
+  shouldRetryBrowserScreenShareWithoutAudio,
+} from "./tradeRoomBroadcastScreenShareWhileLive.ts"
 import { findLocalBroadcastVideoPublication } from "./tradeRoomBroadcastLocalPreview.ts"
 import { BroadcastScreenOverlayCompositor } from "./tradeRoomBroadcastScreenOverlayCompositor.ts"
 import {
@@ -29,8 +36,131 @@ type OverlaySession = {
   cameraVisible: boolean
 }
 
+export type SwapBrowserScreenShareDisplaySourceResult = {
+  /** Raw display video track now driving the program (overlay uses compositor input). */
+  rawScreenTrack: MediaStreamTrack
+  publicationSid: string | null
+}
+
 let session: OverlaySession | null = null
 let overlaySessionEpoch = 0
+let screenShareDisplaySwapInFlight: Promise<SwapBrowserScreenShareDisplaySourceResult> | null =
+  null
+
+/** Matches `BROWSER_SCREEN_SHARE_OPTS` — used for acquire-then-replace picker opens. */
+/** Mirrors `BROWSER_SCREEN_SHARE_OPTS` for acquire-then-replace getDisplayMedia calls. */
+export const BROWSER_DISPLAY_MEDIA_CAPTURE_OPTIONS = {
+  video: true,
+  audio: true,
+  selfBrowserSurface: "include",
+  surfaceSwitching: "include",
+} as const
+
+export type AcquireBrowserDisplayMedia = (
+  options: DisplayMediaStreamOptions
+) => Promise<MediaStream>
+
+let acquireBrowserDisplayMediaImpl: AcquireBrowserDisplayMedia | null = null
+
+/** Test seam for display capture during live surface swap. */
+export function setAcquireBrowserDisplayMediaForTests(
+  impl: AcquireBrowserDisplayMedia | null
+): void {
+  acquireBrowserDisplayMediaImpl = impl
+}
+
+/** Clears overlay/swap module state between Node regression tests. */
+export function resetTradeRoomBroadcastScreenOverlaySessionForTests(): void {
+  session = null
+  overlaySessionEpoch = 0
+  screenShareDisplaySwapInFlight = null
+  acquireBrowserDisplayMediaImpl = null
+}
+
+function acquireBrowserDisplayMedia(
+  options: DisplayMediaStreamOptions & {
+    selfBrowserSurface?: "include" | "exclude"
+    surfaceSwitching?: "include" | "exclude"
+  }
+): Promise<MediaStream> {
+  const impl = acquireBrowserDisplayMediaImpl
+  if (impl) return impl(options)
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
+    return Promise.reject(
+      new DOMException("getDisplayMedia is not available.", "NotSupportedError")
+    )
+  }
+  return navigator.mediaDevices.getDisplayMedia(options)
+}
+
+async function acquireReplacementDisplayStream(): Promise<MediaStream> {
+  try {
+    return await acquireBrowserDisplayMedia(BROWSER_DISPLAY_MEDIA_CAPTURE_OPTIONS)
+  } catch (err) {
+    if (shouldRetryBrowserScreenShareWithoutAudio(err)) {
+      return await acquireBrowserDisplayMedia({
+        ...BROWSER_DISPLAY_MEDIA_CAPTURE_OPTIONS,
+        audio: false,
+      })
+    }
+    throw err
+  }
+}
+
+function findLocalScreenShareAudioPublication(room: Room) {
+  return room.localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)
+}
+
+async function reconcileScreenShareAudioAfterSwap(
+  room: Room,
+  newAudioTrack: MediaStreamTrack | null,
+  previousAudioTrack: MediaStreamTrack | null
+): Promise<void> {
+  const audioPub = findLocalScreenShareAudioPublication(room)
+  const published = audioPub?.track
+
+  if (newAudioTrack && newAudioTrack.readyState === "live") {
+    if (published && isLocalTrack(published) && published.kind === Track.Kind.Audio) {
+      const localAudio = published as LocalAudioTrack
+      logOverlayStep("replaceTrack → screen share audio", {
+        publicationSid: audioPub?.trackSid ?? null,
+        newAudioTrackId: newAudioTrack.id,
+      })
+      await localAudio.replaceTrack(newAudioTrack, { userProvidedTrack: true })
+      if (
+        previousAudioTrack &&
+        previousAudioTrack !== newAudioTrack &&
+        previousAudioTrack.readyState === "live"
+      ) {
+        stopLiveMediaStreamTracks([previousAudioTrack])
+      }
+      return
+    }
+    logOverlayStep("publish new screen share audio track", {
+      newAudioTrackId: newAudioTrack.id,
+    })
+    await room.localParticipant.publishTrack(
+      new LocalAudioTrack(newAudioTrack, undefined, true),
+      { source: Track.Source.ScreenShareAudio }
+    )
+    if (previousAudioTrack && previousAudioTrack.readyState === "live") {
+      stopLiveMediaStreamTracks([previousAudioTrack])
+    }
+    return
+  }
+
+  if (published) {
+    logOverlayStep("unpublish screen share audio — new source has no tab audio")
+    try {
+      await room.localParticipant.unpublishTrack(published, true)
+    } catch (err) {
+      logOverlayStep("unpublish screen share audio failed", mediaTrackErrorFields(err))
+    }
+  }
+  if (previousAudioTrack && previousAudioTrack.readyState === "live") {
+    stopLiveMediaStreamTracks([previousAudioTrack])
+  }
+}
 
 /** Bumped whenever overlay/capture state is torn down — async enable paths can ignore stale work. */
 export function getScreenOverlaySessionEpoch(): number {
@@ -39,6 +169,38 @@ export function getScreenOverlaySessionEpoch(): number {
 
 function bumpOverlaySessionEpoch(): void {
   overlaySessionEpoch += 1
+}
+
+/** Test hook: simulate overlay/broadcast teardown while a surface swap is pending. */
+export function bumpScreenOverlaySessionEpochForTests(): void {
+  bumpOverlaySessionEpoch()
+}
+
+async function rollbackCommittedVideoSwap(params: {
+  published: LocalVideoTrack
+  previousRawScreen: MediaStreamTrack
+  overlayCompositor: BroadcastScreenOverlayCompositor | null
+  overlaySessionActive: OverlaySession | null
+}): Promise<void> {
+  const { published, previousRawScreen, overlayCompositor, overlaySessionActive } = params
+  if (previousRawScreen.readyState !== "live") {
+    logOverlayStep("video swap rollback skipped — previous screen ended")
+    return
+  }
+  try {
+    if (overlaySessionActive && overlayCompositor) {
+      await overlayCompositor.replaceScreenTrack(previousRawScreen)
+      overlaySessionActive.screenTrack = previousRawScreen
+    } else {
+      await published.replaceTrack(previousRawScreen, { userProvidedTrack: true })
+    }
+    logOverlayStep("video swap rolled back to previous screen capture")
+  } catch (err) {
+    logOverlayStep("video swap rollback failed", mediaTrackErrorFields(err))
+    throw err instanceof Error
+      ? err
+      : new Error("Could not restore the previous screen capture.")
+  }
 }
 
 export function stopLiveMediaStreamTracks(
@@ -425,4 +587,146 @@ export async function disableScreenCameraOverlay(room: Room): Promise<void> {
     bumpOverlaySessionEpoch()
     logBroadcast("screen overlay disabled")
   }
+}
+
+/**
+ * Acquire a replacement display capture and swap it onto the existing screen-share
+ * publication via replaceTrack (or compositor input) without unpublishing first.
+ */
+export type SwapBrowserScreenShareDisplaySourceOptions = {
+  /** Called immediately before the previous raw display track is stopped after a successful swap. */
+  beforeStopPreviousCapture?: () => void
+}
+
+export async function swapBrowserScreenShareDisplaySource(
+  room: Room,
+  options?: SwapBrowserScreenShareDisplaySourceOptions
+): Promise<SwapBrowserScreenShareDisplaySourceResult> {
+  if (screenShareDisplaySwapInFlight) {
+    return screenShareDisplaySwapInFlight
+  }
+
+  const run = async (): Promise<SwapBrowserScreenShareDisplaySourceResult> => {
+    const swapEpoch = overlaySessionEpoch
+    const { published, rawScreenTrack: previousRawScreen } =
+      resolvePublishedScreenVideoTrack(room)
+    const previousAudio =
+      findLocalScreenShareAudioPublication(room)?.track?.mediaStreamTrack ?? null
+    const overlayCompositor = session?.compositor ?? null
+
+    let replacementStream: MediaStream | null = null
+    try {
+      replacementStream = await acquireReplacementDisplayStream()
+    } catch (err) {
+      if (isBroadcastScreenShareCancelled(err)) {
+        throw err
+      }
+      if (isConcurrentBrowserDisplayCaptureBlocked(err)) {
+        throw new DisplayCaptureSwapUnsupportedError()
+      }
+      throw err
+    }
+
+    if (swapEpoch !== overlaySessionEpoch) {
+      stopLiveMediaStreamTracks(replacementStream.getTracks())
+      throw new Error("Screen share surface change was cancelled.")
+    }
+
+    const newRawScreen = replacementStream.getVideoTracks()[0]
+    if (!newRawScreen || newRawScreen.readyState !== "live") {
+      stopLiveMediaStreamTracks(replacementStream.getTracks())
+      throw new Error("The selected screen source did not provide a live video track.")
+    }
+
+    const newAudio = replacementStream.getAudioTracks()[0] ?? null
+    for (const track of replacementStream.getTracks()) {
+      if (track !== newRawScreen && track !== newAudio) {
+        stopLiveMediaStreamTracks([track])
+      }
+    }
+
+    const publicationSid = published.sid ?? null
+    let videoSwapCommitted = false
+
+    try {
+      if (session && overlayCompositor) {
+        logOverlayStep("compositor replace screen input (publication unchanged)", {
+          publicationSid,
+          previousScreenTrackId: previousRawScreen.id,
+          newScreenTrackId: newRawScreen.id,
+        })
+        await overlayCompositor.replaceScreenTrack(newRawScreen)
+        session.screenTrack = newRawScreen
+      } else {
+        logOverlayStep("replaceTrack → new raw screen", {
+          publicationSid,
+          previousScreenTrackId: previousRawScreen.id,
+          newScreenTrackId: newRawScreen.id,
+        })
+        await published.replaceTrack(newRawScreen, { userProvidedTrack: true })
+        logBroadcast("browser screen program replaceTrack (viewers should resync program)", {
+          publicationSid,
+          videoSource: "screen",
+        })
+      }
+      videoSwapCommitted = true
+
+      try {
+        await reconcileScreenShareAudioAfterSwap(room, newAudio, previousAudio)
+      } catch (audioErr) {
+        if (
+          previousRawScreen !== newRawScreen &&
+          previousRawScreen.readyState === "live"
+        ) {
+          options?.beforeStopPreviousCapture?.()
+          stopLiveMediaStreamTracks([previousRawScreen])
+        }
+        if (newAudio && newAudio.readyState === "live") {
+          stopLiveMediaStreamTracks([newAudio])
+        }
+        logOverlayStep("screen share audio reconcile failed after video swap", {
+          ...mediaTrackErrorFields(audioErr),
+          keepNewVideoTrackId: newRawScreen.id,
+        })
+        throw audioErr
+      }
+
+      if (swapEpoch !== overlaySessionEpoch) {
+        await rollbackCommittedVideoSwap({
+          published,
+          previousRawScreen,
+          overlayCompositor,
+          overlaySessionActive: session,
+        })
+        stopLiveMediaStreamTracks([newRawScreen, ...(newAudio ? [newAudio] : [])])
+        throw new Error("Screen share surface change was cancelled.")
+      }
+
+      if (previousRawScreen !== newRawScreen && previousRawScreen.readyState === "live") {
+        options?.beforeStopPreviousCapture?.()
+        stopLiveMediaStreamTracks([previousRawScreen])
+      }
+
+      return { rawScreenTrack: newRawScreen, publicationSid }
+    } catch (err) {
+      if (!videoSwapCommitted) {
+        stopLiveMediaStreamTracks([
+          newRawScreen,
+          ...(newAudio ? [newAudio] : []),
+        ])
+      }
+      throw err
+    }
+  }
+
+  const flight = run()
+  screenShareDisplaySwapInFlight = flight
+  void flight
+    .finally(() => {
+      if (screenShareDisplaySwapInFlight === flight) {
+        screenShareDisplaySwapInFlight = null
+      }
+    })
+    .catch(() => {})
+  return flight
 }

@@ -96,8 +96,10 @@ import {
   setScreenCameraOverlayPosition,
   setScreenOverlayCameraVisible,
   stopScreenCameraOverlaySession,
+  swapBrowserScreenShareDisplaySource,
 } from "./tradeRoomBroadcastScreenOverlaySession.ts"
 import {
+  DisplayCaptureSwapUnsupportedError,
   isBroadcastScreenShareCancelled,
   shouldRetryBrowserScreenShareWithoutAudio,
   tradeRoomBroadcastScreenShareProgramActive,
@@ -397,6 +399,7 @@ let screenCameraOverlayBusy = false
 let screenCameraOverlayError: string | null = null
 let screenShareWhileLiveBusy = false
 let screenShareWhileLiveError: string | null = null
+let broadcasterScreenShareEndedEpoch = 0
 
 const BROWSER_SCREEN_SHARE_OPTS = {
   audio: true,
@@ -3779,9 +3782,13 @@ function resyncBroadcasterPreviewAfterProgramChange(): void {
 }
 
 function bindBroadcasterScreenShareEnded(rawScreen: MediaStreamTrack): void {
+  const endedEpoch = broadcasterScreenShareEndedEpoch
   rawScreen.addEventListener(
     "ended",
     () => {
+      if (endedEpoch !== broadcasterScreenShareEndedEpoch) {
+        return
+      }
       if (getScreenOverlaySessionActive() || preferredVideoSource === "screen") {
         void releaseBrowserScreenShareCapture(broadcastRoom, {
           stopDisplayCapture: true,
@@ -3798,6 +3805,10 @@ function bindBroadcasterScreenShareEnded(rawScreen: MediaStreamTrack): void {
     },
     { once: true }
   )
+}
+
+function invalidateBroadcasterScreenShareEndedHandlers(): void {
+  broadcasterScreenShareEndedEpoch += 1
 }
 
 async function publishBrowserScreenShareWithOverlay(room: Room): Promise<void> {
@@ -3913,56 +3924,49 @@ export async function switchTradeRoomBroadcastScreenShareSurface(): Promise<void
   screenShareWhileLiveError = null
   emit()
   try {
-    // Browsers do not re-open the display picker while capture is still active.
-    // Same sequence as Stop sharing → Share screen: release capture, then publish.
-    await releaseBrowserScreenShareCapture(room, { stopDisplayCapture: true })
-    screenCameraOverlayEnabled = false
-    screenCameraOverlayCameraVisible = false
-    try {
-      await promptBrowserScreenShareWithOverlay(room)
-    } catch (err) {
-      if (isBroadcastScreenShareCancelled(err)) {
-        preferredVideoSource = "screen"
-        status = { ...status, videoSource: "screen" }
-        publisherCaptureDegraded = true
-        broadcasterPreviewError =
-          "Screen share not selected. Use Change share or Retry to pick a source."
-        return
-      }
-      throw err
-    }
-    const screenPub = findLocalBroadcastVideoPublication(room, "screen")
-    if (!screenPub?.track) {
-      preferredVideoSource = "screen"
-      status = { ...status, videoSource: "screen" }
-      publisherCaptureDegraded = true
-      broadcasterPreviewError =
-        "Screen share not selected. Use Change share or Retry to pick a source."
-      return
-    }
+    const { rawScreenTrack, publicationSid } = await swapBrowserScreenShareDisplaySource(
+      room,
+      { beforeStopPreviousCapture: invalidateBroadcasterScreenShareEndedHandlers }
+    )
+    bindBroadcasterScreenShareEnded(rawScreenTrack)
     publisherCaptureDegraded = false
     broadcasterPreviewError = null
     screenShareWhileLiveError = null
+    resyncBroadcasterPreviewAfterProgramChange()
     logBroadcast("browser screen share surface changed", {
-      screenTrackSid: screenPub.trackSid ?? screenPub.track?.sid ?? null,
+      screenTrackSid: publicationSid,
+      screenMediaTrackId: rawScreenTrack.id,
+      overlayActive: getScreenOverlaySessionActive(),
     })
   } catch (err) {
-    if (!isBroadcastScreenShareCancelled(err)) {
-      screenShareWhileLiveError =
-        err instanceof Error
-          ? err.message
-          : "Could not change the shared screen."
-      logBroadcast("change screen share surface failed", {
-        message: screenShareWhileLiveError,
-        errorName: err instanceof Error ? err.name : typeof err,
+    if (isBroadcastScreenShareCancelled(err)) {
+      screenShareWhileLiveError = null
+      logBroadcast("change screen share surface cancelled — existing capture preserved")
+      return
+    }
+    if (err instanceof DisplayCaptureSwapUnsupportedError) {
+      screenShareWhileLiveError = err.message
+      logBroadcast("change screen share surface unsupported on this browser", {
+        message: err.message,
       })
-    } else {
-      await room.localParticipant.setScreenShareEnabled(false).catch(() => {})
-      preferredVideoSource = "screen"
-      status = { ...status, videoSource: "screen" }
-      publisherCaptureDegraded = true
-      broadcasterPreviewError =
-        "Screen share not selected. Use Change share or Retry to pick a source."
+      return
+    }
+    screenShareWhileLiveError =
+      err instanceof Error ? err.message : "Could not change the shared screen."
+    logBroadcast("change screen share surface failed", {
+      message: screenShareWhileLiveError,
+      errorName: err instanceof Error ? err.name : typeof err,
+    })
+    const stillLive = findLocalBroadcastVideoPublication(room, "screen")?.track
+      ?.mediaStreamTrack
+    if (stillLive?.readyState === "live") {
+      publisherCaptureDegraded = false
+      if (
+        broadcasterPreviewError?.includes("Screen share not selected") ||
+        broadcasterPreviewError?.includes("Use Change share")
+      ) {
+        broadcasterPreviewError = null
+      }
     }
   } finally {
     screenShareWhileLiveBusy = false

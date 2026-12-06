@@ -21,7 +21,7 @@ export type BroadcastScreenOverlayCompositorOptions = {
  * Draws screen + optional webcam PiP into a canvas and exposes a single MediaStreamTrack for LiveKit.
  */
 export class BroadcastScreenOverlayCompositor {
-  private readonly screenTrack: MediaStreamTrack
+  private screenTrack: MediaStreamTrack
   private cameraTrack: MediaStreamTrack | null
   private position: ScreenCameraOverlayPosition
   private showCamera: boolean
@@ -58,6 +58,38 @@ export class BroadcastScreenOverlayCompositor {
       this.cameraVideo.srcObject = new MediaStream([track])
       void this.cameraVideo.play().catch(() => {})
     }
+  }
+
+  /**
+   * Swaps the display capture feeding the compositor without recreating the canvas
+   * output track (published composite publication stays continuous).
+   */
+  async replaceScreenTrack(nextScreenTrack: MediaStreamTrack): Promise<void> {
+    if (!this.running || !this.screenVideo || !this.canvas || !this.ctx) {
+      throw new Error("Screen overlay compositor is not running.")
+    }
+    this.screenTrack = nextScreenTrack
+    this.screenVideo.srcObject = new MediaStream([nextScreenTrack])
+    await this.screenVideo.play().catch((err) => {
+      logBroadcast("compositor screen video play failed (replace)", {
+        message: err instanceof Error ? err.message : String(err),
+      })
+    })
+    await waitForVideoDimensions(this.screenVideo, "screen")
+    const sw = this.screenVideo.videoWidth
+    const sh = this.screenVideo.videoHeight
+    const scale =
+      Math.max(sw, sh) > MAX_CANVAS_LONG_EDGE
+        ? MAX_CANVAS_LONG_EDGE / Math.max(sw, sh)
+        : 1
+    this.canvas.width = Math.max(2, Math.round(sw * scale))
+    this.canvas.height = Math.max(2, Math.round(sh * scale))
+    await this.warmupFrames(2)
+    logBroadcast("compositor screen track replaced", {
+      screenTrackId: nextScreenTrack.id,
+      canvasWidth: this.canvas.width,
+      canvasHeight: this.canvas.height,
+    })
   }
 
   async start(): Promise<MediaStreamTrack> {
