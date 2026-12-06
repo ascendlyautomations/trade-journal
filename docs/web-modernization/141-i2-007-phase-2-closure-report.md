@@ -3,7 +3,7 @@
 **Date:** 2026-12-06  
 **Worktree:** `/Users/TradeTraxs/Developer/trade-journal-phase2-integration`  
 **Branch:** `phase2/backend-integration`  
-**Closure checkpoint parent:** `ea1e5d59a7733c61b18f2fb4044267b497b8a28e` (pre-final commit — see §22)  
+**Closure checkpoint:** `1e3570a24fd55ea4d226f1e16f1a251ae1722530` (parent `ea1e5d59`)  
 **Supersedes (for exit status):** implementation-era reports where contradicted by I2-003–I2-006 evidence
 
 ---
@@ -381,8 +381,8 @@ Reconcile at implementation level via tests: `phase2Integration.logout`, `e2Batc
 | Field | Value |
 |-------|-------|
 | Branch | `phase2/backend-integration` |
-| Parent (pre-closure) | `ea1e5d59` |
-| Closure commit | *(recorded after `feat(phase-2): finalize…` commit)* |
+| Parent (I2-006) | `ea1e5d59` |
+| **Closure commit** | **`1e3570a2`** |
 | Push | **Not performed** |
 | Remaining untracked | `wp000f/manifest.json` (ignored) |
 
