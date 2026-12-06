@@ -37,16 +37,31 @@ const secondaryClient = await signIn(secondary.email, secondary.password)
 
 const results = {}
 
-const { data: primaryMsgs } = await primaryClient
-  .from("room_messages")
-  .select("id, room_id")
-  .limit(1)
+let anchorMessageId = null
+let anchorRoomId = null
+try {
+  const wp000f = JSON.parse(
+    readFileSync(resolve(stagingRoot, "fixtures/wp000f/manifest.json"), "utf8")
+  )
+  anchorMessageId =
+    wp000f?.fixtures?.rooms?.authorization?.private_room_anchor_message_id
+  anchorRoomId = wp000f?.fixtures?.rooms?.private_room_id
+} catch {
+  /* wp000f not applied */
+}
+
+const primaryMsgs = anchorMessageId
+  ? [{ id: anchorMessageId, room_id: anchorRoomId }]
+  : (await primaryClient.from("room_messages").select("id, room_id").limit(1))
+      .data
 
 if (!primaryMsgs?.length) {
   results.cross_room_message_row_leak = {
     ok: true,
     skipped: true,
-    reason: "primary has no visible room_messages via RLS — cannot anchor leak test",
+    reason: anchorMessageId
+      ? "wp000f anchor missing on server"
+      : "no room_messages anchor — apply wp000f expansion",
   }
 } else {
   const messageId = primaryMsgs[0].id

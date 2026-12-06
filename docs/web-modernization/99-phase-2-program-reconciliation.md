@@ -45,7 +45,8 @@ These remain **technically valid** as technical content but **mislabel the progr
 
 | Item | State |
 |------|--------|
-| Staging project | `vasclfbyzwlhngbiwiaq` — isolated; WP-000E fixtures + auth (**automated verify pass**) |
+| Staging project | `vasclfbyzwlhngbiwiaq` — I2-003 applied; **wp000f seeded**; probes pass ([139](./139-i2-005-functional-acceptance-report.md)) |
+| I2-003 DB corrections | **Applied** on staging 2026-12-06 ([136](./136-i2-003-database-correction-preparation.md)) |
 | Preview web | `c368caba` on protected Vercel preview; staging Supabase env (**matrix 91**) |
 | Production web / DB | Unchanged — read-only contract references only |
 | iOS Release flags | `productionShippedFlags` (**source:** `BackendV2FeatureFlags.swift`) — ~20 ON vs web defaults **feed + messages only** |
@@ -85,6 +86,10 @@ These remain **technically valid** as technical content but **mislabel the progr
 | — | [129-pre-batch-5-readiness-audit](./129-pre-batch-5-readiness-audit.md) (**Pre–Batch 5 readiness**) |
 | — | [130–134](./130-batch-3-c2-communication-report.md) (**Batch 3 C2 reports — renumbered 130–134 post-integration**) |
 | — | [135-i2-002-integration-report](./135-i2-002-integration-report.md) (**I2-002 combined branch integration**) |
+| — | [136-i2-003-database-correction-preparation](./136-i2-003-database-correction-preparation.md) (**I2-003 DB package — apply gated**) |
+| — | [137-i2-004-staging-fixture-expansion-report](./137-i2-004-staging-fixture-expansion-report.md) (**I2-004 wp000f fixtures — seed gated**) |
+| — | [138-i2-005-runtime-fixture-guide](./138-i2-005-runtime-fixture-guide.md) (**I2-005 browser handoff**) |
+| — | [139-i2-005-functional-acceptance-report](./139-i2-005-functional-acceptance-report.md) (**I2-005 conditional acceptance**) |
 
 **Integration branch (local):** `phase2/backend-integration` @ worktree `trade-journal-phase2-integration` (parents: main `276a744a` + Batch 3 `bfa038b3`).
 

@@ -228,6 +228,17 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 
 ---
 
+## Phase 2 integration tracker (`phase2/backend-integration`)
+
+| Step | Status | Doc |
+|------|--------|-----|
+| I2-002 merge + tests | Complete | [135](./135-i2-002-integration-report.md) |
+| I2-003 DB correction package | **Prepared — apply gated** | [136](./136-i2-003-database-correction-preparation.md) |
+| I2-004 wp000f fixture expansion | **Prepared — seed gated** (`WP000F_EXPAND_CONFIRM`) | [137](./137-i2-004-staging-fixture-expansion-report.md) |
+| I2-005 integrated runtime acceptance | **Conditional** — security/RPC/automation pass; browser RTV open | [139](./139-i2-005-functional-acceptance-report.md) |
+
+---
+
 ## Milestones
 
 | ID | Name | Status |

@@ -1,0 +1,37 @@
+{
+  "namespace": "wp000f:v1",
+  "extends_wp000e": true,
+  "version": 1,
+  "identity_coverage": {
+    "primary_pro": ["room_owner", "dm_participant", "feed_author", "prop_firm_anchors_preserved"],
+    "secondary_pro": ["room_moderator", "dm_participant", "blocked_viewer_peer", "journal_expansion"],
+    "free_trader": ["room_member", "room_banned", "group_participant"],
+    "trial_trader": ["pending_room_join_public"],
+    "expired_trader": ["removed_room_member"],
+    "private_trader": ["private_profile", "isolated_group_conversation"],
+    "onboarding_empty": ["empty_journal"],
+    "showcase_guest": ["guest_session_target"]
+  },
+  "authorization_scenarios": {
+    "P1-ROOM-001": {
+      "private_room_anchor_message_id": "from manifest fixtures.rooms.authorization.private_room_anchor_message_id",
+      "expect_deny_roles": ["secondary_pro", "free_trader", "trial_trader"]
+    },
+    "conversation_nonparticipant": {
+      "conversation_id": "fixtures.messaging.nonparticipant_probe_conversation_id",
+      "probe_role": "free_trader"
+    },
+    "user_blocks": {
+      "blocker": "secondary_pro",
+      "blocked": "free_trader"
+    }
+  },
+  "deferred_without_forward_migrations": [
+    "feed_rotating_rank_impressions",
+    "ai_coach_tables",
+    "stories_expiration_relative_to_now",
+    "broker_oauth_connections",
+    "backtesting_persisted_runs",
+    "trading_rules_table"
+  ]
+}

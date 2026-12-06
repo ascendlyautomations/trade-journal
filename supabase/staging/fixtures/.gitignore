@@ -3,3 +3,5 @@
 *.local.json
 .last-apply.sql
 **/.last-apply.sql
+**/.last-cleanup.sql
+fixtures/wp000f/manifest.json

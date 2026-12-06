@@ -1,5 +1,9 @@
 # Audit 08 — Master Findings Register
 
+**Update (2026-12-06, I2-005):** Staging I2-003 applied; wp000f seeded; P1-ROOM-001 **PASS** on authenticated probes; combined regression **PASS**; browser E2E **not verified** — [139-i2-005-functional-acceptance-report.md](./139-i2-005-functional-acceptance-report.md).
+
+**Update (2026-12-06, I2-004):** Consolidated staging fixture expansion package `wp000f:v1` (SQL build + preflight pass; **apply gated** on `WP000F_EXPAND_CONFIRM=yes`) — [137-i2-004-staging-fixture-expansion-report.md](./137-i2-004-staging-fixture-expansion-report.md). I2-005 runtime guide [138](./138-i2-005-runtime-fixture-guide.md). **I2-003 DB corrections prepared [136] but not yet applied on staging** — RTV still blocked on PO apply.
+
 **Update (2026-12-06, I2-002):** Combined `phase2/backend-integration` worktree — Batch 3 C2 merged into main checkpoint; logout union, flag test isolation, fixture layout consolidated — [135-i2-002-integration-report.md](./135-i2-002-integration-report.md). Original checkpoint branches unchanged.
 
 **Update (2026-12-04, E2-007):** Batch 4 integrated acceptance — `e2Batch4CacheInvalidation`, `staging:e2-007-verify`, prop firm H1 test import fix, phase-H1 trades ownership assertion; consolidated DB register P1-PROP-001 / P1-PROF-001 / P1-ROOM-001 — [128-e2-007-batch4-closure-report.md](./128-e2-007-batch4-closure-report.md). **Batch 4 client complete; integrated prod rollout blocked on §10 DB plan.**

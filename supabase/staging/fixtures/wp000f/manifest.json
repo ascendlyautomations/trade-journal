@@ -1,0 +1,84 @@
+{
+  "namespace": "wp000f:v1",
+  "extends": "wp000e:v1",
+  "version": 1,
+  "project_ref": "vasclfbyzwlhngbiwiaq",
+  "users_reused": 8,
+  "users_created": 0,
+  "preserve_wp000e_anchors": {
+    "trade_count": 87,
+    "total_pnl": 6769.73,
+    "mf1_01_pnl": 250.5
+  },
+  "ids_by_role": {
+    "primary_pro": "b9da7b2d-6085-4b26-879d-22dda178aa7b",
+    "secondary_pro": "bc760fd3-6cf1-493c-8b5c-e7d953928d8c",
+    "free_trader": "4f4d2e88-f59b-412c-80b1-fe8899859fd2",
+    "trial_trader": "dcfbb05b-12ea-4160-8fef-83976f08078b",
+    "expired_trader": "924d4d68-c904-4c30-861a-923223c01c71",
+    "private_trader": "3acddcb5-735f-41f1-8176-1ec51663ef2b",
+    "onboarding_empty": "7f2fac57-5e98-42a0-8b16-cfa3b29da43b",
+    "showcase_guest": "85b22fcb-e077-4532-8614-2ee4f7f3fd18"
+  },
+  "fixtures": {
+    "journal_secondary": {
+      "owner_role": "secondary_pro",
+      "expected_trade_count": 12,
+      "expected_net_pnl": 694,
+      "accounts": [
+        "68a8ff3b-607b-4bdd-8ec8-ea6b4d205c85",
+        "58a2209f-fc66-4c97-8cd1-e04abd93e21c",
+        "c4a895fd-45b5-44ed-8b98-2c830346dcda"
+      ]
+    },
+    "financial_tools": {
+      "payout_cycle_id": "8a6f2b09-acd8-44a7-8bcf-a1a394c55ecf",
+      "expense_count": 2
+    },
+    "rooms": {
+      "public_room_id": "5cf25d55-f93d-4183-8560-eb5a40fbee12",
+      "private_room_id": "158a1d31-9780-40f1-8686-41f8eff47c45",
+      "authorization": {
+        "private_room_anchor_message_id": "dcc711fb-5ac9-4787-80fe-5abb99e909b0",
+        "public_room_open_join_message_id": "da3fb351-312d-4410-8564-f53507050d6f",
+        "private_room_nonmember_role": "secondary_pro",
+        "public_room_owner_role": "secondary_pro",
+        "private_room_owner_role": "primary_pro",
+        "banned_in_public_room_role": "free_trader",
+        "removed_member_role": "expired_trader",
+        "pending_join_public_role": "trial_trader"
+      },
+      "row_estimates": {
+        "rooms": 2,
+        "sections": 3,
+        "members": 5,
+        "messages": 31,
+        "join_requests": 2,
+        "room_bans": 1
+      },
+      "fingerprint_prefix": "wp000f:v1:"
+    },
+    "messaging": {
+      "dm_conversation_id": "c67e6aa7-189d-42ed-8461-6c15ad4b86c7",
+      "group_conversation_id": "e29e5487-ce3d-4e6d-8869-dccad6c8bc40",
+      "nonparticipant_probe_conversation_id": "5f36d461-c334-4866-8686-cf6de0d16e38",
+      "nonparticipant_role": "free_trader",
+      "dm_message_count": 24
+    },
+    "social_blocks_activity": {
+      "blocked_relationship": {
+        "blocker": "secondary_pro",
+        "blocked": "free_trader"
+      },
+      "sample_post_id": "3fae38fb-38fb-40f4-80f1-3c4fa476675d",
+      "sample_reel_id": "a34385f6-99ea-4575-8f53-a484d757a6e1"
+    },
+    "ai_coach": {
+      "conversation_id": "3e09a348-e162-4e02-84b3-e69c9470a24f",
+      "conditional": true
+    }
+  },
+  "cleanup_fingerprint": "wp000f:v1:%",
+  "import_fingerprint_prefix": "wp000f:v1:%",
+  "updated_at_utc": "2026-12-06T09:21:19.051Z"
+}

@@ -1,7 +1,8 @@
 {
   "namespace": "wp000e:v1",
   "extends": "manifest.json",
-  "purpose": "C2 communication RTV — deterministic expansion plan (not applied without PO)",
+  "purpose": "C2 communication RTV — superseded by executable wp000f generator (I2-004); retained as scenario reference",
+  "executable_impl": "supabase/staging/fixtures/wp000f/generators/rooms.mjs",
   "preserve_anchors": ["primary_pro", "secondary_pro", "free_trader"],
   "rooms": [
     {
