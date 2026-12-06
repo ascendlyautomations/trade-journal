@@ -1,5 +1,7 @@
 # Audit 08 — Master Findings Register
 
+**Update (2026-12-06, I2-006):** Repeatable RPC performance probes + prod-local browser heading timings; primary financial anchors **PASS**; legacy owner-rows **~144 KB** vs V3 dashboard path **~16.5 KB**; calendar bootstrap **~106 KB** remains hotspot; native runtime **not executed** — [140-i2-006-performance-native-parity-report.md](./140-i2-006-performance-native-parity-report.md). Performance baseline updated [107](./107-phase-2-performance-baseline.md).
+
 **Update (2026-12-06, I2-005):** Staging I2-003 applied; wp000f seeded; P1-ROOM-001 **PASS** on authenticated probes; combined regression **PASS**; browser E2E **not verified** — [139-i2-005-functional-acceptance-report.md](./139-i2-005-functional-acceptance-report.md).
 
 **Update (2026-12-06, I2-004):** Consolidated staging fixture expansion package `wp000f:v1` (SQL build + preflight pass; **apply gated** on `WP000F_EXPAND_CONFIRM=yes`) — [137-i2-004-staging-fixture-expansion-report.md](./137-i2-004-staging-fixture-expansion-report.md). I2-005 runtime guide [138](./138-i2-005-runtime-fixture-guide.md). **I2-003 DB corrections prepared [136] but not yet applied on staging** — RTV still blocked on PO apply.

@@ -1,6 +1,6 @@
 # TradeTraxs Web Modernization — Audit 02: iOS vs. Web Feature Parity
 
-**Date:** 2025-11-30  
+**Date:** 2025-11-30 (static audit); **runtime parity status superseded for Phase 2 exit by** [140-I2-006](./140-i2-006-performance-native-parity-report.md) (2026-12-06)  
 **Prerequisites:** [00-protection-rules](./00-protection-rules.md), [01-application-inventory](./01-application-inventory.md)  
 **Method:** Read-only static trace of active code paths, feature flags, and fallbacks (no runtime testing)  
 **Authority:** Native iOS behavior is the reference for correctness unless explicitly web-exclusive

@@ -236,6 +236,7 @@ Supersedes **implementation sequencing only**; original technical roadmap in [08
 | I2-003 DB correction package | **Prepared — apply gated** | [136](./136-i2-003-database-correction-preparation.md) |
 | I2-004 wp000f fixture expansion | **Prepared — seed gated** (`WP000F_EXPAND_CONFIRM`) | [137](./137-i2-004-staging-fixture-expansion-report.md) |
 | I2-005 integrated runtime acceptance | **Conditional** — security/RPC/automation pass; browser RTV open | [139](./139-i2-005-functional-acceptance-report.md) |
+| I2-006 performance + native parity | **Conditional** — RPC legacy/V2 bytes + financial anchors; browser heading timings; native runtime open | [140](./140-i2-006-performance-native-parity-report.md) |
 
 ---
 
