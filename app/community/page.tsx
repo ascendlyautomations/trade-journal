@@ -67,11 +67,19 @@ import {
 } from "@/lib/demo/demoRooms"
 import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
 import {
-  fetchMemberRoomsForSidebar,
   removeMemberRoomFromList,
   upsertMemberRoomInList,
   type MemberRoomsFetchResult,
 } from "@/lib/memberRoomsSidebar"
+import { fetchMemberRoomsForCommunity } from "@/lib/backendV2/tradeRoomsHomeMemberRooms"
+import {
+  loadRoomMessagesFirstPage,
+  loadOlderRoomMessagesPage,
+  RoomMessagesAccessError,
+} from "@/lib/backendV2/roomMessagesPageRepository"
+import { roomMessageV1ToCommunityMessage } from "@/lib/backendV2/roomMessageCommunityAdapter"
+import { buildRoomMessagesCacheKey } from "@/lib/backendV2/roomSectionMessageQuery"
+import { invalidateRoomCommunityOnMembershipChange } from "@/lib/backendV2/roomCommunityCacheInvalidation"
 import {
   patchRoomMessagesInSession,
   patchRoomSectionsInSession,
@@ -383,16 +391,6 @@ async function markAllRoomMessagesSeenForUser(roomId: string, userId: string) {
   // Cursor RPC unavailable or failed: fail closed. Never SELECT/update
   // unbounded room history via seen_by (Phase 2 Disk IO safety).
   console.error("markAllRoomMessagesSeenForUser cursor:", cursorError)
-}
-
-/** Cache key: room + active section + section id layout (so channel / section changes miss cache correctly). */
-function buildRoomMessagesCacheKey(
-  roomId: string,
-  sectionsList: { id: string; name?: string | null }[],
-  activeSectionId: string | null
-): string {
-  const sectionSig = sectionsList.map((s) => String(s.id)).join(",")
-  return `${roomId}::${activeSectionId ?? "null"}::${sectionSig}`
 }
 
 function roomMessageMatchesSectionFilter(
@@ -1155,7 +1153,7 @@ function CommunityContent() {
   )
 
   const refreshSidebarMemberRooms = useCallback(
-    async (userId: string): Promise<Room[]> => {
+    async (userId: string, options?: { force?: boolean }): Promise<Room[]> => {
       if (isDemoUserId(userId)) {
         const demo = fetchDemoMemberRooms(userId)
         setRooms(demo)
@@ -1164,9 +1162,15 @@ function CommunityContent() {
         return demo
       }
 
+      if (options?.force) {
+        memberRoomsRequestByUser.delete(userId)
+      }
+
       let pending = memberRoomsRequestByUser.get(userId)
       if (!pending) {
-        pending = fetchMemberRoomsForSidebar(supabase, userId).finally(() => {
+        pending = fetchMemberRoomsForCommunity(supabase, userId, {
+          force: options?.force,
+        }).finally(() => {
           memberRoomsRequestByUser.delete(userId)
         })
         memberRoomsRequestByUser.set(userId, pending)
@@ -1832,99 +1836,74 @@ function CommunityContent() {
       return
     }
 
-    let pinnedQ = supabase
-      .from("room_messages")
-      .select(ROOM_MESSAGE_SELECT_SHAPE)
-      .eq("pinned", true)
-      .order("created_at", { ascending: false })
-      .limit(100)
-
-    pinnedQ = applySectionFiltersToQuery(
-      pinnedQ,
-      roomId,
-      sectionsList,
-      activeSectionId
-    )
-
-    let mainQ = supabase
-      .from("room_messages")
-      .select(ROOM_MESSAGE_SELECT_SHAPE)
-      .eq("pinned", false)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(ROOM_MESSAGE_PAGE_SIZE + 1)
-
-    mainQ = applySectionFiltersToQuery(
-      mainQ,
-      roomId,
-      sectionsList,
-      activeSectionId
-    )
-
-    const [pinnedRes, mainRes] = await Promise.all([pinnedQ, mainQ])
-
-    if (loadGen !== roomMessagesFetchGenRef.current) {
-      return
-    }
-
-    if (pinnedRes.error) {
-      console.error(
-        "room_messages pinned fetch:",
-        JSON.stringify(pinnedRes.error, null, 2)
-      )
-    }
-
-    const pinnedData = pinnedRes.error
-      ? []
-      : ((pinnedRes.data || []) as unknown as RoomMessage[]).slice().reverse()
-    setPinnedMessages(pinnedData)
-
-    if (mainRes.error) {
-      console.error(
-        "room_messages fetch FULL:",
-        JSON.stringify(mainRes.error, null, 2)
-      )
-      setMessages([])
-      setPinnedMessages([])
-      setHasOlderMessages(false)
+    const uid = userIdRef.current
+    if (!uid) {
       setLoadingMessages(false)
       return
     }
 
-    const mainRows = (mainRes.data || []) as unknown as RoomMessage[]
-    const pageHasOlder = mainRows.length > ROOM_MESSAGE_PAGE_SIZE
-    const mainData = mainRows.slice(0, ROOM_MESSAGE_PAGE_SIZE).reverse()
-    setMessages(mainData)
-    setHasOlderMessages(pageHasOlder)
-
-    if (process.env.NODE_ENV !== "production") {
-      console.log("[room_messages fetch] result", {
-        selectedRoomId: roomId,
+    try {
+      const page = await loadRoomMessagesFirstPage(supabase, uid, {
+        roomId,
+        sections: sectionsList,
         activeSectionId,
-        pinnedCount: pinnedData.length,
-        mainCount: mainData.length,
-        userId: userIdRef.current,
+        pageSize: ROOM_MESSAGE_PAGE_SIZE,
       })
-    }
 
-    setMessagesByRoom((prev) => ({
-      ...prev,
-      [cacheKey]: {
+      if (loadGen !== roomMessagesFetchGenRef.current) return
+
+      const pinnedData = page.pinned.map(
+        roomMessageV1ToCommunityMessage
+      ) as RoomMessage[]
+      const mainData = page.main.map(
+        roomMessageV1ToCommunityMessage
+      ) as RoomMessage[]
+      const pageHasOlder = page.hasOlder
+
+      setPinnedMessages(pinnedData)
+      setMessages(mainData)
+      setHasOlderMessages(pageHasOlder)
+
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[room_messages fetch] result", {
+          selectedRoomId: roomId,
+          activeSectionId,
+          pinnedCount: pinnedData.length,
+          mainCount: mainData.length,
+          userId: userIdRef.current,
+        })
+      }
+
+      setMessagesByRoom((prev) => ({
+        ...prev,
+        [cacheKey]: {
+          pinned: pinnedData,
+          main: mainData,
+          hasOlder: pageHasOlder,
+        },
+      }))
+
+      patchRoomMessagesInSession(uid, cacheKey, {
         pinned: pinnedData,
         main: mainData,
         hasOlder: pageHasOlder,
-      },
-    }))
-
-    if (userIdRef.current) {
-      patchRoomMessagesInSession(userIdRef.current, cacheKey, {
-        pinned: pinnedData,
-        main: mainData,
-        hasOlder: pageHasOlder,
       })
+    } catch (err) {
+      if (loadGen !== roomMessagesFetchGenRef.current) return
+      if (err instanceof RoomMessagesAccessError) {
+        setRoomMessagesLoadError("You no longer have access to this room.")
+      } else {
+        console.error("room_messages fetch:", err)
+        setRoomMessagesLoadError("Could not load messages. Please try again.")
+      }
+      setMessages([])
+      setPinnedMessages([])
+      setHasOlderMessages(false)
+    } finally {
+      if (loadGen === roomMessagesFetchGenRef.current) {
+        setLoadingMessages(false)
+      }
     }
-
-    setLoadingMessages(false)
   }
 
   function buildBootstrapApplyTarget() {
@@ -2064,49 +2043,32 @@ function CommunityContent() {
     const previousScrollHeight = el?.scrollHeight ?? 0
     loadingOlderMessagesRef.current = true
     setLoadingOlderMessages(true)
+    const uid = userIdRef.current
+    if (!uid) return
+
     try {
-      let query = supabase
-        .from("room_messages")
-        .select(ROOM_MESSAGE_SELECT_SHAPE)
-        .eq("pinned", false)
-        .or(
-          `created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`
-        )
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(ROOM_MESSAGE_PAGE_SIZE + 1)
-
-      query = applySectionFiltersToQuery(
-        query,
-        selectedRoomId,
-        sections,
-        selectedSectionId
+      const { merged, hasOlder: nextHasOlder } = await loadOlderRoomMessagesPage(
+        supabase,
+        uid,
+        {
+          roomId: selectedRoomId,
+          sections,
+          activeSectionId: selectedSectionId,
+          oldest: { created_at: oldest.created_at, id: String(oldest.id) },
+          currentMessages: currentMessages as unknown as import("@/lib/backendV2/roomContracts").RoomMessageV1[],
+          pageSize: ROOM_MESSAGE_PAGE_SIZE,
+        }
       )
 
-      const { data, error } = await query
-      if (error) {
-        console.error("room_messages older fetch:", error)
-        return
-      }
+      const mergedCommunity = merged.map(
+        roomMessageV1ToCommunityMessage
+      ) as RoomMessage[]
 
-      const rows = (data || []) as unknown as RoomMessage[]
-      const nextHasOlder = rows.length > ROOM_MESSAGE_PAGE_SIZE
-      const older = rows.slice(0, ROOM_MESSAGE_PAGE_SIZE).reverse()
-      const byId = new Map<string, RoomMessage>()
-      for (const message of [...older, ...currentMessages]) {
-        byId.set(String(message.id), message)
-      }
-      const merged = [...byId.values()].sort(
-        (a, b) =>
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
-          String(a.id).localeCompare(String(b.id))
-      )
-
-      setMessages(merged)
+      setMessages(mergedCommunity)
       setHasOlderMessages(nextHasOlder)
       const entry = {
         pinned: cached?.pinned ?? pinnedMessages,
-        main: merged,
+        main: mergedCommunity,
         hasOlder: nextHasOlder,
       }
       setMessagesByRoom((prev) => ({ ...prev, [cacheKey]: entry }))
@@ -2117,6 +2079,12 @@ function CommunityContent() {
       requestAnimationFrame(() => {
         if (el) el.scrollTop += el.scrollHeight - previousScrollHeight
       })
+    } catch (err) {
+      if (err instanceof RoomMessagesAccessError) {
+        setRoomMessagesLoadError("You no longer have access to this room.")
+      } else {
+        console.error("room_messages older fetch:", err)
+      }
     } finally {
       loadingOlderMessagesRef.current = false
       setLoadingOlderMessages(false)
@@ -3225,7 +3193,11 @@ function CommunityContent() {
       }
 
       const alreadyActive = result.alreadyMember
-      await refreshSidebarMemberRooms(authUser.id)
+      invalidateRoomCommunityOnMembershipChange({
+        userId: authUser.id,
+        roomId,
+      })
+      await refreshSidebarMemberRooms(authUser.id, { force: true })
       setInviteTargetRoom(null)
       setSelectedRoomId(roomId)
       setViewerJoinStatus(null)
@@ -3253,7 +3225,8 @@ function CommunityContent() {
     slug?: string | null
   }) {
     if (!user?.id) return
-    await refreshSidebarMemberRooms(user.id)
+    invalidateRoomCommunityOnMembershipChange({ userId: user.id, roomId: room.id })
+    await refreshSidebarMemberRooms(user.id, { force: true })
     setInviteTargetRoom(null)
     setSelectedRoomId(room.id)
     setRoomNotificationsEnabled(true)
@@ -3267,6 +3240,10 @@ function CommunityContent() {
     if (!authUser?.id || !selectedRoomId) return
 
     const leftRoomId = selectedRoomId
+    invalidateRoomCommunityOnMembershipChange({
+      userId: authUser.id,
+      roomId: leftRoomId,
+    })
     const prevRooms = rooms
     const prevSelected = selectedRoomId
     const prevActiveMembers = activeMembers
@@ -3535,7 +3512,7 @@ function CommunityContent() {
 
         let pending = memberRoomsRequestByUser.get(uid)
         if (!pending) {
-          pending = fetchMemberRoomsForSidebar(supabase, uid).finally(() => {
+          pending = fetchMemberRoomsForCommunity(supabase, uid).finally(() => {
             memberRoomsRequestByUser.delete(uid)
           })
           memberRoomsRequestByUser.set(uid, pending)
@@ -3885,6 +3862,7 @@ function CommunityContent() {
     const detach = subscribeCommunityRoomLiveChannel({
       supabase,
       roomId,
+      viewerId: user?.id ?? null,
       onRoomLiveBroadcastChange: () => handleRoomLiveBroadcastRealtimeChange(roomId),
       isMessageVisible: (messageId) =>
         roomMessageIdsRef.current.has(messageId),
@@ -3905,7 +3883,7 @@ function CommunityContent() {
     return () => {
       detach()
     }
-  }, [selectedRoomId, needsJoin, patchMessageReaction])
+  }, [selectedRoomId, needsJoin, patchMessageReaction, user?.id])
 
   useEffect(() => {
     if (!selectedRoomId || needsJoin || !user?.id) {

@@ -82,6 +82,11 @@ These remain **technically valid** as technical content but **mislabel the progr
 | — | [126-e2-005-implementation-report](./126-e2-005-implementation-report.md) (**E2-005 Settings / billing / entitlements / affiliate reconcile**) |
 | — | [127-e2-006-implementation-report](./127-e2-006-implementation-report.md) (**E2-006 Achievements / onboarding / progression reconcile**) |
 | — | [128-e2-007-batch4-closure-report](./128-e2-007-batch4-closure-report.md) (**E2-007 Batch 4 integrated acceptance — closure**) |
+| — | [129-pre-batch-5-readiness-audit](./129-pre-batch-5-readiness-audit.md) (**Pre–Batch 5 readiness**) |
+| — | [130–134](./130-batch-3-c2-communication-report.md) (**Batch 3 C2 reports — renumbered 130–134 post-integration**) |
+| — | [135-i2-002-integration-report](./135-i2-002-integration-report.md) (**I2-002 combined branch integration**) |
+
+**Integration branch (local):** `phase2/backend-integration` @ worktree `trade-journal-phase2-integration` (parents: main `276a744a` + Batch 3 `bfa038b3`).
 
 **Staging RPC inventory export (database-verified):** `supabase/staging/artifacts/wp000e-staging-rpc-inventory.txt` (86 `rpc_v1` / `rpc_v2` overload rows).
 
@@ -106,3 +111,5 @@ These remain **technically valid** as technical content but **mislabel the progr
 | E2-005 | **Complete (client)** — [126](./126-e2-005-implementation-report.md) (settings profile/privacy/subscription reconcile, billing logout caches, affiliate repository wiring; staging verify **pass**) |
 | E2-006 | **Complete (client)** — [127](./127-e2-006-implementation-report.md) (progression mutation reconcile, achievement invalidation on trade/import, checklist refresh; staging verify **pass**) |
 | E2-007 | **Batch 4 closure** — [128](./128-e2-007-batch4-closure-report.md) (integrated acceptance, logout Batch 4 caches, regression + build; prop firm RPC **db_blocked** on staging) |
+| Batch 3 C2 | **Integrated (client)** — [135](./135-i2-002-integration-report.md) (rooms/activity merged; DB/runtime blockers unchanged) |
+| I2-001 | **Checkpoints** — main `276a744a`, Batch 3 `bfa038b3` |

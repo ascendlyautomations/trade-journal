@@ -46,13 +46,14 @@ export function isRoomBootstrapRpcUnavailable(err: unknown): boolean {
   )
 }
 
-/** Auth / membership denials must not widen to legacy loaders. */
+/** Auth / membership denials must not widen to legacy loaders (RLS may match but UX and telemetry differ). */
 export function isBackendV2AuthorizationError(err: unknown): boolean {
   if (!(err instanceof BackendV2RpcError)) return false
   const msg = errorText(err)
   if (err.code === "42501" || err.code === "PGRST301") return true
   if (msg.includes("not_authenticated")) return true
   if (msg.includes("not_participant")) return true
+  if (msg.includes("room_access_denied")) return true
   if (msg.includes("permission denied")) return true
   if (msg.includes("jwt expired")) return true
   return false

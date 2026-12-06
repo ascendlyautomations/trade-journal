@@ -17,6 +17,7 @@ import {
   isBackendV2Enabled,
   resolveBackendV2Flag,
 } from "./backendV2/flags.ts"
+import { __withBackendV2EnvIsolatedForTests } from "./backendV2/flags.testIsolation.ts"
 import {
   isProfileBootstrapRpcUnavailable,
   tryLoadProfileViaBootstrap,
@@ -339,11 +340,11 @@ describe("Profile bootstrap flag activation", () => {
     }
   })
 
-  it("profile flag can be toggled via env without hardcoding enabled in .env.local", () => {
-    const envPath = path.join(__dirname, "../.env.local")
-    if (!fs.existsSync(envPath)) return
-    const envLocal = fs.readFileSync(envPath, "utf8")
-    assert.match(envLocal, /NEXT_PUBLIC_BACKEND_V2_PROFILE/)
+  it("profile flag defaults OFF under isolated env (independent of developer .env.local)", () => {
+    __withBackendV2EnvIsolatedForTests(() => {
+      assert.equal(isBackendV2Enabled("profile"), false)
+      assert.equal(resolveBackendV2Flag("profile").source, "default")
+    })
   })
 })
 

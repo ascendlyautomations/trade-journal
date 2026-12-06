@@ -3,7 +3,7 @@ import { decodeSessionBootstrapV1, decodeFeedBootstrapV1, decodeDashboardBootstr
 import { sessionBootstrapFixture, dashboardBootstrapFixture, feedBootstrapFixture, profileBootstrapFixture, messagesBootstrapFixture, roomsBootstrapFixture, activityBootstrapFixture, exploreBootstrapFixture, leaderboardBootstrapFixture, calendarBootstrapFixture, tradeDetailBootstrapFixture, settingsBootstrapFixture, } from "./fixtures.ts"
 import { BackendV2RpcClient, BackendV2RpcError } from "./rpcClient.ts"
 import { BackendV2RpcNames } from "./versioning.ts"
-import { isBackendV2Enabled, listBackendV2Flags, resolveBackendV2Flag, __setBackendV2FlagForTests, __resetBackendV2FlagsForTests, } from "./flags.ts"
+import { BackendV2FlagKeys, isBackendV2Enabled, listBackendV2Flags, resolveBackendV2Flag, __setBackendV2FlagForTests, __resetBackendV2FlagsForTests, } from "./flags.ts"
 import { __withBackendV2EnvIsolatedForTests, } from "./flags.testIsolation.ts"
 import {
   setBackendV2TelemetryEnabled,
@@ -69,7 +69,7 @@ describe("Backend V2 feature flags", () => {
   it("defaults only the feed and messages flags ON", () => {
     __withBackendV2EnvIsolatedForTests(() => {
       const flags = listBackendV2Flags()
-      assert.equal(flags.length, 15)
+      assert.equal(flags.length, BackendV2FlagKeys.length)
       for (const flag of flags) {
         const expected = flag.key === "feed" || flag.key === "messages"
         assert.equal(flag.enabled, expected, flag.name)

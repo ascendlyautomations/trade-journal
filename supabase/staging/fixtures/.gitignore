@@ -1,3 +1,5 @@
 .credentials.local
 .credentials.local.json
 *.local.json
+.last-apply.sql
+**/.last-apply.sql

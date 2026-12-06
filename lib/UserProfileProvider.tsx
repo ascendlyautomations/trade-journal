@@ -95,6 +95,9 @@ import { invalidateProfileBootstrapCache } from "./profileBootstrap/profileBoots
 import { clearProfilePreviewCache } from "./profilePreviewCache.ts"
 import { clearMessagingBootstrapCache } from "./backendV2/messagingBootstrapCache.ts"
 import { clearRoomBootstrapCache } from "./backendV2/roomBootstrapCache.ts"
+import { clearActivityBootstrapCache } from "./backendV2/activityBootstrapCache.ts"
+import { clearTradeRoomsHomeBootstrapCache } from "./backendV2/tradeRoomsHomeBootstrapCache.ts"
+import { clearRoomCommunityCachesOnLogout } from "./backendV2/roomCommunityCacheInvalidation.ts"
 import { clearConversationThreadCache } from "./backendV2/conversationThreadBootstrapCache.ts"
 import { clearConversationThreadAliases } from "./backendV2/conversationThreadInboxSeed.ts"
 import { clearThreadReadLifecycle } from "./backendV2/conversationThreadReadLifecycle.ts"
@@ -490,6 +493,8 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       clearFeedBootstrapCache()
       clearMessagingBootstrapCache()
       clearRoomBootstrapCache()
+      clearActivityBootstrapCache()
+      clearTradeRoomsHomeBootstrapCache()
       clearConversationThreadCache()
       clearConversationThreadAliases()
       clearThreadReadLifecycle()
@@ -497,6 +502,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       clearPropFirmBootstrapCache()
       invalidateDailyCheckInSessionCache()
       if (signedOutUserId) {
+        clearRoomCommunityCachesOnLogout(signedOutUserId)
         invalidateProfileBootstrapCache({ viewerKey: signedOutUserId })
       }
       clearProfilePreviewCache()

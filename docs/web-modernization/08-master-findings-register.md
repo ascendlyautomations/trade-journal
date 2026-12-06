@@ -1,5 +1,7 @@
 # Audit 08 — Master Findings Register
 
+**Update (2026-12-06, I2-002):** Combined `phase2/backend-integration` worktree — Batch 3 C2 merged into main checkpoint; logout union, flag test isolation, fixture layout consolidated — [135-i2-002-integration-report.md](./135-i2-002-integration-report.md). Original checkpoint branches unchanged.
+
 **Update (2026-12-04, E2-007):** Batch 4 integrated acceptance — `e2Batch4CacheInvalidation`, `staging:e2-007-verify`, prop firm H1 test import fix, phase-H1 trades ownership assertion; consolidated DB register P1-PROP-001 / P1-PROF-001 / P1-ROOM-001 — [128-e2-007-batch4-closure-report.md](./128-e2-007-batch4-closure-report.md). **Batch 4 client complete; integrated prod rollout blocked on §10 DB plan.**
 
 **Update (2026-12-04, E2-006):** User progression mutation reconciliation (achievements, streaks, getting-started refresh, profile tab cache) wired to trade/import/settings mutations; `useUserAchievements` duplicate-fetch fix — [127-e2-006-implementation-report.md](./127-e2-006-implementation-report.md).

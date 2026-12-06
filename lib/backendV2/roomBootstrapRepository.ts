@@ -46,6 +46,7 @@ import {
   markRoomBootstrapRpcUnavailable,
 } from "./roomV1Availability.ts"
 import { ROOM_MESSAGE_SELECT_COMPACT } from "@/lib/roomMessageSelect"
+import { applyRoomSectionMessageFilter } from "./roomSectionMessageQuery.ts"
 
 export const ROOM_BOOTSTRAP_MESSAGE_LIMIT = 25
 
@@ -97,26 +98,6 @@ function resolveActiveSection(
     activeSectionId: resolved,
     activeSectionName: section?.name ?? null,
   }
-}
-
-function applySectionFilter<T extends { eq: Function; or: Function; is: Function }>(
-  q: T,
-  roomId: string,
-  sections: RoomSectionV1[],
-  activeSectionId: string | null
-): T {
-  let next = q.eq("room_id", roomId) as T
-  if (sections.length === 0 || !activeSectionId) return next
-  const section = sections.find((s) => s.id === activeSectionId)
-  const nameLower = String(section?.name ?? "").trim().toLowerCase()
-  if (nameLower === "general") {
-    next = next.or(
-      `section_id.eq.${activeSectionId},section_id.is.null`
-    ) as T
-  } else {
-    next = next.eq("section_id", activeSectionId) as T
-  }
-  return next
 }
 
 async function loadRoomBootstrapLegacy(
@@ -219,7 +200,12 @@ async function loadRoomBootstrapLegacy(
     .eq("pinned", true)
     .order("created_at", { ascending: false })
     .limit(100)
-  pinnedQ = applySectionFilter(pinnedQ, roomId, sections, activeSectionId)
+  pinnedQ = applyRoomSectionMessageFilter(
+    pinnedQ,
+    roomId,
+    sections,
+    activeSectionId
+  )
 
   let mainQ = client
     .from("room_messages")
@@ -228,7 +214,12 @@ async function loadRoomBootstrapLegacy(
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit + 1)
-  mainQ = applySectionFilter(mainQ, roomId, sections, activeSectionId)
+  mainQ = applyRoomSectionMessageFilter(
+    mainQ,
+    roomId,
+    sections,
+    activeSectionId
+  )
 
   const [pinnedRes, mainRes] = await Promise.all([
     pinnedQ.overrideTypes<Record<string, unknown>[], { merge: false }>(),

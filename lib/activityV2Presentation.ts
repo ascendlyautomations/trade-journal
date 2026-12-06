@@ -1,5 +1,6 @@
 import type { GroupedNotificationCard } from "@/lib/notificationsDisplay"
 import type { NotificationCenterTab } from "@/lib/notificationsDisplay"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 
 export type ActivityV2KindIcon =
   | "like"
@@ -37,8 +38,19 @@ export function activityV2IconKind(
   }
 }
 
-export const ACTIVITY_V2_FILTER_HISTORY_NOTE =
+/** Legacy inbox cap when `backendV2.activity` is OFF. */
+export const ACTIVITY_V2_FILTER_HISTORY_NOTE_LEGACY =
   "Filters apply to your most recent notifications loaded in this session (up to 200). Older items may not appear until Activity pagination ships in a later pass."
+
+/** @deprecated Use `getActivityV2FilterHistoryNote()` for flag-aware copy. */
+export const ACTIVITY_V2_FILTER_HISTORY_NOTE = ACTIVITY_V2_FILTER_HISTORY_NOTE_LEGACY
+
+export function getActivityV2FilterHistoryNote(): string {
+  if (isBackendV2Enabled("activity")) {
+    return "Filters apply to notifications loaded in this session via Activity bootstrap. Additional pages load when you scroll or refresh."
+  }
+  return ACTIVITY_V2_FILTER_HISTORY_NOTE_LEGACY
+}
 
 export function activityV2EmptyCopy(opts: {
   activeTab: NotificationCenterTab
@@ -60,6 +72,6 @@ export function activityV2EmptyCopy(opts: {
   }
   return {
     title: `No ${opts.tabLabel.toLowerCase()} in recent Activity`,
-    description: `${ACTIVITY_V2_FILTER_HISTORY_NOTE} Try All or check again later.`,
+    description: `${getActivityV2FilterHistoryNote()} Try All or check again later.`,
   }
 }

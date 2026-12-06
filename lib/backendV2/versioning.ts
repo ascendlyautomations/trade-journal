@@ -30,6 +30,7 @@ export const BackendV2RpcNames = {
   conversation: "rpc_v1_conversation_bootstrap",
   conversationThread: "rpc_v1_conversation_thread_bootstrap",
   room: "rpc_v1_room_bootstrap",
+  tradeRoomsHome: "rpc_v1_trade_rooms_home_bootstrap",
   activity: "rpc_v1_activity_bootstrap",
   explore: "rpc_v1_explore_bootstrap",
   leaderboard: "rpc_v1_leaderboard_bootstrap",
