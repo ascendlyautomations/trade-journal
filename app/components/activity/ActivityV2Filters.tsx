@@ -1,7 +1,7 @@
 "use client"
 
 import type { NotificationCenterTab } from "@/lib/notificationsDisplay"
-import { ACTIVITY_V2_FILTER_HISTORY_NOTE } from "@/lib/activityV2Presentation"
+import { getActivityV2FilterHistoryNote } from "@/lib/activityV2Presentation"
 
 export type ActivityV2FilterTab = {
   id: NotificationCenterTab
@@ -53,7 +53,7 @@ export default function ActivityV2Filters({
           })}
         </div>
       </div>
-      <p className="tt-activity-v2-filter-note">{ACTIVITY_V2_FILTER_HISTORY_NOTE}</p>
+      <p className="tt-activity-v2-filter-note">{getActivityV2FilterHistoryNote()}</p>
     </div>
   )
 }

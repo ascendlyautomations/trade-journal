@@ -55,6 +55,8 @@ import {
   writeNotificationsSession,
 } from "@/lib/notificationsSessionCache"
 import { MOBILE_WEB_SOCIAL_PAGE_SHELL } from "@/lib/mobileWebPageSurface"
+import { isBackendV2Enabled } from "@/lib/backendV2/flags"
+import { loadInboxNotificationsForUser } from "@/lib/backendV2/activityBootstrapNotifications"
 
 const NOTIFICATIONS_TABLE = "notifications"
 
@@ -252,6 +254,28 @@ export default function NotificationsPage() {
       return
     }
 
+    const useActivityBootstrap = isBackendV2Enabled("activity")
+
+    if (useActivityBootstrap) {
+      try {
+        const result = await loadInboxNotificationsForUser(supabase, userId)
+        setNotifications(result.notifications)
+        setSendersById(result.sendersById)
+        writeNotificationsSession(
+          userId,
+          result.notifications,
+          result.sendersById
+        )
+      } catch (err) {
+        console.error("[notifications] activity bootstrap:", err)
+        if (!hadCachedPaint) setNotifications([])
+        setLoadError("Could not load notifications right now.")
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
+
     const { data, error } = await supabase
       .from("notifications")
       .select(NOTIFICATION_SELECT)
@@ -312,7 +336,10 @@ export default function NotificationsPage() {
         if (!isInboxNotification(row)) return
         setNotifications((prev) => {
           if (prev.some((existing) => existing.id === row.id)) return prev
-          return sortNotificationsDesc([row, ...prev]).slice(0, 200)
+          return sortNotificationsDesc([row, ...prev]).slice(
+            0,
+            isBackendV2Enabled("activity") ? 2000 : 200
+          )
         })
         if (row.sender_id) {
           void ensureSenderProfiles([row.sender_id])
@@ -330,7 +357,10 @@ export default function NotificationsPage() {
         setNotifications((prev) => {
           const index = prev.findIndex((existing) => existing.id === row.id)
           if (index < 0) {
-            return sortNotificationsDesc([row, ...prev]).slice(0, 200)
+            return sortNotificationsDesc([row, ...prev]).slice(
+            0,
+            isBackendV2Enabled("activity") ? 2000 : 200
+          )
           }
           const next = [...prev]
           next[index] = row

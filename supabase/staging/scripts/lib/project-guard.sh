@@ -6,7 +6,7 @@ set -euo pipefail
 readonly TRADETRAXS_PRODUCTION_PROJECT_REF="${TRADETRAXS_PRODUCTION_PROJECT_REF:-fobudrkniacatvilbofw}"
 
 # Allowed staging ref for restore / forward apply / verify (override via supabase/staging/.env.local).
-TRADETRAXS_ALLOWED_STAGING_PROJECT_REF="${TRADETRAXS_ALLOWED_STAGING_PROJECT_REF:-hxlcvffvyadlxcsqxxoy}"
+TRADETRAXS_ALLOWED_STAGING_PROJECT_REF="${TRADETRAXS_ALLOWED_STAGING_PROJECT_REF:-vasclfbyzwlhngbiwiaq}"
 
 readonly TRADETRAXS_PRODUCTION_HOSTS=(
   "tradetraxs.com"

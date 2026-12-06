@@ -14,6 +14,7 @@ import {
   searchPublicTradeRooms,
   type PopularTradeRoom,
 } from "@/lib/popularTradeRooms"
+import { fetchPopularTradeRoomsViaHomeBootstrap } from "@/lib/backendV2/tradeRoomsHomeDiscovery"
 import { useUserProfile } from "@/lib/useUserProfile"
 
 export type PopularTradeRoomsPanelProps = {
@@ -154,7 +155,10 @@ export default function PopularTradeRoomsPanel({
     setError(null)
 
     void (async () => {
-      const list = await fetchPopularTradeRooms(supabase)
+      const list = await fetchPopularTradeRoomsViaHomeBootstrap(
+        supabase,
+        user?.id ?? null
+      )
       if (cancelled) return
       setPopularRooms(list)
       setLoadingPopular(false)

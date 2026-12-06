@@ -1,0 +1,30 @@
+{
+  "namespace": "wp000e:v1",
+  "project_ref": "vasclfbyzwlhngbiwiaq",
+  "updated_at_utc": "2026-12-04T04:52:52.815Z",
+  "owners": {
+    "primary_data": "b9da7b2d-6085-4b26-879d-22dda178aa7b",
+    "showcase_guest": "85b22fcb-e077-4532-8614-2ee4f7f3fd18"
+  },
+  "expected_financial": {
+    "trade_count": 87,
+    "total_pnl": 6769.73,
+    "mf1_01_trade_id": "03e00f67-5438-4e54-8f2e-be9969f32534",
+    "mf1_01_pnl": 250.5
+  },
+  "counts": {
+    "auth_users": 8,
+    "trades": 87,
+    "accounts": 5,
+    "followers": 3,
+    "conversations": 2,
+    "prop_firm_expenses": 3
+  },
+  "unsupported_fixture_surfaces": [
+    "LiveKit voice/broadcast sessions",
+    "Broker OAuth connected accounts",
+    "Stripe/Apple live billing webhooks",
+    "Trading rules table (no dedicated public.trading_rules in schema)",
+    "Backtesting persisted runs (seed AI analyst conversation only)"
+  ]
+}

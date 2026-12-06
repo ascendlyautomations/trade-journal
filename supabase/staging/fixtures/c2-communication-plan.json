@@ -1,0 +1,53 @@
+{
+  "namespace": "wp000e:v1",
+  "extends": "manifest.json",
+  "purpose": "C2 communication RTV — deterministic expansion plan (not applied without PO)",
+  "preserve_anchors": ["primary_pro", "secondary_pro", "free_trader"],
+  "rooms": [
+    {
+      "key": "c2_public_open",
+      "visibility": "public",
+      "join_policy": "open",
+      "channels": ["General", "Alerts"],
+      "messages_per_channel": 30,
+      "members": {
+        "owner": "primary_pro",
+        "moderator": "secondary_pro",
+        "member": "free_trader",
+        "pending_join": "trial_trader",
+        "removed": "expired_trader",
+        "banned": null
+      }
+    },
+    {
+      "key": "c2_private_approval",
+      "visibility": "private",
+      "join_policy": "approval",
+      "channels": ["General"],
+      "messages_per_channel": 25,
+      "members": {
+        "owner": "primary_pro",
+        "pending_join": "secondary_pro"
+      },
+      "join_requests": 1
+    }
+  ],
+  "notifications": {
+    "read_types": ["like", "comment", "follow"],
+    "unread_types": ["trade_room_join_request", "message"],
+    "with_story_id": 1
+  },
+  "conversations": {
+    "dm": { "participants": ["primary_pro", "secondary_pro"], "message_pages": 2 },
+    "group": { "participants": ["primary_pro", "secondary_pro", "free_trader"], "message_pages": 2 }
+  },
+  "verification": {
+    "scripts": [
+      "verify:c2-staging-rpc",
+      "verify:c2-staging-auth",
+      "verify:c2-room-message-row"
+    ],
+    "browser": ["118-batch-3-c2-integration-readiness.md §6"]
+  },
+  "cleanup": "Ephemeral staging apply only; rollback SQL in companion plan; never mutate wp000e journal financial anchors"
+}
