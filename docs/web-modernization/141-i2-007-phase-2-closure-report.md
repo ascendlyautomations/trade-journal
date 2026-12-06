@@ -4,7 +4,9 @@
 **Worktree:** `/Users/TradeTraxs/Developer/trade-journal-phase2-integration`  
 **Branch:** `phase2/backend-integration`  
 **Closure checkpoint:** `1e3570a24fd55ea4d226f1e16f1a251ae1722530` (parent `ea1e5d59`)  
-**Supersedes (for exit status):** implementation-era reports where contradicted by I2-003–I2-006 evidence
+**Supersedes (for exit status):** implementation-era reports where contradicted by I2-003–I2-008 evidence  
+
+**Update (I2-008):** Batch 5 independent audit **[142](./142-batch5-independent-integration-audit.md)**; targeted corrections and acceptance **[143](./143-i2-008-correction-report.md)**. Change Share hotfix merged at **`6cf23ee7`** (`70adea02`). Gates 6–7 remain **PARTIAL** / **NOT VERIFIED** where 143 states gaps.
 
 ---
 
@@ -27,7 +29,7 @@ Phase 2 **backend modernization implementation on the integration branch is comp
 | 3 | Database readiness | **PASS WITH DOCUMENTED CONDITIONS** | Production migration preflight + apply (§7) |
 | 4 | Security acceptance | **PASS WITH DOCUMENTED CONDITIONS** | Full browser auth matrix; prod grant parity |
 | 5 | Financial consistency | **PASS WITH DOCUMENTED CONDITIONS** | MF-001 client path when analytics flags OFF |
-| 6 | Authenticated web functional acceptance | **NOT VERIFIED** | Doc **138** browser Pass 1 |
+| 6 | Authenticated web functional acceptance | **PARTIAL** | I2-008 16-route matrix **PASS**; full doc **138** RTV still open |
 | 7 | Realtime acceptance | **NOT VERIFIED** | Dual-session DM + subscription counts |
 | 8 | Cache and state ownership | **PASS** | Automated logout/switch tests |
 | 9 | Performance acceptance | **PASS WITH DOCUMENTED CONDITIONS** | Flag ladder HAR; calendar bootstrap size |
@@ -59,7 +61,7 @@ Phase 2 **backend modernization implementation on the integration branch is comp
 
 **Sensitive data containment:** Staging passwords exist only in local gitignored credentials. Removing files from the index does **not** erase git history; if credentials were ever committed historically, rotate staging passwords and use `git filter-repo` only under PO security review (no evidence of tracked credentials in current index).
 
-**Change Share hotfix:** Worktree `trade-journal-hotfix-browser-broadcast` @ `f6ecada8` — **not merged** ([135](./135-i2-002-integration-report.md)).
+**Change Share hotfix:** Cherry-picked to integration as **`6cf23ee7`** (source `70adea02` on `hotfix/browser-broadcast-source-switch`) — see **[143](./143-i2-008-correction-report.md)** §4. Production release branch merge still required before deploy.
 
 ---
 
@@ -359,7 +361,7 @@ Phase 3 **must preserve:**
 2. PO decisions PD-FLAGS-PROD + entitlements.  
 3. Fresh **production** schema/migration preflight (no replay of 512 migrations — baseline diff).  
 4. Apply §8 candidates in order with rollback SQL ready.  
-5. Merge **Change Share hotfix** or document waiver.  
+5. Merge **Change Share hotfix** (`6cf23ee7`) to **release** branch (integrated on `phase2/backend-integration`) or document waiver.  
 6. Native TestFlight against prod-bound RPCs post-migration.  
 7. Staged Vercel env flag rollout per §13.  
 8. External integration enablement per §14.  
@@ -396,4 +398,4 @@ Suggested message: `feat(phase-2): finalize integrated backend modernization and
 
 In parallel (PO): execute doc **138** browser Pass 1, decide **Change Share hotfix** merge, approve **production migration preflight**, and schedule **PD-FLAGS-PROD** rollout — required before production deployment readiness can move from **FAIL** to **PASS**.
 
-**Stop — Phase 2 backend closure complete. Await authorization before Phase 3 implementation.**
+**Stop — Phase 2 backend closure complete (superseded for acceptance status by I2-008 [143]). Await authorization before Phase 3 implementation.**

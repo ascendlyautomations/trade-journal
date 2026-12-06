@@ -1,5 +1,7 @@
 # Audit 08 — Master Findings Register
 
+**Update (2026-12-06, I2-008):** Batch 5 audit **142**; corrections **143** — hotfix **`6cf23ee7`**, Phase 3 staging flag ladder, 16-route authenticated browser matrix **PASS**, MF-001 **mitigated under ladder**; dual-session realtime and full **138** matrix **open** — [143-i2-008-correction-report.md](./143-i2-008-correction-report.md).
+
 **Update (2026-12-06, I2-007):** Phase 2 **backend program conditionally complete** — integration branch closure doc **141**; production deployment **FAIL** until migrations, browser RTV, native runtime, external integrations, and PD-FLAGS-PROD; Phase 3 visual work **authorized** under backend protection rules §141-19.
 
 **Update (2026-12-06, I2-006):** Repeatable RPC performance probes + prod-local browser heading timings; primary financial anchors **PASS**; legacy owner-rows **~144 KB** vs V3 dashboard path **~16.5 KB**; calendar bootstrap **~106 KB** remains hotspot; native runtime **not executed** — [140-i2-006-performance-native-parity-report.md](./140-i2-006-performance-native-parity-report.md). Performance baseline updated [107](./107-phase-2-performance-baseline.md).

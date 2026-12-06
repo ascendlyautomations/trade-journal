@@ -44,6 +44,7 @@ loadtest/out/
 loadtest/.recovery/
 !supabase/staging/.env.local.example
 !supabase/staging/full-clone/.env.example
+supabase/staging/evidence/
 
 # vercel
 .vercel
