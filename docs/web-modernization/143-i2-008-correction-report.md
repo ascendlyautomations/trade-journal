@@ -3,7 +3,7 @@
 **Date:** 2026-12-06  
 **Worktree:** `/Users/TradeTraxs/Developer/trade-journal-phase2-integration`  
 **Branch:** `phase2/backend-integration`  
-**Integration HEAD (this package):** `44035d10` (hotfix parent `6cf23ee7`)  
+**Integration HEAD (this package):** `a0cf46ee` (I2-008 package `44035d10`; hotfix `6cf23ee7`)  
 **Staging project:** `vasclfbyzwlhngbiwiaq` (read-only probes; no production access)
 
 **Preserves:** [142-batch5-independent-integration-audit.md](./142-batch5-independent-integration-audit.md) (audit-only, unchanged claims).  
@@ -253,7 +253,7 @@ Release train must include, at minimum:
 |-------|-------|
 | Branch | `phase2/backend-integration` |
 | Hotfix commit | `6cf23ee7` |
-| I2-008 package commit | **`44035d10`** |
+| I2-008 package commit | **`44035d10`** (doc checkpoint **`a0cf46ee`**) |
 | Push | **Not performed** |
 | Local evidence | `supabase/staging/evidence/*` gitignored — regenerate via staging scripts |
 
