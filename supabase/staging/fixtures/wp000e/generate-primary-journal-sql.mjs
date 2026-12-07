@@ -4,9 +4,11 @@
  */
 import { WP000E_SEED_NAMESPACE } from "./identities.mjs"
 import { deterministicUuid, hashSeedToInt, mulberry32 } from "./deterministic.mjs"
+import { buildReferenceDatePlan } from "../shared/reference-dates.mjs"
 
-const START = "2025-09-01"
-const END = "2025-11-29"
+const refPlan = buildReferenceDatePlan()
+const START = refPlan.journal_start
+const END = refPlan.journal_end
 const TARGET_MIN = 85
 const NS = WP000E_SEED_NAMESPACE
 

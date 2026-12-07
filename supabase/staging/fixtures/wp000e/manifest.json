@@ -1,7 +1,12 @@
 {
   "namespace": "wp000e:v1",
   "project_ref": "vasclfbyzwlhngbiwiaq",
-  "updated_at_utc": "2026-12-04T04:52:52.815Z",
+  "updated_at_utc": "2026-12-07T05:10:00.000Z",
+  "fixture_dates_refreshed_p3_002": {
+    "reference_date": "2026-12-07",
+    "journal_end": "2026-12-04",
+    "shift_days_applied": 371
+  },
   "owners": {
     "primary_data": "b9da7b2d-6085-4b26-879d-22dda178aa7b",
     "showcase_guest": "85b22fcb-e077-4532-8614-2ee4f7f3fd18"
