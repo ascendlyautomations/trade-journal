@@ -373,6 +373,6 @@ flowchart LR
 | Field | Value |
 |-------|-------|
 | Branch | `phase3/visual-refinement` |
-| Commit | *(after P3-000 doc commit — see `git log -1`)* |
+| Commit | **`c2bfd6d1`** |
 | Phase 2 worktree | Untouched |
 | Push | **Not performed** |
