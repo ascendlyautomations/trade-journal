@@ -1,5 +1,7 @@
 # Audit 08 — Master Findings Register
 
+**Update (2026-12-07, P3-000):** Phase 3 worktree `trade-journal-phase3` @ **`b7452ac8`**; visual baseline + roadmap — [144-p3-000-phase-3-preparation-report.md](./144-p3-000-phase-3-preparation-report.md). **Stop before Batch 1** until PO approves baseline.
+
 **Update (2026-12-06, I2-008):** Batch 5 audit **142**; corrections **143** — hotfix **`6cf23ee7`**, Phase 3 staging flag ladder, 16-route authenticated browser matrix **PASS**, MF-001 **mitigated under ladder**; dual-session realtime and full **138** matrix **open** — [143-i2-008-correction-report.md](./143-i2-008-correction-report.md).
 
 **Update (2026-12-06, I2-007):** Phase 2 **backend program conditionally complete** — integration branch closure doc **141**; production deployment **FAIL** until migrations, browser RTV, native runtime, external integrations, and PD-FLAGS-PROD; Phase 3 visual work **authorized** under backend protection rules §141-19.

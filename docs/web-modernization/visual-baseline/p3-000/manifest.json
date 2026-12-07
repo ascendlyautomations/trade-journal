@@ -1,0 +1,532 @@
+{
+  "package": "P3-000-visual-baseline",
+  "timestamp_utc": "2026-12-07T01:29:00.809Z",
+  "base_url": "http://127.0.0.1:3010",
+  "fixture": "wp000e primary_pro",
+  "captures": [
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1440__light__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1440__light__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1440__dark__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1440__og__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1440__og__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "desktop-1920",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/dashboard__desktop-1920__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "tablet-1024",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/dashboard__tablet-1024__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/dashboard__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "dashboard",
+      "path": "/dashboard",
+      "viewport": "mobile-360",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/dashboard__mobile-360__dark.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/trades__desktop-1440__light__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/trades__desktop-1440__light__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/trades__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/trades__desktop-1440__dark__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/trades__desktop-1440__og__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/trades__desktop-1440__og__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "trades",
+      "path": "/trades",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/trades__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "calendar",
+      "path": "/calendar",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/calendar__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "calendar",
+      "path": "/calendar",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/calendar__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "trade-detail",
+      "path": "/trade/03e00f67-5438-4e54-8f2e-be9969f32534",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/trade-detail__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "scorecard",
+      "path": "/scorecard",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/scorecard__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "psychology",
+      "path": "/psychology/analytics",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/psychology__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "propfirm",
+      "path": "/analytics/propfirm",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/propfirm__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "expenses",
+      "path": "/prop-firm-expenses",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/expenses__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "withdrawals",
+      "path": "/withdrawals",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/withdrawals__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/feed__desktop-1440__light__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/feed__desktop-1440__light__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/feed__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/feed__desktop-1440__dark__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/feed__desktop-1440__og__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/feed__desktop-1440__og__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "tablet-1024",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/feed__tablet-1024__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "feed",
+      "path": "/feed",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/feed__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "explore",
+      "path": "/explore",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/explore__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "leaderboard",
+      "path": "/leaderboard",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/leaderboard__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "profile",
+      "path": "/profile/b9da7b2d-6085-4b26-879d-22dda178aa7b",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/profile__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/messages__desktop-1440__light__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/messages__desktop-1440__light__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/messages__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/messages__desktop-1440__dark__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/messages__desktop-1440__og__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/messages__desktop-1440__og__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "tablet-1024",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/messages__tablet-1024__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "messages",
+      "path": "/messages",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/messages__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "community",
+      "path": "/community",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/community__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "community",
+      "path": "/community",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/community__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "notifications",
+      "path": "/notifications",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/notifications__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "vault",
+      "path": "/vault",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/vault__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/settings__desktop-1440__light__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "desktop-1440",
+      "appearance": "light",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/settings__desktop-1440__light__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/settings__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/settings__desktop-1440__dark__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/settings__desktop-1440__og__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "desktop-1440",
+      "appearance": "og",
+      "sidebar": "collapsed",
+      "file": "visual-baseline/p3-000/settings__desktop-1440__og__collapsed.png",
+      "ok": true
+    },
+    {
+      "route": "settings",
+      "path": "/settings",
+      "viewport": "mobile-390",
+      "appearance": "dark",
+      "sidebar": "na",
+      "file": "visual-baseline/p3-000/settings__mobile-390__dark.png",
+      "ok": true
+    },
+    {
+      "route": "backtest",
+      "path": "/backtest",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "ok": false,
+      "error": "locator.waitFor: Timeout 90000ms exceeded.\nCall log:\n  - waiting for getByRole('tablist', { name: 'Backtest Lab sections' }).first()\n"
+    },
+    {
+      "route": "analyst",
+      "path": "/analyst",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/analyst__desktop-1440__dark__expanded.png",
+      "ok": true
+    },
+    {
+      "route": "achievements",
+      "path": "/achievements",
+      "viewport": "desktop-1440",
+      "appearance": "dark",
+      "sidebar": "expanded",
+      "file": "visual-baseline/p3-000/achievements__desktop-1440__dark__expanded.png",
+      "ok": true
+    }
+  ],
+  "ok_count": 57,
+  "fail_count": 1
+}

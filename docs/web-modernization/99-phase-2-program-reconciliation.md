@@ -94,8 +94,11 @@ These remain **technically valid** as technical content but **mislabel the progr
 | — | [141-i2-007-phase-2-closure-report](./141-i2-007-phase-2-closure-report.md) (**I2-007 Phase 2 closure + Phase 3 handoff**) |
 | — | [142-batch5-independent-integration-audit](./142-batch5-independent-integration-audit.md) (**Batch 5 independent audit — no code changes**) |
 | — | [143-i2-008-correction-report](./143-i2-008-correction-report.md) (**I2-008 audit corrections + acceptance**) |
+| — | [144-p3-000-phase-3-preparation-report](./144-p3-000-phase-3-preparation-report.md) (**P3-000 visual prep — PO gate before Batch 1**) |
 
 **Integration branch (local):** `phase2/backend-integration` @ worktree `trade-journal-phase2-integration` (parents: main `276a744a` + Batch 3 `bfa038b3`). Latest acceptance — doc **143** §16 (after hotfix **`6cf23ee7`**).
+
+**Phase 3 branch (local):** `phase3/visual-refinement` @ worktree `trade-journal-phase3` — starts @ **`b7452ac8`**; preparation doc **144**.
 
 **Staging RPC inventory export (database-verified):** `supabase/staging/artifacts/wp000e-staging-rpc-inventory.txt` (86 `rpc_v1` / `rpc_v2` overload rows).
 
