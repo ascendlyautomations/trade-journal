@@ -105,6 +105,37 @@ function ChartEmptyState() {
   )
 }
 
+/** V2 hero shell: bounded flex child; pixel height for Recharts (avoids width/height -1). */
+function V2HeroEquityPlot({
+  children,
+}: {
+  children: (height: number) => ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const rect = el.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        setHeight(Math.floor(rect.height))
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div ref={ref} className="h-full w-full min-h-0 flex-1">
+      {height > 0 ? children(height) : null}
+    </div>
+  )
+}
+
 /** Hero equity plot fills the performance column height (ResizeObserver-driven). */
 function HeroEquityPlot({
   children,
@@ -340,7 +371,9 @@ export default function DashboardEquityCurve({
       <ChartEmptyState />
     ) : v2HeroEmbed ? (
       <div className="tt-dash-v2-hero-equity-plot">
-        {heroLineChart("100%")}
+        <V2HeroEquityPlot>
+          {(plotHeight) => heroLineChart(plotHeight)}
+        </V2HeroEquityPlot>
       </div>
     ) : (
       <HeroEquityPlot>

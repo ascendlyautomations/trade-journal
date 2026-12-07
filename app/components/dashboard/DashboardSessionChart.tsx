@@ -152,7 +152,7 @@ function V2SessionDonut({ sessionPieData }: { sessionPieData: SessionPiePoint[] 
   return (
     <div className="tt-dash-v2-session-donut-wrap relative">
       <ChartWhenSized height={V2_SESSION_DONUT_SIZE} className="h-full w-full">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height={V2_SESSION_DONUT_SIZE}>
           <PieChart>
             <Pie
               data={sessionPieData}
