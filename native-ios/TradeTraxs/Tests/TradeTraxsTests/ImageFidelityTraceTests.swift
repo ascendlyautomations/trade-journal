@@ -219,6 +219,14 @@ private struct FidelityStubStorage: ObjectStorageProviding {
     func download(bucket: String, path: String) async throws -> Data { Data() }
     func delete(bucket: String, path: String) async throws {}
     func publicURL(bucket: String, path: String) -> URL? { nil }
+
+    func signedURL(bucket: String, path: String, expiresIn: Int) async throws -> URL {
+        try await ObjectStorageTestSupport.signedURL(
+            bucket: bucket,
+            path: path,
+            publicURL: publicURL(bucket: bucket, path: path)
+        )
+    }
 }
 
 private struct FidelityStubDownload: DownloadService {

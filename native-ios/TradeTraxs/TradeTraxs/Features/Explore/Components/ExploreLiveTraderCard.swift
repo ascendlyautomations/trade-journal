@@ -59,54 +59,45 @@ struct ExploreLiveTraderCard: View {
     }
 
     private var profileHeaderBlock: some View {
-        ZStack(alignment: .topTrailing) {
-            Button(action: onOpenProfile) {
-                VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
-                    ExploreProfileAvatarView(
-                        profile: profile,
-                        imagePipeline: imagePipeline,
-                        diameter: 52
-                    )
-                    Text(profile.displayName)
-                        .font(ExperienceTypography.subheadline.weight(.semibold))
-                        .foregroundStyle(colors.primaryText)
+        Button(action: onOpenProfile) {
+            VStack(alignment: .leading, spacing: ExperienceSpacing.xs) {
+                BroadcastLiveAvatarView(
+                    profile: profile,
+                    avatarSize: 52,
+                    isLive: true,
+                    imagePipeline: imagePipeline
+                )
+                Text(profile.displayName)
+                    .font(ExperienceTypography.subheadline.weight(.semibold))
+                    .foregroundStyle(colors.primaryText)
+                    .lineLimit(1)
+                if let username = item.broadcasterUsername?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !username.isEmpty
+                {
+                    Text("@\(username)")
+                        .font(ExperienceTypography.caption)
+                        .foregroundStyle(colors.secondaryText)
                         .lineLimit(1)
-                    if let username = item.broadcasterUsername?.trimmingCharacters(in: .whitespacesAndNewlines),
-                       !username.isEmpty
-                    {
-                        Text("@\(username)")
-                            .font(ExperienceTypography.caption)
-                            .foregroundStyle(colors.secondaryText)
-                            .lineLimit(1)
-                    }
-                    Text({
-                        let custom = item.streamTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                        return custom.isEmpty ? item.roomName : custom
-                    }())
+                }
+                Text({
+                    let custom = item.streamTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    return custom.isEmpty ? item.roomName : custom
+                }())
+                    .font(ExperienceTypography.caption2)
+                    .foregroundStyle(colors.tertiaryText)
+                    .lineLimit(2)
+                    .layoutPriority(0)
+                if let count = item.viewerCount, count > 0 {
+                    Text("\(count) watching")
                         .font(ExperienceTypography.caption2)
                         .foregroundStyle(colors.tertiaryText)
-                        .lineLimit(2)
+                        .lineLimit(1)
                         .layoutPriority(0)
-                    if let count = item.viewerCount, count > 0 {
-                        Text("\(count) watching")
-                            .font(ExperienceTypography.caption2)
-                            .foregroundStyle(colors.tertiaryText)
-                            .lineLimit(1)
-                            .layoutPriority(0)
-                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.experiencePlain)
-            .padding(.trailing, 28)
-
-            Text("LIVE")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Capsule().fill(Color.red.opacity(0.9)))
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buttonStyle(.experiencePlain)
     }
 
     private var watchButton: some View {

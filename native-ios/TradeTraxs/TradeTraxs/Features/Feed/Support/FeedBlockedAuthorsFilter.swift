@@ -71,6 +71,11 @@ final class FeedBlockedAuthorsFilter {
         return entries.filter { !contains($0.profileID) }
     }
 
+    func filterLiveTraders(_ traders: [ExploreLiveTraderNow]) -> [ExploreLiveTraderNow] {
+        guard !blockedPeerIDs.isEmpty else { return traders }
+        return traders.filter { !contains($0.broadcasterProfileID) }
+    }
+
     func unionBlockedPeers(into exclude: inout Set<ProfileID>) {
         guard !blockedPeerIDs.isEmpty else { return }
         exclude.formUnion(blockedPeerIDs)

@@ -2,8 +2,20 @@ import SwiftUI
 
 struct CSVImportPreviewView: View {
     @Bindable var viewModel: CSVImportViewModel
-    let data: DataEnvironment
+    let data: DataEnvironment?
     @Environment(\.themeColors) private var colors
+
+    init(viewModel: CSVImportViewModel, data: DataEnvironment) {
+        self.viewModel = viewModel
+        self.data = data
+    }
+
+#if DEBUG
+    init(screenshotViewModel viewModel: CSVImportViewModel) {
+        self.viewModel = viewModel
+        self.data = nil
+    }
+#endif
 
     var body: some View {
         if let summary = viewModel.summary {

@@ -12,7 +12,7 @@ final class CSVImportScreenshotTests: XCTestCase {
         let size = CGSize(width: 390, height: 844)
 
         try snapshot(
-            CSVImportView(viewModel: makeViewModel())
+            CSVImportView(screenshotViewModel: makeViewModel())
                 .applyThemeEnvironment(env),
             name: "01-choose-csv",
             size: size
@@ -25,7 +25,7 @@ final class CSVImportScreenshotTests: XCTestCase {
         )
         previewVM.applySummaryForScreenshot(summary)
         try snapshot(
-            CSVImportPreviewView(viewModel: previewVM)
+            CSVImportPreviewView(screenshotViewModel: previewVM)
                 .applyThemeEnvironment(env),
             name: "02-autodetected-preview",
             size: size

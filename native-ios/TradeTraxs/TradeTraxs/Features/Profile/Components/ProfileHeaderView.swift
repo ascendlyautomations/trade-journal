@@ -10,6 +10,7 @@ struct ProfileHeaderView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appEnvironment) private var appEnvironment
     @Bindable private var contextualTour = ContextualTourCoordinator.shared
+    @Bindable private var liveDiscovery = LiveBroadcastDiscoverySessionStore.shared
 
     var body: some View {
         Group {
@@ -63,8 +64,16 @@ struct ProfileHeaderView: View {
             }
         }
         .onAppear {
+            LiveBroadcastDiscoverySessionStore.shared.beginDiscoveryPresence()
             store.consumeCreatedRoomFromIntent()
             acknowledgeProfileIdentityWalkthroughIfNeeded()
+            viewModel.refreshLiveDiscoveryIfNeeded()
+        }
+        .onDisappear {
+            LiveBroadcastDiscoverySessionStore.shared.endDiscoveryPresence()
+        }
+        .onChange(of: liveDiscovery.items) { _, _ in
+            _ = viewModel.profileLivePresentation()
         }
         .onChange(of: contextualTour.stepRevision) { _, _ in
             acknowledgeProfileIdentityWalkthroughIfNeeded()
@@ -78,6 +87,17 @@ struct ProfileHeaderView: View {
         .onChange(of: store.showsHeaderLoadingPresentation) { _, loading in
             guard !loading else { return }
             acknowledgeProfileIdentityWalkthroughIfNeeded()
+        }
+        .fullScreenCover(isPresented: $viewModel.showsProfilePictureViewer) {
+            FullScreenZoomableImageViewer(
+                reference: viewModel.profilePictureViewerReference ?? store.profile?.avatar,
+                purpose: .profileAvatar,
+                imagePipeline: appEnvironment.data.imagePipeline,
+                navigationTitle: "Profile Photo",
+                closeStyle: .closeIcon,
+                closeAccessibilityIdentifier: "profile.avatarViewer.close",
+                rootAccessibilityIdentifier: "profile.avatarViewer"
+            )
         }
     }
 
@@ -233,38 +253,62 @@ struct ProfileHeaderView: View {
     @ViewBuilder
     private func profileAvatar(_ profile: Profile) -> some View {
         let avatarSize: CGFloat = 88
-        let ringDiameter = StoryAvatarRingStroke.ringDiameter(avatarSize: avatarSize)
+        let live = viewModel.profileLivePresentation()
+        let hasViewableStory = store.activeStory != nil
+        let showsUnreadStoryRing = ActiveStorySemantics.authorHasUnviewedStories(
+            authorID: profile.id,
+            catalog: store.activeStories,
+            hasViewed: { StoryViewerViewRecords.shared.hasViewed($0) }
+        )
+        let hasProfilePhoto = profile.avatar.map {
+            !$0.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        } ?? false
+        let storyRing: BroadcastLiveAvatarView.StoryRingMode = {
+            guard hasViewableStory, !live.isLive else { return .none }
+            return showsUnreadStoryRing ? .unread : .seen
+        }()
 
         ZStack(alignment: .bottomTrailing) {
-            if let story = store.activeStory {
-                Button {
-                    viewModel.openViewerStory(story)
-                } label: {
-                    ZStack {
-                        StoryAvatarRingStroke(isHighlighted: true, diameter: ringDiameter)
-                        ExperienceAvatar(
-                            initials: store.initials,
-                            image: store.avatarImage,
-                            size: avatarSize
-                        )
+            ZStack(alignment: .topLeading) {
+                ProfileHeaderAvatarControl(
+                    profile: profile,
+                    store: store,
+                    viewModel: viewModel,
+                    avatarSize: avatarSize,
+                    live: live,
+                    storyRing: storyRing,
+                    hasViewableStory: hasViewableStory,
+                    hasProfilePhoto: hasProfilePhoto
+                )
+
+                if live.isLive, hasViewableStory, let story = store.activeStory {
+                    Button {
+                        viewModel.openViewerStory(story)
+                    } label: {
+                        Image(systemName: "circle.hexagongrid.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(5)
+                            .background(
+                                Circle()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: StoryAvatarRingStroke.activeRingGradient,
+                                            startPoint: .bottomLeading,
+                                            endPoint: .topTrailing
+                                        )
+                                    )
+                            )
+                            .overlay(Circle().stroke(colors.backgroundPrimary, lineWidth: 1.5))
                     }
+                    .buttonStyle(.experiencePlain)
+                    .offset(x: -2, y: -2)
+                    .accessibilityLabel(store.isOwner ? "View your story" : "View story")
+                    .accessibilityIdentifier("profile.avatar.storyShortcut")
                 }
-                .buttonStyle(.experiencePlain)
-                .accessibilityLabel(
-                    store.isOwner ? "View your story" : "View @\(profile.username)'s story"
-                )
-                .accessibilityIdentifier("profile.avatar.story")
-            } else {
-                ExperienceAvatar(
-                    initials: store.initials,
-                    image: store.avatarImage,
-                    size: avatarSize
-                )
-                .accessibilityLabel("\(profile.displayName) profile photo")
-                .accessibilityIdentifier("profile.avatar")
             }
 
-            if store.isOwner {
+            if store.isOwner, !live.isLive {
                 Button(action: viewModel.openCreateStory) {
                     StoryAddPlusBadge()
                 }
@@ -314,6 +358,115 @@ struct ProfileHeaderView: View {
             )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct ProfileHeaderAvatarControl: View {
+    let profile: Profile
+    @Bindable var store: ProfileContentStore
+    @Bindable var viewModel: ProfileHeaderViewModel
+    let avatarSize: CGFloat
+    let live: ProfileHeaderViewModel.ProfileLivePresentation
+    let storyRing: BroadcastLiveAvatarView.StoryRingMode
+    let hasViewableStory: Bool
+    let hasProfilePhoto: Bool
+
+    @State private var suppressTapAfterLongPress = false
+
+    var body: some View {
+        Button {
+            guard !suppressTapAfterLongPress else {
+                suppressTapAfterLongPress = false
+                return
+            }
+            if live.isLive {
+                viewModel.openProfileLive()
+            } else if hasViewableStory, let story = store.activeStory {
+                viewModel.openViewerStory(story)
+            } else if hasProfilePhoto {
+                viewModel.openProfilePictureViewer(avatar: profile.avatar)
+            }
+        } label: {
+            BroadcastLiveAvatarView(
+                profile: profile,
+                avatarSize: avatarSize,
+                isLive: live.isLive,
+                storyRing: storyRing,
+                avatarImage: store.avatarImage,
+                initials: store.initials
+            )
+        }
+        .buttonStyle(.experiencePlain)
+        .contentShape(Circle())
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45, maximumDistance: 12)
+                .onEnded { _ in
+                    guard hasProfilePhoto else { return }
+                    suppressTapAfterLongPress = true
+                    ExperienceHaptics.play(.impactMedium)
+                    viewModel.openProfilePictureViewer(avatar: profile.avatar, playSelectionHaptic: false)
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(accessibilityHint)
+        .accessibilityValue(hasProfilePhoto ? "has-photo" : "no-photo")
+        .accessibilityIdentifier(accessibilityIdentifier)
+        .accessibilityActions {
+            if hasProfilePhoto {
+                Button("View profile photo") {
+                    viewModel.openProfilePictureViewer(avatar: profile.avatar)
+                }
+            }
+            if live.isLive {
+                Button("View livestream") {
+                    viewModel.openProfileLive()
+                }
+            }
+            if hasViewableStory, let story = store.activeStory {
+                Button(store.isOwner ? "View your story" : "View story") {
+                    viewModel.openViewerStory(story)
+                }
+            }
+        }
+    }
+
+    private var accessibilityIdentifier: String {
+        if live.isLive { return "profile.avatar.live" }
+        if hasViewableStory { return "profile.avatar.story" }
+        return "profile.avatar"
+    }
+
+    private var accessibilityLabel: String {
+        if live.isLive {
+            return store.isOwner ? "Return to your livestream" : "Watch @\(profile.username) live"
+        }
+        if hasViewableStory {
+            return store.isOwner ? "View your story" : "View @\(profile.username)'s story"
+        }
+        return "\(profile.displayName) profile photo"
+    }
+
+    private var accessibilityHint: String {
+        if live.isLive, hasViewableStory, hasProfilePhoto {
+            return "Double tap to open the livestream. Long press for profile photo. Use the story control for the active story."
+        }
+        if live.isLive, hasProfilePhoto {
+            return "Double tap to open the livestream. Long press for profile photo."
+        }
+        if live.isLive {
+            return "Double tap to open the livestream."
+        }
+        if hasViewableStory, hasProfilePhoto {
+            return "Double tap to view story. Long press to view profile photo."
+        }
+        if hasViewableStory {
+            return "Double tap to view story."
+        }
+        if hasProfilePhoto {
+            return "Opens full screen profile photo."
+        }
+        return ""
     }
 }
 

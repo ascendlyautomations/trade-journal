@@ -159,10 +159,38 @@ final class FeedScreenViewModel {
     }
 
     func noteTabBecameActive() {
+        refreshLiveBroadcastDiscovery()
         guard pendingFeedNetworkReconcile else { return }
         pendingFeedNetworkReconcile = false
         let generation = bootstrapGeneration
         scheduleDeferredFeedNetworkReconcile(generation: generation)
+    }
+
+    func refreshLiveBroadcastDiscovery(force: Bool = false) {
+        LiveBroadcastDiscoverySessionStore.shared.refreshIfStale(
+            viewerID: state.viewerID,
+            force: force
+        )
+    }
+
+    func followingLiveBroadcasts() -> [ExploreLiveTraderNow] {
+        let following = detailCache.viewerFollowingIDs() ?? []
+        return LiveBroadcastDiscoverySessionStore.shared.followingDiscoverableItems(
+            followingIDs: following,
+            viewerID: state.viewerID
+        )
+    }
+
+    /// Stories + live carousel above Global and Following timelines (not scope-specific).
+    func feedCarouselLiveBroadcasts() -> [ExploreLiveTraderNow] {
+        LiveBroadcastDiscoverySessionStore.shared.feedCarouselDiscoverableItems(
+            joinedRoomIDs: TradeRoomMembershipStore.shared.allJoinedRoomIDs,
+            viewerID: state.viewerID
+        )
+    }
+
+    func watchLiveBroadcast(_ item: ExploreLiveTraderNow) {
+        LiveBroadcastDiscoveryNavigation.watch(item, navigationCoordinator: navigationCoordinator)
     }
 
     private func scheduleDeferredFeedNetworkReconcile(generation: UInt64) {

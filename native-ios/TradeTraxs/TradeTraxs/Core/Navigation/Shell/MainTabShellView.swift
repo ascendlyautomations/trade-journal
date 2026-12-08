@@ -168,7 +168,11 @@ struct MainTabShellView: View {
 
     private var tabView: some View {
         TabView(selection: tabSelection) {
-            Tab(TabIdentifier.home.displayName, systemImage: TabIdentifier.home.systemImage, value: TabIdentifier.home) {
+            Tab(
+                TabIdentifier.home.displayName,
+                image: TabIdentifier.home.tabBarImageAssetName!,
+                value: TabIdentifier.home
+            ) {
                 HomeNavigationStack(
                     store: store,
                     coordinator: coordinator,
@@ -178,7 +182,11 @@ struct MainTabShellView: View {
                 .tabActivation(isActive: store.selectedTab == .home)
             }
 
-            Tab(TabIdentifier.feed.displayName, systemImage: TabIdentifier.feed.systemImage, value: TabIdentifier.feed) {
+            Tab(
+                TabIdentifier.feed.displayName,
+                image: TabIdentifier.feed.tabBarImageAssetName!,
+                value: TabIdentifier.feed
+            ) {
                 FeedNavigationStack(store: store, coordinator: coordinator)
                     .tabActivation(isActive: store.selectedTab == .feed)
             }

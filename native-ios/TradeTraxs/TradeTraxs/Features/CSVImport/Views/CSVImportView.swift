@@ -39,6 +39,15 @@ struct CSVImportView: View {
         _viewModel = State(initialValue: viewModel)
     }
 
+#if DEBUG
+    /// Fixture-driven screenshot tests inject a preconfigured view model without ``DataEnvironment``.
+    init(screenshotViewModel viewModel: CSVImportViewModel, embeddedInTradeEntryHub: Bool = false) {
+        self.embeddedInTradeEntryHub = embeddedInTradeEntryHub
+        self.data = nil
+        _viewModel = State(initialValue: viewModel)
+    }
+#endif
+
     var body: some View {
         Group {
             switch viewModel.phase {

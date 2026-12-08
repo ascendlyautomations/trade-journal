@@ -77,25 +77,37 @@ enum PostAuthOnboardingPolicy {
 
     static func effectiveTourDismissedVersion(userID: String) -> Int {
         let local = tourProgress.dismissedVersion(for: .dashboard, userID: userID)
-        return max(local, NativeIosOnboardingSessionStore.tourDismissedVersion)
+        let inMemory = NativeIosOnboardingSessionStore.sessionApplies(to: userID)
+            ? NativeIosOnboardingSessionStore.tourDismissedVersion
+            : 0
+        return max(local, inMemory)
     }
 
     static func hasSatisfiedNativePlanStep(userID: String) -> Bool {
         planProgress.hasCompleted(userID: userID)
-            || NativeIosOnboardingSessionStore.planAcknowledged
+            || (
+                NativeIosOnboardingSessionStore.sessionApplies(to: userID)
+                    && NativeIosOnboardingSessionStore.planAcknowledged
+            )
     }
 
     /// New native funnel only. Web-complete accounts never see plan again.
     static func shouldPresentPlanSelection(profileID: ProfileID, accountCreatedAt: Date?) -> Bool {
         guard isInPostAuthFunnel(profileID: profileID) else { return false }
-        guard !NativeIosOnboardingSessionStore.onboardingCompleted else { return false }
+        guard !(
+            NativeIosOnboardingSessionStore.sessionApplies(to: profileID.rawValue)
+                && NativeIosOnboardingSessionStore.onboardingCompleted
+        ) else { return false }
         guard !hasSatisfiedNativePlanStep(userID: profileID.rawValue) else { return false }
         return true
     }
 
     /// Main-shell plan sheet for reinstall edge cases — never for web-complete profiles.
     static func shouldPresentPlanOnMainShell(userID: String) -> Bool {
-        guard !NativeIosOnboardingSessionStore.onboardingCompleted else { return false }
+        guard !(
+            NativeIosOnboardingSessionStore.sessionApplies(to: userID)
+                && NativeIosOnboardingSessionStore.onboardingCompleted
+        ) else { return false }
         let profileID = ProfileID(userID)
         guard isInPostAuthFunnel(profileID: profileID) else { return false }
         return !hasSatisfiedNativePlanStep(userID: userID)
@@ -136,7 +148,9 @@ enum PostAuthOnboardingPolicy {
         if isInPostAuthFunnel(profileID: profileID) {
             return hasSatisfiedNativePlanStep(userID: profileID.rawValue)
         }
-        if NativeIosOnboardingSessionStore.onboardingCompleted {
+        if NativeIosOnboardingSessionStore.sessionApplies(to: profileID.rawValue),
+           NativeIosOnboardingSessionStore.onboardingCompleted
+        {
             return true
         }
         return false

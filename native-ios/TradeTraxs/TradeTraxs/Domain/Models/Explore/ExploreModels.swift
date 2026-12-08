@@ -363,6 +363,7 @@ nonisolated struct ExploreLiveTraderNow: Hashable, Sendable, Identifiable {
 /// BFF envelope for `GET /api/explore/live-traders`, decoded with `SupabaseTransport` default keys.
 nonisolated struct ExploreLiveTradersNowEnvelope: Decodable, Sendable {
     var items: [ExploreLiveTraderNowAPIRow]?
+    var error: String?
 }
 
 nonisolated struct ExploreLiveTraderNowAPIRow: Decodable, Sendable {

@@ -647,4 +647,12 @@ private struct OnboardingStubObjectStorage: ObjectStorageProviding {
     func publicURL(bucket: String, path: String) -> URL? {
         URL(string: "https://example.test/storage/v1/object/public/\(bucket)/\(path)")
     }
+
+    func signedURL(bucket: String, path: String, expiresIn: Int) async throws -> URL {
+        try await ObjectStorageTestSupport.signedURL(
+            bucket: bucket,
+            path: path,
+            publicURL: publicURL(bucket: bucket, path: path)
+        )
+    }
 }

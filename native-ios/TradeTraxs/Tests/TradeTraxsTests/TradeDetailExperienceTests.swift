@@ -400,6 +400,14 @@ private struct RecordingObjectStorage: ObjectStorageProviding {
         while root.hasSuffix("/") { root.removeLast() }
         return URL(string: "\(root)/storage/v1/object/public/\(bucket)/\(path)")
     }
+
+    func signedURL(bucket: String, path: String, expiresIn: Int) async throws -> URL {
+        try await ObjectStorageTestSupport.signedURL(
+            bucket: bucket,
+            path: path,
+            publicURL: publicURL(bucket: bucket, path: path)
+        )
+    }
 }
 
 private struct FailingDownloadService: DownloadService {

@@ -328,6 +328,14 @@ private struct CreateStubStorage: ObjectStorageProviding {
     func publicURL(bucket: String, path: String) -> URL? {
         URL(string: "https://example.com/\(path)")
     }
+
+    func signedURL(bucket: String, path: String, expiresIn: Int) async throws -> URL {
+        try await ObjectStorageTestSupport.signedURL(
+            bucket: bucket,
+            path: path,
+            publicURL: publicURL(bucket: bucket, path: path)
+        )
+    }
 }
 
 private struct CreateStubProfileRepository: ProfileRepository {

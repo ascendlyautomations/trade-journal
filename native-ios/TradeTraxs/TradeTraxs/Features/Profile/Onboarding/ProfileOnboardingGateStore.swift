@@ -358,6 +358,7 @@ final class ProfileOnboardingGateStore: SessionBootstrapRefreshObserving {
                     requiresAuthoritativeResolve = true
                 }
             }
+            NativeIosOnboardingSync.mergeSessionProfileLocally(cachedBootstrap.data.session_profile)
             return true
         } catch {
             return false

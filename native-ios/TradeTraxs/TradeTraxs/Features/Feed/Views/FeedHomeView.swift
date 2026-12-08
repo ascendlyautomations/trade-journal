@@ -23,6 +23,7 @@ struct FeedHomeView: View {
     @State private var scrollViewportFrame: CGRect = .zero
     @State private var feedImageWarmGeneration: UInt64 = 0
     @Bindable private var contextualTour = ContextualTourCoordinator.shared
+    @Bindable private var liveDiscovery = LiveBroadcastDiscoverySessionStore.shared
     @State private var filterBarScrollCoordinator = FeedFilterBarScrollCoordinator()
     @State private var filterBarMeasuredHeight: CGFloat = 48
 
@@ -100,6 +101,13 @@ struct FeedHomeView: View {
 
     private var feedHomeLifecycleDecorated: some View {
         feedHomeChromeDecorated
+        .onChange(of: tabIsActive, initial: true) { _, active in
+            if active {
+                LiveBroadcastDiscoverySessionStore.shared.beginDiscoveryPresence()
+            } else {
+                LiveBroadcastDiscoverySessionStore.shared.endDiscoveryPresence()
+            }
+        }
         .task(id: tabIsActive) {
             guard tabIsActive else {
                 FeedImpressionVisibility.feedSurfaceActive = false
@@ -211,6 +219,9 @@ struct FeedHomeView: View {
                 playbackCoordinator.setSurfaceActive(false, reason: "appBackgrounded")
             } else {
                 syncFeedPlaybackSurfaceActive(reason: "appForegrounded")
+                if tabIsActive {
+                    viewModel.refreshLiveBroadcastDiscovery(force: true)
+                }
                 if tabIsActive, viewModel.contentFilter == .clips {
                     playbackCoordinator.beginClipsExperience()
                 }
@@ -341,9 +352,8 @@ struct FeedHomeView: View {
             } else {
                 VStack(spacing: 0) {
                     feedTimelineScrollUnderFilterClearance
-                    if viewModel.scope == .following {
-                        storiesSection
-                    }
+                    feedCarouselSection
+                    FeedSectionSeparator()
                     ExperienceEmptyState(
                         icon: .feed,
                         title: emptyTitle,
@@ -403,10 +413,8 @@ struct FeedHomeView: View {
         ScrollView {
             VStack(spacing: 0) {
                 feedTimelineScrollUnderFilterClearance
-                if viewModel.scope == .following {
-                    storiesSection
-                    FeedSectionSeparator()
-                }
+                feedCarouselSection
+                FeedSectionSeparator()
 
                 LazyVStack(spacing: 0) {
                     ForEach(viewModel.visibleEntries) { entry in
@@ -550,14 +558,19 @@ struct FeedHomeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var storiesSection: some View {
+    private var feedCarouselSection: some View {
         FeedStoriesRow(
             stories: viewModel.stories,
+            liveBroadcasts: liveDiscovery.feedCarouselDiscoverableItems(
+                joinedRoomIDs: TradeRoomMembershipStore.shared.allJoinedRoomIDs,
+                viewerID: viewModel.viewerID
+            ),
             viewerID: viewModel.viewerID,
             detailCache: detailCache,
             imagePipeline: imagePipeline,
             onAddStory: { viewModel.openCreateStory() },
-            onOpen: { viewModel.openStory($0) }
+            onOpen: { viewModel.openStory($0) },
+            onWatchLive: { viewModel.watchLiveBroadcast($0) }
         )
     }
 

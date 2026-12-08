@@ -32,7 +32,7 @@ final class ContextualTourCoordinator {
     private(set) var scrollTarget: ContextualTourTargetID?
     private(set) var scrollGeneration: UInt64 = 0
   private(set) var navigationRequest: ContextualTourSurface?
-    private(set) var exitNotice: String?
+    private(set) var showsWalkthroughExitedAlert = false
     private(set) var shouldOpenTradingRulesAfterCompletion = false
     private(set) var presentedStepRevision: UInt64 = 0
 
@@ -156,6 +156,10 @@ final class ContextualTourCoordinator {
             self.userID = userID
             activation = nil
             pendingAutomaticArm = false
+            NativeIosOnboardingSessionStore.reset()
+            if let userID, !userID.isEmpty {
+                NativeIosOnboardingSync.hydrateFromPersistedBootstrapIfNeeded(userID: userID)
+            }
         } else {
             self.userID = userID
         }
@@ -199,7 +203,9 @@ final class ContextualTourCoordinator {
             return
         }
         pendingAutomaticArm = true
-        blocksAutomaticRestart = false
+        if PostAuthOnboardingPolicy.effectiveTourDismissedVersion(userID: userID) < definition.version {
+            blocksAutomaticRestart = false
+        }
         tryStartAutomaticSessionIfEligible()
     }
 
@@ -218,7 +224,7 @@ final class ContextualTourCoordinator {
             "startSession activation=\(activation) persistDismissal=\(persistDismissal) priorPhase=\(phase)",
             force: true
         )
-        exitNotice = nil
+        showsWalkthroughExitedAlert = false
         pendingAutomaticArm = false
         blocksAutomaticRestart = false
         cancelPreparationTimeout()
@@ -314,12 +320,25 @@ final class ContextualTourCoordinator {
     func skip() { acknowledge() }
 
     func exitTour() {
-        exitNotice = "You can restart the App Walkthrough anytime from Settings."
-        acknowledge()
+        let completedUserID = persistDismissalOnAcknowledge ? userID : nil
+        if let userID, persistDismissalOnAcknowledge, !userID.isEmpty {
+            persistWalkthroughDismissal(userID: userID)
+        }
+        terminateSession(reason: "exit-tour")
+        if let completedUserID {
+            NotificationCenter.default.post(
+                name: .contextualTourDidComplete,
+                object: completedUserID
+            )
+        }
+        DispatchQueue.main.async { [self] in
+            guard phase == .idle, activation == nil else { return }
+            showsWalkthroughExitedAlert = true
+        }
     }
 
-    func clearExitNotice() {
-        exitNotice = nil
+    func clearWalkthroughExitedAlert() {
+        showsWalkthroughExitedAlert = false
     }
 
     func advance() {
@@ -371,7 +390,7 @@ final class ContextualTourCoordinator {
         userID = nil
         createdAt = nil
         gates = ContextualTourGates()
-        exitNotice = nil
+        showsWalkthroughExitedAlert = false
         shouldOpenTradingRulesAfterCompletion = false
         pendingAutomaticArm = false
         blocksAutomaticRestart = false
@@ -779,18 +798,26 @@ final class ContextualTourCoordinator {
         }
     }
 
+    private func persistWalkthroughDismissal(userID: String) {
+        progress.dismiss(definition.id, version: definition.version, userID: userID)
+        ContextualTourDebug.logAppTour("completed")
+        PostAuthOnboardingProgress.markWalkthroughFinished(for: ProfileID(userID))
+        NativeIosOnboardingSessionStore.noteLocalTourDismissed(
+            userID: userID,
+            version: definition.version
+        )
+        NativeIosOnboardingSync.recordTourDismissed(
+            userID: userID,
+            version: definition.version,
+            rpc: NativeIosOnboardingServices.rpc
+        )
+    }
+
     private func acknowledge() {
         let persist = persistDismissalOnAcknowledge
         let completedUserID = persist ? userID : nil
         if let userID, persist {
-            progress.dismiss(definition.id, version: definition.version, userID: userID)
-            ContextualTourDebug.logAppTour("completed")
-            PostAuthOnboardingProgress.markWalkthroughFinished(for: ProfileID(userID))
-            NativeIosOnboardingSync.recordTourDismissed(
-                userID: userID,
-                version: definition.version,
-                rpc: NativeIosOnboardingServices.rpc
-            )
+            persistWalkthroughDismissal(userID: userID)
         }
         terminateSession(reason: "acknowledge")
         if let completedUserID {

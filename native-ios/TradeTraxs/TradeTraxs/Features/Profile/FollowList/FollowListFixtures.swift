@@ -35,13 +35,24 @@ nonisolated enum FollowListFixtures {
         creator: Bool
     ) -> Profile {
         let started = Calendar.current.date(byAdding: .month, value: -30, to: Date())
+        #if DEBUG
+        let debugAvatar: MediaReference? = id == "dev.follower.ada"
+            ? MediaReference(
+                id: "https://picsum.photos/seed/tradetraxs-uitest-avatar/1080/1080",
+                kind: .image,
+                altText: nil
+            )
+            : nil
+        #else
+        let debugAvatar: MediaReference? = nil
+        #endif
         return Profile(
             id: ProfileID(id),
             userID: UserID(id),
             username: username,
             displayName: name,
             bio: "Public trader on TradeTraxs.",
-            avatar: nil,
+            avatar: debugAvatar,
             traderType: .futures,
             tradingStyle: "ICT",
             primaryMarket: "NQ",

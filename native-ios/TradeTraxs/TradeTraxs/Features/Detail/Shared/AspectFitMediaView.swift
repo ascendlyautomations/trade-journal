@@ -90,10 +90,11 @@ struct AspectFitMediaView: View {
             await loadDisplayImage()
         }
         .fullScreenCover(isPresented: $showsFullViewer) {
-            AspectFitFullImageViewer(
+            FullScreenZoomableImageViewer(
                 reference: reference,
                 purpose: purpose,
-                imagePipeline: imagePipeline
+                imagePipeline: imagePipeline,
+                closeAccessibilityIdentifier: "detail.media.done"
             )
         }
         .accessibilityIdentifier(accessibilityIdentifier)
@@ -280,41 +281,6 @@ private struct AspectFitMediaSizeKey: PreferenceKey {
     static let defaultValue: CGSize = .zero
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
         value = nextValue()
-    }
-}
-
-/// Full-resolution pinch-zoom, loads only when presented.
-private struct AspectFitFullImageViewer: View {
-    let reference: MediaReference?
-    let purpose: ImagePurpose
-    let imagePipeline: any ImagePipeline
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var zoomScale: CGFloat = 1
-
-    var body: some View {
-        NavigationStack {
-            ZoomableAsyncImageView(
-                reference: reference,
-                purpose: purpose,
-                imagePipeline: imagePipeline,
-                maxPixelSize: nil,
-                zoomScale: $zoomScale
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black.ignoresSafeArea())
-            .experienceSwipeToDismiss(isEnabled: zoomScale <= 1.02) {
-                dismiss()
-            }
-            .experienceNavigationTitle("Photo")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                        .accessibilityIdentifier("detail.media.done")
-                }
-            }
-            .interactiveDismissDisabled(zoomScale > 1.02)
-        }
     }
 }
 

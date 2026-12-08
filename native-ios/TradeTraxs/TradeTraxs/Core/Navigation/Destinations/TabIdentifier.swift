@@ -31,6 +31,15 @@ enum TabIdentifier: String, CaseIterable, Codable, Hashable, Sendable {
         }
     }
 
+    /// Asset catalog template PDF for tabs that do not use SF Symbols.
+    var tabBarImageAssetName: String? {
+        switch self {
+        case .home: return "TabBarIconHome"
+        case .feed: return "TabBarIconFeed"
+        case .create, .messages, .profile: return nil
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .home: return "house.fill"

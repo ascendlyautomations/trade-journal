@@ -203,7 +203,7 @@ enum ProfileBootstrap: ScreenBootstrap {
         isOwner: Bool,
         viewerID: ProfileID?
     ) -> ProfileState {
-        let profile = FollowListFixtures.profile(id: profileID)
+        var profile = FollowListFixtures.profile(id: profileID)
             ?? Profile(
                 id: profileID,
                 userID: UserID(profileID.rawValue),
@@ -219,7 +219,7 @@ enum ProfileBootstrap: ScreenBootstrap {
                 isCreator: true,
                 createdAt: Date(timeIntervalSince1970: 1_700_000_000)
             )
-        let isDemoTrader = profileID == DemoExperienceSupport.profileID
+let isDemoTrader = profileID == DemoExperienceSupport.profileID
         let achievements = isDemoTrader
             ? DemoCanonicalDataset.achievements()
             : ProfileAchievementFixtures.samples(owner: profileID)

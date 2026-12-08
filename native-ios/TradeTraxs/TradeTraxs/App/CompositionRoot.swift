@@ -440,6 +440,7 @@ enum CompositionRoot {
             tradesRepository: data.trades,
             detailCache: data.detailCache
         )
+        LiveBroadcastDiscoverySessionStore.shared.configure(explore: data.explore)
         TradeRoomObsBroadcastController.shared.configure(
             viewerUserId: nil,
             transport: transport
@@ -614,6 +615,9 @@ enum CompositionRoot {
             }
         }
         authentication.coordinator.onAuthenticatedSessionBound = {
+            Task { @MainActor in
+                RoomBroadcastCoordinator.shared.reconcileBroadcastLiveActivitiesOnApplicationActive()
+            }
             if let userID = sessionManager.currentSession?.userID {
                 let profileID = ProfileID(userID.rawValue)
                 Task { await AnalyticsReconciliationCoordinator.shared.bindViewer(profileID) }
