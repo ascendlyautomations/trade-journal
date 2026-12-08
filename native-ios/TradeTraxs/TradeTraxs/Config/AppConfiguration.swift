@@ -43,9 +43,20 @@ nonisolated struct AppConfiguration: Sendable, Equatable {
         for buildConfiguration: BuildConfiguration = .current,
         secrets: SecretsLoader.Values = SecretsLoader.load()
     ) -> AppConfiguration {
-        AppConfiguration(
+        let apiBaseURL: URL? = {
+            if let explicit = secrets.apiBaseURL { return explicit }
+            // Production archives may omit API_BASE_URL (defaults to www). Debug must set LAN BFF explicitly.
+            switch buildConfiguration {
+            case .production:
+                return Self.defaultBFFBaseURL(for: buildConfiguration)
+            case .debug, .staging:
+                return nil
+            }
+        }()
+
+        return AppConfiguration(
             buildConfiguration: buildConfiguration,
-            apiBaseURL: secrets.apiBaseURL ?? Self.defaultBFFBaseURL(for: buildConfiguration),
+            apiBaseURL: apiBaseURL,
             supabaseURL: secrets.supabaseURL,
             supabaseAnonKey: secrets.supabaseAnonKey,
             appDisplayName: "TradeTraxs"

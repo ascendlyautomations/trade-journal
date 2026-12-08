@@ -32,14 +32,10 @@ nonisolated enum AppConfigurationValidator {
         let report = validate(configuration)
         logSanitized(report)
 
-        guard configuration.buildConfiguration == .production else { return }
-        guard report.isSupabaseConfigured else {
-            fatalError(
-                """
-                Release build is missing Supabase client configuration. \
-                Add TradeTraxs/Config/Secrets.plist or TradeTraxs/Config/Secrets.production.plist before archiving.
-                """
-            )
+        do {
+            try ClientEnvironmentPolicy.validate(configuration)
+        } catch {
+            fatalError("Client environment policy: \(error)")
         }
     }
 

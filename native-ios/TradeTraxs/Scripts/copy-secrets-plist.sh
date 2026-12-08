@@ -1,6 +1,7 @@
 #!/bin/bash
-# Copies client-safe Supabase/BFF configuration into the app bundle.
-# Release archives must not depend on Xcode scheme environment variables.
+# Copies lane-specific client configuration into the app bundle as Secrets.plist.
+# Debug → Secrets.development.plist (staging Supabase + LAN BFF)
+# Release → Secrets.production.plist (production Supabase + www BFF)
 set -euo pipefail
 
 CONFIG_DIR="${SRCROOT}/TradeTraxs/Config"
@@ -17,17 +18,17 @@ copy_plist() {
     return 1
 }
 
-if copy_plist "${CONFIG_DIR}/Secrets.plist"; then
-    exit 0
-fi
-
-if copy_plist "${CONFIG_DIR}/Secrets.production.plist"; then
-    exit 0
-fi
-
-if [[ -n "${SUPABASE_URL:-}" && -n "${SUPABASE_ANON_KEY:-}" ]]; then
-    api_base_url="${API_BASE_URL:-https://www.tradetraxs.com}"
-    cat > "${DEST}" <<EOF
+if [[ "${CONFIGURATION}" == "Release" ]]; then
+    if copy_plist "${CONFIG_DIR}/Secrets.production.plist"; then
+        exit 0
+    fi
+    if copy_plist "${CONFIG_DIR}/Secrets.plist"; then
+        echo "warning: Release used legacy Secrets.plist — migrate to Secrets.production.plist." >&2
+        exit 0
+    fi
+    if [[ -n "${SUPABASE_URL:-}" && -n "${SUPABASE_ANON_KEY:-}" ]]; then
+        api_base_url="${API_BASE_URL:-https://www.tradetraxs.com}"
+        cat > "${DEST}" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -41,16 +42,18 @@ if [[ -n "${SUPABASE_URL:-}" && -n "${SUPABASE_ANON_KEY:-}" ]]; then
 </dict>
 </plist>
 EOF
-    exit 0
-fi
-
-if [[ "${CONFIGURATION}" == "Release" ]]; then
-    echo "error: Release build is missing client configuration." >&2
-    echo "Provide one of:" >&2
-    echo "  TradeTraxs/Config/Secrets.plist" >&2
-    echo "  TradeTraxs/Config/Secrets.production.plist" >&2
-    echo "  SUPABASE_URL + SUPABASE_ANON_KEY build environment variables" >&2
+        exit 0
+    fi
+    echo "error: Release build is missing production client configuration." >&2
+    echo "Provide TradeTraxs/Config/Secrets.production.plist (see docs/development/local-staging-environment.md)." >&2
     exit 1
 fi
 
-cp "${CONFIG_DIR}/Secrets.example.plist" "${DEST}"
+# Debug / non-Release
+if copy_plist "${CONFIG_DIR}/Secrets.development.plist"; then
+    exit 0
+fi
+
+echo "error: Debug build requires TradeTraxs/Config/Secrets.development.plist." >&2
+echo "Run: ./native-ios/TradeTraxs/Scripts/sync-development-secrets.sh from repo root." >&2
+exit 1

@@ -64,8 +64,11 @@
 			membershipExceptions = (
 				App/Info.plist,
 				Config/Secrets.example.plist,
+				Config/Secrets.development.plist,
+				Config/Secrets.development.plist.example,
 				Config/Secrets.plist,
 				Config/Secrets.production.plist,
+				Config/Development.lan,
 				Core/ScreenArchitecture/ScreenArchitecture.md,
 				Data/Session/RepositoryArchitecture.md,
 				Features/Compose/.gitkeep,
@@ -369,7 +372,7 @@
 			);
 			inputPaths = (
 				"$(SRCROOT)/Scripts/copy-secrets-plist.sh",
-				"$(SRCROOT)/TradeTraxs/Config/Secrets.plist",
+				"$(SRCROOT)/TradeTraxs/Config/Secrets.development.plist",
 				"$(SRCROOT)/TradeTraxs/Config/Secrets.production.plist",
 				"$(SRCROOT)/TradeTraxs/Config/Secrets.example.plist",
 			);
@@ -568,6 +571,8 @@
 				INFOPLIST_FILE = TradeTraxs/App/Info.plist;
 				INFOPLIST_KEY_CFBundleShortVersionString = 1.1;
 				INFOPLIST_KEY_CFBundleVersion = 7;
+				INFOPLIST_KEY_NSAllowsLocalNetworking = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "TradeTraxs connects to your Mac on the local network during development to reach the staging API server.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
