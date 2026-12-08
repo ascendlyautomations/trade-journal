@@ -750,6 +750,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
 
     func acknowledgeStreamConnectionLostNotice() {
         streamConnectionLostNotice = nil
+        applyBroadcastLiveActivityReconciliation()
     }
 
     func retryWatchAfterConnectionLoss() async {
@@ -1265,6 +1266,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     private func schedulePassiveBroadcastDiscoveryRefresh(roomID: RoomID, reason: String) {
+        LiveBroadcastDiscoverySessionStore.shared.scheduleDebouncedAuthoritativeRefresh()
         passiveBroadcastDiscoveryDebounceTask?.cancel()
         passiveBroadcastDiscoveryDebounceTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: BroadcastSessionSyncPolicy.realtimeEventDebounceNanoseconds)
@@ -1531,16 +1533,28 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
     }
 
     func refreshBroadcastLiveActivityAfterForeground() {
-        guard isWatching, let session = watchSession else {
-            TradeTraxsLiveBroadcastLiveActivityManager.shared.end(sessionEpoch: nil)
-            return
+        reconcileBroadcastLiveActivitiesOnApplicationActive()
+    }
+
+    /// Launch, foreground, and auth-boundary reconciliation (does not require `watchSession != nil`).
+    func reconcileBroadcastLiveActivitiesOnApplicationActive() {
+        Task { await reconcileBroadcastLiveActivitiesFromLifecycle() }
+    }
+
+    /// Ends Live Activity and watch participation during logout / account switch (no network).
+    func teardownBroadcastParticipationForAuthenticatedSessionEnd() async {
+        broadcastLiveActivityEpoch &+= 1
+        TradeTraxsLiveBroadcastLiveActivityManager.shared.endAllParticipatingActivitiesImmediately()
+        if isWatching || watchSession != nil {
+            await leaveWatch()
         }
-        TradeTraxsLiveBroadcastLiveActivityManager.shared.reconcileAfterForeground(
-            sessionEpoch: broadcastLiveActivityEpoch,
-            content: broadcastLiveActivityContentState(),
-            tradeRoomName: session.roomTitle,
-            roomID: session.roomID.rawValue
-        )
+    }
+
+    func reconcileBroadcastLiveActivitiesFromLifecycle() async {
+        if let roomID = watchSession?.roomID {
+            _ = await refreshStatus(roomID: roomID)
+        }
+        applyBroadcastLiveActivityReconciliation()
     }
 
     func presentViewer() {
@@ -2463,35 +2477,75 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
         }
     }
 
+    private var viewerBroadcastLiveActivityParticipating: Bool {
+        BroadcastLiveActivityReconciliation.viewerShouldRetainLiveActivity(
+            hasWatchSession: watchSession != nil,
+            isWatching: isWatching,
+            hasConnectionLossRecoveryNotice: streamConnectionLostNotice != nil,
+            connectionIsRecovering: connectionState == .connecting || connectionState == .reconnecting
+        )
+    }
+
+    private var broadcastConfirmedLiveForLiveActivity: Bool {
+        guard watchSession != nil else { return false }
+        let roomID = watchSession?.roomID
+        if let roomID, statusPollRoomID != roomID, pollRoomID != roomID {
+            return true
+        }
+        return polledStatus.isLive
+    }
+
+    private var broadcastLiveActivityAllowsNewActivity: Bool {
+        connectionState == .connected
+            || streamConnectionLostNotice != nil
+            || connectionState == .connecting
+            || connectionState == .reconnecting
+    }
+
     private func broadcastLiveActivityContentState() -> TradeTraxsLiveBroadcastActivityAttributes.ContentState {
         let viewerCount = max(
             localViewerCount,
             polledStatus.viewerCount ?? 0
         )
+        let showsLiveBadge = BroadcastLiveActivityReconciliation.shouldShowLiveBadge(
+            broadcastStatusLive: polledStatus.isLive,
+            isWatching: isWatching,
+            connectionConnected: connectionState == .connected
+        )
         return TradeTraxsLiveBroadcastActivityAttributes.ContentState(
             connectionLabel: broadcastStatusLabel,
             viewerCount: viewerCount,
-            isLive: polledStatus.isLive && isWatching
+            isLive: showsLiveBadge
         )
     }
 
-    private func syncBroadcastLiveActivity() {
-        guard isWatching, let session = watchSession else {
-            TradeTraxsLiveBroadcastLiveActivityManager.shared.end(sessionEpoch: broadcastLiveActivityEpoch)
+    private func applyBroadcastLiveActivityReconciliation() {
+        let manager = TradeTraxsLiveBroadcastLiveActivityManager.shared
+        let participating = viewerBroadcastLiveActivityParticipating
+        let keepingEpoch = participating ? broadcastLiveActivityEpoch : nil
+        manager.reconcileOrphanedActivities(keepingSessionEpoch: keepingEpoch)
+
+        guard participating, let session = watchSession else {
+            if !participating {
+                manager.end(sessionEpoch: nil)
+            }
             return
         }
+
         let content = broadcastLiveActivityContentState()
-        if !content.isLive {
-            TradeTraxsLiveBroadcastLiveActivityManager.shared.end(sessionEpoch: broadcastLiveActivityEpoch)
-            return
-        }
-        TradeTraxsLiveBroadcastLiveActivityManager.shared.sync(
+        manager.sync(
             tradeRoomName: session.roomTitle,
             roomID: session.roomID.rawValue,
             sessionEpoch: broadcastLiveActivityEpoch,
             content: content,
-            allowNewActivity: connectionState == .connected
+            participating: true,
+            broadcastConfirmedLive: broadcastConfirmedLiveForLiveActivity,
+            allowNewActivity: broadcastLiveActivityAllowsNewActivity
         )
+    }
+
+    private func syncBroadcastLiveActivity() {
+        applyBroadcastLiveActivityReconciliation()
     }
 
     private func applyPlaybackAudioPolicy(mayPublishMicrophone: Bool) {
@@ -2693,6 +2747,7 @@ final class RoomBroadcastCoordinator: RoomDelegate, ParticipantDelegate {
         connectionState = .disconnected
         isWatching = false
         releasePlaybackAudio()
+        syncBroadcastLiveActivity()
     }
 
     private func presentStreamConnectionLostIfNeeded(roomID: RoomID, sessionId: String) {

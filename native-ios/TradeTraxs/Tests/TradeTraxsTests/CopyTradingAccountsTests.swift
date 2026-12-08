@@ -189,7 +189,7 @@ final class CopyTradingAccountsTests: XCTestCase {
                 notePreview: nil,
                 thumbnail: nil,
                 imageDisplayMode: .fit,
-                mode: metadata == nil ? .funded : .copyTraded,
+                mode: metadata == nil ? .live : .copyTraded,
                 accountMode: .funded,
                 publicAccountBadge: nil,
                 durationSeconds: nil,

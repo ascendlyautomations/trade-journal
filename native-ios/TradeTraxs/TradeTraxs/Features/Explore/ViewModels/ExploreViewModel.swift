@@ -410,27 +410,7 @@ final class ExploreViewModel {
     }
 
     func watchLiveTrader(_ item: ExploreLiveTraderNow) {
-        let roomTitle = {
-            let custom = item.streamTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return custom.isEmpty ? item.roomName : custom
-        }()
-        guard RoomBroadcastCoordinator.shared.beginPendingWatchJoin(
-            roomID: item.roomID,
-            roomTitle: roomTitle
-        ) != nil else {
-            return
-        }
-        ExperienceHaptics.play(.selection)
-        if let slug = item.roomSlug?.trimmingCharacters(in: .whitespacesAndNewlines), !slug.isEmpty {
-            RoomNavigationFocusStore.shared.registerRoomAlias([item.roomID, RoomID(slug)])
-        }
-        RoomNavigationFocusStore.shared.seed(
-            roomID: item.roomID,
-            sectionID: nil,
-            messageID: nil,
-            openLiveBroadcast: true
-        )
-        navigationCoordinator.open(.feed(.room(item.roomID)))
+        LiveBroadcastDiscoveryNavigation.watch(item, navigationCoordinator: navigationCoordinator)
     }
 
     func retryLiveTraders() {
@@ -526,33 +506,17 @@ final class ExploreViewModel {
 
     private func loadLiveTraders(generation: UInt64) async {
         liveTradersLoading = true
-        liveTradersError = nil
         defer {
             liveTradersLoading = false
             liveTradersTask = nil
         }
-        do {
-            let items = try await explore.liveTradersNow(limit: 12)
-            guard generation == liveTradersLoadGeneration else { return }
-            guard !Task.isCancelled else { return }
-            liveTradersNow = items
-            liveTradersError = nil
-            liveTradersVisitFetched = true
-        } catch {
-            guard generation == liveTradersLoadGeneration else { return }
-            guard !Self.shouldSuppressLiveTradersError(error) else { return }
-            liveTradersNow = []
-            liveTradersError = "Couldn't load live traders."
-        }
-    }
-
-    private static func shouldSuppressLiveTradersError(_ error: Error) -> Bool {
-        if Task.isCancelled { return true }
-        if error is CancellationError { return true }
-        if case AppError.cancelled = error { return true }
-        if case AppError.transport(let network) = error, network == .cancelled { return true }
-        if let network = error as? NetworkError, network == .cancelled { return true }
-        return false
+        await LiveBroadcastDiscoverySessionStore.shared.refresh(viewerID: viewerID, force: true)
+        guard generation == liveTradersLoadGeneration else { return }
+        guard !Task.isCancelled else { return }
+        let store = LiveBroadcastDiscoverySessionStore.shared
+        liveTradersNow = store.globalDiscoverableItems()
+        liveTradersError = store.lastError
+        liveTradersVisitFetched = true
     }
 
     private func bootstrap() async {

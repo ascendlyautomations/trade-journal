@@ -60,9 +60,11 @@ struct ExploreHomeView: View {
             await viewModel.refresh()
         }
         .onAppear {
+            LiveBroadcastDiscoverySessionStore.shared.beginDiscoveryPresence()
             viewModel.exploreScreenDidAppear(imagePipeline: imagePipeline)
         }
         .onDisappear {
+            LiveBroadcastDiscoverySessionStore.shared.endDiscoveryPresence()
             viewModel.exploreScreenDidDisappear()
         }
         .task {

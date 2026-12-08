@@ -245,6 +245,7 @@ final class AuthenticationCoordinator {
         LogoutTrace.generationInvalidated(elapsedMs: LogoutTrace.elapsedSinceTapMs())
 #endif
 
+        await RoomBroadcastCoordinator.shared.teardownBroadcastParticipationForAuthenticatedSessionEnd()
         invalidateCachesForSessionChange()
         postSignupTransition.reset()
 #if DEBUG

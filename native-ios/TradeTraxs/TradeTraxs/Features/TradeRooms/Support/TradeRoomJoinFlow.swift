@@ -1,4 +1,7 @@
 import Foundation
+#if DEBUG
+import OSLog
+#endif
 
 /// Web `attemptTradeRoomJoin` parity, ban check, approval requests, approved → `room_members` insert.
 @MainActor
@@ -32,6 +35,19 @@ enum TradeRoomJoinFlow {
         viewerID: ProfileID,
         rooms: any RoomRepository
     ) async -> Result {
+        let requiresApproval = TradeRoomJoinPresentation.requiresJoinApproval(
+            isPrivate: isPrivate,
+            joinPolicy: joinPolicy
+        )
+        let existingRequest = try? await rooms.viewerJoinRequest(roomID: roomID)
+#if DEBUG
+        joinDebugLog(
+            """
+            joinAttemptStart room=\(roomID.rawValue) policy=\(joinPolicy) private=\(isPrivate) \
+            requiresApproval=\(requiresApproval) existingRequest=\(String(describing: existingRequest))
+            """
+        )
+#endif
         if MessagesInboxSupport.isLocalDevelopmentProfile(viewerID) || roomID.rawValue.hasPrefix("dev-") {
             let stub = RoomMembership(
                 roomID: roomID,
@@ -44,18 +60,20 @@ enum TradeRoomJoinFlow {
         }
 
         if (try? await rooms.isViewerBanned(from: roomID, profileID: viewerID)) == true {
+#if DEBUG
+            joinDebugLog("joinAttemptResult room=\(roomID.rawValue) banned")
+#endif
             return .banned
         }
 
-        let requiresApproval = TradeRoomJoinPresentation.requiresJoinApproval(
-            isPrivate: isPrivate,
-            joinPolicy: joinPolicy
-        )
-
         if requiresApproval {
-            if let existing = try? await rooms.viewerJoinRequest(roomID: roomID) {
+            if let existing = existingRequest {
                 if existing == .pending {
-                    return .pending
+                    let result: Result = .pending
+#if DEBUG
+                    joinDebugLog("joinAttemptResult room=\(roomID.rawValue) pending")
+#endif
+                    return result
                 }
                 if existing == .approved {
                     return await completeDirectJoin(roomID: roomID, viewerID: viewerID, rooms: rooms)
@@ -67,9 +85,17 @@ enum TradeRoomJoinFlow {
                 if status == .approved {
                     return await completeDirectJoin(roomID: roomID, viewerID: viewerID, rooms: rooms)
                 }
-                return .requested(status: status)
+                let result: Result = .requested(status: status)
+#if DEBUG
+                joinDebugLog("joinAttemptResult room=\(roomID.rawValue) requested status=\(status)")
+#endif
+                return result
             } catch {
-                return .error(ProfileSectionSupport.message(for: error))
+                let result: Result = .error(ProfileSectionSupport.message(for: error))
+#if DEBUG
+                joinDebugLog("joinAttemptResult room=\(roomID.rawValue) error=\(ProfileSectionSupport.message(for: error))")
+#endif
+                return result
             }
         }
 
@@ -81,12 +107,42 @@ enum TradeRoomJoinFlow {
         viewerID: ProfileID,
         rooms: any RoomRepository
     ) async -> Result {
+        let hadRow = (try? await rooms.membership(roomID: roomID, profileID: viewerID)) != nil
+#if DEBUG
+        joinDebugLog(
+            """
+            membershipLookup room=\(roomID.rawValue) viewer=\(viewerID.rawValue) hadRow=\(hadRow)
+            """
+        )
+#endif
         do {
-            let hadRow = (try? await rooms.membership(roomID: roomID, profileID: viewerID)) != nil
             let membership = try await rooms.join(roomID: roomID, profileID: viewerID)
-            return .joined(membership: membership, alreadyMember: hadRow)
+            let result: Result = .joined(membership: membership, alreadyMember: hadRow)
+#if DEBUG
+            joinDebugLog(
+                """
+                joinAttemptResult room=\(roomID.rawValue) joined role=\(membership.role) \
+                alreadyMember=\(hadRow)
+                """
+            )
+#endif
+            return result
         } catch {
-            return .error(ProfileSectionSupport.message(for: error))
+            let result: Result = .error(ProfileSectionSupport.message(for: error))
+#if DEBUG
+            joinDebugLog(
+                "joinAttemptResult room=\(roomID.rawValue) error=\(ProfileSectionSupport.message(for: error))"
+            )
+#endif
+            return result
         }
     }
+
+#if DEBUG
+    private static let joinDebugLogger = Logger(subsystem: "com.tradetraxs.app", category: "TradeRoomJoin")
+
+    private static func joinDebugLog(_ message: String) {
+        joinDebugLogger.info("\(message, privacy: .public)")
+    }
+#endif
 }

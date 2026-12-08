@@ -38,6 +38,7 @@ struct TradeTraxsApp: App {
             .onAppear {
                 StartupTrace.event("TradeTraxsApp.body.firstEvaluation")
                 bindAppDelegate(with: appEnvironment)
+                RoomBroadcastCoordinator.shared.reconcileBroadcastLiveActivitiesOnApplicationActive()
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-uitesting-reset-auth") {
                     Task {
@@ -243,6 +244,7 @@ struct TradeTraxsApp: App {
             )
         }
     }
+
 
     /// Opens Followers or Following for simulator screenshots.
     private func applyFollowListScreenshotLaunchArgumentsIfNeeded() {
@@ -560,7 +562,12 @@ struct TradeTraxsApp: App {
         guard args.contains("-uitesting-navigation-shell") else { return }
 
         Task { @MainActor in
-            await appEnvironment.authentication.coordinator.logout()
+            let manager = appEnvironment.authentication.manager
+            appEnvironment.navigation.clearPersistedState()
+            appEnvironment.navigation.coordinator.markUnauthenticated()
+            if case .sessionValidationFailed = manager.state {
+                await appEnvironment.authentication.coordinator.logout()
+            }
             try await appEnvironment.authentication.coordinator.continueAsDevelopmentSessionIfAllowed()
             let viewerID = ProfileID(
                 await appEnvironment.authentication.sessionBridge.currentUserID?.rawValue

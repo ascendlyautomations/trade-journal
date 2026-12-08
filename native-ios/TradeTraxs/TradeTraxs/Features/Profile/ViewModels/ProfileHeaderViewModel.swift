@@ -14,6 +14,8 @@ final class ProfileHeaderViewModel {
     private let detailCache: DetailPresentationCache
 
     var shareTarget: SharedContentShareTarget?
+    var showsProfilePictureViewer = false
+    var profilePictureViewerReference: MediaReference?
     var pendingUnfollowConfirm = false
     var showsBlockConfirmation = false
     private(set) var isOpeningMessage = false
@@ -222,6 +224,63 @@ final class ProfileHeaderViewModel {
     func openCreateStory() {
         ExperienceHaptics.play(.selection)
         navigationCoordinator.openCompose(.story)
+    }
+
+    func openProfilePictureViewer(
+        avatar: MediaReference? = nil,
+        playSelectionHaptic: Bool = true
+    ) {
+        let resolved = avatar ?? store.profile?.avatar
+        guard let resolved,
+              !resolved.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return }
+        if playSelectionHaptic {
+            ExperienceHaptics.play(.selection)
+        }
+        profilePictureViewerReference = resolved
+        showsProfilePictureViewer = true
+    }
+
+    struct ProfileLivePresentation: Equatable {
+        var isLive: Bool
+        var item: ExploreLiveTraderNow?
+        var ownBroadcastRoomID: RoomID?
+    }
+
+    func profileLivePresentation() -> ProfileLivePresentation {
+        guard let profile = store.profile else {
+            return ProfileLivePresentation(isLive: false, item: nil, ownBroadcastRoomID: nil)
+        }
+        if store.isOwner {
+            let obs = TradeRoomObsBroadcastController.shared
+            if obs.phase == .livePublic, let roomID = obs.hostContextRoomID {
+                let item = LiveBroadcastDiscoverySessionStore.shared.liveTrader(for: profile.id)
+                return ProfileLivePresentation(isLive: true, item: item, ownBroadcastRoomID: roomID)
+            }
+        }
+        if let item = LiveBroadcastDiscoverySessionStore.shared.liveTrader(for: profile.id) {
+            return ProfileLivePresentation(isLive: true, item: item, ownBroadcastRoomID: nil)
+        }
+        return ProfileLivePresentation(isLive: false, item: nil, ownBroadcastRoomID: nil)
+    }
+
+    func refreshLiveDiscoveryIfNeeded() {
+        LiveBroadcastDiscoverySessionStore.shared.refreshIfStale(
+            viewerID: store.resolvedProfileID
+        )
+    }
+
+    func openProfileLive() {
+        let live = profileLivePresentation()
+        if store.isOwner, let roomID = live.ownBroadcastRoomID {
+            LiveBroadcastDiscoveryNavigation.openOwnActiveBroadcast(
+                roomID: roomID,
+                navigationCoordinator: navigationCoordinator
+            )
+            return
+        }
+        guard let item = live.item else { return }
+        LiveBroadcastDiscoveryNavigation.watch(item, navigationCoordinator: navigationCoordinator)
     }
 
     func openViewerStory(_ story: Story) {

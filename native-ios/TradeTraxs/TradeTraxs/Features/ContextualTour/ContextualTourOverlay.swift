@@ -52,7 +52,6 @@ private struct ContextualTourHostModifier: ViewModifier {
     private var coordinator: ContextualTourCoordinator { .shared }
 
     func body(content: Content) -> some View {
-        let exitNotice = coordinator.exitNotice
         content
             .overlayPreferenceValue(ContextualTourAnchorKey.self) { anchors in
                 ContextualTourOverlay(anchors: anchors)
@@ -73,19 +72,21 @@ private struct ContextualTourHostModifier: ViewModifier {
                 )
             }
             .alert(
-                "App Walkthrough",
+                "Walkthrough Exited",
                 isPresented: Binding(
-                    get: { coordinator.exitNotice != nil },
+                    get: { coordinator.showsWalkthroughExitedAlert },
                     set: { showing in
                         if !showing {
-                            coordinator.clearExitNotice()
+                            coordinator.clearWalkthroughExitedAlert()
                         }
                     }
                 )
             ) {
-                Button("OK", role: .cancel) {}
+                Button("Got It", role: .cancel) {}
             } message: {
-                Text(exitNotice ?? "")
+                Text(
+                    "You can revisit the app walkthrough anytime by going to Profile → Settings → App Walkthrough."
+                )
             }
     }
 }

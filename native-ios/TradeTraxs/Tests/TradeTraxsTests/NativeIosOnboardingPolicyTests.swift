@@ -63,4 +63,22 @@ final class NativeIosOnboardingPolicyTests: XCTestCase {
         )
         XCTAssertEqual(PostAuthOnboardingPolicy.effectiveTourDismissedVersion(userID: userID), 1)
     }
+
+    func testEarlyLocalMergeAppliesCachedServerDismissal() {
+        NativeIosOnboardingSessionStore.reset()
+        NativeIosOnboardingSync.mergeSessionProfileLocally(
+            SessionProfileV1(
+                id: userID,
+                onboarding_completed: true,
+                ios_contextual_tour_dismissed_version: ContextualTourCatalog.dashboard.version
+            )
+        )
+        XCTAssertFalse(
+            PostAuthOnboardingPolicy.shouldPresentAutomaticWalkthrough(profileID: ProfileID(userID))
+        )
+        XCTAssertEqual(
+            PostAuthOnboardingPolicy.effectiveTourDismissedVersion(userID: userID),
+            ContextualTourCatalog.dashboard.version
+        )
+    }
 }

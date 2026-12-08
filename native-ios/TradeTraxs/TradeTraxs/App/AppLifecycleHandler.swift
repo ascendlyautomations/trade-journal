@@ -38,8 +38,8 @@ final class AppLifecycleHandler {
             let broadcast = RoomBroadcastCoordinator.shared
             if broadcast.watchSession != nil {
                 broadcast.refreshBroadcastSessionAfterForeground()
-                broadcast.refreshBroadcastLiveActivityAfterForeground()
             }
+            broadcast.reconcileBroadcastLiveActivitiesOnApplicationActive()
             await pushNotifications?.refreshAuthorizationStatus()
             if AuthBootstrapReadiness.allowsAuthenticatedBackgroundWork() {
                 pushNotifications?.syncBadgeFromActivity()
@@ -49,6 +49,7 @@ final class AppLifecycleHandler {
             await TradeImportReminderCoordinator.shared.sync()
             let profileID = SessionBillingEntitlementStore.shared.status?.profileID
             await PerformanceReportReminderCoordinator.shared.reconcile(profileID: profileID)
+            LiveBroadcastDiscoverySessionStore.shared.noteApplicationActive(true)
         }
     }
 
@@ -59,6 +60,9 @@ final class AppLifecycleHandler {
 
     func applicationDidEnterBackground() {
         AppLog.application.info("Lifecycle: background")
+        Task { @MainActor in
+            LiveBroadcastDiscoverySessionStore.shared.noteApplicationActive(false)
+        }
         ProductAnalyticsCoordinator.shared.handleEnterBackground()
         #if DEBUG
         MediaEgressTracker.stopPeriodicSummaries()

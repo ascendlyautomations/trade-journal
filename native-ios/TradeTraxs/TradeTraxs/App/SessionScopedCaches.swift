@@ -23,6 +23,8 @@ enum SessionScopedCaches {
         NotificationPreferencesSessionStore.shared.resetForSessionBoundary()
         RoomNavigationFocusStore.shared.clear()
         ExploreSessionStore.shared.invalidate()
+        LiveBroadcastDiscoverySessionStore.shared.invalidate()
+        LiveBroadcastDiscoverySessionStore.shared.configure(explore: data.explore)
         LeaderboardSessionStore.shared.invalidate()
         Task { await LeaderboardTradeRowsCache.shared.invalidate() }
         TradeHistorySessionStore.shared.invalidate()
@@ -118,7 +120,7 @@ enum SessionScopedCaches {
         Task { await data.realtimeHub.stop() }
         Task {
             await RoomLiveVoiceCoordinator.shared.leave(reason: .sessionEnded)
-            await RoomBroadcastCoordinator.shared.leaveWatch()
+            await RoomBroadcastCoordinator.shared.teardownBroadcastParticipationForAuthenticatedSessionEnd()
         }
         #if DEBUG
         SessionNetworkProbe.resetForTesting()

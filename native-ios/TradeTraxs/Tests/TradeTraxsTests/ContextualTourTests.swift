@@ -194,11 +194,9 @@ final class ContextualTourTests: XCTestCase {
         presentCurrentStep(coordinator)
         coordinator.exitTour()
 
-        XCTAssertEqual(
-            coordinator.exitNotice,
-            "You can restart the App Walkthrough anytime from Settings."
-        )
+        XCTAssertTrue(coordinator.showsWalkthroughExitedAlert)
         XCTAssertFalse(coordinator.isPresenting)
+        XCTAssertEqual(coordinator.phase, .idle)
         XCTAssertNil(coordinator.navigationRequest)
         XCTAssertEqual(progress.dismissedVersion(for: .dashboard, userID: "user-a"), 1)
 
@@ -206,6 +204,35 @@ final class ContextualTourTests: XCTestCase {
         XCTAssertEqual(coordinator.phase, .preparing)
         XCTAssertEqual(coordinator.currentStep?.title, "Home tab — Your Dashboard")
         XCTAssertEqual(progress.dismissedVersion(for: .dashboard, userID: "user-a"), 1)
+        XCTAssertFalse(coordinator.showsWalkthroughExitedAlert)
+    }
+
+    func testExitTourPersistsDismissalBeforeSessionTerminates() {
+        let coordinator = makeCoordinator()
+        arm(coordinator, createdAt: afterCutoff)
+        presentCurrentStep(coordinator)
+        coordinator.exitTour()
+
+        XCTAssertEqual(progress.dismissedVersion(for: .dashboard, userID: "user-a"), 1)
+        let reloaded = ContextualTourProgressStore(defaults: defaults)
+        XCTAssertEqual(reloaded.dismissedVersion(for: .dashboard, userID: "user-a"), 1)
+        XCTAssertEqual(coordinator.phase, .idle)
+    }
+
+    func testStoredDismissalBlocksAutomaticRelaunch() {
+        progress.dismiss(.dashboard, version: 1, userID: "user-a")
+        let coordinator = makeCoordinator()
+        arm(coordinator, createdAt: afterCutoff)
+        XCTAssertEqual(coordinator.phase, .idle)
+        XCTAssertFalse(coordinator.isPresenting)
+    }
+
+    func testPostOnboardingArmDoesNotClearBlockWhenAlreadyDismissed() {
+        progress.dismiss(.dashboard, version: 1, userID: "user-a")
+        let coordinator = makeCoordinator()
+        coordinator.notePostOnboardingWalkthroughShouldPresent(userID: "user-a")
+        arm(coordinator, createdAt: afterCutoff)
+        XCTAssertEqual(coordinator.phase, .idle)
     }
 
     func testOffscreenNextStepScrollsAndThenPresents() {

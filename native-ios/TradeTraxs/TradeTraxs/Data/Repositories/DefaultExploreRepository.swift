@@ -624,7 +624,9 @@ nonisolated struct DefaultExploreRepository: ExploreRepository {
     }
 
     func liveTradersNow(limit: Int) async throws -> [ExploreLiveTraderNow] {
-        guard let transport = supabase.transport else { return [] }
+        guard let transport = supabase.transport else {
+            throw AppError.network(.unknown(message: "Explore is not configured."))
+        }
         let capped = max(1, min(limit, 24))
         let path = "/api/explore/live-traders?limit=\(capped)"
         let response = try await transport.send(
@@ -635,11 +637,27 @@ nonisolated struct DefaultExploreRepository: ExploreRepository {
             body: nil,
             requiresAuthentication: true
         )
-        guard (200 ... 299).contains(response.statusCode) else { return [] }
+        guard (200 ... 299).contains(response.statusCode) else {
+            switch response.statusCode {
+            case 401:
+                throw AppError.network(.unauthorized)
+            case 403:
+                throw AppError.network(.forbidden)
+            case 429:
+                throw AppError.network(.rateLimited(retryAfter: nil))
+            default:
+                throw AppError.network(.server(statusCode: response.statusCode, message: nil))
+            }
+        }
         if response.data.isEmpty {
             return []
         }
         let envelope = try transport.decoder.decode(ExploreLiveTradersNowEnvelope.self, from: response)
+        if let serverError = envelope.error?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !serverError.isEmpty
+        {
+            throw AppError.network(.server(statusCode: response.statusCode, message: serverError))
+        }
         return (envelope.items ?? []).map { $0.toDomain() }
     }
 }

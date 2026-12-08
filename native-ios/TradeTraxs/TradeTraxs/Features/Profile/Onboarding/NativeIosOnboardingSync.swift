@@ -8,11 +8,17 @@ enum NativeIosOnboardingServices {
 /// Server-backed native iOS onboarding state from session bootstrap (independent of web flags).
 @MainActor
 enum NativeIosOnboardingSessionStore {
+    private(set) static var boundUserID: String?
     private(set) static var tourDismissedVersion: Int = 0
     private(set) static var planAcknowledged: Bool = false
     private(set) static var onboardingCompleted: Bool = false
 
+    static func sessionApplies(to userID: String) -> Bool {
+        boundUserID == userID
+    }
+
     static func apply(session: SessionProfileV1) {
+        boundUserID = session.id
         tourDismissedVersion = session.ios_contextual_tour_dismissed_version ?? 0
         planAcknowledged = session.ios_post_onboarding_plan_acknowledged == true
         onboardingCompleted = session.onboarding_completed == true
@@ -27,9 +33,17 @@ enum NativeIosOnboardingSessionStore {
     }
 
     static func reset() {
+        boundUserID = nil
         tourDismissedVersion = 0
         planAcknowledged = false
         onboardingCompleted = false
+        NativeIosOnboardingSync.resetHydrationBoundary()
+    }
+
+    /// In-memory dismissal after a local write, before RPC reconcile catches up.
+    static func noteLocalTourDismissed(userID: String, version: Int) {
+        boundUserID = userID
+        noteMergedTourDismissedVersion(version)
     }
 }
 
@@ -38,8 +52,35 @@ enum NativeIosOnboardingSessionStore {
 enum NativeIosOnboardingSync {
     private static let pendingTourKeyPrefix = "tt.nativeIosOnboarding.pendingTour."
     private static let pendingPlanKeyPrefix = "tt.nativeIosOnboarding.pendingPlan."
+    private static var hydratedOnboardingUserID: String?
+
+    static func resetHydrationBoundary() {
+        hydratedOnboardingUserID = nil
+    }
+
+    /// Applies session-profile onboarding fields before the async RPC reconcile (disk warm-start / shell sync).
+    static func hydrateFromPersistedBootstrapIfNeeded(userID: String) {
+        guard !userID.isEmpty, hydratedOnboardingUserID != userID else { return }
+        if let cached = BackendV2BootstrapDiskCache.loadSession(viewerID: userID) {
+            let session = cached.bootstrap.data.session_profile
+            guard session.id == userID else { return }
+            mergeSessionProfileLocally(session)
+            return
+        }
+        if let bootstrap = SessionBootstrapStore.shared.last {
+            let session = bootstrap.data.session_profile
+            guard session.id == userID else { return }
+            mergeSessionProfileLocally(session)
+        }
+    }
 
     static func reconcile(session: SessionProfileV1, rpc: (any RPCClient)?) async {
+        mergeSessionProfileLocally(session)
+        hydratedOnboardingUserID = session.id
+        await flushPending(userID: session.id, rpc: rpc)
+    }
+
+    static func mergeSessionProfileLocally(_ session: SessionProfileV1) {
         NativeIosOnboardingSessionStore.apply(session: session)
         let userID = session.id
         mergeTourDismissal(userID: userID, serverVersion: session.ios_contextual_tour_dismissed_version ?? 0)
@@ -47,7 +88,7 @@ enum NativeIosOnboardingSync {
             userID: userID,
             serverAcknowledged: session.ios_post_onboarding_plan_acknowledged == true
         )
-        await flushPending(userID: userID, rpc: rpc)
+        hydratedOnboardingUserID = userID
     }
 
     static func recordTourDismissed(userID: String, version: Int, rpc: (any RPCClient)?) {

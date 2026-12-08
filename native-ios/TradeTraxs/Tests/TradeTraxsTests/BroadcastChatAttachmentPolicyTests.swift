@@ -11,6 +11,14 @@ private struct StubObjectStorage: ObjectStorageProviding {
         return URL(string: "\(root)/storage/v1/object/public/\(bucket)/\(cleaned)")
     }
 
+    func signedURL(bucket: String, path: String, expiresIn: Int) async throws -> URL {
+        try await ObjectStorageTestSupport.signedURL(
+            bucket: bucket,
+            path: path,
+            publicURL: publicURL(bucket: bucket, path: path)
+        )
+    }
+
     func upload(
         bucket: String,
         path: String,

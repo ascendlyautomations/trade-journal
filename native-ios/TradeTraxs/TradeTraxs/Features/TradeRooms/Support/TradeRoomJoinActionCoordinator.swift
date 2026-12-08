@@ -1,5 +1,8 @@
 import Foundation
 import Observation
+#if DEBUG
+import OSLog
+#endif
 
 /// Shared Trade Room join/request mutations + optimistic reconciliation for discovery surfaces.
 @Observable
@@ -38,8 +41,21 @@ final class TradeRoomJoinActionCoordinator {
         onDirectJoinSucceeded: (() async -> Void)? = nil
     ) async -> TradeRoomDiscoveryJoinState {
         let store = inboxStore ?? MessagesInboxStore.shared
+        let presentationBefore = effectiveState(
+            for: room,
+            isJoined: isJoined(roomID: room.id, inboxStore: store)
+        )
         if (try? await rooms.membership(roomID: room.id, profileID: viewerID)) != nil {
             mutationStates[room.id] = .joined
+#if DEBUG
+            Self.logJoinCoordinatorOutcome(
+                room: room,
+                prior: presentationBefore,
+                inboxStore: store,
+                returned: .joined,
+                note: "existingMembershipRow"
+            )
+#endif
             return .joined
         }
         _ = await TradeRoomStaleMembershipReconciler.reconcileOptimisticJoinState(
@@ -50,7 +66,18 @@ final class TradeRoomJoinActionCoordinator {
         )
         let joined = isJoined(roomID: room.id, inboxStore: store)
         let current = effectiveState(for: room, isJoined: joined)
-        guard TradeRoomJoinPresentation.isInteractive(current) else { return current }
+        guard TradeRoomJoinPresentation.isInteractive(current) else {
+#if DEBUG
+            Self.logJoinCoordinatorOutcome(
+                room: room,
+                prior: presentationBefore,
+                inboxStore: store,
+                returned: current,
+                note: "notInteractive"
+            )
+#endif
+            return current
+        }
 
         mutationStates[room.id] = TradeRoomJoinPresentation.mutationPhase(
             for: TradeRoomJoinPresentation.action(for: room.joinPolicy)
@@ -59,6 +86,7 @@ final class TradeRoomJoinActionCoordinator {
 
         let outcome = await TradeRoomJoinFlow.attemptJoin(room: room, viewerID: viewerID, rooms: rooms)
 
+        let resolved: TradeRoomDiscoveryJoinState
         switch outcome {
         case .joined(let membership, _):
             mutationStates[room.id] = .joined
@@ -70,29 +98,40 @@ final class TradeRoomJoinActionCoordinator {
             )
             await onDirectJoinSucceeded?()
             ExperienceHaptics.play(.success)
-            return .joined
+            resolved = .joined
         case .requested:
             mutationStates[room.id] = .requested
             ExperienceHaptics.play(.success)
-            return .requested
+            resolved = .requested
         case .pending:
             mutationStates[room.id] = .requested
-            return .requested
+            resolved = .requested
         case .banned:
             mutationStates.removeValue(forKey: room.id)
             lastErrorMessage = "You cannot join this room."
             ExperienceHaptics.play(.warning)
-            return .idle
+            resolved = .idle
         case .error(let message):
             if isAlreadyPendingError(message: message) {
                 mutationStates[room.id] = .requested
-                return .requested
+                resolved = .requested
+            } else {
+                mutationStates.removeValue(forKey: room.id)
+                lastErrorMessage = message
+                ExperienceHaptics.play(.warning)
+                resolved = .idle
             }
-            mutationStates.removeValue(forKey: room.id)
-            lastErrorMessage = message
-            ExperienceHaptics.play(.warning)
-            return .idle
         }
+#if DEBUG
+        Self.logJoinCoordinatorOutcome(
+            room: room,
+            prior: presentationBefore,
+            inboxStore: store,
+            returned: resolved,
+            note: String(describing: outcome)
+        )
+#endif
+        return resolved
     }
 
     @discardableResult
@@ -127,4 +166,26 @@ final class TradeRoomJoinActionCoordinator {
         return lowered.contains("pending") || lowered.contains("already")
     }
 
+#if DEBUG
+    private static let joinDebugLogger = Logger(subsystem: "com.tradetraxs.app", category: "TradeRoomJoin")
+
+    private static func logJoinCoordinatorOutcome(
+        room: ExploreRoomSuggestion,
+        prior: TradeRoomDiscoveryJoinState,
+        inboxStore: MessagesInboxStore,
+        returned: TradeRoomDiscoveryJoinState,
+        note: String
+    ) {
+        let inboxHasRoom = inboxStore.rooms.contains { $0.id == room.id }
+        let membershipStoreJoined = TradeRoomMembershipStore.shared.isJoined(room.id)
+        joinDebugLogger.info(
+            """
+            coordinatorOutcome room=\(room.id.rawValue, privacy: .public) \
+            policy=\(room.joinPolicy.rawValue, privacy: .public) prior=\(String(describing: prior), privacy: .public) \
+            inbox=\(inboxHasRoom, privacy: .public) membershipStore=\(membershipStoreJoined, privacy: .public) \
+            returned=\(String(describing: returned), privacy: .public) note=\(note, privacy: .public)
+            """
+        )
+    }
+#endif
 }

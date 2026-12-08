@@ -95,6 +95,16 @@ final class AuthenticationManager {
             let ms = Int((CFAbsoluteTimeGetCurrent() - start) * 1_000)
             UnauthLaunchProbe.mainThreadSlow(operation: "auth.prepareColdLaunch", durationMs: ms)
         }
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uitesting-navigation-shell") {
+            state = .unauthenticated
+            emit(.restorationFailed)
+            traceRestoreSessionFound(expired: false, present: false)
+            UnauthLaunchProbe.noSession()
+            Task { await SessionNetworkGate.shared.markUnauthenticated() }
+            return state
+        }
+#endif
         emit(.restorationStarted)
         AuthFlowTracer.trace(
             "auth.restore.started",
