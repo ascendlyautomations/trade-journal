@@ -1,6 +1,13 @@
 "use client"
 
 import Link from "next/link"
+import {
+  ArrowUpDown,
+  BarChart3,
+  Clock,
+  LineChart,
+  type LucideIcon,
+} from "lucide-react"
 import EmptyState from "@/app/components/ui/EmptyState"
 
 export type DashboardWidgetEmptyVariant =
@@ -11,39 +18,33 @@ export type DashboardWidgetEmptyVariant =
 
 const COPY: Record<
   DashboardWidgetEmptyVariant,
-  { icon: string; title: string; description: string }
+  { icon: LucideIcon; title: string; description: string }
 > = {
   "no-trades": {
-    icon: "📈",
+    icon: LineChart,
     title: "Upload your first trade to unlock this insight",
     description:
       "Add a trade manually or import your history to start tracking performance.",
   },
   "needs-more-trades": {
-    icon: "📊",
+    icon: BarChart3,
     title: "Complete more trades to unlock this statistic",
     description:
       "Keep journaling to reveal trends, patterns, and performance breakdowns.",
   },
   "needs-direction": {
-    icon: "↕️",
+    icon: ArrowUpDown,
     title: "Add trade direction to unlock this comparison",
     description:
       "Include long or short on your trades to compare side performance.",
   },
   "needs-duration": {
-    icon: "⏱️",
+    icon: Clock,
     title: "Add hold time to unlock this insight",
     description:
       "Include entry and exit times to analyze how long your winners and losers run.",
   },
 }
-
-const addTradeButtonClass =
-  "rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:hover:bg-blue-500"
-
-const secondaryButtonClass =
-  "rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/15"
 
 type DashboardWidgetEmptyStateProps = {
   variant: DashboardWidgetEmptyVariant
@@ -56,20 +57,26 @@ export default function DashboardWidgetEmptyState({
   showImportCsv = false,
   className,
 }: DashboardWidgetEmptyStateProps) {
-  const { icon, title, description } = COPY[variant]
+  const { icon: Icon, title, description } = COPY[variant]
 
   return (
     <EmptyState
-      icon={icon}
+      icon={
+        <Icon
+          className="h-6 w-6 text-[color:var(--tt-text-accent)]"
+          strokeWidth={1.75}
+          aria-hidden
+        />
+      }
       title={title}
       description={description}
       action={
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <Link href="/app" className={addTradeButtonClass}>
-            + Add Trade
+          <Link href="/app" className="tt-v2-btn-primary text-sm">
+            Add Trade
           </Link>
           {showImportCsv ? (
-            <Link href="/import" className={secondaryButtonClass}>
+            <Link href="/import" className="tt-v2-btn-secondary text-sm">
               Import CSV
             </Link>
           ) : null}

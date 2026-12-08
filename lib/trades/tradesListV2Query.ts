@@ -1,5 +1,22 @@
 import type { TradesSortKey } from "../tradesSort.ts"
-import type { TradesPageAdvancedFilters, TradesResultFilter } from "../tradesPageFilters.ts"
+import type {
+  TradesPageAdvancedFilters,
+  TradesResultFilter,
+} from "../tradesPageFilters.ts"
+
+export function tradesListV2AdvancedFiltersKey(
+  advancedFilters: TradesPageAdvancedFilters
+): string {
+  return JSON.stringify({
+    pictureOnly: advancedFilters.pictureOnly,
+    holdDurationBucket: advancedFilters.holdDurationBucket.trim(),
+    symbolTicker: advancedFilters.symbolTicker.trim(),
+    setupStrategy: advancedFilters.setupStrategy.trim(),
+    sessionFilter: advancedFilters.sessionFilter,
+    visibilityFilter: advancedFilters.visibilityFilter,
+    directionFilter: advancedFilters.directionFilter,
+  })
+}
 const SESSION_RPC: Record<string, string> = {
   all: "all",
   ny_am: "ny am",

@@ -153,6 +153,7 @@ import {
 import { fetchProfilePayoutTotal } from "@/lib/profileOverviewExtras.ts"
 import "./dashboardCanvas.css"
 import "./dashboardV2Canvas.css"
+import "../trades/tradesV2Canvas.css"
 
 function DashboardPremiumPreviewSkeleton() {
   return (
@@ -1870,7 +1871,7 @@ export default function Dashboard() {
       <EmptyState
         title="No trades match your filters"
         description="Try adjusting your account, mode, timeframe, or date filters to see your trades."
-        className="rounded-xl border border-white/10 bg-white/5 py-12 backdrop-blur-md"
+        className="rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] py-10 shadow-[var(--tt-shadow-card)] backdrop-blur-none"
       />
     </>
       ) : (
@@ -1880,7 +1881,7 @@ export default function Dashboard() {
         <EmptyState
           title="Couldn't load trades"
           description="Check your connection and try again."
-          className="rounded-xl border border-white/10 bg-white/5 py-12 backdrop-blur-md"
+          className="rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] py-10 shadow-[var(--tt-shadow-card)] backdrop-blur-none"
         />
       ) : null}
       {hasNoTrades ? (

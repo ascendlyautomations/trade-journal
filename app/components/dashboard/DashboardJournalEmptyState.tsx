@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { dashboardInsightCardClass } from "@/app/components/dashboard/dashboardInsightStyles"
+import { BookOpen } from "lucide-react"
+import { dashV2Card } from "@/app/components/dashboard/v2/dashboardV2Styles"
 
 type DashboardJournalEmptyStateProps = {
   onAddTrade: () => void
@@ -19,60 +20,43 @@ export default function DashboardJournalEmptyState({
 }: DashboardJournalEmptyStateProps) {
   return (
     <section
-      className={`${dashboardInsightCardClass} relative overflow-hidden px-4 py-5 md:px-6 md:py-6 ${className}`}
+      className={`${dashV2Card} px-4 py-4 md:px-5 md:py-5 ${className}`}
       aria-labelledby="dashboard-journal-empty-heading"
     >
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-emerald-500/5"
-        aria-hidden
-      />
-      <div className="relative">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300/90 md:text-xs">
-          Your journal
-        </p>
-        <h2
-          id="dashboard-journal-empty-heading"
-          className="mt-1 text-lg font-semibold text-white md:text-xl"
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+        <div
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-accent)]"
+          aria-hidden
         >
-          Start Your Trading Journal
-        </h2>
-        <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-gray-300 md:text-[15px]">
-          Log your first trade, import history, or connect a broker. Your stats,
-          equity curve, and insights will fill in as you go, no sample data.
-        </p>
-
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center md:mt-5">
-          <button
-            type="button"
-            onClick={onAddTrade}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-600 sm:w-auto"
-          >
-            Add Trade
-          </button>
-          <button
-            type="button"
-            onClick={onImportCsv}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15 sm:w-auto"
-          >
-            Import CSV
-          </button>
-          <Link
-            href="/settings#broker-integrations"
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-gray-100 transition hover:bg-white/10 sm:w-auto"
-          >
-            Connect Broker
-          </Link>
+          <BookOpen className="h-5 w-5" strokeWidth={1.75} />
         </div>
+        <div className="min-w-0 flex-1">
+          <h2
+            id="dashboard-journal-empty-heading"
+            className="text-base font-semibold text-[color:var(--tt-text)] md:text-lg"
+          >
+            Start Your Trading Journal
+          </h2>
+          <p className="mt-1 max-w-xl text-sm leading-snug text-[color:var(--tt-text-secondary)]">
+            Log a trade or import history to populate stats, charts, and insights.
+            No sample data.
+          </p>
 
-        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400 md:mt-5 md:text-[13px]">
-          <li>Performance stats</li>
-          <li className="hidden sm:list-item">·</li>
-          <li>Equity curve</li>
-          <li className="hidden sm:list-item">·</li>
-          <li>Session analysis</li>
-          <li className="hidden md:list-item">·</li>
-          <li className="hidden md:list-item">Symbol insights</li>
-        </ul>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <button type="button" onClick={onAddTrade} className="tt-v2-btn-primary text-sm">
+              Add Trade
+            </button>
+            <button type="button" onClick={onImportCsv} className="tt-v2-btn-secondary text-sm">
+              Import CSV
+            </button>
+            <Link
+              href="/settings#broker-integrations"
+              className="tt-v2-btn-secondary text-sm text-center"
+            >
+              Connect Broker
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
   )

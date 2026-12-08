@@ -69,6 +69,10 @@ import {
   tradesListV2Eligible,
 } from "@/lib/trades/tradesListV2Eligibility"
 import { useTradesListV2 } from "@/lib/trades/useTradesListV2"
+import {
+  resolveTradesPageShowLoadingSkeleton,
+  tradesPageJournalHasTradesForEmptyUi,
+} from "@/lib/trades/tradesPageLoadingState"
 
 const QuickTradeModal = dynamic(
   () => import("../../components/QuickTradeModal"),
@@ -140,11 +144,12 @@ export default function TradesPage() {
 
   const {
     trades: v2Trades,
-    loading: v2Loading,
     error: v2Error,
     hasMore: v2HasMore,
     loadMore: v2LoadMore,
     refresh: v2Refresh,
+    hasSettledLoad: v2HasSettledLoad,
+    initialLoading: v2InitialLoading,
   } = useTradesListV2({
     userId: user?.id,
     enabled: tradesV2Eligible,
@@ -169,8 +174,14 @@ export default function TradesPage() {
   } = useCachedTrades(user?.id, { fullHistory: !tradesV2Eligible })
 
   const cachedTrades = tradesV2Eligible ? v2Trades : legacyCachedTrades
-  const tradesLoading = tradesV2Eligible ? v2Loading : legacyTradesLoading
   const refreshTrades = tradesV2Eligible ? v2Refresh : legacyRefreshTrades
+
+  const legacyTradesInitialLoading =
+    legacyTradesLoading &&
+    !(user?.id != null && getCachedTrades(user.id) != null)
+  const tradesInitialLoading = tradesV2Eligible
+    ? v2InitialLoading
+    : legacyTradesInitialLoading
 
   const tradesLoadError = useMemo(() => {
     if (tradesV2Eligible && v2Error) return v2Error
@@ -181,18 +192,25 @@ export default function TradesPage() {
     () => excludeBacktestTrades([...cachedTrades]),
     [cachedTrades]
   )
-  const tradesHasCachedData = tradesV2Eligible
-    ? cachedTrades.length > 0
+  const tradesHasSettledLoad = tradesV2Eligible
+    ? v2HasSettledLoad
     : user?.id != null && getCachedTrades(user.id) != null
   const accountsHasCachedData =
     user?.id != null && getCachedAccounts(user.id) != null
 
+  const journalWindowTrades = user?.id != null ? getCachedTrades(user.id) : null
+  const journalHasTradesForEmptyUi = tradesPageJournalHasTradesForEmptyUi({
+    currentTradeCount: trades.length,
+    journalWindowTradeCount: journalWindowTrades?.length ?? 0,
+    journalWindowLoaded: journalWindowTrades != null,
+  })
+
   const loading =
     (profileLoading && !gateProfile) ||
-    (tradesLoading &&
-      cachedTrades.length === 0 &&
-      !tradesHasCachedData &&
-      !tradesLoadError) ||
+    resolveTradesPageShowLoadingSkeleton({
+      tradesInitialLoading,
+      tradesLoadError,
+    }) ||
     (accountsLoading && accountRows.length === 0 && !accountsHasCachedData)
 
   const handleRetryTradesLoad = useCallback(async () => {
@@ -880,7 +898,7 @@ export default function TradesPage() {
             onSearchQueryChange={setSearchQuery}
             advancedFilters={advancedFilters}
             onAdvancedFiltersChange={setAdvancedFilters}
-            hasAnyTrades={trades.length > 0}
+            hasAnyTrades={journalHasTradesForEmptyUi}
             visibleCount={visibleCount}
             accountById={accountById}
             gateProfile={gateProfile}

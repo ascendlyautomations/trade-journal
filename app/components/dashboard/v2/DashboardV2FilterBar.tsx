@@ -12,7 +12,6 @@ import PerformanceShareButton from "@/app/components/PerformanceShareButton"
 import DashboardGearSettings from "../DashboardGearSettings"
 import DashboardV2MoreFiltersPopover from "./DashboardV2MoreFiltersPopover"
 import type { DashboardFiltersProps } from "../DashboardFilters"
-import { dashV2BtnGhost, dashV2Label } from "./dashboardV2Styles"
 
 const MODE_OPTIONS = [
   { label: "All Modes", value: "all" },
@@ -21,7 +20,11 @@ const MODE_OPTIONS = [
   { label: "Eval", value: "eval" },
 ] as const
 
-const toolbarBtn = `${dashV2BtnGhost} tt-dash-v2-toolbar-control`
+const PORTAL_MENU_CLASS =
+  "tt-trades-v2-portaled-menu fixed z-[10070] max-h-60 overflow-x-hidden overflow-y-auto rounded-lg shadow-lg"
+
+const toolbarActionClass =
+  "tt-dash-v2-btn-ghost inline-flex h-[34px] min-h-[34px] max-h-[34px] shrink-0 items-center gap-1.5 px-3"
 
 type Props = DashboardFiltersProps
 
@@ -76,53 +79,58 @@ export default function DashboardV2FilterBar({
 
   return (
     <div className="tt-dash-v2-filter-bar-root">
-      <div className="tt-dash-v2-toolbar-wrap">
-        <div
-          className="tt-dash-v2-toolbar"
-          data-testid="dashboard.v2.filterBar"
-          data-tt-tour-target="dashboardAccountAndDates"
-        >
-          <div className="tt-v2-filter-slot tt-v2-filter-slot--account tt-dash-v2-toolbar-control-slot">
-            <TradeAccountPicker
-              accounts={[]}
-              isPro={isPro}
-              copyGroups={copyGroups}
-              filterValue={accountFilter}
-              filterOptions={accounts}
-              onFilterChange={onAccountChange}
-              filterPlaceholder="All Accounts"
-              showExternalCreateButton={false}
-              hideManageAccounts={false}
-              onPickerOpen={onRequestCopyGroups}
-              filterLayout="v2"
-            />
-          </div>
+      <div
+        className="tt-trades-v2-filter-bar relative z-50 flex w-full max-w-full flex-col gap-3 overflow-visible px-2 py-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-3"
+        style={{ ["--tt-control-height" as string]: "34px" }}
+        data-testid="dashboard.v2.filterBar"
+        data-tt-tour-target="dashboardAccountAndDates"
+        role="toolbar"
+        aria-label="Dashboard filters and actions"
+      >
+        <div className="w-full min-w-0 md:w-auto md:max-w-[9.5rem] md:flex-none">
+          <TradeAccountPicker
+            accounts={[]}
+            isPro={isPro}
+            copyGroups={copyGroups}
+            filterValue={accountFilter}
+            filterOptions={accounts}
+            onFilterChange={onAccountChange}
+            filterPlaceholder="All Accounts"
+            showExternalCreateButton={false}
+            hideManageAccounts={false}
+            onPickerOpen={onRequestCopyGroups}
+            filterLayout="v2"
+          />
+        </div>
 
-          <div className="tt-v2-filter-slot tt-v2-filter-slot--mode tt-dash-v2-toolbar-control-slot">
+        <div className="flex w-full min-w-0 gap-2 md:w-auto md:items-center">
+          <div className="min-w-0 flex-1 md:w-[7rem] md:flex-none">
             <CustomSelect
               value={accountTypeFilter}
               onChange={onAccountTypeChange}
-              className="h-full w-full min-h-0"
-              triggerClassName="tt-dash-v2-toolbar-select tt-dash-v2-toolbar-control h-full w-full min-h-0"
+              className="h-full w-full min-h-0 md:w-auto"
+              triggerClassName="tt-trades-v2-toolbar-select tt-mobile-web-hit-y h-full w-full min-h-0"
+              menuClassName={PORTAL_MENU_CLASS}
               options={[...MODE_OPTIONS]}
             />
           </div>
-
-          <div className="tt-v2-filter-slot tt-v2-filter-slot--range tt-dash-v2-toolbar-control-slot min-w-0">
+          <div className="min-w-0 flex-1 md:w-[8rem] md:flex-none">
             <button
               type="button"
-              className={`${toolbarBtn} w-full min-w-0 max-w-full truncate`}
+              className="tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn w-full min-w-0 truncate md:h-[34px] md:w-auto"
               title={timeframeLabel}
               onClick={() => setTimeframeOpen(true)}
             >
               {timeframeLabel}
             </button>
           </div>
+        </div>
 
+        <div className="flex w-full flex-wrap items-center justify-center gap-2 md:w-auto md:justify-start">
           <button
             ref={moreFiltersBtnRef}
             type="button"
-            className={`${toolbarBtn} tt-v2-filter-slot--more relative shrink-0 ${
+            className={`${toolbarActionClass} relative ${
               moreFiltersActive
                 ? "border-[color:var(--tt-accent)] bg-[color:var(--tt-selected)] text-[color:var(--tt-text-accent)]"
                 : ""
@@ -147,7 +155,7 @@ export default function DashboardV2FilterBar({
           {showTradingReportButton && onOpenTradingReport ? (
             <button
               type="button"
-              className={`${toolbarBtn} shrink-0`}
+              className={toolbarActionClass}
               disabled={tradingReportDisabled}
               onClick={onOpenTradingReport}
             >
@@ -155,11 +163,11 @@ export default function DashboardV2FilterBar({
             </button>
           ) : null}
 
-          <Link href="/withdrawals" className={`${toolbarBtn} shrink-0`}>
+          <Link href="/withdrawals" className={toolbarActionClass}>
             Payouts
           </Link>
 
-          <div className="tt-dash-v2-toolbar-control-slot tt-dash-v2-toolbar-gear shrink-0">
+          <div className="tt-dash-v2-toolbar-gear shrink-0">
             <DashboardGearSettings
               presentation="v2"
               showControls={showControls}
@@ -183,7 +191,7 @@ export default function DashboardV2FilterBar({
               onClick={onOpenPerformanceShare}
               size="dashboard"
               variant="v2"
-              className="tt-dash-v2-toolbar-control shrink-0"
+              className={`${toolbarActionClass} !inline-flex`}
               disabled={performanceShareDisabled}
             />
           ) : null}
@@ -191,7 +199,7 @@ export default function DashboardV2FilterBar({
       </div>
 
       {showPropFirmLink ? (
-        <p className={`${dashV2Label} mt-2 text-center`}>
+        <p className="mt-2 text-center text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-muted)]">
           <Link
             href="/analytics/propfirm"
             className="text-[color:var(--tt-text-link)] hover:underline"

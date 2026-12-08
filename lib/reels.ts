@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 import {
   captureReelVideoThumbnail,
   readReelVideoMetadata,
@@ -18,6 +18,7 @@ import {
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import { isUuidLike } from "@/lib/tradeAccountDisplay"
 import { devLog, devWarn } from "@/lib/devLog"
+import { logPostgrestErrorDev } from "@/lib/postgrestError"
 import { invalidateUserStreaksCache } from "@/lib/userStreaksCache"
 import {
   buildReelsByTradeIdsCacheKey,
@@ -58,8 +59,9 @@ export type ReelRow = {
   trades?: LinkedTradeSummary | LinkedTradeSummary[] | null
 }
 
+/** Invoker-safe columns on `trades` (anon/authenticated column grants). Do not add journal-only fields (e.g. `realized_rr`). */
 export const REEL_TRADE_JOIN_SELECT =
-  "id, public_description, is_public, ticker, direction, pnl, rr, points, contracts, entry_time, exit_time, realized_rr"
+  "id, public_description, is_public, ticker, direction, pnl, rr, points, contracts, entry_time, exit_time"
 
 /** PostgREST FK hint for reels.trade_id → trades.id */
 export const REEL_TRADE_EMBED =
@@ -115,6 +117,21 @@ type SupabaseErr = {
   code?: string
   details?: string
   hint?: string
+}
+
+function asPostgrestError(error: SupabaseErr): PostgrestError {
+  return error as PostgrestError
+}
+
+/** Expected when embed select is invalid; falls back to row select + hydrate. */
+function logReelTradeEmbedFallbackDev(context: string, error: SupabaseErr): void {
+  if (process.env.NODE_ENV === "production") return
+  devWarn(`[TradeTrax] ${context} trade embed failed; using fallback`, {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  })
 }
 
 const TRADE_REEL_LOG = "[publishTradeReel]"
@@ -190,7 +207,7 @@ async function hydrateReelsWithTrades(
     .in("id", tradeIds)
 
   if (error) {
-    console.error("[hydrateReelsWithTrades]", error)
+    logPostgrestErrorDev("[hydrateReelsWithTrades]", asPostgrestError(error))
     return reels
   }
 
@@ -780,7 +797,7 @@ export async function fetchTradeReel(
   }
 
   if (error) {
-    console.error("[fetchTradeReel] embed query:", error)
+    logReelTradeEmbedFallbackDev("[fetchTradeReel]", error)
   }
 
   const { data: fallback, error: fallbackError } = await supabase
@@ -792,7 +809,10 @@ export async function fetchTradeReel(
     .maybeSingle()
 
   if (fallbackError) {
-    console.error("[fetchTradeReel] fallback query:", fallbackError)
+    logPostgrestErrorDev(
+      "[fetchTradeReel] fallback query",
+      asPostgrestError(fallbackError)
+    )
     return null
   }
 
@@ -935,7 +955,7 @@ export async function fetchUserProfileReels(
     return reels
   }
 
-  console.error("[fetchUserProfileReels] embed query:", error)
+  logReelTradeEmbedFallbackDev("[fetchUserProfileReels]", error)
 
   const { data: fallback, error: fallbackError } = await supabase
     .from("reels")
@@ -944,7 +964,10 @@ export async function fetchUserProfileReels(
     .order("created_at", { ascending: false })
 
   if (fallbackError) {
-    console.error("[fetchUserProfileReels] fallback query:", fallbackError)
+    logPostgrestErrorDev(
+      "[fetchUserProfileReels] fallback query",
+      asPostgrestError(fallbackError)
+    )
     return []
   }
 
