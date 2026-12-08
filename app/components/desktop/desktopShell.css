@@ -81,6 +81,19 @@
   outline-offset: 2px;
 }
 
+.tt-desktop-sidebar__pro-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  padding: 0.125rem 0.3125rem;
+  border-radius: var(--tt-radius-sm);
+  background: color-mix(in srgb, var(--tt-text-muted) 14%, var(--tt-surface-nested));
+  color: var(--tt-text-tertiary);
+}
+
 .tt-desktop-sidebar__footer {
   border-top: 1px solid var(--tt-border);
   background: color-mix(in srgb, var(--tt-sidebar-bg) 96%, var(--tt-page));

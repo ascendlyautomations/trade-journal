@@ -3,11 +3,15 @@
 import DropdownMenu, {
   type DropdownMenuItem,
 } from "@/app/components/ui/DropdownMenu"
+import { PROFILE_HEADER_SHARE_BUTTON_CLASS } from "@/app/components/EngagementShareButton"
+import { MoreVertical } from "lucide-react"
 
 type ContentOverflowMenuProps = {
   onReport?: () => void
   onBlockUser?: () => void
   align?: "left" | "right"
+  /** Compact square icon trigger for profile header action row. */
+  triggerVariant?: "default" | "profileHeader"
   /** Extra owner actions render before report/block when provided. */
   ownerItems?: Array<{
     id: string
@@ -22,6 +26,7 @@ export default function ContentOverflowMenu({
   onBlockUser,
   align = "right",
   ownerItems = [],
+  triggerVariant = "default",
 }: ContentOverflowMenuProps) {
   const items: DropdownMenuItem[] = [
     ...ownerItems.map((item) => ({
@@ -44,16 +49,25 @@ export default function ContentOverflowMenu({
   }
   if (items.length === 0) return null
 
+  const profileHeader = triggerVariant === "profileHeader"
+
   return (
     <DropdownMenu
       align={align}
       stopPropagation
       menuClassName="z-[9100]"
       ariaLabel="More options"
+      triggerButtonClassName={
+        profileHeader ? PROFILE_HEADER_SHARE_BUTTON_CLASS : undefined
+      }
       trigger={
-        <span className="tt-mobile-web-hit inline-flex h-9 w-9 items-center justify-center text-lg text-gray-400 hover:text-white">
-          ⋯
-        </span>
+        profileHeader ? (
+          <MoreVertical className="h-4 w-4" aria-hidden />
+        ) : (
+          <span className="tt-mobile-web-hit inline-flex h-9 w-9 items-center justify-center text-lg text-gray-400 hover:text-white">
+            ⋯
+          </span>
+        )
       }
       items={items}
     />

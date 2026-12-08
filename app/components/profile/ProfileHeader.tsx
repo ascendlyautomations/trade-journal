@@ -13,6 +13,7 @@ import type { ProfileHeaderData } from "./profileTypes"
 import Link from "next/link"
 import { BarChart3 } from "lucide-react"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
+import EngagementShareButton from "@/app/components/EngagementShareButton"
 
 export type { ProfileHeaderData } from "./profileTypes"
 
@@ -241,62 +242,55 @@ export default function ProfileHeader({
                   onCreateQuickTrade={onCreateQuickTrade}
                 />
               </div>
-              <div className="flex w-full flex-wrap justify-end gap-2">
+              <div className="tt-profile-v2-visitor-actions flex w-full justify-end">
                 {onShareProfile ? (
-                  <button
-                    type="button"
-                    onClick={onShareProfile}
-                    className="tt-profile-v2-btn-share"
-                  >
-                    Share
-                  </button>
+                  <EngagementShareButton
+                    appearance="profileHeader"
+                    onClick={() => onShareProfile()}
+                  />
                 ) : null}
                 <button
                   type="button"
                   onClick={onEditProfile}
-                  className="tt-profile-v2-btn-secondary w-full sm:flex-1 sm:w-auto"
+                  className="tt-profile-v2-btn-secondary min-w-0 flex-1 sm:flex-none"
                 >
                   Edit Profile
                 </button>
               </div>
             </>
           ) : currentUserId ? (
-            <div className="tt-profile-v2-inline-actions w-full flex-col sm:items-stretch">
-              <div className="flex w-full flex-wrap gap-2">
-                <FollowButton
-                  targetUserId={profile.id}
-                  currentUserId={currentUserId}
-                  targetIsPrivate={profile.is_private}
-                  followingIds={followingIds}
-                  requestedIds={requestedIds}
-                  followsYouIds={followsYouIds}
-                  onFollowingChange={onFollowingChange}
-                  onRequestedChange={onRequestedChange}
-                  stopPropagation={false}
-                  variant="profileV2"
+            <div className="tt-profile-v2-visitor-actions w-full">
+              <FollowButton
+                targetUserId={profile.id}
+                currentUserId={currentUserId}
+                targetIsPrivate={profile.is_private}
+                followingIds={followingIds}
+                requestedIds={requestedIds}
+                followsYouIds={followsYouIds}
+                onFollowingChange={onFollowingChange}
+                onRequestedChange={onRequestedChange}
+                stopPropagation={false}
+                variant="profileV2"
+              />
+              <button
+                type="button"
+                onClick={onMessage}
+                disabled={messageBusy}
+                className="tt-profile-v2-btn-message shrink-0"
+              >
+                {messageBusy ? "Opening…" : "Message"}
+              </button>
+              {onShareProfile ? (
+                <EngagementShareButton
+                  appearance="profileHeader"
+                  onClick={() => onShareProfile()}
                 />
-                <button
-                  type="button"
-                  onClick={onMessage}
-                  disabled={messageBusy}
-                  className="tt-profile-v2-btn-message flex-1 sm:flex-none"
-                >
-                  {messageBusy ? "Opening…" : "Message"}
-                </button>
-                {onShareProfile ? (
-                  <button
-                    type="button"
-                    onClick={onShareProfile}
-                    className="tt-profile-v2-btn-share flex-1 sm:flex-none"
-                  >
-                    Share
-                  </button>
-                ) : null}
-              </div>
+              ) : null}
               <ProfileVisitorModerationMenu
                 profileId={profile.id}
                 displayName={profile.name || profile.username}
                 viewerUserId={currentUserId}
+                triggerVariant="profileHeader"
               />
             </div>
           ) : null}

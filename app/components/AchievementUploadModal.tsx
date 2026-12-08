@@ -76,6 +76,24 @@ import {
 } from "@/lib/propfirmPayoutCycles"
 import { useRegisterCreatePagePrimary } from "@/app/components/create/registerCreatePagePrimary"
 import type { CreatePagePrimaryRegistration } from "@/app/components/create/useCreatePagePrimaryAction"
+import {
+  CREATE_V2_ATTACHMENT_BUTTON_CLASS,
+  CREATE_V2_ERROR_BANNER_CLASS,
+  CREATE_V2_FIELD_CONTROL_CLASS,
+  CREATE_V2_FIELD_TEXTAREA_CLASS,
+  CREATE_V2_IMAGE_UPLOAD_SHELL_CLASS,
+  CREATE_V2_LABEL_CLASS,
+  CREATE_V2_PORTAL_MENU_CLASS,
+  CREATE_V2_SELECT_TRIGGER_CLASS,
+  CREATE_V2_VISIBILITY_ROW_CLASS,
+} from "@/lib/createFormUi"
+
+const ACHIEVEMENT_LEGACY_LABEL = "text-xs text-gray-300"
+const ACHIEVEMENT_LEGACY_FIELD =
+  "mt-1.5 h-11 w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 text-sm text-white placeholder:text-gray-400 outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
+const ACHIEVEMENT_LEGACY_TEXTAREA = `${ACHIEVEMENT_LEGACY_FIELD} py-2.5`
+const ACHIEVEMENT_LEGACY_SELECT_TRIGGER =
+  "flex h-11 w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-white/15 bg-[#0a1329] px-3 text-left text-sm text-white outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
 
 export type AchievementFormState = {
   achievement_type: string
@@ -852,16 +870,39 @@ export default function AchievementUploadModal({
     busy,
   })
 
+  const onCreatePage = layout === "page"
+  const formLabelClass = onCreatePage ? CREATE_V2_LABEL_CLASS : ACHIEVEMENT_LEGACY_LABEL
+  const formFieldClass = onCreatePage ? CREATE_V2_FIELD_CONTROL_CLASS : ACHIEVEMENT_LEGACY_FIELD
+  const formTextareaClass = onCreatePage ? CREATE_V2_FIELD_TEXTAREA_CLASS : ACHIEVEMENT_LEGACY_TEXTAREA
+  const formSelectTriggerClass = onCreatePage
+    ? CREATE_V2_SELECT_TRIGGER_CLASS
+    : ACHIEVEMENT_LEGACY_SELECT_TRIGGER
+  const formErrorClass = onCreatePage
+    ? CREATE_V2_ERROR_BANNER_CLASS
+    : "mb-4 rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200"
+  const formImageShellClass = onCreatePage
+    ? CREATE_V2_IMAGE_UPLOAD_SHELL_CLASS
+    : "mt-1.5 rounded-lg border border-white/15 bg-[#0a1329] p-2.5"
+  const formVisibilityClass = onCreatePage
+    ? `${CREATE_V2_VISIBILITY_ROW_CLASS} sm:col-span-2`
+    : "mt-1 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 sm:col-span-2"
+  const chooseImageBtnClass = onCreatePage
+    ? CREATE_V2_ATTACHMENT_BUTTON_CLASS
+    : "h-9 rounded-md border border-blue-300/30 bg-blue-500/15 px-3 text-sm font-medium text-blue-100 transition hover:bg-blue-500/25"
+  const formGridClass = onCreatePage
+    ? "grid gap-3 sm:grid-cols-2"
+    : "grid gap-2 sm:grid-cols-2 sm:gap-3"
+
   const formBody = (
     <>
         {error ? (
-          <div className="mb-4 rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">
+          <div className={formErrorClass}>
             {error}
           </div>
         ) : null}
 
-        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
-          <label className="text-xs text-gray-300">
+        <div className={formGridClass}>
+          <label className={formLabelClass}>
             Achievement Type
             <CustomSelect
               value={form.achievement_type}
@@ -870,24 +911,29 @@ export default function AchievementUploadModal({
                 setForm((prev) => ({ ...prev, achievement_type: val }))
               }
               className="mt-1.5"
-              triggerClassName="flex h-11 w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-white/15 bg-[#0a1329] px-3 text-left text-sm text-white outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
+              triggerClassName={formSelectTriggerClass}
+              menuClassName={
+                onCreatePage
+                  ? `fixed z-[10070] max-h-60 overflow-y-auto rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-lg ${CREATE_V2_PORTAL_MENU_CLASS}`
+                  : undefined
+              }
               options={ACHIEVEMENT_TYPE_OPTIONS.map((option) => ({
                 label: option.label,
                 value: option.value,
               }))}
             />
           </label>
-          <label className="text-xs text-gray-300">
+          <label className={formLabelClass}>
             Title
             <input
               type="text"
               value={form.title}
               onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
               placeholder="e.g. First payout from Apex"
-              className="mt-1.5 h-11 w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 text-sm text-white placeholder:text-gray-400 outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
+              className={formFieldClass}
             />
           </label>
-          <label className="text-xs text-gray-300 sm:col-span-2">
+          <label className={`${formLabelClass} sm:col-span-2`}>
             Trading Account
             <TradeAccountPicker
               className="mt-1.5"
@@ -901,7 +947,7 @@ export default function AchievementUploadModal({
             />
           </label>
           {isPayoutAchievementType(form.achievement_type) ? (
-            <label className="text-xs text-gray-300">
+            <label className={formLabelClass}>
               Payout Amount (USD)
               <input
                 type="text"
@@ -917,23 +963,27 @@ export default function AchievementUploadModal({
                   }))
                 }
                 placeholder="3500"
-                className="mt-1.5 h-11 w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 text-sm text-white placeholder:text-gray-400 outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
+                className={formFieldClass}
               />
             </label>
           ) : null}
-          <label className="text-xs text-gray-300">
+          <label className={formLabelClass}>
             Achieved Date
             <NativeDateInput
-              className="mt-1.5 rounded-lg border-white/15 bg-[#0a1329]"
+              className={
+                onCreatePage
+                  ? "mt-1.5 h-[var(--tt-control-height)] rounded-[var(--tt-radius-md)] border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)]"
+                  : "mt-1.5 rounded-lg border-white/15 bg-[#0a1329]"
+              }
               value={form.achieved_at}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, achieved_at: e.target.value }))
               }
             />
           </label>
-          <label className="text-xs text-gray-300">
+          <label className={formLabelClass}>
             Upload Image
-            <div className="mt-1.5 rounded-lg border border-white/15 bg-[#0a1329] p-2.5">
+            <div className={formImageShellClass}>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -948,7 +998,7 @@ export default function AchievementUploadModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-9 rounded-md border border-blue-300/30 bg-blue-500/15 px-3 text-sm font-medium text-blue-100 transition hover:bg-blue-500/25"
+                className={chooseImageBtnClass}
               >
                 {file ? "Change image" : "Choose image"}
               </button>
@@ -957,14 +1007,22 @@ export default function AchievementUploadModal({
                 readOnly
                 value={file?.name || ""}
                 placeholder="No image selected"
-                className="mt-2 w-full rounded-md border border-white/10 bg-[#0b1220] px-2 py-1.5 text-xs text-slate-300"
+                className={
+                  onCreatePage
+                    ? `${CREATE_V2_FIELD_CONTROL_CLASS} mt-2 h-9 text-xs`
+                    : "mt-2 w-full rounded-md border border-white/10 bg-[#0b1220] px-2 py-1.5 text-xs text-slate-300"
+                }
               />
               {previewUrl ? (
                 <TradeScreenshotImage
                   src={previewUrl}
                   preset={CONTENT_IMAGE_DISPLAY_PRESET}
                   alt="Selected preview"
-                  className="mt-2 rounded-md border border-white/10"
+                  className={
+                    onCreatePage
+                      ? "mt-2 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)]"
+                      : "mt-2 rounded-md border border-white/10"
+                  }
                   logContext="achievement-upload-preview"
                 />
               ) : form.image_url && !removeImage ? (
@@ -992,7 +1050,7 @@ export default function AchievementUploadModal({
             </div>
           </label>
 
-          <label className="text-xs text-gray-300 sm:col-span-2">
+          <label className={`${formLabelClass} sm:col-span-2`}>
             Description
             <textarea
               rows={4}
@@ -1001,12 +1059,14 @@ export default function AchievementUploadModal({
                 setForm((prev) => ({ ...prev, description: e.target.value }))
               }
               placeholder="What happened and why it matters..."
-              className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 py-2.5 text-sm text-white placeholder:text-gray-400 outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
+              className={formTextareaClass}
             />
           </label>
 
-          <div className="mt-1 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 sm:col-span-2">
-            <p className="text-sm text-slate-200">Visibility</p>
+          <div className={formVisibilityClass}>
+            <p className={`text-sm ${onCreatePage ? "text-[color:var(--tt-text)]" : "text-slate-200"}`}>
+              Visibility
+            </p>
             <label className="inline-flex items-center gap-2 text-sm text-gray-100">
               <input
                 type="checkbox"

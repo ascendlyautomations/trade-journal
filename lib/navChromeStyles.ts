@@ -36,8 +36,28 @@ export const NAV_LINK_SECONDARY_HOVER_ACCENT =
 export const NAV_DROPDOWN_PANEL =
   "absolute top-full z-[9999] mt-2 w-56 rounded border border-border bg-surface-secondary shadow-lg"
 
+/** Legacy Navbar account menu (absolute under trigger). */
 export const NAV_ACCOUNT_DROPDOWN_PANEL =
-  "absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-border bg-surface-secondary shadow-lg"
+  "absolute right-0 top-full z-50 mt-2 w-52 rounded-lg border border-border bg-surface-secondary py-1.5 shadow-lg"
+
+/** Portaled shell account menu (desktop top bar). */
+export const NAV_ACCOUNT_DROPDOWN_PANEL_PORTAL =
+  "fixed z-[10070] min-w-[12.5rem] overflow-hidden rounded-lg border border-border bg-surface-secondary py-1.5 shadow-elevated"
+
+export const NAV_ACCOUNT_MENU_ITEM =
+  "flex w-full min-h-[2.25rem] items-center gap-2.5 px-3 py-2 text-left text-sm text-foreground transition hover:bg-surface-elevated focus:outline-none focus-visible:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+
+export const NAV_ACCOUNT_MENU_ITEM_DANGER =
+  "flex w-full min-h-[2.25rem] items-center gap-2.5 px-3 py-2 text-left text-sm text-negative transition hover:bg-negative-soft focus:outline-none focus-visible:bg-negative-soft focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+
+export const NAV_ACCOUNT_MENU_ICON =
+  "h-4 w-4 shrink-0 text-muted-foreground"
+
+export const NAV_ACCOUNT_MENU_ICON_DANGER =
+  "h-4 w-4 shrink-0 text-negative"
+
+export const NAV_ACCOUNT_TRIGGER =
+  "inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-secondary p-0 transition hover:bg-surface-elevated focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring aria-expanded:ring-2 aria-expanded:ring-focus-ring"
 
 export const NAV_MENU_ROW =
   "w-full px-4 py-2 text-left text-sm hover:bg-surface-elevated"
@@ -45,7 +65,7 @@ export const NAV_MENU_ROW =
 export const NAV_MENU_ROW_DESTRUCTIVE =
   "w-full px-4 py-2 text-left text-sm text-destructive hover:bg-negative-soft"
 
-export const NAV_DIVIDER = "border-t border-border"
+export const NAV_DIVIDER = "mx-2 border-t border-border"
 
 export const NAV_SECTION_LABEL =
   "text-[10px] font-medium uppercase tracking-wide text-muted-foreground"

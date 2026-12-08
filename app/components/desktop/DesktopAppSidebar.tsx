@@ -34,12 +34,14 @@ function NavLink({
   collapsed,
   badge,
   href,
+  showProBadge,
 }: {
   item: DesktopNavItem
   active: boolean
   collapsed: boolean
   badge?: number
   href: string
+  showProBadge?: boolean
 }) {
   const Icon = item.icon
   const label = collapsed ? item.label : item.label
@@ -60,7 +62,16 @@ function NavLink({
         strokeWidth={collapsed ? 2 : 1.75}
         aria-hidden
       />
-      {!collapsed ? <span className="min-w-0 truncate">{label}</span> : null}
+      {!collapsed ? (
+        showProBadge ? (
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span className="min-w-0 truncate">{label}</span>
+            <span className="tt-desktop-sidebar__pro-badge">PRO</span>
+          </span>
+        ) : (
+          <span className="min-w-0 truncate">{label}</span>
+        )
+      ) : null}
       {badge && badge > 0 ? (
         <span
           className={`min-w-[1.125rem] rounded-full bg-[var(--tt-accent)] px-1 text-center text-[10px] font-semibold leading-4 text-[var(--tt-on-accent)] ${
@@ -199,7 +210,6 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
                     item.id === "messages"
                       ? unreadMessagesCount
                       : undefined
-                  const muted = item.proOnly && !isProUser
                   return (
                     <li key={item.id}>
                       <NavLink
@@ -208,12 +218,8 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
                         collapsed={collapsed}
                         href={href}
                         badge={badge}
+                        showProBadge={item.proOnly && !isProUser}
                       />
-                      {muted && !collapsed ? (
-                        <span className="px-2 text-[10px] text-[var(--tt-text-tertiary)]">
-                          Pro
-                        </span>
-                      ) : null}
                     </li>
                   )
                 })}

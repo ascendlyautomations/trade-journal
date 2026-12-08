@@ -1,6 +1,6 @@
 "use client"
 
-import { formatDecimal, formatProfitFactor, formatRR } from "@/lib/formatDisplay"
+import { formatDecimal, formatRR } from "@/lib/formatDisplay"
 import { memo, useMemo } from "react"
 
 type ProfileOverviewStatsProps = {
@@ -45,7 +45,7 @@ function ProfileOverviewStats({
   totalPnl,
   payoutTotal,
   averageRr,
-  profitFactor,
+  profitFactor: _profitFactor,
   streakLabel,
 }: ProfileOverviewStatsProps) {
   const showSummary = visible || publicHeaderOnly
@@ -81,10 +81,10 @@ function ProfileOverviewStats({
     }
 
     list.push({
-      key: "pf",
-      label: "Profit Factor",
-      display: showSummary ? formatProfitFactor(profitFactor) : "—",
-      state: showSummary ? undefined : "hidden",
+      key: "payouts",
+      label: "Payouts",
+      display: payoutTotal != null ? formatMoney(payoutTotal) : "—",
+      state: payoutTotal != null ? "payout" : undefined,
     })
 
     if (!publicHeaderOnly) {
@@ -108,19 +108,10 @@ function ProfileOverviewStats({
       })
     }
 
-    list.push({
-      key: "payouts",
-      label: "Payouts",
-      display:
-        payoutTotal != null ? formatMoney(payoutTotal) : "—",
-      state: payoutTotal != null ? "payout" : undefined,
-    })
-
     return list
   }, [
     averageRr,
     payoutTotal,
-    profitFactor,
     publicHeaderOnly,
     showSummary,
     streakLabel,

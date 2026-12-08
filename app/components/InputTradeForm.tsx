@@ -3462,7 +3462,7 @@ export default function InputTradeForm({
               }
               setCommunityPreviewOpen(true)
             }}
-            className="tt-trade-entry-v2-save tt-mobile-web-form-submit w-full rounded-lg py-3 text-lg font-semibold disabled:cursor-not-allowed"
+            className="tt-trade-entry-v2-save tt-mobile-web-form-submit w-full rounded-lg py-3 text-base font-semibold max-md:text-lg disabled:cursor-not-allowed"
           >
             {isEditMode
               ? "Save changes"

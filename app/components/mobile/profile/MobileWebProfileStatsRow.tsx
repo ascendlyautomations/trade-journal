@@ -1,20 +1,21 @@
 "use client"
 
-import { formatDecimal, formatProfitFactor } from "@/lib/formatDisplay"
+import { formatDecimal, formatRR } from "@/lib/formatDisplay"
 
 type MobileWebProfileStatsRowProps = {
   visible: boolean
-  /** Locked private profiles still show the four public header metrics. */
+  /** Locked private profiles still show public header metrics. */
   publicHeaderOnly?: boolean
   isPrivate: boolean
   totalTrades: number
-  postsCount: number | null
   winRate: number
+  totalPnl: number
   payoutTotal: number | null
-  profitFactor: number | null
+  averageRr: number | null
+  streakLabel: string
 }
 
-function formatPayout(value: number) {
+function formatMoney(value: number) {
   return value < 0
     ? `-$${Math.abs(value).toLocaleString(undefined, {
         minimumFractionDigits: 0,
@@ -24,6 +25,10 @@ function formatPayout(value: number) {
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
       })}`
+}
+
+function formatPayout(value: number) {
+  return formatMoney(value)
 }
 
 function StatColumn({
@@ -50,38 +55,54 @@ export default function MobileWebProfileStatsRow({
   publicHeaderOnly = false,
   isPrivate,
   totalTrades,
-  postsCount,
   winRate,
+  totalPnl,
   payoutTotal,
-  profitFactor,
+  averageRr,
+  streakLabel,
 }: MobileWebProfileStatsRowProps) {
   const showSummary = visible || publicHeaderOnly
 
+  const columns: Array<{ label: string; value: string }> = [
+    {
+      label: "Trades",
+      value: showSummary ? totalTrades.toLocaleString() : "—",
+    },
+    {
+      label: "Win %",
+      value: showSummary ? `${formatDecimal(winRate)}%` : "—",
+    },
+  ]
+
+  if (!publicHeaderOnly) {
+    columns.push({
+      label: "Net P&L",
+      value: visible ? formatMoney(totalPnl) : "—",
+    })
+  }
+
+  columns.push({
+    label: "Payouts",
+    value: payoutTotal != null ? formatPayout(payoutTotal) : "—",
+  })
+
+  if (!publicHeaderOnly) {
+    columns.push({
+      label: "Avg RR",
+      value: visible ? formatRR(averageRr) : "—",
+    })
+    columns.push({
+      label: "Streak",
+      value: streakLabel,
+    })
+  }
+
   return (
     <div className="px-1">
-      <div className="flex items-start py-2">
-        <StatColumn
-          label="Trades"
-          value={showSummary ? totalTrades.toLocaleString() : "—"}
-        />
-        {!publicHeaderOnly ? (
-          <StatColumn
-            label="Posts"
-            value={postsCount == null ? "—" : postsCount.toLocaleString()}
-          />
-        ) : null}
-        <StatColumn
-          label="Payouts"
-          value={payoutTotal != null ? formatPayout(payoutTotal) : "—"}
-        />
-        <StatColumn
-          label="Win %"
-          value={showSummary ? `${formatDecimal(winRate)}%` : "—"}
-        />
-        <StatColumn
-          label="Profit Factor"
-          value={showSummary ? formatProfitFactor(profitFactor) : "—"}
-        />
+      <div className="flex flex-wrap items-start gap-y-2 py-2">
+        {columns.map((col) => (
+          <StatColumn key={col.label} label={col.label} value={col.value} />
+        ))}
       </div>
       {!showSummary && isPrivate ? (
         <p className="pb-1 text-center text-[11px] text-[color:var(--tt-text-muted,#57606a)]">

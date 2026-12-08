@@ -87,7 +87,7 @@ export default function DashboardV2FilterBar({
         role="toolbar"
         aria-label="Dashboard filters and actions"
       >
-        <div className="w-full min-w-0 md:w-auto md:max-w-[9.5rem] md:flex-none">
+        <div className="w-full min-w-0 shrink-0 basis-full md:w-auto md:max-w-[9.5rem] md:basis-auto md:flex-none">
           <TradeAccountPicker
             accounts={[]}
             isPro={isPro}
@@ -103,8 +103,8 @@ export default function DashboardV2FilterBar({
           />
         </div>
 
-        <div className="flex w-full min-w-0 gap-2 md:w-auto md:items-center">
-          <div className="min-w-0 flex-1 md:w-[7rem] md:flex-none">
+        <div className="flex w-full min-w-0 basis-full gap-2 md:contents md:items-center">
+          <div className="min-w-0 flex-1 shrink-0 md:w-[7rem] md:flex-none">
             <CustomSelect
               value={accountTypeFilter}
               onChange={onAccountTypeChange}
@@ -114,7 +114,7 @@ export default function DashboardV2FilterBar({
               options={[...MODE_OPTIONS]}
             />
           </div>
-          <div className="min-w-0 flex-1 md:w-[8rem] md:flex-none">
+          <div className="min-w-0 flex-1 shrink-0 md:w-[8rem] md:flex-none">
             <button
               type="button"
               className="tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn w-full min-w-0 truncate md:h-[34px] md:w-auto"
@@ -126,7 +126,7 @@ export default function DashboardV2FilterBar({
           </div>
         </div>
 
-        <div className="flex w-full flex-wrap items-center justify-center gap-2 md:w-auto md:justify-start">
+        <div className="flex w-full basis-full flex-wrap items-center justify-center gap-2 md:w-auto md:justify-start">
           <button
             ref={moreFiltersBtnRef}
             type="button"

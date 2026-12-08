@@ -211,21 +211,175 @@
   color: var(--tt-text);
 }
 
+body:has([data-tt-trade-rooms-v2])
+  .tt-trade-rooms-v2-modal-panel.tt-broadcast-go-live-dialog {
+  max-width: 34rem;
+  padding: 0;
+}
+
 .tt-broadcast-go-live-dialog {
   background-color: var(--tt-surface);
   color: var(--tt-text);
   border: 1px solid var(--tt-border);
 }
 
-.tt-broadcast-go-live-option {
+.tt-broadcast-go-live-header {
+  border-bottom: 1px solid var(--tt-border);
+}
+
+.tt-broadcast-go-live-footer {
+  border-top: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+}
+
+.tt-broadcast-go-live-section-label {
+  margin-bottom: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+}
+
+.tt-broadcast-go-live-hint {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--tt-text-secondary);
+}
+
+.tt-broadcast-go-live-source-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 520px) {
+  .tt-broadcast-go-live-source-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tt-broadcast-go-live-source-card {
+  display: flex;
+  min-height: 5.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
   border: 1px solid var(--tt-border);
   border-radius: var(--tt-radius-md, 12px);
+  background-color: var(--tt-surface-nested);
+  padding: 0.625rem 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tt-broadcast-go-live-source-card:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+.tt-broadcast-go-live-source-card:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
+}
+
+.tt-broadcast-go-live-source-card[data-selected="true"] {
+  border-color: var(--tt-accent);
+  background-color: color-mix(in srgb, var(--tt-accent) 14%, var(--tt-surface-nested));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tt-accent) 55%, transparent);
+}
+
+.tt-broadcast-go-live-source-card-icon {
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--tt-text-secondary);
+}
+
+.tt-broadcast-go-live-source-card[data-selected="true"]
+  .tt-broadcast-go-live-source-card-icon {
+  color: var(--tt-accent);
+}
+
+.tt-broadcast-go-live-voice-row {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-md, 12px);
+  background-color: var(--tt-surface-nested);
+  padding: 0.75rem;
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tt-broadcast-go-live-voice-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+.tt-broadcast-go-live-voice-row:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
+}
+
+.tt-broadcast-go-live-voice-row[data-selected="true"] {
+  border-color: var(--tt-accent);
+  background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-nested));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tt-accent) 50%, transparent);
+}
+
+.tt-broadcast-go-live-voice-icon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-sm);
+  border: 1px solid var(--tt-border-subtle);
   background-color: var(--tt-surface);
+  color: var(--tt-text-secondary);
+}
+
+.tt-broadcast-go-live-voice-row[data-selected="true"]
+  .tt-broadcast-go-live-voice-icon {
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  color: var(--tt-accent);
+}
+
+.tt-broadcast-go-live-mic-row {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-md, 12px);
+  background-color: var(--tt-surface-nested);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
   color: var(--tt-text);
 }
 
-.tt-broadcast-go-live-option:hover {
-  background-color: var(--tt-surface-nested);
+.tt-broadcast-go-live-mic-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+.tt-broadcast-go-live-mic-row input[type="checkbox"] {
+  height: 1rem;
+  width: 1rem;
+  accent-color: var(--tt-accent);
 }
 
 .tt-broadcast-host-controls-bar {

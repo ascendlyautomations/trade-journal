@@ -22,7 +22,10 @@ export default function TradeRoomBroadcastStreamTitleField({
 
   return (
     <div className={`space-y-1.5 ${className}`.trim()}>
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <label
+        htmlFor={id}
+        className="text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]"
+      >
         Stream title
       </label>
       <input
@@ -33,10 +36,10 @@ export default function TradeRoomBroadcastStreamTitleField({
         maxLength={TRADE_ROOM_BROADCAST_STREAM_TITLE_MAX}
         onChange={(e) => onChange(e.target.value)}
         placeholder="e.g. Trading NY Session — NQ Futures"
-        className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-violet-400/50 focus:outline-none disabled:opacity-50"
+        className="tt-v2-input text-sm disabled:opacity-50"
         autoComplete="off"
       />
-      <p className="text-[11px] text-gray-500">
+      <p className="text-[11px] text-[color:var(--tt-text-muted)]">
         {len}/{TRADE_ROOM_BROADCAST_STREAM_TITLE_MAX}
         {!canSubmit && len === 0 ? " · Required before going live" : null}
       </p>

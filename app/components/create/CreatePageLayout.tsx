@@ -113,11 +113,11 @@ export default function CreatePageLayout({
         <div
           className={
             preview
-              ? "tt-create-mobile-scroll mt-6 grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] lg:items-start md:mt-6 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
-              : "tt-create-mobile-scroll mt-6 flex-1 md:mt-6 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
+              ? "tt-create-mobile-scroll mt-4 grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] lg:items-start md:mt-5 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
+              : "tt-create-mobile-scroll mt-4 flex-1 md:mt-5 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
           }
         >
-          <div className="tt-create-page-panel tt-create-v2-panel min-w-0 p-4 sm:p-6">
+          <div className="tt-create-page-panel tt-create-v2-panel min-w-0 p-4 sm:p-5">
             {children}
           </div>
           {preview ? (

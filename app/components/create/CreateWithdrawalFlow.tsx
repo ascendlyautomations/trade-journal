@@ -54,6 +54,7 @@ import {
   CREATE_V2_FIELD_CLASS,
   CREATE_V2_FIELD_TEXTAREA_CLASS,
   CREATE_V2_LIST_PANEL_CLASS,
+  CREATE_V2_SUMMARY_CARD_CLASS,
 } from "@/lib/createFormUi"
 
 export type CreateWithdrawalFlowProps = {
@@ -300,20 +301,20 @@ export default function CreateWithdrawalFlow({
         <p className={`text-sm ${READABLE_SECONDARY_CLASS}`}>
           Create an achievement post to share this milestone with the community?
         </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
-            className="tt-v2-btn-primary px-4 py-2.5 text-sm font-semibold"
-            onClick={() => router.push(CREATE_ROUTE.achievement)}
-          >
-            Create Achievement
-          </button>
-          <button
-            type="button"
-            className="tt-v2-btn-secondary px-4 py-2.5 text-sm font-medium"
+            className="tt-v2-btn-secondary h-[var(--tt-control-height)] px-4 text-sm font-medium"
             onClick={() => router.push("/app")}
           >
             Not now
+          </button>
+          <button
+            type="button"
+            className="tt-v2-btn-primary h-[var(--tt-control-height)] px-4 text-sm font-semibold"
+            onClick={() => router.push(CREATE_ROUTE.achievement)}
+          >
+            Create Achievement
           </button>
         </div>
         {savedEntryId ? (
@@ -330,7 +331,7 @@ export default function CreateWithdrawalFlow({
     const modeLabel = formatTradingAccountModeLabel(selectedAccount.mode)
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <LiveWithdrawalDrawdownPrompt
           open={drawdownPromptOpen}
           busy={saving}
@@ -345,7 +346,7 @@ export default function CreateWithdrawalFlow({
           ← Choose a different account
         </button>
 
-        <dl className="grid gap-3 rounded-lg border border-white/10 bg-black/20 px-4 py-3 text-sm sm:grid-cols-2">
+        <dl className={CREATE_V2_SUMMARY_CARD_CLASS}>
           <div>
             <dt className={READABLE_FIELD_LABEL_CLASS}>Account</dt>
             <dd className={`mt-0.5 font-medium ${READABLE_PRIMARY_CLASS}`}>

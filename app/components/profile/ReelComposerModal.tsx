@@ -18,6 +18,12 @@ import {
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useProGate } from "@/lib/useProGate"
+import {
+  CREATE_V2_ATTACHMENT_BUTTON_CLASS,
+  CREATE_V2_FIELD_TEXTAREA_CLASS,
+  CREATE_V2_LABEL_CLASS,
+  CREATE_V2_MEDIA_PICKER_TALL_CLASS,
+} from "@/lib/createFormUi"
 
 type ReelComposerModalProps = {
   open: boolean
@@ -244,7 +250,7 @@ export default function ReelComposerModal({
         </div>
       ) : (
         <>
-          <p className="mb-4 text-sm text-gray-400">
+          <p className="mb-4 text-sm text-[color:var(--tt-text-muted)]">
             Upload a vertical video up to {REEL_MAX_DURATION_SECONDS} seconds
             (MP4 or MOV, max 100 MB).
           </p>
@@ -266,19 +272,17 @@ export default function ReelComposerModal({
               type="button"
               disabled={validating}
               onClick={() => fileInputRef.current?.click()}
-              className={`tt-create-media-picker tt-create-v2-media-picker flex w-full flex-col items-center justify-center gap-2 text-center transition disabled:opacity-60 max-md:min-h-[11rem] ${
-                layout === "page"
-                  ? "px-6 py-14 md:min-h-[220px] sm:min-h-[280px]"
-                  : "px-4 py-10"
+              className={`${CREATE_V2_MEDIA_PICKER_TALL_CLASS} transition disabled:opacity-60 ${
+                layout === "page" ? "" : "px-4 py-10"
               }`}
             >
               <span className="text-2xl" aria-hidden>
                 🎥
               </span>
-              <span className="text-sm font-medium text-white">
+              <span className="text-sm font-medium text-[color:var(--tt-text)]">
                 {validating ? "Checking video…" : "Upload Video"}
               </span>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-[color:var(--tt-text-muted)]">
                 MP4 or MOV · up to {REEL_MAX_DURATION_LABEL}
               </span>
             </button>
@@ -297,16 +301,13 @@ export default function ReelComposerModal({
                   type="button"
                   disabled={publishing}
                   onClick={() => fileInputRef.current?.click()}
-                  className="tt-create-secondary-button disabled:opacity-50 md:rounded-lg md:border md:border-white/10 md:bg-white/5 md:px-3 md:py-2 md:text-sm md:text-gray-200 md:transition md:hover:bg-white/10"
+                  className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} disabled:opacity-50`}
                 >
                   Change video
                 </button>
 
                 <div>
-                  <label
-                    htmlFor="reel-caption"
-                    className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-400"
-                  >
+                  <label htmlFor="reel-caption" className={CREATE_V2_LABEL_CLASS}>
                     Caption
                   </label>
                   <textarea
@@ -317,7 +318,7 @@ export default function ReelComposerModal({
                     maxLength={2200}
                     placeholder="Write a caption…"
                     disabled={publishing}
-                    className="w-full resize-none rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-60"
+                    className={`${CREATE_V2_FIELD_TEXTAREA_CLASS} disabled:opacity-60`}
                   />
                 </div>
               </div>

@@ -189,9 +189,11 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-header {
 
 @media (min-width: 640px) {
   [data-tt-profile-v2] .tt-profile-v2-header-actions {
-    min-width: 10rem;
-    flex-direction: column;
-    align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
   }
 }
 
@@ -221,10 +223,14 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-btn-seconda
 }
 
 [data-tt-profile-v2] .tt-profile-v2-btn-message {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
   border-radius: var(--tt-radius-md);
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface-raised);
-  padding: 0.35rem 0.875rem;
+  padding: 0 0.875rem;
   font-size: 0.8125rem;
   color: var(--tt-text);
 }

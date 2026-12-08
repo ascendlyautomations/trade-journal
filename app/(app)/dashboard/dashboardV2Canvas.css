@@ -372,3 +372,55 @@ html[data-tt-appearance="light"] [data-tt-dashboard-v2]
 [data-tt-dashboard-v2] {
   --tt-scorecard-ring-building: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
 }
+
+/* OG — quick-action cards: match hero Net P&L / Performance surfaces (legacy tt-dash-checkin glass neutralized). */
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface) !important;
+  box-shadow: var(--tt-shadow-card);
+}
+
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin:hover {
+  background-color: var(--tt-surface-hover) !important;
+}
+
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin:active {
+  background-color: var(--tt-surface-raised) !important;
+}
+
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin
+  :is(h2, h3) {
+  color: var(--tt-text) !important;
+}
+
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin
+  p {
+  color: var(--tt-text-secondary) !important;
+}
+
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card
+  .tt-dash-v2-quick-action-icon-wrap {
+  border-radius: 9999px;
+  border-color: color-mix(in srgb, var(--tt-accent) 32%, var(--tt-border-subtle));
+  background-color: var(--tt-info-soft);
+}
+
+html[data-tt-appearance="og"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card
+  .tt-dash-v2-quick-action-icon-wrap[class*="tt-positive"] {
+  border-color: color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border-subtle));
+  background-color: var(--tt-positive-soft);
+}

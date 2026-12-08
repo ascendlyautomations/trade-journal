@@ -31,7 +31,11 @@ import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useRegisterCreatePagePrimary } from "@/app/components/create/registerCreatePagePrimary"
 import type { CreatePagePrimaryRegistration } from "@/app/components/create/useCreatePagePrimaryAction"
 import type { CreatePostDraftSnapshot } from "@/app/components/create/CreatePostFeedPreview"
-import { CREATE_V2_MEDIA_PICKER_SUFFIX } from "@/lib/createFormUi"
+import {
+  CREATE_V2_ATTACHMENT_BUTTON_CLASS,
+  CREATE_V2_COMPOSER_TEXTAREA_CLASS,
+  CREATE_V2_MEDIA_PICKER_CLASS,
+} from "@/lib/createFormUi"
 
 function formatPostFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -237,7 +241,11 @@ export default function CreatePostComposer({
             : "What's on your mind?"
         }
         rows={layout === "page" ? (phoneWeb ? 6 : 8) : 4}
-        className="mb-4 w-full resize-none rounded-[12px] border border-white/10 bg-[#020617] p-3 text-base text-white placeholder:text-gray-400 focus:border-blue-400/50 focus:outline-none focus:ring-1 focus:ring-blue-400/30 max-md:min-h-[8rem] max-md:bg-[var(--tt-surface-raised)] max-md:text-[var(--tt-text)] md:text-sm"
+        className={
+          layout === "page"
+            ? CREATE_V2_COMPOSER_TEXTAREA_CLASS
+            : "mb-4 w-full resize-none rounded-[12px] border border-white/10 bg-[#020617] p-3 text-base text-white placeholder:text-gray-400 focus:border-blue-400/50 focus:outline-none focus:ring-1 focus:ring-blue-400/30 md:text-sm"
+        }
       />
 
       {pendingRoomShare ? (
@@ -260,7 +268,7 @@ export default function CreatePostComposer({
             src={postImagePreviewUrl}
             preset={CONTENT_IMAGE_DISPLAY_PRESET}
             alt="Selected image preview"
-            className="max-h-72 w-full rounded-xl border border-white/10 object-contain"
+            className="max-h-72 w-full rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] object-contain"
             logContext="create-post-preview"
           />
           {postImage ? (
@@ -271,7 +279,7 @@ export default function CreatePostComposer({
         </div>
       ) : null}
 
-      {phoneWeb && layout === "page" ? (
+      {layout === "page" ? (
         <>
           <input
             ref={postImageCrop.fileInputRef}
@@ -281,12 +289,16 @@ export default function CreatePostComposer({
             onChange={(e) =>
               postImageCrop.handleFileSelected(e.target.files?.[0])
             }
-            className="tt-create-post-file-input"
+            className={phoneWeb ? "tt-create-post-file-input" : "hidden"}
           />
           <button
             type="button"
             onClick={() => postImageCrop.fileInputRef.current?.click()}
-            className={`tt-create-media-picker ${CREATE_V2_MEDIA_PICKER_SUFFIX} flex w-full min-h-[3rem] items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-[color:var(--tt-accent)]`}
+            className={
+              postImagePreviewUrl
+                ? CREATE_V2_ATTACHMENT_BUTTON_CLASS
+                : CREATE_V2_MEDIA_PICKER_CLASS
+            }
           >
             {postImagePreviewUrl ? "Change photo" : "Add photo"}
           </button>

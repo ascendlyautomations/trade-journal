@@ -485,7 +485,7 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   border: 1px solid var(--tt-border);
 }
 
-/* Portaled account + mode menus (trades page only) */
+/* Portaled account + mode menus (dashboard + trades) */
 body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-trades-v2-portaled-menu {
   border: 1px solid var(--tt-border) !important;
   background-color: var(--tt-surface-raised) !important;

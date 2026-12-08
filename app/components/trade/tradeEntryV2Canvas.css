@@ -185,6 +185,21 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-med
   opacity: 0.55;
 }
 
+@media (min-width: 768px) {
+  [data-tt-trade-entry-v2] .tt-trade-entry-v2-save.tt-mobile-web-form-submit {
+    width: auto;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tt-control-height);
+    padding: 0 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+}
+
 /* —— Edit / quick trade modal shell —— */
 .tt-scroll-modal-panel.tt-trade-entry-v2-modal {
   background: var(--tt-surface) !important;

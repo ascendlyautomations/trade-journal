@@ -1,0 +1,63 @@
+/* Top-nav onboarding progress chip — Dark / OG use legacy emerald glass; Light overrides below. */
+
+.tt-getting-started-nav-badge {
+  border: 1px solid rgb(52 211 153 / 0.4);
+  background-color: rgb(16 185 129 / 0.15);
+  color: rgb(167 243 208);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tt-getting-started-nav-badge:hover {
+  background-color: rgb(16 185 129 / 0.25);
+}
+
+.tt-getting-started-nav-badge:active {
+  background-color: rgb(16 185 129 / 0.3);
+}
+
+.tt-getting-started-nav-badge:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
+}
+
+.tt-getting-started-nav-badge__count {
+  color: rgb(110 231 183 / 0.8);
+}
+
+.tt-getting-started-nav-badge--menu {
+  border-color: rgb(52 211 153 / 0.3);
+  background-color: rgb(16 185 129 / 0.1);
+}
+
+.tt-getting-started-nav-badge--menu:hover {
+  background-color: rgb(16 185 129 / 0.2);
+}
+
+html[data-tt-appearance="light"] .tt-getting-started-nav-badge {
+  border-color: var(--tt-onboarding-badge-border);
+  background-color: var(--tt-onboarding-badge-bg);
+  color: var(--tt-onboarding-badge-fg);
+}
+
+html[data-tt-appearance="light"] .tt-getting-started-nav-badge:hover {
+  background-color: var(--tt-onboarding-badge-bg-hover);
+  border-color: color-mix(in srgb, var(--tt-onboarding-badge-border) 85%, #166534);
+}
+
+html[data-tt-appearance="light"] .tt-getting-started-nav-badge:active {
+  background-color: var(--tt-onboarding-badge-bg-active);
+}
+
+html[data-tt-appearance="light"] .tt-getting-started-nav-badge__count {
+  color: var(--tt-onboarding-badge-fg);
+  opacity: 0.88;
+}
+
+html[data-tt-appearance="light"] .tt-getting-started-nav-badge--menu {
+  border-color: var(--tt-onboarding-badge-border);
+  background-color: var(--tt-onboarding-badge-bg);
+}
+
+html[data-tt-appearance="light"] .tt-getting-started-nav-badge--menu:hover {
+  background-color: var(--tt-onboarding-badge-bg-hover);
+}

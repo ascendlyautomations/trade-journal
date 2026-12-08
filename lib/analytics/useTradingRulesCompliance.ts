@@ -22,7 +22,7 @@ export function useTradingRulesCompliance(
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!userId || !enabled) return
+    if (!userId) return
     setLoading(true)
     setError(null)
     try {
@@ -33,15 +33,15 @@ export function useTradingRulesCompliance(
     } finally {
       setLoading(false)
     }
-  }, [enabled, userId])
+  }, [userId])
 
   useEffect(() => {
-    if (!enabled || !userId) {
+    if (!userId) {
       setContext(null)
       return
     }
     void load()
-  }, [enabled, load, userId])
+  }, [load, userId])
 
   const analytics: TradingRulesComplianceAnalytics | null = useMemo(() => {
     if (!enabled || !context) return null

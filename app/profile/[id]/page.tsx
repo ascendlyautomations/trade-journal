@@ -4654,10 +4654,11 @@ function ProfilePageContent() {
             overviewPublicHeaderOnly={publicHeaderStatsOnly}
             overviewIsPrivate={profile.is_private === true}
             overviewTotalTrades={overviewTotalTrades}
-            overviewPostsCount={overviewPostsCount}
             overviewWinRate={overviewWinRate}
+            overviewTotalPnl={overviewTotalPnL}
             overviewPayoutTotal={overviewPayoutTotal}
-            overviewProfitFactor={overviewProfitFactor}
+            overviewAverageRr={overviewAvgRR}
+            overviewStreakLabel={currentStreakLabel}
                 />
               </MobileWebViewport>
 

@@ -17,7 +17,7 @@ export const dashV2QuickActionDesc =
   "line-clamp-1 text-[13px] leading-snug text-[color:var(--tt-text-secondary)]"
 
 export const dashV2QuickActionIconWrap =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-accent)]"
+  "tt-dash-v2-quick-action-icon-wrap flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-accent)]"
 
 export const dashV2QuickActionChevron =
   "h-4 w-4 shrink-0 text-[color:var(--tt-text-muted)] transition group-hover:text-[color:var(--tt-text-secondary)]"

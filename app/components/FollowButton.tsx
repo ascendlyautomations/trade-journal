@@ -6,7 +6,6 @@ import {
   followButtonLabel,
   followOrRequest,
   followRelationshipTriggerLabel,
-  isMutualFollow,
   loadFollowUiSnapshot,
   unfollowOrCancelRequest,
   type FollowUiState,
@@ -16,6 +15,7 @@ import DropdownMenu, {
 } from "@/app/components/ui/DropdownMenu"
 import InlineMicroSpinner from "@/app/components/ui/InlineMicroSpinner"
 import { MICRO } from "@/lib/microInteractions"
+import { ChevronDown, UserMinus } from "lucide-react"
 
 type FollowButtonProps = {
   targetUserId: string
@@ -166,7 +166,6 @@ export default function FollowButton({
 
   if (!currentUserId || currentUserId === targetUserId) return null
 
-  const mutual = isMutualFollow(followState, followsYou)
   const relationshipLabel = followRelationshipTriggerLabel(followState, followsYou)
 
   async function handlePrimaryClick(e: MouseEvent<HTMLButtonElement>) {
@@ -216,38 +215,42 @@ export default function FollowButton({
   }
 
   if (followState === "following" && relationshipLabel) {
-    const statusLabel = mutual ? "Friends ✓" : "Following ✓"
+    const followMenuAlign = profileV2 ? "left" : "right"
+    const followMenuClass = profileV2 ? "z-[9100]" : ""
 
     return (
       <DropdownMenu
         disabled={busy}
         stopPropagation={stopPropagation}
-        className={className}
+        align={followMenuAlign}
+        menuClassName={followMenuClass}
+        className={profileV2 ? `min-w-0 flex-1 ${className}`.trim() : className}
+        triggerButtonClassName={`${followingClass} gap-1 ${
+          profileV2 ? "w-full justify-center" : ""
+        } ${busy ? MICRO.syncPulse : ""}`}
         trigger={
-          <span
-            className={`${followingClass} inline-flex items-center gap-1 ${
-              busy ? MICRO.syncPulse : ""
-            }`}
-          >
+          <span className="inline-flex items-center justify-center gap-1">
             <span>{relationshipLabel}</span>
             {busy ? (
               <InlineMicroSpinner className="h-3 w-3 opacity-80" label="Updating" />
             ) : (
-              <span className="text-[10px] opacity-80" aria-hidden>
-                ▼
-              </span>
+              <ChevronDown
+                className="h-3.5 w-3.5 shrink-0 opacity-70"
+                aria-hidden
+              />
             )}
           </span>
         }
         items={[
           {
-            id: "status",
-            label: statusLabel,
-            disabled: true,
-          },
-          {
             id: "unfollow",
-            label: "Unfollow",
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <UserMinus className="h-4 w-4 shrink-0" aria-hidden />
+                Unfollow
+              </span>
+            ),
+            variant: "danger",
             onSelect: () => void handleUnfollowOrCancel(),
           },
           ...FOLLOW_RELATIONSHIP_FUTURE_MENU_ITEMS,
@@ -270,9 +273,9 @@ export default function FollowButton({
       onClick={handlePrimaryClick}
       disabled={busy}
       aria-busy={busy || undefined}
-      className={`${buttonClass} inline-flex items-center gap-1.5 ${className} ${
-        busy ? MICRO.syncPulse : ""
-      }`}
+      className={`${buttonClass} inline-flex items-center justify-center gap-1.5 ${
+        profileV2 ? "w-full" : ""
+      } ${className} ${busy ? MICRO.syncPulse : ""}`}
     >
       <span>{label}</span>
       {busy ? (

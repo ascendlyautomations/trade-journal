@@ -29,6 +29,10 @@ import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useRegisterCreatePagePrimary } from "@/app/components/create/registerCreatePagePrimary"
 import type { CreatePagePrimaryRegistration } from "@/app/components/create/useCreatePagePrimaryAction"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
+import {
+  CREATE_V2_ATTACHMENT_BUTTON_CLASS,
+  CREATE_V2_MEDIA_PICKER_TALL_CLASS,
+} from "@/lib/createFormUi"
 
 function subscribePhoneWeb(onChange: () => void) {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -237,19 +241,19 @@ export default function CreateStoryComposer({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className={`tt-create-media-picker flex w-full flex-col items-center justify-center gap-2 border border-dashed text-center transition ${
+          className={
             layout === "page"
-              ? phoneWeb
-                ? "min-h-[11rem] px-4 py-10"
-                : "min-h-[240px] px-6 py-16 sm:min-h-[320px] border-white/20 bg-white/5 hover:border-emerald-400/40 hover:bg-emerald-500/10"
-              : "px-4 py-10 border-white/20 bg-white/5 hover:border-emerald-400/40 hover:bg-emerald-500/10"
-          }`}
+              ? CREATE_V2_MEDIA_PICKER_TALL_CLASS
+              : "tt-create-media-picker flex w-full flex-col items-center justify-center gap-2 border border-dashed px-4 py-10 text-center transition border-white/20 bg-white/5 hover:border-emerald-400/40 hover:bg-emerald-500/10"
+          }
         >
-          <span className="text-3xl" aria-hidden>
+          <span className="text-2xl" aria-hidden>
             📷
           </span>
-          <span className="text-base font-medium text-white">Add photo or video</span>
-          <span className="max-w-sm text-sm text-gray-400">
+          <span className="text-sm font-medium text-[color:var(--tt-text)]">
+            Add photo or video
+          </span>
+          <span className="max-w-sm text-xs text-[color:var(--tt-text-muted)]">
             {phoneWeb
               ? "Tap to choose from your library. Add text in the editor before posting."
               : "Drag to reposition, pinch or Ctrl+scroll to zoom, then add text before posting."}
@@ -274,7 +278,7 @@ export default function CreateStoryComposer({
               type="button"
               disabled={postingStory}
               onClick={() => fileInputRef.current?.click()}
-              className="tt-story-create-secondary-btn w-full"
+              className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} w-full`}
             >
               Change media
             </button>
@@ -295,7 +299,7 @@ export default function CreateStoryComposer({
             type="button"
             disabled={postingStory}
             onClick={() => fileInputRef.current?.click()}
-            className="tt-create-secondary-button disabled:opacity-50 md:rounded-lg md:border md:border-white/10 md:bg-white/5 md:px-3 md:py-2.5 md:text-sm md:text-gray-200 md:transition md:hover:bg-white/10"
+            className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} w-full disabled:opacity-50`}
           >
             Change media
           </button>

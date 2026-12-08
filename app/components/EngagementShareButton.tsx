@@ -8,11 +8,16 @@ export const ENGAGEMENT_SHARE_BUTTON_CLASS =
 export const FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS =
   "tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
 
+export const PROFILE_HEADER_SHARE_BUTTON_CLASS =
+  "tt-profile-v2-header-icon-btn"
+
 type EngagementShareButtonProps = {
   onClick: (e: MouseEvent<HTMLButtonElement>) => void
   ariaLabel?: string
   disabled?: boolean
   className?: string
+  /** `profileHeader` — compact icon control on profile header (semantic tokens). */
+  appearance?: "default" | "profileHeader"
 }
 
 /** Share control — same icon/size as feed detail modals (Posts, Clips, Achievements). */
@@ -21,13 +26,19 @@ export default function EngagementShareButton({
   ariaLabel = "Share",
   disabled = false,
   className = "",
+  appearance = "default",
 }: EngagementShareButtonProps) {
+  const rootClass =
+    appearance === "profileHeader"
+      ? PROFILE_HEADER_SHARE_BUTTON_CLASS
+      : ENGAGEMENT_SHARE_BUTTON_CLASS
+
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`${ENGAGEMENT_SHARE_BUTTON_CLASS} ${className}`.trim()}
+      className={`${rootClass} ${className}`.trim()}
       aria-label={ariaLabel}
     >
       <svg

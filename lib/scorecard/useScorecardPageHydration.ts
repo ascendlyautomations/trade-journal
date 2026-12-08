@@ -25,6 +25,10 @@ import { useCachedAccounts, useCachedTrades, useTradesLoadError } from "@/lib/us
 import { useCopyTradingGroups } from "@/lib/useCopyTradingGroups"
 import type { ScorecardAnalyticsContext, ScorecardResult } from "./types.ts"
 import { useTradingScorecard } from "./useTradingScorecard.ts"
+import {
+  resolveScorecardTradesFetchLoading,
+  shouldAwaitScorecardHydration,
+} from "./scorecardPageHydrationState.ts"
 
 export type ScorecardPageStatus = "loading" | "error" | "empty" | "ready"
 
@@ -54,9 +58,6 @@ export function useScorecardPageHydration(
     customRangeEnd: scopeFilters.customRangeEnd,
     showPublicOnly: scopeFilters.showPublicOnly,
   })
-  const { trades: cacheTrades, loading: tradesLoading } = useCachedTrades(userId, {
-    analyticsHistory: !(skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")),
-  })
   const scorecardV2Active = tradesListV2Active(
     resolveTradesListV2Mode({
       userId,
@@ -66,6 +67,12 @@ export function useScorecardPageHydration(
       advancedFilters: DEFAULT_TRADES_PAGE_ADVANCED_FILTERS,
     })
   )
+  const useV2ScopedTrades = Boolean(skipAnalyticsHistory && scorecardV2Active)
+  const { trades: cacheTrades, loading: cacheTradesLoading } = useCachedTrades(userId, {
+    analyticsHistory:
+      !useV2ScopedTrades &&
+      !(skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")),
+  })
   const { trades: scopedV2Trades, loading: scopedV2Loading } = useTradesListV2({
     userId,
     enabled: skipAnalyticsHistory && scorecardV2Active,
@@ -83,8 +90,12 @@ export function useScorecardPageHydration(
     searchQuery: "",
     advancedFilters: DEFAULT_TRADES_PAGE_ADVANCED_FILTERS,
   })
-  const trades =
-    skipAnalyticsHistory && scorecardV2Active ? scopedV2Trades : cacheTrades
+  const trades = useV2ScopedTrades ? scopedV2Trades : cacheTrades
+  const tradesFetchLoading = resolveScorecardTradesFetchLoading({
+    useV2ScopedTrades,
+    scopedV2Loading,
+    cacheTradesLoading,
+  })
   const tradesLoadError = useTradesLoadError(userId)
   const { accounts: accountRows, loading: accountsLoading } = useCachedAccounts(userId)
 
@@ -158,8 +169,7 @@ export function useScorecardPageHydration(
 
   const tradesReady =
     Boolean(userId) &&
-    !tradesLoading &&
-    !(skipAnalyticsHistory && scorecardV2Active && scopedV2Loading) &&
+    !tradesFetchLoading &&
     (!accountsLoading || accountRows.length > 0)
 
   const dashboardRows = useMemo(
@@ -231,10 +241,13 @@ export function useScorecardPageHydration(
     }
   }
 
-  const awaitingData =
-    tradesLoading ||
-    accountsLoading ||
-    (!scorecardReady && !staleSnapshotResult)
+  const awaitingData = shouldAwaitScorecardHydration({
+    tradesFetchLoading,
+    accountsLoading,
+    accountCount: accountRows.length,
+    scorecardReady,
+    hasStaleSnapshot: Boolean(staleSnapshotResult),
+  })
 
   if (awaitingData) {
     return {

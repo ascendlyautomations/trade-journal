@@ -9,15 +9,10 @@ import ProfileVisitorModerationMenu from "@/app/components/profile/ProfileVisito
 import type { ProfileHeaderData } from "@/app/components/profile/profileTypes"
 import { normalizeTraderType } from "@/lib/traderType"
 import Link from "next/link"
-import {
-  BarChart3,
-  ChevronRight,
-  Settings,
-  Share,
-  TrendingUp,
-} from "lucide-react"
+import { BarChart3, ChevronRight, Settings, TrendingUp } from "lucide-react"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import MobileWebProfileStatsRow from "./MobileWebProfileStatsRow"
+import EngagementShareButton from "@/app/components/EngagementShareButton"
 
 type MobileWebProfileHeaderProps = {
   profile: ProfileHeaderData
@@ -52,10 +47,11 @@ type MobileWebProfileHeaderProps = {
   overviewPublicHeaderOnly?: boolean
   overviewIsPrivate: boolean
   overviewTotalTrades: number
-  overviewPostsCount: number | null
   overviewWinRate: number
+  overviewTotalPnl: number
   overviewPayoutTotal: number | null
-  overviewProfitFactor: number | null
+  overviewAverageRr: number | null
+  overviewStreakLabel: string
 }
 
 function getExperience(startDate: string | null | undefined) {
@@ -132,10 +128,11 @@ export default function MobileWebProfileHeader({
   overviewPublicHeaderOnly = false,
   overviewIsPrivate,
   overviewTotalTrades,
-  overviewPostsCount,
   overviewWinRate,
+  overviewTotalPnl,
   overviewPayoutTotal,
-  overviewProfitFactor,
+  overviewAverageRr,
+  overviewStreakLabel,
 }: MobileWebProfileHeaderProps) {
   const isOwnProfile = currentUserId === profile.id
   const followsYou = followsYouIds.has(profile.id)
@@ -176,14 +173,6 @@ export default function MobileWebProfileHeader({
             onCreatePost={onCreatePost}
             onCreateReel={onCreateReel}
             onCreateQuickTrade={onCreateQuickTrade}
-          />
-        </div>
-      ) : currentUserId ? (
-        <div className="absolute right-0 top-0 z-10">
-          <ProfileVisitorModerationMenu
-            profileId={profile.id}
-            displayName={profile.name || profile.username}
-            viewerUserId={currentUserId}
           />
         </div>
       ) : null}
@@ -229,7 +218,7 @@ export default function MobileWebProfileHeader({
         </div>
 
         <div
-          className={`min-w-0 flex-1 ${isOwnProfile ? "pr-[5.75rem]" : "pr-12"}`}
+          className={`min-w-0 flex-1 ${isOwnProfile ? "pr-[5.75rem]" : ""}`}
         >
           <h1 className="truncate text-base font-semibold leading-tight tracking-tight text-[color:var(--tt-text,#1f2328)] min-[380px]:text-[1.1875rem]">
             {profile.name || profile.username || "User"}
@@ -274,10 +263,11 @@ export default function MobileWebProfileHeader({
         publicHeaderOnly={overviewPublicHeaderOnly}
         isPrivate={overviewIsPrivate}
         totalTrades={overviewTotalTrades}
-        postsCount={overviewPostsCount}
         winRate={overviewWinRate}
+        totalPnl={overviewTotalPnl}
         payoutTotal={overviewPayoutTotal}
-        profitFactor={overviewProfitFactor}
+        averageRr={overviewAverageRr}
+        streakLabel={overviewStreakLabel}
       />
 
       {bio ? (
@@ -286,47 +276,58 @@ export default function MobileWebProfileHeader({
         </p>
       ) : null}
 
-      <div className="mt-2 flex items-center gap-2">
+      <div className="tt-profile-v2-visitor-actions mt-2 w-full min-w-0">
         {isOwnProfile ? (
           <>
-            <button type="button" onClick={onEditProfile} className={CHIP_OUTLINE}>
-              Edit Profile
-            </button>
             <button
               type="button"
-              onClick={() => onShareProfile?.()}
-              disabled={!onShareProfile}
-              className={CHIP_OUTLINE}
+              onClick={onEditProfile}
+              className={`${CHIP_OUTLINE} min-w-0 flex-1`}
             >
-              <Share className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
-              Share
+              Edit Profile
             </button>
+            {onShareProfile ? (
+              <EngagementShareButton
+                appearance="profileHeader"
+                onClick={() => onShareProfile()}
+              />
+            ) : null}
           </>
         ) : currentUserId ? (
           <>
-            <div className="min-w-0 flex-1">
-              <FollowButton
-                variant="profileV2"
-                targetUserId={profile.id}
-                currentUserId={currentUserId}
-                targetIsPrivate={profile.is_private}
-                followingIds={followingIds}
-                requestedIds={requestedIds}
-                followsYouIds={followsYouIds}
-                onFollowingChange={onFollowingChange}
-                onRequestedChange={onRequestedChange}
-                stopPropagation={false}
-                className="!h-8 !min-h-11 !w-full !rounded-[14px] !px-2.5 !text-[13px]"
-              />
-            </div>
+            <FollowButton
+              variant="profileV2"
+              targetUserId={profile.id}
+              currentUserId={currentUserId}
+              targetIsPrivate={profile.is_private}
+              followingIds={followingIds}
+              requestedIds={requestedIds}
+              followsYouIds={followsYouIds}
+              onFollowingChange={onFollowingChange}
+              onRequestedChange={onRequestedChange}
+              stopPropagation={false}
+              className="!min-h-9 !rounded-[var(--tt-radius-md)] !px-2.5 !text-[13px]"
+            />
             <button
               type="button"
               onClick={onMessage}
               disabled={messageBusy}
-              className={`${CHIP_OUTLINE} disabled:opacity-50`}
+              className={`${CHIP_OUTLINE} shrink-0 disabled:opacity-50`}
             >
               {messageBusy ? "Opening…" : "Message"}
             </button>
+            {onShareProfile ? (
+              <EngagementShareButton
+                appearance="profileHeader"
+                onClick={() => onShareProfile()}
+              />
+            ) : null}
+            <ProfileVisitorModerationMenu
+              profileId={profile.id}
+              displayName={profile.name || profile.username}
+              viewerUserId={currentUserId}
+              triggerVariant="profileHeader"
+            />
           </>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import "@/app/components/create/createV2Canvas.css"
 import { useEffect, useMemo, useState } from "react"
 import ImageCropModal from "@/app/components/ImageCropModal"
 import CustomSelect from "@/app/components/CustomSelect"
@@ -21,10 +22,21 @@ import {
   type TradeRoomConfiguration,
   type TradeRoomDraftChannel,
 } from "@/lib/tradeRoomConfiguration"
+import {
+  CREATE_V2_ATTACHMENT_BUTTON_CLASS,
+  CREATE_V2_FIELD_CONTROL_CLASS,
+  CREATE_V2_FIELD_TEXTAREA_CLASS,
+  CREATE_V2_LABEL_CLASS,
+  CREATE_V2_PORTAL_MENU_CLASS,
+  CREATE_V2_SECTION_TITLE_CLASS,
+  CREATE_V2_SELECT_TRIGGER_CLASS,
+} from "@/lib/createFormUi"
 
-const FIELD =
-  "w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white placeholder:text-gray-400 focus:border-blue-400/45 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
-const LABEL = "mb-1.5 block text-xs font-medium text-gray-300"
+const FIELD = CREATE_V2_FIELD_CONTROL_CLASS
+const FIELD_TEXTAREA = CREATE_V2_FIELD_TEXTAREA_CLASS
+const LABEL = CREATE_V2_LABEL_CLASS
+const SECTION_TITLE = CREATE_V2_SECTION_TITLE_CLASS
+const SELECT_MENU = `fixed z-[10070] max-h-60 overflow-y-auto rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-lg ${CREATE_V2_PORTAL_MENU_CLASS}`
 
 type Props = {
   open: boolean
@@ -178,7 +190,7 @@ export default function TradeRoomCreateWizard({
   return (
     <>
       <div
-        className="fixed inset-0 z-[10060] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+        className="fixed inset-0 z-[10060] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
         role="presentation"
         onClick={() => {
           if (submitting) return
@@ -186,19 +198,23 @@ export default function TradeRoomCreateWizard({
         }}
       >
         <div
-          className="flex max-h-[min(92dvh,820px)] w-full max-w-2xl flex-col rounded-t-2xl border border-white/10 bg-[#0f172a]/95 shadow-2xl backdrop-blur-md sm:rounded-2xl"
+          data-tt-create-v2
+          className="flex max-h-[min(92dvh,820px)] w-full max-w-2xl flex-col rounded-t-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] shadow-[var(--tt-shadow-elevated)] sm:rounded-[var(--tt-radius-lg)]"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-labelledby="create-trade-room-title"
         >
-          <div className="flex shrink-0 items-start justify-between border-b border-white/10 px-5 py-4">
+          <div className="flex shrink-0 items-start justify-between border-b border-[color:var(--tt-border)] px-5 py-3.5">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-300">
-                TradeTraxs
-              </p>
-              <h2 id="create-trade-room-title" className="text-lg font-semibold text-white">
+              <h2
+                id="create-trade-room-title"
+                className="tt-create-v2-page-heading text-base font-semibold"
+              >
                 Create Trade Room
               </h2>
+              <p className="tt-create-v2-page-subtitle mt-0.5 text-sm">
+                Set up channels, discovery tags, and access for members.
+              </p>
             </div>
             <ModalCloseButton onClick={onClose} disabled={submitting} />
           </div>
@@ -208,7 +224,7 @@ export default function TradeRoomCreateWizard({
               <p className="text-sm text-gray-300">You already have a Trade Room.</p>
               <button
                 type="button"
-                className="mt-4 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white"
+                className="tt-v2-btn-primary mt-4 h-[var(--tt-control-height)] px-4 text-sm font-semibold"
                 onClick={onClose}
               >
                 Go to your room
@@ -220,8 +236,8 @@ export default function TradeRoomCreateWizard({
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              <section className="mb-5">
-                <h3 className="mb-3 text-sm font-semibold text-blue-200">Basic info</h3>
+              <section className="tt-create-v2-form-section mb-4">
+                <h3 className={`${SECTION_TITLE} mb-2`}>Basic info</h3>
                 <div className="space-y-3">
                   <div>
                     <label className={LABEL}>Room name *</label>
@@ -238,7 +254,7 @@ export default function TradeRoomCreateWizard({
                   <div>
                     <label className={LABEL}>Description</label>
                     <textarea
-                      className={`${FIELD} min-h-[4.5rem] resize-y`}
+                      className={`${FIELD_TEXTAREA} min-h-[4.5rem] resize-y`}
                       value={config.description}
                       onChange={(e) =>
                         setConfig((p) => ({ ...p, description: e.target.value }))
@@ -256,7 +272,7 @@ export default function TradeRoomCreateWizard({
                         className="h-16 w-16 rounded-lg border border-white/10 object-cover"
                       />
                     ) : null}
-                    <label className="cursor-pointer rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-gray-200 hover:bg-white/15">
+                    <label className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} cursor-pointer text-xs`}>
                       {imagePreview ? "Replace picture" : "Choose picture"}
                       <input
                         type="file"
@@ -284,8 +300,8 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="mb-5">
-                <h3 className="mb-3 text-sm font-semibold text-blue-200">Discovery</h3>
+              <section className="tt-create-v2-form-section mb-4">
+                <h3 className={`${SECTION_TITLE} mb-2`}>Discovery</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className={LABEL}>Category</label>
@@ -297,8 +313,8 @@ export default function TradeRoomCreateWizard({
                           category: value as TradeRoomConfiguration["category"],
                         }))
                       }
-                      triggerClassName={`${FIELD} flex h-10 cursor-pointer items-center justify-between`}
-                      menuClassName="fixed z-[10070] max-h-60 overflow-y-auto rounded-lg border border-white/10 bg-[#0f172a] shadow-lg"
+                      triggerClassName={`${CREATE_V2_SELECT_TRIGGER_CLASS}`}
+                      menuClassName={SELECT_MENU}
                       options={TRADE_ROOM_CATEGORIES.map((c) => ({
                         label: c.label,
                         value: c.value,
@@ -306,7 +322,7 @@ export default function TradeRoomCreateWizard({
                     />
                   </div>
                 </div>
-                <p className="mb-2 mt-3 text-xs text-gray-500">
+                <p className="mb-2 mt-3 text-xs text-[color:var(--tt-text-muted)]">
                   Tags help traders find your room in Explore. Choose up to 5.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -330,8 +346,8 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="mb-5">
-                <h3 className="mb-3 text-sm font-semibold text-blue-200">Access</h3>
+              <section className="tt-create-v2-form-section mb-4">
+                <h3 className={`${SECTION_TITLE} mb-2`}>Access</h3>
                 <div className="space-y-3">
                   <div>
                     <label className={LABEL}>Room access</label>
@@ -375,9 +391,9 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="mb-5">
-                <h3 className="mb-3 text-sm font-semibold text-blue-200">Sub-rooms</h3>
-                <p className="mb-3 text-xs text-gray-500">
+              <section className="tt-create-v2-form-section mb-4">
+                <h3 className={`${SECTION_TITLE} mb-2`}>Sub-rooms</h3>
+                <p className="mb-3 text-xs text-[color:var(--tt-text-muted)]">
                   Each sub-room has its own post permissions. Room-wide trade and media
                   sharing use defaults until you edit the room later.
                 </p>
@@ -385,7 +401,7 @@ export default function TradeRoomCreateWizard({
                   {config.channels.map((channel, index) => (
                     <div
                       key={channel.id}
-                      className="rounded-lg border border-white/10 bg-white/5 p-3"
+                      className="rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-3"
                     >
                       <input
                         className={FIELD}
@@ -448,10 +464,10 @@ export default function TradeRoomCreateWizard({
                 ) : null}
               </section>
 
-              <section className="mb-4">
-                <h3 className="mb-3 text-sm font-semibold text-blue-200">Room rules</h3>
+              <section className="tt-create-v2-form-section mb-3">
+                <h3 className={`${SECTION_TITLE} mb-2`}>Room rules</h3>
                 <textarea
-                  className={`${FIELD} min-h-[5rem] resize-y`}
+                  className={`${FIELD_TEXTAREA} min-h-[5rem] resize-y`}
                   value={config.rules}
                   onChange={(e) => setConfig((p) => ({ ...p, rules: e.target.value }))}
                   placeholder="Optional guidelines for members"
@@ -465,13 +481,21 @@ export default function TradeRoomCreateWizard({
                 </p>
               ) : null}
               </div>
-              <div className="shrink-0 border-t border-white/10 px-5 py-4">
+              <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[color:var(--tt-border)] px-5 py-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={onClose}
+                  className="tt-v2-btn-secondary h-[var(--tt-control-height)] px-4 text-sm font-medium disabled:opacity-50"
+                >
+                  Cancel
+                </button>
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className="w-full rounded-lg bg-blue-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="tt-v2-btn-primary h-[var(--tt-control-height)] min-w-[9rem] px-4 text-sm font-semibold disabled:opacity-50"
                 >
-                  {submitting ? "Creating…" : "Create Trade Room"}
+                  {submitting ? "Creating…" : "Create Room"}
                 </button>
               </div>
             </form>

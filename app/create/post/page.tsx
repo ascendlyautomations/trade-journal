@@ -59,7 +59,7 @@ export default function CreatePostPage() {
       title="Create Post"
       subtitle="Share trades and updates with the community."
       backHref="/feed"
-      primaryLabel="Publish"
+      primaryLabel="Publish Post"
       primaryBusy={primaryBusy}
       primaryDisabled={primaryDisabled}
       onPrimary={invokePrimary}

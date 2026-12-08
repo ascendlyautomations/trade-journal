@@ -30,6 +30,49 @@
   color: var(--tt-text-muted);
 }
 
+/* —— Header action row —— */
+[data-tt-profile-v2] .tt-profile-v2-visitor-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-icon-btn {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text-secondary);
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-icon-btn:hover:not(:disabled) {
+  background-color: var(--tt-surface-hover);
+  border-color: var(--tt-border-strong);
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-icon-btn:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-header-icon-btn:disabled {
+  opacity: 0.5;
+}
+
 /* —— Header secondary actions —— */
 [data-tt-profile-v2] .tt-profile-v2-btn-share {
   border-radius: var(--tt-radius-md);
@@ -102,8 +145,11 @@
 
 /* —— Follow button (profile header) —— */
 [data-tt-profile-v2] .tt-profile-v2-follow-btn {
-  flex: 1;
-  min-width: 5.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 6.25rem;
   border-radius: var(--tt-radius-md);
   border: 1px solid transparent;
   padding: 0.4rem 0.875rem;

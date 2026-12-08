@@ -238,6 +238,11 @@ html[data-tt-appearance="light"] {
   --tt-error: #dc2626;
   --tt-info: #0284c7;
   --tt-positive-soft: rgb(21 128 61 / 0.1);
+  --tt-onboarding-badge-fg: #166534;
+  --tt-onboarding-badge-bg: #dcfce7;
+  --tt-onboarding-badge-border: #86efac;
+  --tt-onboarding-badge-bg-hover: #bbf7d0;
+  --tt-onboarding-badge-bg-active: #bbf7d0;
   --tt-negative-soft: rgb(220 38 38 / 0.08);
   --tt-warning-soft: rgb(180 83 9 / 0.1);
   --tt-info-soft: rgb(2 132 199 / 0.1);

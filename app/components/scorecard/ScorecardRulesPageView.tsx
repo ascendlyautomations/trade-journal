@@ -14,7 +14,7 @@ import ScorecardTradingScorecardCard from "./ScorecardTradingScorecardCard"
 import TradingRulesConfiguredSummary from "./TradingRulesConfiguredSummary"
 
 type Props = {
-  result: ScorecardResult
+  result: ScorecardResult | null
   scopeLabel: string
   scopeFilters: ScorecardScopeFilters
   onScopeChange: (patch: Partial<ScorecardScopeFilters>) => void
@@ -48,8 +48,8 @@ export default function ScorecardRulesPageView({
   accounts,
   copyGroups,
 }: Props) {
-  const rulesEnabled = totalTradesInScope > 0
-  const rulesContext = useTradingRulesCompliance(userId, filteredTrades, rulesEnabled)
+  const complianceEnabled = totalTradesInScope > 0
+  const rulesContext = useTradingRulesCompliance(userId, filteredTrades, complianceEnabled)
   const accountLabel = resolveAccountLabel(scopeFilters.accountFilter, accounts)
 
   return (
@@ -62,17 +62,27 @@ export default function ScorecardRulesPageView({
         copyGroups={copyGroups}
       />
 
-      <div className="tt-scorecard-v2-hero-split">
-        <ScorecardTradingScorecardCard result={result} scopeLabel={scopeLabel} />
-        <ScorecardDisciplineBreakdown result={result} />
-      </div>
+      {result ? (
+        <div className="tt-scorecard-v2-hero-split">
+          <ScorecardTradingScorecardCard result={result} scopeLabel={scopeLabel} />
+          <ScorecardDisciplineBreakdown result={result} />
+        </div>
+      ) : (
+        <section className="tt-scorecard-v2-card" data-testid="scorecard.detail.emptyScope">
+          <h2 className="text-sm font-semibold text-[color:var(--tt-text)]">Trading Scorecard</h2>
+          <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
+            No trades match this scope ({scopeLabel}). Adjust filters or log trades to unlock scorecard
+            metrics. You can still review and edit your trading rules below.
+          </p>
+        </section>
+      )}
 
       <ScorecardPsychologyNavCards proFeatureUnlocked={proFeatureUnlocked} />
 
       <ScorecardRulesComplianceSection
         userId={userId}
         trades={filteredTrades}
-        enabled={rulesEnabled}
+        enabled={complianceEnabled}
       />
 
       <TradingRulesConfiguredSummary

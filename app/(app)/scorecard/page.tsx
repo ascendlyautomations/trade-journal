@@ -135,21 +135,28 @@ export default function ScorecardRulesPage() {
   }
 
   if (hydration.status === "empty") {
-    return shell(
-      <>
-        <ScorecardRulesScopeOnly
-          scopeFilters={scopeFilters}
-          onScopeChange={onScopeChange}
-          scopeLabel={hydration.scopeLabel}
-          accounts={accounts}
-          copyGroups={copyGroups}
-        />
+    if (!user?.id) {
+      return shell(
         <ScorecardStateCard testId="scorecard.page.empty">
           <p className="text-sm text-[color:var(--tt-text-secondary)]">
-            No trades match this scope ({hydration.scopeLabel}). Adjust filters or log trades.
+            Sign in to view your scorecard and trading rules.
           </p>
         </ScorecardStateCard>
-      </>
+      )
+    }
+    return shell(
+      <ScorecardRulesPageView
+        result={null}
+        scopeLabel={hydration.scopeLabel}
+        scopeFilters={scopeFilters}
+        onScopeChange={onScopeChange}
+        userId={user.id}
+        filteredTrades={hydration.filteredTrades}
+        totalTradesInScope={hydration.totalTradesInScope}
+        proFeatureUnlocked={proFeatureUnlocked}
+        accounts={accounts}
+        copyGroups={copyGroups}
+      />
     )
   }
 
@@ -191,13 +198,5 @@ export default function ScorecardRulesPage() {
         copyGroups={copyGroups}
       />
     </>
-  )
-}
-
-function ScorecardRulesScopeOnly(props: React.ComponentProps<typeof ScorecardRulesScopeToolbar>) {
-  return (
-    <div className="mb-4">
-      <ScorecardRulesScopeToolbar {...props} />
-    </div>
   )
 }

@@ -32,7 +32,7 @@ export default function CreateClipPage() {
       title="Create Clip"
       subtitle="Share a short vertical trading video with your followers."
       backHref="/feed"
-      primaryLabel="Publish"
+      primaryLabel="Upload Clip"
       primaryBusy={primaryBusy}
       primaryDisabled={primaryDisabled}
       onPrimary={invokePrimary}
