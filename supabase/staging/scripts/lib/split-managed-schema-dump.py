@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import sys
-from typing import Iterable, List, Sequence
+from typing import List, Sequence
 
 MANAGED_SCHEMAS = frozenset({"auth", "storage", "realtime", "graphql_public", "extensions"})
 
@@ -43,53 +43,182 @@ _EXCLUDE_PATTERNS: Sequence[re.Pattern[str]] = (
     re.compile(r"^SELECT\s+pg_catalog\.set_config\b", re.I),
 )
 
-_STORAGE_POLICY = re.compile(r"^(?:DROP\s+POLICY|CREATE\s+POLICY)\b.*\bON\s+storage\.", re.I | re.S)
+_STORAGE_POLICY = re.compile(
+    r"(?:DROP\s+POLICY|CREATE\s+POLICY)\b.*\bON\s+storage\.", re.I | re.S
+)
 _STORAGE_GRANT = re.compile(
-    r"^(?:GRANT|REVOKE)\b.*\bON\s+(?:TABLE\s+)?storage\.(?:objects|buckets)\b", re.I | re.S
+    r"(?:GRANT|REVOKE)\b.*\bON\s+(?:TABLE\s+)?storage\.(?:objects|buckets)\b", re.I | re.S
 )
 _AUTH_USERS_TRIGGER = re.compile(
-    r"^(?:DROP\s+TRIGGER|CREATE\s+TRIGGER|ALTER\s+TABLE)\b.*\bauth\.users\b", re.I | re.S
+    r"(?:DROP\s+TRIGGER|CREATE\s+TRIGGER|ALTER\s+TABLE)\b.*\bauth\.users\b", re.I | re.S
+)
+_MANAGED_TRIGGER = re.compile(
+    r"^\s*(?:DROP\s+TRIGGER|CREATE\s+TRIGGER)\b", re.I | re.M
 )
 _AUTH_TRIGGER_NAME = re.compile(r"\bon_auth_user_created\b", re.I)
 
+# psql meta-commands and dump chrome (not SQL statements).
+_PSQL_META = re.compile(r"^\\[a-zA-Z]")
+
 
 def split_sql_statements(sql: str) -> List[str]:
-    """Split pg_dump plain SQL into statements, respecting dollar-quoted bodies."""
+    """Split pg_dump plain SQL on semicolons outside quotes, dollar-quotes, and comments."""
     statements: List[str] = []
     buf: List[str] = []
-    in_dollar_body = False
+    i = 0
+    n = len(sql)
+    state = "normal"  # normal | squote | dquote | dollar | line_comment | block_comment
+    dollar_tag: str | None = None
 
-    for raw_line in sql.splitlines():
-        line = raw_line.rstrip()
-        stripped = line.strip()
-        if not buf and (not stripped or stripped.startswith("--")):
+    def append(ch: str) -> None:
+        buf.append(ch)
+
+    def flush() -> None:
+        text = "".join(buf).strip()
+        buf.clear()
+        if not text:
+            return
+        if _statement_is_nontrivial(text):
+            statements.append(text)
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        if state == "line_comment":
+            append(ch)
+            if ch == "\n":
+                state = "normal"
+            i += 1
             continue
-        buf.append(line)
 
-        if in_dollar_body:
-            if stripped.endswith(";") and "$$" in stripped:
-                statements.append("\n".join(buf).strip())
-                buf = []
-                in_dollar_body = False
+        if state == "block_comment":
+            append(ch)
+            if ch == "*" and nxt == "/":
+                append(nxt)
+                i += 2
+                state = "normal"
+                continue
+            i += 1
             continue
 
-        if re.search(r"\bAS\s+\$\$", line, re.I):
-            in_dollar_body = True
+        if state == "squote":
+            append(ch)
+            if ch == "'":
+                if nxt == "'":
+                    append(nxt)
+                    i += 2
+                    continue
+                state = "normal"
+            i += 1
             continue
 
-        if stripped.endswith(";"):
-            statements.append("\n".join(buf).strip())
-            buf = []
+        if state == "dquote":
+            append(ch)
+            if ch == '"':
+                if nxt == '"':
+                    append(nxt)
+                    i += 2
+                    continue
+                state = "normal"
+            i += 1
+            continue
 
-    if buf:
-        statements.append("\n".join(buf).strip())
+        if state == "dollar":
+            if ch == "$":
+                if dollar_tag == "":
+                    if nxt == "$":
+                        append("$$")
+                        i += 2
+                        state = "normal"
+                        dollar_tag = None
+                        continue
+                else:
+                    j = i + 1
+                    while j < n and sql[j] != "$" and (sql[j].isalnum() or sql[j] == "_"):
+                        j += 1
+                    if j < n and sql[j] == "$" and sql[i + 1 : j] == dollar_tag:
+                        append(sql[i : j + 1])
+                        i = j + 1
+                        state = "normal"
+                        dollar_tag = None
+                        continue
+            append(ch)
+            i += 1
+            continue
+
+        # normal
+        if ch == "-" and nxt == "-":
+            state = "line_comment"
+            append(ch)
+            append(nxt)
+            i += 2
+            continue
+        if ch == "/" and nxt == "*":
+            state = "block_comment"
+            append(ch)
+            append(nxt)
+            i += 2
+            continue
+        if ch == "'":
+            state = "squote"
+            append(ch)
+            i += 1
+            continue
+        if ch == '"':
+            state = "dquote"
+            append(ch)
+            i += 1
+            continue
+        if ch == "$":
+            if nxt == "$":
+                dollar_tag = ""
+                state = "dollar"
+                append("$$")
+                i += 2
+                continue
+            j = i + 1
+            while j < n and sql[j] != "$" and (sql[j].isalnum() or sql[j] == "_"):
+                j += 1
+            if j < n and sql[j] == "$":
+                dollar_tag = sql[i + 1 : j]
+                state = "dollar"
+                append(sql[i : j + 1])
+                i = j + 1
+                continue
+            append(ch)
+            i += 1
+            continue
+        if ch == ";":
+            append(ch)
+            flush()
+            i += 1
+            continue
+
+        append(ch)
+        i += 1
+
+    flush()
     return statements
+
+
+def _statement_is_nontrivial(text: str) -> bool:
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("--"):
+            continue
+        if _PSQL_META.match(s):
+            return False
+        return True
+    return False
 
 
 def _first_sql_line(statement: str) -> str:
     for line in statement.splitlines():
         s = line.strip()
         if not s or s.startswith("--"):
+            continue
+        if _PSQL_META.match(s):
             continue
         return s
     return ""
@@ -117,6 +246,9 @@ def classify_statement(statement: str) -> str:
     for pat in _EXCLUDE_PATTERNS:
         if pat.search(head):
             return "exclude"
+
+    if _MANAGED_TRIGGER.search(statement):
+        return "exclude"
 
     if _managed_schema_reference(statement):
         return "error"
@@ -147,14 +279,26 @@ def filter_managed_dump(sql: str) -> str:
     if not any(_AUTH_TRIGGER_NAME.search(s) for s in included):
         raise SystemExit("filtered output missing auth.on_auth_user_created trigger statements")
 
-    if not any(_STORAGE_POLICY.search(s) for s in included):
-        raise SystemExit("filtered output missing storage.objects/buckets policies")
+    source_has_storage_policies = any(
+        _STORAGE_POLICY.search(stmt) or _STORAGE_GRANT.search(stmt) for stmt in split_sql_statements(sql)
+    )
+    output_has_storage_policies = any(
+        _STORAGE_POLICY.search(s) or _STORAGE_GRANT.search(s) for s in included
+    )
+    if source_has_storage_policies and not output_has_storage_policies:
+        raise SystemExit("filtered output missing storage.objects/buckets policies present in source dump")
 
     header = (
         "-- TradeTraxs platform custom hooks (generated; do not edit by hand)\n"
         "-- Apply after schema_application.sql on a fresh Supabase staging project.\n"
-        "\\set ON_ERROR_STOP on\n\n"
+        "\\set ON_ERROR_STOP on\n"
     )
+    if not output_has_storage_policies:
+        header += (
+            "-- platform-storage-policies: production managed pg_dump had none; "
+            "rely on Supabase staging branch storage RLS defaults (verify post-restore).\n"
+        )
+    header += "\n"
 
     def sort_key(s: str) -> tuple[int, str]:
         upper = s.lstrip().upper()

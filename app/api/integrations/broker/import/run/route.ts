@@ -5,6 +5,7 @@ import {
   runBrokerManualImportBatch,
 } from "@/lib/brokerImport/brokerManualImport"
 import { isRithmicDevelopmentIntegrationEnabled } from "@/lib/integrations/rithmic/rithmicDevIntegration"
+import { consumeBrokerApiRateLimit } from "@/lib/server/brokerApiRateLimit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -22,6 +23,11 @@ export async function POST(req: Request) {
   const user = await getRouteUser(req)
   if (!user?.id) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const rate = await consumeBrokerApiRateLimit(user.id, "broker_import_batch")
+  if (!rate.allowed) {
+    return consumeBrokerApiRateLimit.rateLimitResponse(rate.retryAfterSec)
   }
 
   let body: Body = {}

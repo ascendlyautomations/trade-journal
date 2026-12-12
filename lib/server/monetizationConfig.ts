@@ -115,16 +115,36 @@ export async function loadEffectiveMonetizationFlags(
   return (await loadMonetizationConfigSnapshot(supabase, userId)).flags
 }
 
+export type EntitlementEnforcementMode =
+  | "enforced"
+  | "disabled"
+  | "unavailable"
+
+/**
+ * Resolves global entitlement enforcement for server-side gates.
+ * - enforced: Free-plan limits apply
+ * - disabled: explicit off in settings row
+ * - unavailable: settings row missing or query failed (fail closed for privileged BFF routes)
+ */
+export async function resolveEntitlementEnforcementMode(
+  supabase: SupabaseClient
+): Promise<EntitlementEnforcementMode> {
+  try {
+    const settings = await loadMonetizationGlobalSettings(supabase)
+    if (!settings) return "unavailable"
+    return settings.entitlementEnforcementEnabled ? "enforced" : "disabled"
+  } catch {
+    return "unavailable"
+  }
+}
+
 /** Global Free-plan limit switch. Missing config stays off (do not newly restrict). */
 export async function entitlementEnforcementEnabled(
   supabase: SupabaseClient
 ): Promise<boolean> {
-  try {
-    const settings = await loadMonetizationGlobalSettings(supabase)
-    return settings?.entitlementEnforcementEnabled === true
-  } catch {
-    return false
-  }
+  const mode = await resolveEntitlementEnforcementMode(supabase)
+  if (mode === "unavailable") return false
+  return mode === "enforced"
 }
 
 export async function loadLaunchAccessPolicy(

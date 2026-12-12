@@ -10,6 +10,9 @@ export type DurableRateLimitAction =
   | "ai_psychology_coach"
   | "ai_screenshot_extract"
   | "livekit_broadcast_control"
+  | "broker_sync_manual"
+  | "broker_import_batch"
+  | "broker_oauth_authorize"
 
 const RULES: Record<DurableRateLimitAction, WindowRule[]> = {
   ai_analyze_trade: [
@@ -28,6 +31,17 @@ const RULES: Record<DurableRateLimitAction, WindowRule[]> = {
     { windowSeconds: 60, maxCount: 20 },
     { windowSeconds: 3600, maxCount: 120 },
   ],
+  // Manual broker sync/preview/cancel per mapping; complements 120s sync lock per account.
+  broker_sync_manual: [
+    { windowSeconds: 60, maxCount: 8 },
+    { windowSeconds: 3600, maxCount: 60 },
+  ],
+  // Multi-account import batch (`broker/import/run`); one request may cover several mappings.
+  broker_import_batch: [
+    { windowSeconds: 60, maxCount: 5 },
+    { windowSeconds: 3600, maxCount: 30 },
+  ],
+  broker_oauth_authorize: [{ windowSeconds: 3600, maxCount: 12 }],
 }
 
 function windowStartIso(now: Date, windowSeconds: number): string {

@@ -27,6 +27,19 @@ export async function markConversationReadForUser(
   userId: string,
   conversationId: string
 ): Promise<void> {
+  const { data: participant, error: participantError } = await db
+    .from("conversation_participants")
+    .select("user_id")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId)
+    .maybeSingle()
+
+  if (participantError) {
+    console.error("[guardedMarkRead] conversation participant:", participantError)
+    return
+  }
+  if (!participant?.user_id) return
+
   const { data: latest, error: latestError } = await db
     .from("messages")
     .select("id, created_at, sender_id")
@@ -139,6 +152,8 @@ export async function markRoomReadForUser(
     console.error("[guardedMarkRead] room member read:", memberError)
     return
   }
+
+  if (!member) return
 
   const needsMemberUpdate = cursorIsBehind(
     member?.last_read_at,

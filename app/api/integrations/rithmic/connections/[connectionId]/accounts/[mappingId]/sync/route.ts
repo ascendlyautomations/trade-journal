@@ -9,6 +9,7 @@ import {
   isRithmicDevelopmentIntegrationEnabled,
   rithmicDevelopmentIntegrationDisabledResponse,
 } from "@/lib/integrations/rithmic/rithmicDevIntegration"
+import { consumeBrokerApiRateLimit } from "@/lib/server/brokerApiRateLimit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -46,6 +47,11 @@ export async function POST(req: Request, context: RouteContext) {
   })
   if (!owned) {
     return Response.json({ error: "Connection not found." }, { status: 404 })
+  }
+
+  const rate = await consumeBrokerApiRateLimit(user.id, "broker_sync_manual")
+  if (!rate.allowed) {
+    return consumeBrokerApiRateLimit.rateLimitResponse(rate.retryAfterSec)
   }
 
   const summary = await syncRithmicBrokerAccount(integrationDb, {

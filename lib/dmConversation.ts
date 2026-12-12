@@ -120,9 +120,8 @@ export async function ensureDmConversation(
     return { ok: true, conversationId: existingId, existing: true }
   }
 
-  const { data: blocked } = await client.rpc("users_have_active_block", {
-    p_user_a: currentUserId,
-    p_user_b: otherUserId,
+  const { data: blocked } = await client.rpc("users_have_active_block_with_peer", {
+    p_peer_id: otherUserId,
   })
   if (blocked === true) {
     return {
