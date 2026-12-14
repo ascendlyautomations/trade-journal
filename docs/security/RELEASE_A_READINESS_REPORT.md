@@ -1,8 +1,8 @@
 # Release A readiness report
 
-**Date:** 2026-12-12  
-**Isolated branch:** `release/security-a` @ `7dadd4c8` (worktree: `/Users/TradeTraxs/Developer/trade-journal-release-a`)  
-**Baseline:** `main` @ `f6ecada8` (production line)  
+**Date:** 2026-12-13 (final preflight appended)  
+**Isolated branch:** `release/security-a` @ **`3741e12c899fdbb821848f896f86378bbb7a13eb`** (worktree: `/Users/TradeTraxs/Developer/trade-journal-release-a`)  
+**Baseline:** `main` @ **`f6ecada81beabd47547b0abdc81b19d8e669313f`** (`origin/main` matches)  
 **Staging reference (regression target):** `vasclfbyzwlhngbiwiaq` — HTTP regressions only; **no** schema changes or media migration in this validation pass.
 
 ---
@@ -201,7 +201,130 @@ Monitor: first signup, creator redeem, broker sync, DM thread open, private room
 
 ---
 
-## 10. Operator commands (local)
+## 10. Final production deployment preflight (2026-12-13)
+
+### 10.1 Release isolation verification
+
+| Check | Result |
+|-------|--------|
+| **Release commit** | `3741e12c899fdbb821848f896f86378bbb7a13eb` (3 commits on `release/security-a` since `main`) |
+| **`main` / `origin/main`** | `f6ecada81beabd47547b0abdc81b19d8e669313f` |
+| **Vercel production deployment** | Latest Ready prod: `dpl_BGfgcaSdMeTVGq3k9FtYmNgW9h6E` (created **2026-11-30**, alias `tradetraxs-git-main-…`) — **git SHA not exposed via `vercel inspect` CLI** |
+| **Deployed baseline (inferred)** | **`f6ecada8`** — matches `origin/main`; operator should confirm **Git commit** on that deployment in Vercel dashboard before cutover |
+| **Diff vs deployed baseline** | `git diff f6ecada8..3741e12c` → **71 files**, +8880 / −69 lines (see §2.3–§4); **no** `native-ios/` changes |
+| **V2 / monetization UI** | **None** in diff (no `app/components/monetization/*` TraxPro chrome, no V2 canvas CSS) |
+| **Private media / P4-17** | **None** in app code; **no** `lib/messaging/privateMedia*`; **no** Release B migrations on branch |
+| **Committed secrets / `.env`** | **None** — `.env.local` not tracked; only `.example` env templates in tree |
+
+**Application delta vs `main` (non-doc):** 5 broker integration API routes, 10 `lib/` security modules, `package.json` test scripts, 8 migrations + 7 rollbacks, staging regression scripts.
+
+**Unchanged on Release A (already on `main`):** `app/api/creator/redeem/route.ts` (service-role RPC — critical for Phase 1 cutover).
+
+### 10.2 Database compatibility (production-equivalent, read-only)
+
+| Check | Production (`fobudrkniacatvilbofw`) | Release A dependency |
+|-------|-------------------------------------|----------------------|
+| `202612*` migrations applied | **None** | All 8 required |
+| B1/B2/P4-17 objects | `private_media_objects` **absent**; no `realtime_*_from_topic` | Release A SQL has **zero** references to B1/B2/P4-17 objects (verified grep on `supabase/migrations/202612*.sql`) |
+| Prerequisites | `free_plan_limits_enforced`, `rpc_v1_conversation_thread_message_row`, `rooms`/`messages` RLS, `bug-reports` / `email-assets` buckets **present** | Compatible |
+| `trading_preferences_enforce_free_tier` | **Not** on prod yet | Migration **#1** adds function + trigger (does not conflict with existing `trading_preferences_*` triggers) |
+| Staging DB with B1 | Release A migrations **do not require** B1 at apply time; staging HTTP storage script includes B1 cases — **not** prod gate for Release A |
+
+**Rollback completeness:** Rollback SQL exists for migrations **2–8**. Migration **#1** has **no** dedicated rollback file — reverse via migration body (drop trigger/function) if needed.
+
+**Entitlements:** Migrations do **not** disable `entitlement_enforcement_enabled` or bulk-alter `is_pro` / creator flags. **Release B env flags** absent from Release A web code.
+
+### 10.3 Production recovery (operator confirmation required)
+
+| Mechanism | Documentation |
+|-----------|----------------|
+| **Supabase org plan** | **Pro** (`tier_pro`) — daily backups and **point-in-time recovery (PITR)** are included per Supabase Pro; **exact retention window and latest backup timestamp** must be confirmed in **Supabase Dashboard → Database → Backups** before apply |
+| **Latest backup / PITR** | **Not queried via API in this pass** — treat as **blocker** until operator records timestamp + chosen restore point |
+| **DB rollback** | Apply `supabase/migrations/rollbacks/*.sql` **newest → oldest** (8→2); manual undo for #1 if needed; **does not** remove data written under new policies |
+| **Web rollback** | Redeploy **previous Vercel production deployment** (`dpl_…` or prior Ready) — **independent** of database; rolling back Vercel **does not** revert SQL |
+| **Limitations** | RPC grant revokes and dropped storage policies **persist** after web rollback until SQL rollback; user-generated data created under new rules remains; no automatic entitlement reconciliation |
+
+### 10.4 Coordinated deployment sequence (backward-compatible)
+
+**Maintenance window:** **Not strictly required** if sequencing below is followed; a **short coordinated window (~15–30 min)** is **recommended** so broker Phase 3 and Phase 1 EXECUTE changes never overlap with an old web binary.
+
+| Step | Action | Rationale |
+|------|--------|-----------|
+| **0** | Record Supabase backup/PITR + Vercel prod git SHA | Recovery baseline |
+| **1** | Merge `release/security-a` → `main` (approval) and **push** | Single production line |
+| **2** | **Deploy web** to Vercel production (Release A build) | Broker BFF ownership + rate limits + `requireAIFeatureEntitlement` fail-closed **before** Phase 3 table revoke |
+| **3** | **Smoke web** on prod URLs: creator redeem BFF (auth required), broker authorize route loads | Ensures service paths live |
+| **4** | Apply DB migrations **#1→#8** in order on `fobudrkniacatvilbofw` | Security DDL |
+| **5** | **Post-migration smoke** (§10.6) | Gate completion |
+| **6** | Monitor 30–60 min | Broker + creator + storage |
+
+**Creator redeem:** Prod web **already** uses `supabaseServiceRole` + `redeem_creator_access_code` on `main`. Phase 1 revokes client RPC — **safe once any** prod build with that BFF is live (satisfied today; redeploy still needed for broker/AI changes).
+
+**Broker:** Phase 3 revokes client table access — **requires** Release A broker routes deployed **before** migration #3.
+
+**iOS App Store binary:** No new binary required; uses existing DM/room RPCs; **private room invites** must use `rpc_v1_trade_room_invite_lookup` (already standard).
+
+**Storage:** B0 removes global `Allow reads`/`Allow uploads`; **uploads** remain via bucket-scoped INSERT policies; legacy public HTTP URLs for DM media unchanged.
+
+**Paid / creator entitlements:** No migration mass-updates; enforcement flag stays **on**.
+
+### 10.5 Go / no-go checklist
+
+| Item | Status |
+|------|--------|
+| Release commit | **`3741e12c899fdbb821848f896f86378bbb7a13eb`** |
+| Ordered migrations | See **§10.7** |
+| `entitlement_enforcement_enabled` | Keep **true** (no migration turns off) |
+| Release B flags | **N/A** on branch (none shipped) |
+| Preservation snapshot | `trade-journal-preservation-20261212-v2` verified |
+| Unit tests / build | Passed on worktree (see §5) |
+| Vercel prod SHA | **Confirm in dashboard** (CLI inconclusive) |
+| Supabase backup/PITR | **Confirm in dashboard** (blocker) |
+| Merge / push / migrate / deploy | **Not executed** — awaiting approval |
+
+**Post-deployment smoke (production):**
+
+1. Non-admin: `admin_list_users` → denied  
+2. Authenticated client: `redeem_creator_access_code` RPC → denied; **BFF** `/api/creator/redeem` → succeeds with valid test code (optional controlled test)  
+3. Broker: client `SELECT` on `broker_integration_connections` → denied; connected user can sync via app  
+4. Private room: slug `rooms` SELECT denied; invite RPC returns room for member flow  
+5. Storage metadata: no `Allow reads` policy with `true`  
+6. iOS/manual: open DM thread + room + invite deep link  
+
+**Rollback triggers:**
+
+- Widespread 42501/403 on core user RPCs (DM, feed bootstrap)  
+- Broker sync failure rate spike for connected accounts  
+- Creator redeem BFF errors after Phase 1  
+- Storage read failures on screenshots/message-audio for owned paths  
+
+**Recommendation:** **GO** for **approved merge + deploy** once operator confirms **§10.3** backups/PITR and **§10.1** Vercel git SHA (expected `f6ecada8` today). **NO-GO** for unmanned production apply until those two confirmations are logged.
+
+### 10.6 Eight ordered migration filenames
+
+1. `20261212000000_trading_preferences_free_tier_enforcement.sql`  
+2. `20261213120000_entitlement_security_phase1.sql`  
+3. `20261214120000_admin_security_phase2.sql`  
+4. `20261214140000_broker_security_phase3.sql`  
+5. `20261215120000_messaging_social_security_phase4a.sql`  
+6. `20261215130000_messaging_social_phase4a_channel_lobby_split.sql`  
+7. `20261216120000_storage_b0_legacy_policy_cleanup.sql`  
+8. `20261217120001_messaging_social_p4_11_rooms_select_invite.sql`  
+
+### 10.7 Required production environment settings
+
+| Variable / setting | Requirement |
+|------------------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Production project URL (`fobudrkniacatvilbofw`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Production service role (BFF redeem, broker, admin) |
+| `entitlement_enforcement_enabled` (DB) | **Remain `true`** — do not run entitlement correction SQL |
+| Release B flags (`TRADETRAXS_PRIVATE_*`, `NEXT_PUBLIC_TRADETRAXS_PRIVATE_*`) | **Unset or off** |
+| Stripe / OpenAI / broker OAuth | Existing prod values unchanged |
+
+---
+
+## 11. Operator commands (local)
 
 ```bash
 # Preservation already at:
@@ -216,3 +339,9 @@ npm run test:release-a-regression
 ```
 
 Primary `staging` workspace **unchanged** (229 dirty paths preserved).
+
+```bash
+# Full diff vs inferred production deploy:
+cd /Users/TradeTraxs/Developer/trade-journal-release-a
+git diff f6ecada8..3741e12c --stat
+```
