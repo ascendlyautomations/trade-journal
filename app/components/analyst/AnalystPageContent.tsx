@@ -52,6 +52,7 @@ export default function AnalystPageContent() {
     presentFeature,
     entitlementStatus,
     refreshEntitlement,
+    access,
   } = useProGate(profile)
   const canUseAnalyst = verifiedTraxPro
   const analystCatalogV2 =

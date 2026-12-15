@@ -4432,9 +4432,9 @@ function CommunityContent() {
       let audioUrl: string | null = null
 
       if (usePrivateRoomMedia && selectedRoom) {
-        const ext = payload.format === "webm" ? "webm" : "m4a"
+        const ext = payload.format.extension === "webm" ? "webm" : "m4a"
         const contentType =
-          payload.format === "webm" ? "audio/webm" : "audio/mp4"
+          payload.format.extension === "webm" ? "audio/webm" : "audio/mp4"
         const priv = await uploadPrivateRoomAudio(supabase, {
           room: selectedRoom,
           roomId: selectedRoomId,

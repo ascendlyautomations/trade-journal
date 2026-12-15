@@ -5,7 +5,9 @@ import PsychologyCoachEntryLink from "./PsychologyCoachEntryLink"
 import PsychologyAnalyticsComparisonCharts from "./PsychologyAnalyticsComparisonCharts"
 import PsychologyAnalyticsInsightList from "./PsychologyAnalyticsInsightList"
 import PsychologySummarySection from "./PsychologySummarySection"
-import PsychologyAnalyticsOverview from "./PsychologyAnalyticsOverview"
+import PsychologyAnalyticsOverview, {
+  psychologyInsightsDisclaimerText,
+} from "./PsychologyAnalyticsOverview"
 import type { PsychologyInsightCard } from "@/lib/psychology/reports/types"
 import type { ScopePsychologyTradeMetrics } from "@/lib/psychology/scopePsychologyTradeMetrics"
 import PsychologyAnalyticsMetricsRow from "./PsychologyAnalyticsMetricsRow"

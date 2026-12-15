@@ -32,7 +32,6 @@ import {
   type TrailingDrawdownResult,
 } from "@/lib/propfirmMetrics"
 import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
-import Link from "next/link"
 import CustomSelect from "@/app/components/CustomSelect"
 import EmptyState from "@/app/components/ui/EmptyState"
 import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"

@@ -252,7 +252,7 @@ export default function AchievementUploadModal({
     userId,
   })
 
-  const { verifiedTraxPro } = useProGate(planProfile)
+  const { verifiedTraxPro, access } = useProGate(planProfile)
   const isPro = verifiedTraxPro
 
   const loadAccounts = useCallback(async (uid: string) => {

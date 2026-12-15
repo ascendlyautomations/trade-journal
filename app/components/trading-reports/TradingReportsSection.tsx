@@ -112,7 +112,7 @@ const TradingReportsSection = forwardRef<
     restrictsPremiumFeatures && !reportsPreviewActive && !dashboardPreviewActive
   const journalTrades =
     reportsPreviewActive || dashboardPreviewActive
-      ? traxsProPreviewJournalTrades()
+      ? [...traxsProPreviewJournalTrades()]
       : trades
   const searchParams = useSearchParams()
   const router = useRouter()

@@ -2090,6 +2090,29 @@ export type Database = {
           },
         ]
       }
+      dm_push_notify_ledger: {
+        Row: {
+          created_at: string
+          message_id: string
+        }
+        Insert: {
+          created_at?: string
+          message_id: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_push_notify_ledger_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       early_access_campaigns: {
         Row: {
           award_limit: number
@@ -6876,6 +6899,7 @@ export type Database = {
           username: string
         }[]
       }
+      admin_list_admin_user_ids: { Args: never; Returns: string[] }
       admin_recent_audit: { Args: { p_limit?: number }; Returns: Json }
       admin_user_activity_counts: { Args: { p_target: string }; Returns: Json }
       affiliate_payout_balance: { Args: { p_user_id: string }; Returns: Json }
@@ -7995,6 +8019,15 @@ export type Database = {
           p_end: string
           p_mode?: string
           p_start: string
+        }
+        Returns: Json
+      }
+      rpc_v1_authorize_private_media_read: {
+        Args: {
+          p_bucket: string
+          p_conversation_id?: string | null
+          p_path: string
+          p_room_id?: string | null
         }
         Returns: Json
       }

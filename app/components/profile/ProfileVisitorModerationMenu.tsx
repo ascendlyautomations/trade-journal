@@ -9,12 +9,14 @@ type ProfileVisitorModerationMenuProps = {
   profileId: string
   displayName?: string | null
   viewerUserId?: string | null
+  triggerVariant?: "default" | "profileHeader"
 }
 
 export default function ProfileVisitorModerationMenu({
   profileId,
   displayName,
   viewerUserId,
+  triggerVariant,
 }: ProfileVisitorModerationMenuProps) {
   const moderation = useOptionalContentModeration()
   const reportRequest = useMemo(
@@ -40,6 +42,10 @@ export default function ProfileVisitorModerationMenu({
   if (!moderation || !reportRequest) return null
 
   return (
-    <ContentOverflowMenu onReport={onReport} onBlockUser={onBlockUser} />
+    <ContentOverflowMenu
+      onReport={onReport}
+      onBlockUser={onBlockUser}
+      triggerVariant={triggerVariant}
+    />
   )
 }

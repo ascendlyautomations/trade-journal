@@ -29,7 +29,7 @@ export function tradingRulesPreviewPreferenceContext(
     maxContractsPerTrade: 4,
     maxRiskPerTrade: 400,
     minAcceptableRr: 1.5,
-    allowedTradingDays: ["mon", "tue", "wed", "thu", "fri"],
+    allowedTradingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
     plannedStartMinute: 9 * 60 + 30,
     plannedEndMinute: 15 * 60 + 30,
     applyRulesToPastTrades: true,

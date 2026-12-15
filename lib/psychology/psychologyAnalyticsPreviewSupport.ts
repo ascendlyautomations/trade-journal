@@ -2,10 +2,10 @@ import type { TraderDailyCheckIn } from "@/lib/dailyCheckIn/types"
 import { buildPsychologyCoachDeterministicSummary } from "./reports/coach.ts"
 import { buildPsychologyAnalyticsReport } from "./reports/engine.ts"
 import { buildPsychologyCoachFacts } from "./reports/facts.ts"
+import type { PsychologyCoachSummary } from "./reports/coach.ts"
 import type {
   PsychologyAnalyticsReport,
   PsychologyCoachFacts,
-  PsychologyCoachSummary,
   PsychologyReportTrade,
 } from "./reports/types.ts"
 import {
@@ -31,6 +31,7 @@ function sampleTrade(
     followedPlan: true,
     executionRating: 4,
     ...extra,
+    mistakeType: extra.mistakeType ?? null,
   }
 }
 

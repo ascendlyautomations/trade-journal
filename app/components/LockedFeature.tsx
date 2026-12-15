@@ -29,7 +29,7 @@ export default function LockedFeature({
     return (
       <TraxProFeaturePreviewCard
         variant="teaser"
-        title={title}
+        title={title ?? "TraxPro feature"}
         feature={feature}
         className={className}
         showActions={false}

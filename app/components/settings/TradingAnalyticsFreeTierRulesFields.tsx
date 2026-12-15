@@ -48,7 +48,7 @@ export default function TradingAnalyticsFreeTierRulesFields({
       </p>
 
       <RulesField presentation={presentation} label="Preferred trading sessions" infoKey="preferredSessions">
-        <motionySessionChips prefs={prefs} saving={saving} chrome={chrome} onPatch={onPatch} />
+        <PreferredSessionChips prefs={prefs} saving={saving} chrome={chrome} onPatch={onPatch} />
       </RulesField>
 
       <RulesField presentation={presentation} label="Primary instrument" infoKey="primaryInstruments">
@@ -124,7 +124,7 @@ function RulesField({
   )
 }
 
-function motionySessionChips({
+function PreferredSessionChips({
   prefs,
   saving,
   chrome,

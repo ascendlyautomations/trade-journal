@@ -264,7 +264,7 @@ export default function InputTradeForm({
   const { isNativeIos } = usePlatformPresentation()
   const { user, profile: contextProfile } = useUserProfile()
   const userId = user?.id ?? null
-  const { fromError, presentLimit, enforceFreeLimits, verifiedTraxPro } =
+  const { fromError, presentLimit, enforceFreeLimits, verifiedTraxPro, access } =
     useProGate(contextProfile)
   const clientHasProAccess = verifiedTraxPro
 

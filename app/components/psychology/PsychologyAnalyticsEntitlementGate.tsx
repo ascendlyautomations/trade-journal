@@ -8,6 +8,7 @@ import TraxProSampleDataCallout from "@/app/components/monetization/TraxProSampl
 import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
 import { buildPsychologyAnalyticsSamplePresentation } from "@/lib/psychology/psychologyAnalyticsPreviewSupport"
+import { computeScopePsychologyTradeMetrics } from "@/lib/psychology/scopePsychologyTradeMetrics"
 
 type Props = {
   children: ReactNode
@@ -57,7 +58,9 @@ export default function PsychologyAnalyticsEntitlementGate({
           journalTrades={sample.journalTrades}
           checkIns={sample.checkIns}
           behavioralPatternCards={[]}
-          scopePsychologyMetrics={null}
+          scopePsychologyMetrics={computeScopePsychologyTradeMetrics(
+            sample.journalTrades
+          )}
           scopeLabel="Sample journal"
         />
         <TraxProFeaturePreviewCard

@@ -39,7 +39,7 @@ type Props = {
 export default function PostSetupImportModal({ open, onComplete }: Props) {
   const { showPopup, closePopup, feedbackModalProps } = useFeedbackPopup()
   const { user, profile } = useUserProfile()
-  const { verifiedTraxPro } = useProGate(profile)
+  const { verifiedTraxPro, access } = useProGate(profile)
   const clientHasProAccess = verifiedTraxPro
   const importCompletePendingRef = useRef(false)
   const creatingAccountRef = useRef(false)

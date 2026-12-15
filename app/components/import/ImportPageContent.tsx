@@ -45,7 +45,7 @@ type CreateAccountSavePayload = Parameters<CreateAccountModalProps["onSave"]>[0]
 export default function ImportPageContent() {
   useScrollPageTopOnMount()
   const { user, profile } = useUserProfile()
-  const { verifiedTraxPro } = useProGate(profile)
+  const { verifiedTraxPro, access } = useProGate(profile)
   const clientHasProAccess = verifiedTraxPro
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
 
