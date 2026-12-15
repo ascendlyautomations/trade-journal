@@ -66,3 +66,6 @@ native-ios/TradeTraxs/TradeTraxs/Config/Secrets.development.plist
 native-ios/TradeTraxs/TradeTraxs/Config/Development.lan
 .derivedData*/
 DerivedData/
+
+# Embedded Postgres benchmark clusters (regenerate: supabase/staging/benchmark/run-*.mjs)
+supabase/staging/benchmark/.pgdata*/

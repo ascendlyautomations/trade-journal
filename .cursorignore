@@ -1,0 +1,34 @@
+# Agent indexing exclusions — generated / disposable (see .cursor/rules/development-resource-management.mdc)
+node_modules/
+.next/
+out/
+build/
+coverage/
+DerivedData/
+.derivedData*/
+*.tsbuildinfo
+.vercel/
+
+# Local benchmark Postgres clusters (regenerate via supabase/staging/benchmark)
+supabase/staging/benchmark/.pgdata/
+supabase/staging/benchmark/.pgdata*/
+
+# Local benchmark outputs (gitignored)
+supabase/staging/benchmark/artifacts/
+
+# Load test outputs
+loadtest/out/
+loadtest/.recovery/
+
+# Secrets and local env (never index)
+.env*
+!.env*.example
+!**/.env.local.example
+!loadtest/.env.example
+!loadtest/.env.production-perf.example
+supabase/staging/fixtures/.credentials.local.json
+native-ios/TradeTraxs/TradeTraxs/Config/Secrets*.plist
+native-ios/TradeTraxs/TradeTraxs/Config/Development.lan
+
+# Large captures
+*.har

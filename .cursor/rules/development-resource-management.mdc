@@ -1,0 +1,106 @@
+---
+description: Disk, memory, build, worktree, and agent artifact guardrails (16 GB RAM / 256 GB disk Mac)
+alwaysApply: true
+---
+
+# Development resource management (TradeTraxs)
+
+**Environment:** 16 GB RAM, ~256 GB storage. Prefer reuse over duplication. **Implementation ≠ permission to build or test.**
+
+## Hard prohibitions (never without explicit user approval)
+
+- **New git worktrees** — inspect `git worktree list` first; reuse an existing tree.
+- **Custom Xcode DerivedData** paths (`-derivedDataPath`, per-session dirs).
+- **Simulator / XCTest device clones** — reuse existing simulators.
+- **Duplicate dev servers** — one compatible Next server per worktree/port/environment.
+- **Temporary PostgreSQL / benchmark `.pgdata-*`** — no new embedded instances unless authorized.
+- **Automatic Xcode builds, archives, or tests** — static inspection by default.
+
+## Xcode (native iOS)
+
+- **Never** run `xcodebuild`, archive, UI tests, or unit tests unless explicitly requested or approved.
+- Distinguish **static verification** vs successful compile/runtime test.
+- Reuse default **DerivedData**; do not rebuild unchanged targets; no parallel Xcode builds.
+- Disable parallel simulator testing when running authorized tests; report temp test devices as cleanup candidates afterward.
+- **Never** delete user simulators, archives, signing assets, or Xcode settings.
+
+### Protected devices (never erase, reset, or wipe app data without explicit approval)
+
+- **Screenshot Phone** — UUID `A8E01FD0-2D7E-4CA0-8E0C-03B67F70F86B`
+- **Nick R_l** — physical iPhone
+- All existing regular iOS simulators
+
+## Next.js / web
+
+- Before `next dev` / `next build`: find existing servers; reuse if worktree, port, and **staging vs production** match.
+- **Never** substitute production-connected for staging (or vice versa).
+- No production builds after routine edits unless requested; avoid extra `.next` trees.
+- Stop **agent-started** servers when done unless the user wants them kept.
+- **Never** kill unrelated user processes.
+
+## Git worktrees & git hygiene
+
+- No redundant repo copies or ad-hoc preservation snapshots.
+- Check `node_modules` before `npm install` / `npm ci`; do not install in every worktree by default.
+- **Never** remove a worktree with uncommitted work, unique commits, or important untracked files; user must approve removal.
+- **Never** `git add -A` blindly (exclude `.env*`, `**/fixtures/.credentials.local.json`, credentials).
+- **Never** `git clean -fdx`, `git reset --hard`, or equivalent without explicit authorization.
+
+## Supabase / benchmarks
+
+- Reuse compatible benchmark infra; stop embedded Postgres when finished.
+- Track `supabase/staging/benchmark/.pgdata-*`; never delete while postgres is bound to that dir.
+- **Never** delete migrations, rollback SQL, security evidence, or required fixtures.
+- Preserve staging/production isolation; **no production infra changes** for storage maintenance.
+
+## Agent storage & indexing
+
+- Honor `.cursorignore` / `.gitignore`; avoid indexing `node_modules`, `.next`, `.pgdata-*`, large artifacts.
+- No redundant logs, screenshots, repo snapshots, or massive repeated reports.
+- Do not manually edit active Cursor/Grok session databases.
+
+## Storage review thresholds (warn + report — not auto-delete)
+
+When approaching these sizes, **notify the user** and suggest review (do not delete automatically):
+
+| Location | Warn threshold |
+|----------|----------------|
+| `~/Library/Developer/Xcode/DerivedData` | **10 GiB** |
+| `~/Library/Developer/XCTestDevices` | **5 GiB** |
+| `<worktree>/.next` | **3 GiB** per worktree |
+| `~/Library/Application Support/Cursor` (session/state footprint) | **2 GiB** |
+| `~/.grok/agent-host-daemon/sessions` | **2 GiB** |
+| `supabase/staging/benchmark/.pgdata-*` combined (per worktree) | **1 GiB** |
+
+## Lightweight storage check (resource-intensive tasks)
+
+At the **start** and **end** of any user-authorized build, test, benchmark, install, or simulator operation, run (read-only):
+
+```bash
+df -h /System/Volumes/Data
+memory_pressure
+sysctl vm.swapusage
+du -sh ~/Library/Developer/Xcode/DerivedData 2>/dev/null
+du -sh ~/Library/Developer/XCTestDevices 2>/dev/null
+du -sh .next 2>/dev/null
+du -ch supabase/staging/benchmark/.pgdata-* 2>/dev/null | tail -1
+du -sh "$HOME/Library/Application Support/Cursor" 2>/dev/null
+du -sh "$HOME/.grok/agent-host-daemon/sessions" 2>/dev/null
+```
+
+Summarize deltas briefly at task end against the warning thresholds above.
+
+## Disk & memory action thresholds (before heavy work)
+
+| Available on `/System/Volumes/Data` | Action |
+|-------------------------------------|--------|
+| **> 50 GiB** | Normal (still need build/test authorization) |
+| **30–50 GiB** | Minimize new temp artifacts |
+| **< 30 GiB** | Stop before heavy ops; ask user |
+| **< 15 GiB** | Lightweight ops only; report storage issue |
+
+If memory pressure is elevated **or swap used > 4 GiB**, avoid new heavy processes and notify the user. These do **not** replace explicit build/test approval.
+
+## Temporary artifact lifecycle
+
+Inspect → estimate → reuse → run (if authorized) → stop temps → list new artifacts with sizes → propose disposable cleanup (exact paths; user approves). No destructive cleanup without explicit approval. Do not wipe useful caches after every task.
