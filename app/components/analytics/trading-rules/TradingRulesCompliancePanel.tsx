@@ -11,6 +11,8 @@ type Props = {
   error?: string | null
   onOpenTrade?: (tradeId: string) => void
   compact?: boolean
+  /** When true, omit the compliance score hero (e.g. Scorecard page already shows a ring). */
+  advancedOnly?: boolean
 }
 
 const cardClass =
@@ -81,6 +83,7 @@ export default function TradingRulesCompliancePanel({
   error,
   onOpenTrade,
   compact = false,
+  advancedOnly = false,
 }: Props) {
   const [impactOpen, setImpactOpen] = useState(false)
   const [timelineOpen, setTimelineOpen] = useState(false)
@@ -127,25 +130,27 @@ export default function TradingRulesCompliancePanel({
 
   return (
     <section className="space-y-3" data-testid="tradingRules.compliancePanel">
-      <div className={`${cardClass} ${dashboardInsightCardClass}`}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-300">
-              Compliance score
-            </p>
-            <p className="mt-1 text-3xl font-semibold tabular-nums text-white">
-              {score.adherencePercent != null ? `${score.adherencePercent}%` : "—"}
-            </p>
+      {!advancedOnly ? (
+        <div className={`${cardClass} ${dashboardInsightCardClass}`}>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-300">
+                Compliance score
+              </p>
+              <p className="mt-1 text-3xl font-semibold tabular-nums text-white">
+                {score.adherencePercent != null ? `${score.adherencePercent}%` : "—"}
+              </p>
+            </div>
+            <MotionStats score={score} />
           </div>
-          <MotionStats score={score} />
+          <p className="mt-3 text-xs leading-relaxed text-gray-400">
+            {score.explanation}
+            {analytics.usesHistoricalRevisions
+              ? " Rules active when each trade occurred use your saved revisions."
+              : ""}
+          </p>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-gray-400">
-          {score.explanation}
-          {analytics.usesHistoricalRevisions
-            ? " Rules active when each trade occurred use your saved revisions."
-            : ""}
-        </p>
-      </div>
+      ) : null}
 
       {!compact ? (
         <>

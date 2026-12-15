@@ -58,18 +58,20 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-pri
   color: var(--tt-error);
 }
 
-/* —— Neutralize legacy translucent utilities —— */
+/* —— Neutralize legacy translucent utilities (not form control surfaces) —— */
 [data-tt-trade-entry-v2] :is(
   .bg-\[\#0b1220\]\/60,
-  .bg-\[\#0f172a\],
-  .bg-\[\#0a1329\],
   .bg-\[\#1f2937\],
   .bg-white\/\[0\.03\],
-  .bg-white\/5,
   .bg-black\/20
 ) {
   background-color: var(--tt-surface-nested) !important;
 }
+
+/*
+ * Do not remap .bg-[#0f172a] / .bg-white/5 here — those classes were on inputs,
+ * textareas, and share rows and overrode --tt-surface-raised (textarea specificity bug).
+ */
 
 [data-tt-trade-entry-v2] :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-gray-600) {
   border-color: var(--tt-border) !important;
@@ -94,6 +96,8 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-pri
 [data-tt-trade-entry-v2] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 [data-tt-trade-entry-v2] textarea,
 [data-tt-trade-entry-v2] .tt-date-field--compact,
+[data-tt-trade-entry-v2] .tt-time-field,
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-share-panel,
 [data-tt-trade-entry-v2] [role="combobox"],
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-select-trigger,
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-account-trigger {
@@ -107,11 +111,32 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] input:not([type="check
     [type="radio"]
   ):not([type="file"]),
 html[data-tt-appearance="light"] [data-tt-trade-entry-v2] textarea,
+html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-date-field--compact,
+html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-time-field,
+html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-share-panel,
 html[data-tt-appearance="light"] [data-tt-trade-entry-v2] [role="combobox"],
 html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-select-trigger,
 html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-account-trigger {
-  background-color: #ffffff !important;
+  background-color: var(--tt-surface-raised) !important;
   border-color: var(--tt-border-strong) !important;
+}
+
+[data-tt-trade-entry-v2] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):disabled,
+[data-tt-trade-entry-v2] textarea:disabled,
+[data-tt-trade-entry-v2] .tt-date-field--compact:has(input:disabled),
+[data-tt-trade-entry-v2] .tt-time-field:has(input:disabled) {
+  background-color: var(--tt-surface-nested) !important;
+  border-color: var(--tt-border) !important;
+  color: var(--tt-text-disabled, var(--tt-text-muted));
+  opacity: 0.65;
+}
+
+[data-tt-trade-entry-v2] .tt-time-field .tt-time-field-input {
+  color: var(--tt-text);
+}
+
+[data-tt-trade-entry-v2] .tt-time-field .tt-time-field-input::placeholder {
+  color: var(--tt-text-placeholder);
 }
 
 [data-tt-trade-entry-v2] input::placeholder,
@@ -143,7 +168,7 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-acc
 }
 
 html[data-tt-appearance="light"] [data-tt-trade-entry-v2] input[type="checkbox"] {
-  background-color: #ffffff;
+  background-color: var(--tt-surface-raised);
 }
 
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-section label:has(input[type="checkbox"]) {
@@ -156,12 +181,12 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] input[type="checkbox"]
   min-height: 4.5rem;
   border: 1.5px dashed var(--tt-border-strong) !important;
   border-radius: var(--tt-radius-md);
-  background-color: var(--tt-surface-nested) !important;
+  background-color: var(--tt-surface-raised) !important;
   color: var(--tt-text-muted);
 }
 
 html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-media-upload {
-  background-color: #ffffff !important;
+  background-color: var(--tt-surface-raised) !important;
 }
 
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-media-upload:hover {
@@ -229,7 +254,7 @@ body:has(.tt-trade-entry-v2-modal) .tt-trade-entry-v2-portaled-menu {
 
 html[data-tt-appearance="light"] body:has([data-tt-trade-entry-v2]) .tt-trade-entry-v2-portaled-menu,
 html[data-tt-appearance="light"] body:has(.tt-trade-entry-v2-modal) .tt-trade-entry-v2-portaled-menu {
-  background-color: #ffffff !important;
+  background-color: var(--tt-surface-raised) !important;
   border-color: var(--tt-border-strong) !important;
 }
 
@@ -261,7 +286,7 @@ body:has([data-tt-trade-entry-v2]) .fixed.z-\[10070\]:not(.tt-trades-v2-portaled
 }
 
 html[data-tt-appearance="light"] body:has([data-tt-trade-entry-v2]) .fixed.z-\[10070\]:not(.tt-trades-v2-portaled-menu) {
-  background-color: #ffffff !important;
+  background-color: var(--tt-surface-raised) !important;
   border-color: var(--tt-border-strong) !important;
 }
 

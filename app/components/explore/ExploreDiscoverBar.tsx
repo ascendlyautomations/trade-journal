@@ -17,12 +17,7 @@ const CHIP_BASE =
   "tt-explore-v2-chip shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition"
 
 function chipClass(active: boolean) {
-  return (
-    CHIP_BASE +
-    (active
-      ? " tt-explore-v2-chip--active border-blue-400/50 bg-blue-500/25 text-white"
-      : " border-white/10 bg-white/5 text-gray-200 hover:border-white/20 hover:bg-white/10")
-  )
+  return CHIP_BASE + (active ? " tt-explore-v2-chip--active" : "")
 }
 
 type ExploreDiscoverBarProps = {
@@ -95,7 +90,7 @@ export default function ExploreDiscoverBar({
       </div>
 
       {showSubFilters ? (
-        <div className="space-y-2.5 border-t border-white/10 pt-3.5">
+        <div className="space-y-2.5 border-t border-[color:var(--tt-border)] pt-3.5">
           {availability.session ? (
             <FilterRow label="Session">
               {SESSION_OPTIONS.map((option) => (
@@ -155,7 +150,7 @@ function FilterRow({
 }) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <span className="w-20 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+      <span className="w-20 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]">
         {label}
       </span>
       <div className="flex min-w-0 flex-1 flex-wrap gap-2">

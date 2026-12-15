@@ -1152,9 +1152,9 @@ nonisolated struct DefaultMessageRepository: MessageRepository {
     private func usersHaveActiveBlock(me: String, them: String) async -> Bool {
         do {
             let data = try await supabase.database.rpcData(
-                functionName: "users_have_active_block",
+                functionName: "users_have_active_block_with_peer",
                 parametersJSON: try JSONEncoder().encode(
-                    MessageRPCParams.UserPair(p_user_a: me, p_user_b: them)
+                    MessageRPCParams.OtherUserID(p_other_user_id: them)
                 )
             )
             if let flag = try? JSONDecoder().decode(Bool.self, from: data) {

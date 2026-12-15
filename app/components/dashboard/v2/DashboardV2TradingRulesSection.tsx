@@ -8,6 +8,7 @@ type Props = {
   userId: string
   trades: readonly Record<string, unknown>[]
   enabled: boolean
+  freeTierRulesOnly?: boolean
   onOpenTrade?: (tradeId: string) => void
 }
 
@@ -15,9 +16,12 @@ export default function DashboardV2TradingRulesSection({
   userId,
   trades,
   enabled,
+  freeTierRulesOnly = false,
   onOpenTrade,
 }: Props) {
-  const rules = useTradingRulesCompliance(userId, trades, enabled)
+  const rules = useTradingRulesCompliance(userId, trades, enabled, {
+    freeTierOnly: freeTierRulesOnly,
+  })
 
   return (
     <section

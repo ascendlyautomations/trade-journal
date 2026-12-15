@@ -68,6 +68,7 @@ export default function AdminAffiliateApplicationsPage() {
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
+  const [adminUserId, setAdminUserId] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>("pending")
   const [rows, setRows] = useState<AffiliateApplicationRow[]>([])
   const [loading, setLoading] = useState(false)
@@ -131,6 +132,7 @@ export default function AdminAffiliateApplicationsPage() {
         return
       }
       if (!cancelled) {
+        setAdminUserId(check.userId)
         setAllowed(true)
         setChecking(false)
       }
@@ -285,9 +287,13 @@ export default function AdminAffiliateApplicationsPage() {
     setPendingAction("reject")
     setActionError(null)
     const notes = rejectNotes.trim()
+    const applicantId =
+      typeof selected.user_id === "string" ? selected.user_id : null
     const { error } = await adminRejectAffiliateApplication(supabase, {
       applicationId: selected.id,
       adminNotes: notes ? notes : null,
+      adminUserId,
+      targetUserId: applicantId,
     })
     setPendingAction(null)
     if (error) {

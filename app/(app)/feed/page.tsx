@@ -3538,29 +3538,43 @@ function FeedPageContent() {
                 : "max-md:px-3 md:contents"
             }
           >
-          <PlatformFeedModeToggle
-            mode={mode}
-            onModeChange={handleFeedModeChange}
-          />
-          <div data-tt-tour-target="feedContentFilters">
-            <FeedContentToggle
-              contentType={contentType}
-              onContentTypeChange={setContentType}
-            />
-          </div>
+            <div
+              data-tt-feed-chrome
+              className="tt-feed-v2-chrome-stack w-full min-w-0"
+            >
+              <div className="tt-feed-v2-nav-cluster w-full min-w-0 max-md:border-0 max-md:bg-transparent max-md:p-0">
+                <PlatformFeedModeToggle
+                  mode={mode}
+                  onModeChange={handleFeedModeChange}
+                />
+                <div
+                  data-tt-tour-target="feedContentFilters"
+                  className="w-full min-w-0"
+                >
+                  <FeedContentToggle
+                    contentType={contentType}
+                    onContentTypeChange={setContentType}
+                  />
+                </div>
+              </div>
 
-          {mode === "following" && user ? (
-            <div className={phoneClipsImmersive ? "max-md:hidden" : undefined}>
-              <FeedStoriesBar
-                currentUser={currentUserProfile}
-                currentUserHasStory={currentUserHasStory}
-                users={users}
-                storiesByUser={storiesByUser}
-                onStoryUpload={handleStoryFileSelect}
-                onOpenStory={openStory}
-              />
+              {mode === "following" && user ? (
+                <div
+                  className={`tt-feed-v2-stories-slot w-full min-w-0${
+                    phoneClipsImmersive ? " max-md:hidden" : ""
+                  }`}
+                >
+                  <FeedStoriesBar
+                    currentUser={currentUserProfile}
+                    currentUserHasStory={currentUserHasStory}
+                    users={users}
+                    storiesByUser={storiesByUser}
+                    onStoryUpload={handleStoryFileSelect}
+                    onOpenStory={openStory}
+                  />
+                </div>
+              ) : null}
             </div>
-          ) : null}
           </div>
 
           <FeedContentFilterSwipeSurface

@@ -47,10 +47,10 @@ function FeedReelCardActions({
   return (
     <div
       className={`${
-        tradeV2 ? "tt-feed-v2-trade-engagement" : FEED_CARD_ENGAGEMENT_ROW_CLASS
+        tradeV2 ? "tt-feed-v2-card-engagement" : FEED_CARD_ENGAGEMENT_ROW_CLASS
       }${phoneWeb ? " max-md:px-3" : ""}`}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="tt-feed-v2-reel-engagement-row flex items-center justify-between gap-3">
         <div className="min-w-0">
           <PostInteractionsEngagement
             post={post}

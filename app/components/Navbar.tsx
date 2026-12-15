@@ -608,8 +608,8 @@ export default function Navbar() {
   }
 
   type AnalyticsLinkItem = (typeof analyticsLinks)[number]
-  const { access } = useProGate(profile)
-  const isProUser = access !== "free"
+  const { showProLocks, verifiedTraxPro } = useProGate(profile)
+  const isProUser = verifiedTraxPro
 
   function analyticsLinkClassName(
     item: AnalyticsLinkItem,
@@ -623,7 +623,7 @@ export default function Navbar() {
           : "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5"
     const state = isActive(item.href)
       ? NAV_ITEM_ACTIVE
-      : item.proOnly && !isProUser
+      : item.proOnly && showProLocks
         ? NAV_ITEM_MUTED_HOVER_SURFACE
         : NAV_ITEM_INACTIVE_HOVER_SURFACE
     return `${base} ${state}`
@@ -641,7 +641,7 @@ export default function Navbar() {
         onClick={layout === "desktop" ? undefined : closeMobile}
       >
         {analyticsLinkLabel(item)}
-        {item.proOnly && !isProUser ? proBadge : null}
+        {item.proOnly && showProLocks ? proBadge : null}
       </IntentPrefetchLink>
     )
   }

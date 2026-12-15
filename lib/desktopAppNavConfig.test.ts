@@ -14,9 +14,8 @@ describe("desktopAppNavConfig", () => {
     assert.deepEqual(labels, [
       "Journal",
       "Community",
-      "Analytics & Tools",
-      "Prop & Finances",
-      "Progress & Data",
+      "Trading Tools",
+      "Progress",
       "Account",
     ])
     const journalIds = DESKTOP_APP_NAV_SECTIONS[0].items.map((i) => i.id)
@@ -25,17 +24,29 @@ describe("desktopAppNavConfig", () => {
       "trades",
       "calendar",
       "scorecard",
+      "psychology-analytics",
     ])
     const communityIds = DESKTOP_APP_NAV_SECTIONS[1].items.map((i) => i.id)
     assert.deepEqual(communityIds, [
       "feed",
       "profile-community",
-      "explore",
       "messages",
       "community",
+      "explore",
       "leaderboard",
+    ])
+    const tradingToolsIds = DESKTOP_APP_NAV_SECTIONS[2].items.map((i) => i.id)
+    assert.deepEqual(tradingToolsIds, [
+      "propfirm",
+      "payouts",
+      "expense-tracker",
+      "analyst",
+      "psychology-coach",
+      "backtest",
       "vault",
     ])
+    const progressIds = DESKTOP_APP_NAV_SECTIONS[3].items.map((i) => i.id)
+    assert.deepEqual(progressIds, ["achievements", "streaks"])
   })
 
   it("keeps unique navigation item ids", () => {
@@ -43,6 +54,7 @@ describe("desktopAppNavConfig", () => {
     assert.equal(new Set(ids).size, ids.length)
     assert.ok(ids.includes("profile-community"))
     assert.ok(!ids.includes("profile-footer"))
+    assert.ok(!ids.includes("import"))
   })
 
   it("routes Trading Payouts to journal withdrawals, not affiliate payouts", () => {
@@ -116,11 +128,10 @@ describe("desktopAppNavConfig", () => {
     assert.equal(isOwnProfileNavPath("/profile/insights", ownHref), true)
   })
 
-  it("labels Import Trades in Progress & Data", () => {
+  it("omits Import Trades from sidebar navigation", () => {
     const importItem = DESKTOP_APP_NAV_SECTIONS.flatMap((s) => s.items).find(
       (i) => i.id === "import"
     )
-    assert.ok(importItem)
-    assert.equal(importItem.label, "Import Trades")
+    assert.equal(importItem, undefined)
   })
 })

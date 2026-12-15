@@ -10,6 +10,8 @@ export type ScorecardScoreRingProps = {
   lineWidth?: number
   className?: string
   testId?: string
+  /** Center label layout: default (score + "Score"), outOf100 (/ 100), or percent (72%). */
+  centerVariant?: "default" | "outOf100" | "percent"
 }
 
 export default function ScorecardScoreRing({
@@ -20,6 +22,7 @@ export default function ScorecardScoreRing({
   lineWidth = 10,
   className,
   testId,
+  centerVariant = "default",
 }: ScorecardScoreRingProps) {
   const radius = (size - lineWidth) / 2
   const circumference = 2 * Math.PI * radius
@@ -74,17 +77,41 @@ export default function ScorecardScoreRing({
         style={{ padding: lineWidth }}
       >
         {score != null ? (
-          <>
+          centerVariant === "outOf100" ? (
+            <>
+              <span
+                className="tt-v2-metric font-bold leading-none"
+                style={{ fontSize: size * 0.26 }}
+              >
+                {score}
+              </span>
+              <span
+                className="font-medium leading-none text-[color:var(--tt-text-muted)]"
+                style={{ fontSize: Math.max(size * 0.11, 10) }}
+              >
+                / 100
+              </span>
+            </>
+          ) : centerVariant === "percent" ? (
             <span
-              className="tt-v2-metric font-bold leading-none"
-              style={{ fontSize: size * 0.28 }}
+              className="tt-v2-metric font-bold leading-none tabular-nums"
+              style={{ fontSize: size * 0.24 }}
             >
-              {score}
+              {score}%
             </span>
-            <span className="mt-0.5 text-[10px] font-medium text-[color:var(--tt-text-muted)]">
-              Score
-            </span>
-          </>
+          ) : (
+            <>
+              <span
+                className="tt-v2-metric font-bold leading-none"
+                style={{ fontSize: size * 0.28 }}
+              >
+                {score}
+              </span>
+              <span className="mt-0.5 text-[10px] font-medium text-[color:var(--tt-text-muted)]">
+                Score
+              </span>
+            </>
+          )
         ) : (
           <span
             className="text-center text-xs font-semibold leading-tight text-[color:var(--tt-text-secondary)]"

@@ -465,28 +465,27 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
     let mounted = true
     let loadGeneration = 0
 
-    const clearAuthState = () => {
-      loadGeneration += 1
-      removeProfileChannel()
-      const signedOutUserId = sessionUserIdRef.current
-      sessionUserIdRef.current = null
+    const tearDownScopedCachesForUser = (userId: string | null) => {
       clearAppDataCache()
       invalidateExploreSession()
       invalidateStoriesSession()
       clearStoryViewerSession()
       clearStorySignedMediaCache()
+      void import("./messaging/privateMediaSignedCache").then(
+        ({ clearAllPrivateMediaSignedCache }) => clearAllPrivateMediaSignedCache()
+      )
       clearAllTradeSocialCache()
       clearImageUrlCache()
       resetRoutePrefetchSession()
       resetDataPrefetchSession()
       resetNotificationRealtimeSession()
-      resetMessagingRealtimeSession(signedOutUserId ?? undefined)
+      resetMessagingRealtimeSession(userId ?? undefined)
       clearAllMessagesInboxSessions()
       clearAllRoomSessions()
       clearAllSessionUserDataCaches()
       void import("./backendV2/e2Batch4CacheInvalidation.ts").then(
         ({ invalidateBackendV2Batch4Caches }) =>
-          invalidateBackendV2Batch4Caches(signedOutUserId ?? undefined)
+          invalidateBackendV2Batch4Caches(userId ?? undefined)
       )
       clearSessionBootstrapCache()
       clearDashboardBootstrapCache()
@@ -501,22 +500,29 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
       clearThreadScrollSessions()
       clearPropFirmBootstrapCache()
       invalidateDailyCheckInSessionCache()
-      if (signedOutUserId) {
-        clearRoomCommunityCachesOnLogout(signedOutUserId)
-        invalidateProfileBootstrapCache({ viewerKey: signedOutUserId })
+      if (userId) {
+        clearRoomCommunityCachesOnLogout(userId)
+        invalidateProfileBootstrapCache({ viewerKey: userId })
+        clearFeedSessionsForUser(userId)
+        clearConversationSessionsForUser(userId)
+        clearConversationThreadCache(userId)
+        clearConversationThreadAliases(userId)
+        clearThreadReadLifecycle(userId)
+        clearThreadScrollSessions(userId)
       }
       clearProfilePreviewCache()
       clearAllNotificationsSessions()
       clearAllLeaderboardSessions()
       void clearAllNativeSilentCache()
-      if (signedOutUserId) {
-        clearFeedSessionsForUser(signedOutUserId)
-        clearConversationSessionsForUser(signedOutUserId)
-        clearConversationThreadCache(signedOutUserId)
-        clearConversationThreadAliases(signedOutUserId)
-        clearThreadReadLifecycle(signedOutUserId)
-        clearThreadScrollSessions(signedOutUserId)
-      }
+    }
+
+    const clearAuthState = () => {
+      loadGeneration += 1
+      loadGenerationRef.current = loadGeneration
+      removeProfileChannel()
+      const signedOutUserId = sessionUserIdRef.current
+      sessionUserIdRef.current = null
+      tearDownScopedCachesForUser(signedOutUserId)
       if (!mounted) return
       setUser(null)
       setProfileState(null)
@@ -843,6 +849,20 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
           )
         }
         return
+      }
+
+      const previousUserId = sessionUserIdRef.current
+      if (
+        previousUserId &&
+        nextUserId &&
+        previousUserId !== nextUserId &&
+        !isDemoUserId(previousUserId) &&
+        !isDemoUserId(nextUserId)
+      ) {
+        loadGeneration += 1
+        loadGenerationRef.current = loadGeneration
+        removeProfileChannel()
+        tearDownScopedCachesForUser(previousUserId)
       }
 
       if (nextUserId && !isDemoUserId(nextUserId)) {

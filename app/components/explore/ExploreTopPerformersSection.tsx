@@ -5,9 +5,12 @@ import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import EmptyState from "@/app/components/ui/EmptyState"
 import type { ExploreWeeklyTopPerformer } from "@/lib/exploreWeeklyTopPerformers"
 import { profilePath } from "@/lib/profileRoutes"
-
-const PANEL_CLASS =
-  "tt-explore-v2-panel rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4"
+import {
+  EXPLORE_V2_DISCOVERY_CARD_CLASS,
+  EXPLORE_V2_PANEL_CLASS,
+  EXPLORE_V2_SECTION_SUB_CLASS,
+  EXPLORE_V2_SECTION_TITLE_CLASS,
+} from "@/lib/exploreUi"
 
 const CATEGORY_TITLE: Record<ExploreWeeklyTopPerformer["category"], string> = {
   pnl: "Top P&L",
@@ -49,7 +52,7 @@ export default function ExploreTopPerformersSection({
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-xl border border-white/10 bg-white/5"
+              className={`${EXPLORE_V2_DISCOVERY_CARD_CLASS} h-28 animate-pulse`}
             />
           ))}
         </div>
@@ -62,7 +65,7 @@ export default function ExploreTopPerformersSection({
             <button
               type="button"
               onClick={onRetry}
-              className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+              className="tt-explore-v2-primary-btn"
             >
               Retry
             </button>
@@ -103,7 +106,7 @@ export default function ExploreTopPerformersSection({
                 className={
                   isHome
                     ? "tt-home-leaderboard-card group"
-                    : "group flex flex-col gap-3 rounded-xl border border-white/10 bg-gradient-to-br from-white/10 to-white/[0.03] p-3 transition hover:border-blue-400/30 hover:bg-white/10"
+                    : `group flex h-full flex-col gap-3 p-3 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`
                 }
               >
                 {isHome ? (
@@ -126,11 +129,11 @@ export default function ExploreTopPerformersSection({
                     className={
                       isHome
                         ? "tt-home-leaderboard-avatar"
-                        : "h-11 w-11 shrink-0 border border-white/10"
+                        : "h-11 w-11 shrink-0 border border-[color:var(--tt-border)]"
                     }
                   />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-white group-hover:text-blue-100">
+                    <p className="truncate font-semibold text-[color:var(--tt-text)] group-hover:text-[color:var(--tt-accent)]">
                       {displayName}
                     </p>
                     {performer.username ? (
@@ -140,11 +143,11 @@ export default function ExploreTopPerformersSection({
                     ) : null}
                   </div>
                 </div>
-                <div className="mt-auto border-t border-white/10 pt-2">
-                  <p className="text-[11px] uppercase tracking-wide text-gray-500">
+                <div className="mt-auto border-t border-[color:var(--tt-border)] pt-2">
+                  <p className="text-[11px] uppercase tracking-wide text-[color:var(--tt-text-muted)]">
                     {performer.metricLabel}
                   </p>
-                  <p className="text-lg font-semibold text-emerald-300">
+                  <p className="tt-explore-v2-metric-positive text-lg font-semibold">
                     {performer.metricDisplay}
                   </p>
                 </div>
@@ -161,21 +164,15 @@ export default function ExploreTopPerformersSection({
   }
 
   return (
-    <section className={PANEL_CLASS} aria-labelledby="explore-weekly-top-heading">
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <section className={EXPLORE_V2_PANEL_CLASS} aria-labelledby="explore-weekly-top-heading">
+      <div className="tt-explore-v2-section-head mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2
-            id="explore-weekly-top-heading"
-            className="text-sm font-semibold text-white md:text-base"
-          >
+          <h2 id="explore-weekly-top-heading" className={EXPLORE_V2_SECTION_TITLE_CLASS}>
             {periodTitle}
           </h2>
-          <p className="mt-0.5 text-xs text-gray-400">{periodSubtitle}</p>
+          <p className={EXPLORE_V2_SECTION_SUB_CLASS}>{periodSubtitle}</p>
         </div>
-        <Link
-          href="/leaderboard"
-          className="tt-explore-v2-link-btn shrink-0 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-blue-300 transition hover:border-blue-400/30 hover:bg-white/10 hover:text-blue-200 md:text-sm"
-        >
+        <Link href="/leaderboard" className="tt-explore-v2-link-btn shrink-0">
           View Leaderboard
         </Link>
       </div>

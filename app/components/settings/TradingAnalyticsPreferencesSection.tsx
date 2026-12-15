@@ -47,6 +47,18 @@ import {
   tradingRulesChrome,
   type TradingRulesPresentation,
 } from "@/lib/settings/tradingRulesSettingsChrome"
+import Link from "next/link"
+import { useUserProfile } from "@/lib/useUserProfile"
+import { useProGate } from "@/lib/useProGate"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
+import {
+  applyFreeTierTradingPreferenceDraft,
+  freeTierTradingPreferencesDirty,
+} from "@/lib/analytics/tradingRulesSettingsTier"
+import { tradingRulesPreviewPreferenceContext } from "@/lib/analytics/tradingRulesAnalyticsPreviewSupport"
+import TradingAnalyticsFreeTierRulesFields from "@/app/components/settings/TradingAnalyticsFreeTierRulesFields"
+import TradingRulesPremiumSettingsLockedSection from "@/app/components/settings/TradingRulesPremiumSettingsLockedSection"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
 
 type AccountOption = { id: string; name: string }
 
@@ -139,10 +151,26 @@ export default function TradingAnalyticsPreferencesSection({
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const saveGuardRef = useRef(createTradingRulesSaveGuard())
+  const { profile } = useUserProfile()
+  const { restrictsPremiumFeatures } = useProGate(profile)
+  const rulesPreviewActive = useTraxsProPreviewActive("tradingRules")
+  const restrictsPremiumRulesEditing = restrictsPremiumFeatures && !rulesPreviewActive
 
   useEffect(() => {
-    if (!userId) {
-      setLoading(false)
+    if (!userId || !rulesPreviewActive) return
+    const sample = tradingRulesPreviewPreferenceContext(userId)
+    if (!sample.global) return
+    setGlobalPrefs(sample.global)
+    setSavedGlobalPrefs(sample.global)
+    setOverrides([])
+    setSavedOverrides([])
+    setLoading(false)
+    setError(null)
+  }, [rulesPreviewActive, userId])
+
+  useEffect(() => {
+    if (!userId || rulesPreviewActive) {
+      if (!userId) setLoading(false)
       return
     }
     let cancelled = false
@@ -181,7 +209,7 @@ export default function TradingAnalyticsPreferencesSection({
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, rulesPreviewActive])
 
   const selectedOverride =
     overrides.find((row) => row.accountId === accountId) ??
@@ -189,7 +217,13 @@ export default function TradingAnalyticsPreferencesSection({
 
   const hasUnsavedChanges = useMemo(() => {
     if (!savedGlobalPrefs || !globalPrefs) return false
-    if (JSON.stringify(savedGlobalPrefs) !== JSON.stringify(globalPrefs)) return true
+    if (rulesPreviewActive) return false
+    if (restrictsPremiumRulesEditing) {
+      if (freeTierTradingPreferencesDirty(savedGlobalPrefs, globalPrefs)) return true
+    } else if (JSON.stringify(savedGlobalPrefs) !== JSON.stringify(globalPrefs)) {
+      return true
+    }
+    if (restrictsPremiumRulesEditing) return false
     const accountIds = new Set([
       ...savedOverrides.map((row) => row.accountId),
       ...overrides.map((row) => row.accountId),
@@ -203,7 +237,15 @@ export default function TradingAnalyticsPreferencesSection({
       if (JSON.stringify(draft) !== JSON.stringify(saved)) return true
     }
     return false
-  }, [globalPrefs, overrides, savedGlobalPrefs, savedOverrides, userId])
+  }, [
+    globalPrefs,
+    overrides,
+    restrictsPremiumRulesEditing,
+    rulesPreviewActive,
+    savedGlobalPrefs,
+    savedOverrides,
+    userId,
+  ])
 
   useEffect(() => {
     if (!hasUnsavedChanges) return
@@ -214,10 +256,32 @@ export default function TradingAnalyticsPreferencesSection({
     return () => window.removeEventListener("beforeunload", onBeforeUnload)
   }, [hasUnsavedChanges])
 
+  const allowedFreePatchKeys = useMemo(
+    () =>
+      new Set<keyof TradingPreferenceGlobal>([
+        "preferredSessions",
+        "primaryInstruments",
+        "allowedTradingDays",
+        "maxTradesPerDay",
+        "maxTradesPerDayScope",
+        "maxContractsPerTrade",
+      ]),
+    []
+  )
+
   function updateGlobal(patch: Partial<TradingPreferenceGlobal>) {
+    if (rulesPreviewActive) return
+    let nextPatch = patch
+    if (restrictsPremiumRulesEditing) {
+      const entries = Object.entries(patch).filter(([key]) =>
+        allowedFreePatchKeys.has(key as keyof TradingPreferenceGlobal)
+      )
+      if (entries.length === 0) return
+      nextPatch = Object.fromEntries(entries) as Partial<TradingPreferenceGlobal>
+    }
     setGlobalPrefs((current) => {
       const base = current ?? emptyTradingPreferenceGlobal(userId ?? "")
-      return { ...base, ...patch }
+      return { ...base, ...nextPatch }
     })
   }
 
@@ -236,15 +300,18 @@ export default function TradingAnalyticsPreferencesSection({
     if (!userId || !globalPrefs) return true
     if (!hasUnsavedChanges) return true
     const saveToken = saveGuardRef.current.begin()
+    if (rulesPreviewActive) return true
     const snapshotGlobal = globalPrefs
-    const snapshotOverrides = overrides
+    const snapshotOverrides = restrictsPremiumRulesEditing ? savedOverrides : overrides
     setSaving(true)
     setError(null)
     try {
-      const persistedGlobal = await saveTradingPreferenceGlobal(
-        supabase,
-        snapshotGlobal
-      )
+      const persistedGlobal = await saveTradingPreferenceGlobal(supabase, snapshotGlobal, {
+        preservePremiumFrom:
+          restrictsPremiumRulesEditing && savedGlobalPrefs
+            ? savedGlobalPrefs
+            : undefined,
+      })
       if (!saveGuardRef.current.isCurrent(saveToken)) return false
 
       let nextSaved = [...savedOverrides]
@@ -275,7 +342,16 @@ export default function TradingAnalyticsPreferencesSection({
         setSaving(false)
       }
     }
-  }, [globalPrefs, hasUnsavedChanges, overrides, savedOverrides, userId])
+  }, [
+    globalPrefs,
+    hasUnsavedChanges,
+    overrides,
+    restrictsPremiumRulesEditing,
+    rulesPreviewActive,
+    savedGlobalPrefs,
+    savedOverrides,
+    userId,
+  ])
 
   const discardChanges = useCallback(() => {
     if (savedGlobalPrefs) setGlobalPrefs(savedGlobalPrefs)
@@ -311,45 +387,89 @@ export default function TradingAnalyticsPreferencesSection({
 
   const prefs = globalPrefs
 
+  const saveBar = (
+    <div className={chrome.saveBar}>
+      <p className="text-sm text-gray-300">
+        {rulesPreviewActive
+          ? "Sample rules only — exit preview to edit your journal."
+          : hasUnsavedChanges
+            ? "You have unsaved trading rules."
+            : "All trading rules are saved."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={chrome.buttonSecondary}
+          disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+          onClick={() => discardChanges()}
+        >
+          Discard
+        </button>
+        <button
+          type="button"
+          className={chrome.buttonPrimary}
+          disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+          onClick={() => void saveAll()}
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+      </div>
+    </div>
+  )
+
+  if (restrictsPremiumRulesEditing) {
+    return (
+      <div className={chrome.stack}>
+        {rulesPreviewActive ? (
+          <TraxProPreviewBanner feature="premium_analytics" />
+        ) : null}
+        <p className={chrome.lede}>
+          Every answer is optional. A blank answer does not turn on a personal rule. Edits stay as
+          a draft until you tap Save.
+        </p>
+        {error ? <p className={chrome.error}>{error}</p> : null}
+        <Link
+          href="/scorecard"
+          className="block rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-4 py-3 text-sm font-semibold text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-nested)]"
+        >
+          View Trading Rules Analytics →
+        </Link>
+        {saveBar}
+        <TradingAnalyticsFreeTierRulesFields
+          prefs={prefs}
+          presentation={presentation}
+          saving={saving || rulesPreviewActive}
+          instrumentDraft={instrumentDraft}
+          onInstrumentDraftChange={setInstrumentDraft}
+          onError={setError}
+          onPatch={updateGlobal}
+        />
+        {!rulesPreviewActive ? <TradingRulesPremiumSettingsLockedSection /> : null}
+      </div>
+    )
+  }
+
   return (
     <div className={chrome.stack}>
+      {rulesPreviewActive ? (
+        <TraxProPreviewBanner feature="premium_analytics" />
+      ) : null}
       <p className={chrome.lede}>
         Every answer is optional. A blank answer does not assume a trading style
         or turn on a personal rule. Edits stay as a draft until you tap Save.
       </p>
       {error ? <p className={chrome.error}>{error}</p> : null}
 
-      <div className={chrome.saveBar}>
-        <p className="text-sm text-gray-300">
-          {hasUnsavedChanges
-            ? "You have unsaved trading rules."
-            : "All trading rules are saved."}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={chrome.buttonSecondary}
-            disabled={!hasUnsavedChanges || saving}
-            onClick={() => discardChanges()}
-          >
-            Discard
-          </button>
-          <button
-            type="button"
-            className={chrome.buttonPrimary}
-            disabled={!hasUnsavedChanges || saving}
-            onClick={() => void saveAll()}
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </div>
+      {saveBar}
 
       <TradingRuleTemplatesField
         current={prefs}
-        disabled={saving}
+        disabled={saving || rulesPreviewActive}
         presentation={presentation}
-        onApply={(patch: TradingRuleTemplateSuggestion) => updateGlobal(patch)}
+        onApply={(patch: TradingRuleTemplateSuggestion) => {
+          if (rulesPreviewActive) return
+          updateGlobal(patch)
+        }}
       />
 
       <section className={chrome.section}>

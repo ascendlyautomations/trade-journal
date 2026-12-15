@@ -233,18 +233,6 @@ function FeedPostCard({
         />
       )}
 
-      <FeedPostActions
-        post={post}
-        user={user}
-        commentCount={commentCount ?? comments.length}
-        likeMeta={likeMeta}
-        likeBusy={likeBusy}
-        onToggleLike={onToggleLike}
-        onOpenComments={handleOpenComments}
-        onSharePost={onSharePost}
-        tradeV2={useFeedV2}
-      />
-
       <FeedPostBody
         pnl={pnl}
         pnlDisplayable={pnlDisplayable}
@@ -266,6 +254,18 @@ function FeedPostCard({
         }
         tradeV2={useFeedV2}
         compact={useFeedV2 && !hasScreenshot}
+      />
+
+      <FeedPostActions
+        post={post}
+        user={user}
+        commentCount={commentCount ?? comments.length}
+        likeMeta={likeMeta}
+        likeBusy={likeBusy}
+        onToggleLike={onToggleLike}
+        onOpenComments={handleOpenComments}
+        onSharePost={onSharePost}
+        tradeV2={useFeedV2}
       />
     </article>
   )

@@ -5,9 +5,12 @@ import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import type { ExploreLiveTraderNow } from "@/lib/exploreLiveTradersNowClient"
 import { buildTradeRoomHref } from "@/lib/notificationsDisplay"
 import { profilePath } from "@/lib/profileRoutes"
-
-const PANEL_CLASS =
-  "tt-explore-v2-panel rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4"
+import {
+  EXPLORE_V2_DISCOVERY_CARD_CLASS,
+  EXPLORE_V2_PANEL_CLASS,
+  EXPLORE_V2_SECTION_SUB_CLASS,
+  EXPLORE_V2_SECTION_TITLE_CLASS,
+} from "@/lib/exploreUi"
 
 type Props = {
   items: ExploreLiveTraderNow[]
@@ -27,12 +30,10 @@ export default function ExploreLiveTradersNowSection({
   }
 
   return (
-    <section className={PANEL_CLASS}>
-      <div className="mb-3">
-        <h2 className="text-[15px] font-semibold text-[color:var(--tt-text,#f0f3f6)] md:text-base">
-          Live Traders Now
-        </h2>
-        <p className="mt-0.5 text-[12px] text-[color:var(--tt-text-tertiary,#a8b3c2)] md:text-sm">
+    <section className={EXPLORE_V2_PANEL_CLASS}>
+      <div className="tt-explore-v2-section-head mb-3">
+        <h2 className={EXPLORE_V2_SECTION_TITLE_CLASS}>Live Traders Now</h2>
+        <p className={EXPLORE_V2_SECTION_SUB_CLASS}>
           Public livestreams happening in Trade Rooms
         </p>
       </div>
@@ -52,7 +53,7 @@ export default function ExploreLiveTradersNowSection({
           <button
             type="button"
             onClick={onRetry}
-            className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-600"
+            className="tt-explore-v2-primary-btn"
           >
             Retry
           </button>
@@ -75,7 +76,7 @@ export default function ExploreLiveTradersNowSection({
             return (
               <article
                 key={item.broadcastSessionId}
-                className="relative flex w-[168px] shrink-0 flex-col rounded-[10px] bg-[color:var(--tt-surface-nested,#1a222c)] p-2.5"
+                className={`relative flex w-[168px] shrink-0 flex-col ${EXPLORE_V2_DISCOVERY_CARD_CLASS} tt-explore-v2-discovery-card--compact`}
               >
                 <span className="absolute right-2 top-2 rounded-full bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                   Live
@@ -109,7 +110,7 @@ export default function ExploreLiveTradersNowSection({
                 ) : null}
                 <Link
                   href={roomHref}
-                  className="mt-2 block rounded-lg bg-[color:color-mix(in_srgb,var(--tt-accent,#4ec4e0)_35%,transparent)] px-2 py-1.5 text-center text-[12px] font-semibold text-[color:var(--tt-text,#f0f3f6)] hover:opacity-90"
+                  className="tt-v2-btn-primary tt-explore-v2-action-btn mt-2 block w-full py-1.5 text-center text-[12px] font-semibold"
                 >
                   Watch
                 </Link>

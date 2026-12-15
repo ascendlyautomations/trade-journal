@@ -37,7 +37,7 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
   }, [open])
 
   return (
-    <div className="mb-4 max-md:mb-1">
+    <div className="tt-feed-v2-mode mb-0 w-full min-w-0">
       <div ref={rootRef} className="relative flex justify-start md:hidden">
         <button
           type="button"

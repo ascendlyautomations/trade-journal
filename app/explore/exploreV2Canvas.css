@@ -220,20 +220,28 @@ body:has([data-tt-explore-v2]) :is(
   }
 }
 
+[data-tt-explore-v2] :is(.tt-explore-v2-trader-card, .tt-explore-v2-discovery-card) {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
 [data-tt-explore-v2] .tt-explore-v2-trader-card {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  border-radius: var(--tt-radius-lg);
-  border: 1px solid var(--tt-border);
-  background-color: var(--tt-surface-nested);
   padding: 0.75rem;
-  transition: border-color 0.15s, background-color 0.15s;
 }
 
-[data-tt-explore-v2] .tt-explore-v2-trader-card:hover {
+[data-tt-explore-v2] :is(.tt-explore-v2-trader-card, .tt-explore-v2-discovery-card):hover {
   border-color: var(--tt-border-strong, var(--tt-border));
   background-color: var(--tt-surface-hover);
+}
+
+[data-tt-explore-v2] .tt-explore-v2-discovery-card--compact {
+  border-radius: var(--tt-radius-md);
+  padding: 0.625rem;
 }
 
 [data-tt-explore-v2] .tt-explore-v2-link-btn {
@@ -334,7 +342,7 @@ body:has([data-tt-explore-v2]) :is(
     .bg-white\/\[0\.03\],
     .bg-white\/\[0\.08\],
     .bg-black\/40
-  ) {
+  ):not(.tt-explore-v2-panel):not(.tt-explore-v2-trader-card):not(.tt-explore-v2-discovery-card) {
   background-color: var(--tt-surface-nested) !important;
   backdrop-filter: none !important;
 }
@@ -344,11 +352,53 @@ body:has([data-tt-explore-v2]) :is(
 }
 
 html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-panel,
-html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-trader-card {
+html[data-tt-appearance="light"] [data-tt-explore-v2] :is(.tt-explore-v2-trader-card, .tt-explore-v2-discovery-card),
+html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-search-results {
   background-color: var(--tt-surface);
+  border-color: var(--tt-border-strong, var(--tt-border));
 }
 
 html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-search-input,
 html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-filter-btn {
   background-color: var(--tt-surface);
+}
+
+[data-tt-explore-v2] .tt-explore-v2-search-results {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-elevated, 0 12px 28px rgb(0 0 0 / 0.18));
+}
+
+[data-tt-explore-v2] .tt-explore-v2-metric-positive {
+  color: var(--tt-success, #10b981);
+}
+
+html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-metric-positive {
+  color: var(--tt-success-strong, #047857);
+}
+
+[data-tt-explore-v2] .tt-explore-v2-trader-card .tt-explore-v2-follow-btn {
+  max-width: 7.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+[data-tt-explore-v2] .tt-explore-v2-trader-card .tt-explore-v2-follow-btn > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-tt-explore-v2] .tt-v2-btn-primary.tt-explore-v2-action-btn,
+[data-tt-explore-v2] .tt-explore-v2-primary-btn {
+  background-color: var(--tt-accent) !important;
+  color: var(--tt-on-accent, #fff) !important;
+}
+
+[data-tt-explore-v2] .tt-v2-btn-secondary.tt-explore-v2-action-btn {
+  font-size: var(--tt-font-caption);
+  padding: 0.375rem 0.75rem;
 }

@@ -11,7 +11,7 @@ import { useAnalystTradeCatalog } from "@/lib/trades/useAnalystTradeCatalog"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import { SkeletonAnalystPanel } from "@/app/components/ui/skeletons"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
-import LockedFeature from "@/app/components/LockedFeature"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
@@ -45,14 +45,15 @@ function isMobileAnalystViewport() {
 export default function AnalystPageContent() {
   const { user, profile, loading: profileLoading } = useUserProfile()
   const {
-    access,
-    proFeatureUnlocked,
+    verifiedTraxPro,
+    restrictsPremiumFeatures,
+    showsEntitlementVerification,
     shouldGateFeature,
     presentFeature,
     entitlementStatus,
     refreshEntitlement,
   } = useProGate(profile)
-  const canUseAnalyst = proFeatureUnlocked
+  const canUseAnalyst = verifiedTraxPro
   const analystCatalogV2 =
     isBackendV2Enabled("tradesList") &&
     isBackendV2Enabled("tradeJournalSummaryV2")
@@ -384,7 +385,7 @@ export default function AnalystPageContent() {
       >
         {!pageReady ? (
           <SkeletonAnalystPanel count={4} />
-        ) : access === "unknown" ? (
+        ) : showsEntitlementVerification ? (
           <EntitlementStatusNotice
             status={entitlementStatus}
             onRetry={() => void refreshEntitlement()}
@@ -392,10 +393,11 @@ export default function AnalystPageContent() {
           />
         ) : !canUseAnalyst ? (
           <div className="mx-auto w-full max-w-lg">
-            <LockedFeature
+            <TraxProFeaturePreviewCard
+              variant="page"
               title="AI Analyst"
               feature="ai_analyst"
-              onUpgradeClick={() => presentFeature("ai_analyst")}
+              testId="analyst.upgrade"
             />
           </div>
         ) : (

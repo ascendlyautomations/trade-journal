@@ -151,9 +151,14 @@ export default function AdminUsersPage() {
     if (!allowed) return
     let cancelled = false
     void (async () => {
-      const { data } = await supabase.from("admin_users").select("user_id")
+      const { data, error } = await supabase.rpc("admin_list_admin_user_ids")
       if (cancelled) return
-      setAdminUserIds(new Set((data ?? []).map((r) => String(r.user_id))))
+      if (error) {
+        console.error("[admin/users] admin_list_admin_user_ids", error.message)
+        setAdminUserIds(new Set())
+        return
+      }
+      setAdminUserIds(new Set((data ?? []).map((id) => String(id))))
     })()
     return () => {
       cancelled = true

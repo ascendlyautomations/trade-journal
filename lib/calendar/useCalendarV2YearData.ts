@@ -17,7 +17,7 @@ import {
   MOBILE_WEB_CALENDAR_MONTH_ABBREV,
   type MobileWebCalendarYearOverview,
 } from "@/lib/mobileWebCalendarYear"
-import { periodTradeStatsFromDailySummaries } from "@/lib/calendar/calendarYearPeriodStats"
+import { periodTradeStatsFromAnalyticsDailyRows } from "@/lib/calendar/calendarYearPeriodStats"
 import type { PeriodTradeStats } from "@/lib/periodTradeStats"
 
 export function useCalendarV2YearData(input: {
@@ -31,6 +31,7 @@ export function useCalendarV2YearData(input: {
 }): {
   v2YearActive: boolean
   v2YearLoading: boolean
+  v2YearError: string | null
   yearOverview: MobileWebCalendarYearOverview | null
   yearlyStats: PeriodTradeStats | null
 } {
@@ -121,13 +122,14 @@ export function useCalendarV2YearData(input: {
   }, [summaries, input.year])
 
   const yearlyStats = useMemo(() => {
-    if (!summaries) return null
-    return periodTradeStatsFromDailySummaries(summaries)
-  }, [summaries])
+    if (!eligible || error || loading) return null
+    return periodTradeStatsFromAnalyticsDailyRows(rows)
+  }, [eligible, error, loading, rows])
 
   return {
     v2YearActive: eligible && !error && yearOverview != null,
     v2YearLoading: eligible && loading,
+    v2YearError: eligible ? error : null,
     yearOverview,
     yearlyStats,
   }

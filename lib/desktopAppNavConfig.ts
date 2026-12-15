@@ -4,7 +4,6 @@ import {
   Calendar,
   ChartLine,
   Compass,
-  FileSpreadsheet,
   LayoutDashboard,
   LineChart,
   MessageSquare,
@@ -65,6 +64,13 @@ const journalItems: DesktopNavItem[] = [
     icon: BarChart3,
     matchPrefixes: ["/scorecard"],
   },
+  {
+    id: "psychology-analytics",
+    label: "Psychology Analytics",
+    href: "/psychology/analytics",
+    icon: LineChart,
+    matchPrefixes: ["/psychology/analytics"],
+  },
 ]
 
 const communityItems: DesktopNavItem[] = [
@@ -83,13 +89,6 @@ const communityItems: DesktopNavItem[] = [
     navKind: "own-profile",
   },
   {
-    id: "explore",
-    label: "Explore",
-    href: "/explore",
-    icon: Compass,
-    matchPrefixes: ["/explore"],
-  },
-  {
     id: "messages",
     label: "Messages",
     href: "/messages",
@@ -104,56 +103,22 @@ const communityItems: DesktopNavItem[] = [
     matchPrefixes: ["/community", "/room/", "/trade-rooms"],
   },
   {
+    id: "explore",
+    label: "Explore",
+    href: "/explore",
+    icon: Compass,
+    matchPrefixes: ["/explore"],
+  },
+  {
     id: "leaderboard",
     label: "Leaderboard",
     href: "/leaderboard",
     icon: Trophy,
     matchPrefixes: ["/leaderboard"],
   },
-  {
-    id: "vault",
-    label: "Vault",
-    href: "/vault",
-    icon: Wallet,
-    matchPrefixes: ["/vault"],
-  },
 ]
 
-const analyticsToolsItems: DesktopNavItem[] = [
-  {
-    id: "analyst",
-    label: "AI Analyst",
-    href: "/analyst",
-    icon: Sparkles,
-    proOnly: true,
-    matchPrefixes: ["/analyst"],
-  },
-  {
-    id: "psychology-analytics",
-    label: "Psychology Analytics",
-    href: "/psychology/analytics",
-    icon: LineChart,
-    matchPrefixes: ["/psychology/analytics"],
-  },
-  {
-    id: "psychology-coach",
-    label: "Psychology Coach",
-    href: "/psychology/coach",
-    icon: Sparkles,
-    proOnly: true,
-    matchPrefixes: ["/psychology/coach"],
-  },
-  {
-    id: "backtest",
-    label: "Backtesting",
-    href: "/backtest",
-    icon: LineChart,
-    proOnly: true,
-    matchPrefixes: ["/backtest"],
-  },
-]
-
-const propFinancesItems: DesktopNavItem[] = [
+const tradingToolsItems: DesktopNavItem[] = [
   {
     id: "propfirm",
     label: "Prop Firm",
@@ -176,9 +141,40 @@ const propFinancesItems: DesktopNavItem[] = [
     icon: Receipt,
     matchPrefixes: ["/prop-firm-expenses"],
   },
+  {
+    id: "analyst",
+    label: "AI Analyst",
+    href: "/analyst",
+    icon: Sparkles,
+    proOnly: true,
+    matchPrefixes: ["/analyst"],
+  },
+  {
+    id: "psychology-coach",
+    label: "Psychology Coach",
+    href: "/psychology/coach",
+    icon: Sparkles,
+    proOnly: true,
+    matchPrefixes: ["/psychology/coach"],
+  },
+  {
+    id: "backtest",
+    label: "Backtesting",
+    href: "/backtest",
+    icon: LineChart,
+    proOnly: true,
+    matchPrefixes: ["/backtest"],
+  },
+  {
+    id: "vault",
+    label: "Vault",
+    href: "/vault",
+    icon: Wallet,
+    matchPrefixes: ["/vault"],
+  },
 ]
 
-const progressDataItems: DesktopNavItem[] = [
+const progressItems: DesktopNavItem[] = [
   {
     id: "achievements",
     label: "Achievements",
@@ -192,13 +188,6 @@ const progressDataItems: DesktopNavItem[] = [
     href: "/streaks",
     icon: Trophy,
     matchPrefixes: ["/streaks"],
-  },
-  {
-    id: "import",
-    label: "Import Trades",
-    href: "/import",
-    icon: FileSpreadsheet,
-    matchPrefixes: ["/import", "/csv-support"],
   },
 ]
 
@@ -217,16 +206,11 @@ export const DESKTOP_APP_NAV_SECTIONS: DesktopNavSection[] = [
   { id: "journal", label: "Journal", items: journalItems },
   { id: "community", label: "Community", items: communityItems },
   {
-    id: "analytics-tools",
-    label: "Analytics & Tools",
-    items: analyticsToolsItems,
+    id: "trading-tools",
+    label: "Trading Tools",
+    items: tradingToolsItems,
   },
-  { id: "prop-finances", label: "Prop & Finances", items: propFinancesItems },
-  {
-    id: "progress-data",
-    label: "Progress & Data",
-    items: progressDataItems,
-  },
+  { id: "progress", label: "Progress", items: progressItems },
   { id: "account", label: "Account", items: accountItems },
 ]
 

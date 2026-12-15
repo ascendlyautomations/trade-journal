@@ -1,11 +1,12 @@
 "use client"
 
 import React from "react"
-import { TRADETRAXS_PRO_PLAN } from "@/lib/tradeTraxsPlans"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
 import { useProGate } from "@/lib/useProGate"
 import { useUserProfile } from "@/lib/useUserProfile"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
 import type { ProFeatureKind } from "@/lib/proGateReason"
+import { proGateFeatureTitle } from "@/lib/monetization/traxProPresentationCopy"
 
 type ProGateProps = {
   isPro?: boolean
@@ -20,16 +21,15 @@ export default function ProGate({
 }: ProGateProps) {
   const { profile } = useUserProfile()
   const {
-    shouldGateFeature,
-    presentFeature,
-    isPro: isProFromProfile,
-    access,
+    verifiedTraxPro,
+    showsEntitlementVerification,
+    restrictsPremiumFeatures,
     entitlementStatus,
     refreshEntitlement,
   } = useProGate(profile)
-  const isPro = isProProp === true || isProFromProfile
+  const isPro = isProProp === true || verifiedTraxPro
 
-  if (access === "unknown" && isProProp !== true) {
+  if (showsEntitlementVerification && isProProp !== true) {
     return (
       <EntitlementStatusNotice
         status={entitlementStatus}
@@ -38,23 +38,19 @@ export default function ProGate({
     )
   }
 
-  if (isPro || !shouldGateFeature(true)) {
+  if (isPro) {
+    return <>{children}</>
+  }
+
+  if (!restrictsPremiumFeatures) {
     return <>{children}</>
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-gray-100">
-      <h2 className="mb-2 text-xl font-semibold">Upgrade to {TRADETRAXS_PRO_PLAN.name}</h2>
-      <p className="mb-4 text-sm text-gray-300">
-        This feature is available with {TRADETRAXS_PRO_PLAN.name}.
-      </p>
-      <button
-        type="button"
-        onClick={() => presentFeature(feature)}
-        className="rounded-lg bg-blue-500 px-4 py-2 font-semibold text-white hover:bg-blue-600"
-      >
-        View plans
-      </button>
-    </div>
+    <TraxProFeaturePreviewCard
+      title={proGateFeatureTitle(feature)}
+      feature={feature}
+      testId={`proGate.${feature}`}
+    />
   )
 }

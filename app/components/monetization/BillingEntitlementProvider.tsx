@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -26,6 +27,7 @@ import {
 } from "@/lib/billingEntitlement"
 import { isProActive } from "@/lib/subscription"
 import { isAuthenticatedMemberUser } from "@/lib/supabaseBearerFetch"
+import { clearTraxsProPreviewSession } from "@/lib/traxsProPreviewSession"
 
 type BillingEntitlementContextValue = BillingEntitlementClientState & {
   access: ClientProAccess
@@ -39,6 +41,7 @@ const BillingEntitlementContext =
 
 export function BillingEntitlementProvider({ children }: { children: ReactNode }) {
   const { user, profile } = useUserProfile()
+  const previousUserIdRef = useRef<string | null>(null)
   const [clientState, setClientState] = useState<BillingEntitlementClientState>(
     getBillingEntitlementState
   )
@@ -48,8 +51,15 @@ export function BillingEntitlementProvider({ children }: { children: ReactNode }
   }), [])
 
   useEffect(() => {
+    const nextUserId = user?.id ?? null
+    if (previousUserIdRef.current && previousUserIdRef.current !== nextUserId) {
+      clearTraxsProPreviewSession()
+    }
+    previousUserIdRef.current = nextUserId
+
     if (!user?.id || !isAuthenticatedMemberUser(user)) {
       clearBillingEntitlementState()
+      clearTraxsProPreviewSession()
       return
     }
     void loadBillingEntitlement(user.id)
@@ -73,6 +83,12 @@ export function BillingEntitlementProvider({ children }: { children: ReactNode }
         ? (clientState.snapshot?.traxProActive ?? null)
         : null,
   })
+
+  useEffect(() => {
+    if (access === "pro") {
+      clearTraxsProPreviewSession()
+    }
+  }, [access])
   const snapshot =
     clientState.userId === user?.id ? clientState.snapshot : null
   const status = clientState.userId === user?.id ? clientState.status : "idle"

@@ -218,8 +218,8 @@ export default function QuickTradeModal({
   initialCsvPatch = null,
 }: QuickTradeModalProps) {
   const { profile: contextProfile } = useUserProfile()
-  const { fromError, presentLimit, access } = useProGate(contextProfile)
-  const isPro = access !== "free"
+  const { fromError, presentLimit, verifiedTraxPro } = useProGate(contextProfile)
+  const isPro = verifiedTraxPro
 
   function showMutationLimitOrError(error: unknown, title: string) {
     if (fromError(error)) return

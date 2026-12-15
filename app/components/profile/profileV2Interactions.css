@@ -30,7 +30,59 @@
   color: var(--tt-text-muted);
 }
 
-/* —— Header action row —— */
+/* —— Owner profile header actions (desktop) —— */
+[data-tt-profile-v2] .tt-profile-v2-owner-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-owner-actions {
+    width: auto;
+    flex-shrink: 0;
+    align-self: flex-start;
+  }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-owner-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  min-height: 2.125rem;
+  padding-inline: 0.875rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-owner-actions .tt-profile-v2-header-icon-btn {
+  height: 2.25rem;
+  width: 2.25rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-owner-create-btn {
+  display: inline-flex !important;
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.875rem !important;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-owner-actions .tt-profile-v2-insights-link {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+}
+
+/* —— Visitor header action row —— */
 [data-tt-profile-v2] .tt-profile-v2-visitor-actions {
   display: flex;
   flex-direction: row;

@@ -940,10 +940,19 @@ export async function syncTradovateBrokerAccount(
         await setManualImportPreviewHold(
           supabase,
           brokerIntegrationAccountId,
-          importablePreviews.map((p) => p.lifecycleKey)
+          importablePreviews.map((p) => p.lifecycleKey),
+          {
+            userId,
+            connectionId,
+            mappingId: brokerIntegrationAccountId,
+          }
         )
       } else {
-        await clearManualImportPreviewHold(supabase, brokerIntegrationAccountId)
+        await clearManualImportPreviewHold(supabase, brokerIntegrationAccountId, {
+          userId,
+          connectionId,
+          mappingId: brokerIntegrationAccountId,
+        })
       }
     }
 
@@ -1008,7 +1017,11 @@ export async function syncTradovateBrokerAccount(
     })
 
     if (trigger === "manual" && mode === "import") {
-      await clearManualImportPreviewHold(supabase, brokerIntegrationAccountId)
+      await clearManualImportPreviewHold(supabase, brokerIntegrationAccountId, {
+        userId,
+        connectionId,
+        mappingId: brokerIntegrationAccountId,
+      })
     }
 
     logTradovateImportFlow({

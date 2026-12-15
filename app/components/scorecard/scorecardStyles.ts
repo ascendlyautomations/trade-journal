@@ -14,6 +14,9 @@ export const scorecardMetricClass =
 export const scorecardBarTrackClass =
   "h-2 w-full overflow-hidden rounded-full bg-[color:var(--tt-surface-nested)]"
 
+export const scorecardBarTrackThinClass =
+  "h-1 w-full overflow-hidden rounded-full bg-[color:var(--tt-surface-nested)]"
+
 export function scorecardBarFillClass(score: number | null): string {
   if (score == null) return "h-full w-0 bg-[color:var(--tt-text-disabled)]"
   if (score >= 70) return "h-full rounded-full bg-[color:var(--tt-positive)] transition-all"

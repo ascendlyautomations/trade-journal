@@ -38,6 +38,8 @@ export type ScorecardPageHydration = {
   scopeLabel: string
   errorMessage: string | null
   totalTradesInScope: number
+  /** Journal rows excluding backtests (before scope filter). */
+  journalTradeCount: number
   usingCachedSnapshot: boolean
   filteredTrades: ReadonlyArray<Record<string, unknown>>
 }
@@ -216,6 +218,8 @@ export function useScorecardPageHydration(
   const result = liveResult ?? staleSnapshotResult
   const displayScope = result?.scopeLabel ?? snapshot?.scopeLabel ?? scopeLabel
 
+  const journalTradeCount = tradesExcludingBacktest.length
+
   if (!userId) {
     return {
       status: "loading",
@@ -223,6 +227,7 @@ export function useScorecardPageHydration(
       scopeLabel: displayScope,
       errorMessage: null,
       totalTradesInScope: 0,
+      journalTradeCount: 0,
       usingCachedSnapshot: false,
       filteredTrades: [],
     }
@@ -236,6 +241,7 @@ export function useScorecardPageHydration(
       scopeLabel: displayScope,
       errorMessage: fetchError,
       totalTradesInScope: totalTrades,
+      journalTradeCount,
       usingCachedSnapshot: false,
       filteredTrades: dashboardRows,
     }
@@ -256,6 +262,7 @@ export function useScorecardPageHydration(
       scopeLabel: displayScope,
       errorMessage: null,
       totalTradesInScope: totalTrades,
+      journalTradeCount,
       usingCachedSnapshot: Boolean(staleSnapshotResult && !liveResult),
       filteredTrades: dashboardRows,
     }
@@ -268,6 +275,7 @@ export function useScorecardPageHydration(
       scopeLabel: displayScope,
       errorMessage: null,
       totalTradesInScope: 0,
+      journalTradeCount,
       usingCachedSnapshot: false,
       filteredTrades: [],
     }
@@ -280,6 +288,7 @@ export function useScorecardPageHydration(
       scopeLabel: displayScope,
       errorMessage: null,
       totalTradesInScope: totalTrades,
+      journalTradeCount,
       usingCachedSnapshot: false,
       filteredTrades: dashboardRows,
     }
@@ -291,6 +300,7 @@ export function useScorecardPageHydration(
     scopeLabel: displayScope,
     errorMessage: fetchError,
     totalTradesInScope: totalTrades,
+    journalTradeCount,
     usingCachedSnapshot: Boolean(!liveResult && staleSnapshotResult),
     filteredTrades: dashboardRows,
   }

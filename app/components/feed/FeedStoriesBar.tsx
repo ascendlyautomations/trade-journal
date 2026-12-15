@@ -93,7 +93,7 @@ function FeedStoriesBar({
         className="hidden"
         onChange={(e) => void onStoryUpload(e)}
       />
-      <div className="tt-feed-v2-stories-row tt-mobile-web-hscroll mb-4 max-md:mb-2 max-md:px-1">
+      <div className="tt-feed-v2-stories-row tt-mobile-web-hscroll max-md:px-1">
         {currentUser ? (
           <MyStoryItem
             profile={currentUser}

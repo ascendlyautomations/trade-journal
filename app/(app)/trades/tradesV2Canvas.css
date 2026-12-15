@@ -389,8 +389,23 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] {
   color: var(--tt-text);
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-dash-v2-btn-ghost,
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-dash-v2-btn-ghost {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2],
+  [data-tt-expense-tracker-v2]
+) .tt-dash-v2-btn-ghost,
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2],
+      [data-tt-expense-tracker-v2]
+    )
+  )
+  .tt-dash-v2-btn-ghost {
   display: inline-flex;
   height: var(--tt-control-height);
   align-items: center;
@@ -405,8 +420,23 @@ body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-dash-v2-btn-ghost
   color: var(--tt-text-secondary);
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-dash-v2-btn-ghost:hover,
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-dash-v2-btn-ghost:hover {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2],
+  [data-tt-expense-tracker-v2]
+) .tt-dash-v2-btn-ghost:hover,
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2],
+      [data-tt-expense-tracker-v2]
+    )
+  )
+  .tt-dash-v2-btn-ghost:hover {
   background-color: var(--tt-surface-hover);
   color: var(--tt-text);
 }
@@ -431,7 +461,14 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
 }
 
 /* —— Filter bar (account / mode / date) —— */
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-trades-v2-filter-bar {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2],
+  [data-tt-expense-tracker-v2]
+) .tt-trades-v2-filter-bar {
   border-radius: var(--tt-radius-lg);
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface);
@@ -440,8 +477,20 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   -webkit-backdrop-filter: none;
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-trades-v2-toolbar-select,
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-trades-v2-toolbar-select.tt-mobile-web-hit-y {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2]
+) .tt-trades-v2-toolbar-select,
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2]
+) .tt-trades-v2-toolbar-select.tt-mobile-web-hit-y {
   display: flex;
   height: 34px;
   min-height: 34px;
@@ -462,20 +511,44 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   color: var(--tt-text);
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-trades-v2-toolbar-select:hover {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2]
+) .tt-trades-v2-toolbar-select:hover {
   background-color: var(--tt-surface-hover);
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-trades-v2-toolbar-select .text-gray-400 {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2]
+) .tt-trades-v2-toolbar-select .text-gray-400 {
   color: var(--tt-text-placeholder);
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .tt-trades-v2-timeframe-btn {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2]
+) .tt-trades-v2-timeframe-btn {
   min-height: 34px;
   color: var(--tt-text-secondary);
 }
 
-:is([data-tt-trades-v2], [data-tt-dashboard-v2]) .trade-account-picker .text-gray-400 {
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2]
+) .trade-account-picker .text-gray-400 {
   color: var(--tt-text-muted);
 }
 
@@ -486,29 +559,70 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
 }
 
 /* Portaled account + mode menus (dashboard + trades) */
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-trades-v2-portaled-menu {
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2]
+    )
+  )
+  .tt-trades-v2-portaled-menu {
   border: 1px solid var(--tt-border) !important;
   background-color: var(--tt-surface-raised) !important;
   color: var(--tt-text);
   box-shadow: var(--tt-shadow-elevated, 0 12px 28px rgb(0 0 0 / 0.18));
 }
 
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-trades-v2-portaled-menu :is(.text-white, .text-blue-400) {
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2]
+    )
+  )
+  .tt-trades-v2-portaled-menu
+  :is(.text-white, .text-blue-400) {
   color: var(--tt-text-secondary) !important;
 }
 
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-trades-v2-portaled-menu .text-blue-400 {
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2]
+    )
+  )
+  .tt-trades-v2-portaled-menu
+  .text-blue-400 {
   color: var(--tt-text-accent) !important;
 }
 
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-trades-v2-portaled-menu :is(
-  .hover\:bg-\[\#1f2937\]:hover,
-  .bg-\[\#1f2937\]
-) {
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2]
+    )
+  )
+  .tt-trades-v2-portaled-menu
+  :is(.hover\:bg-\[\#1f2937\]:hover, .bg-\[\#1f2937\]) {
   background-color: var(--tt-surface-hover) !important;
 }
 
-body:has(:is([data-tt-trades-v2], [data-tt-dashboard-v2])) .tt-trades-v2-portaled-menu .bg-\[\#1f2937\] {
+body:has(
+    :is(
+      [data-tt-trades-v2],
+      [data-tt-dashboard-v2],
+      [data-tt-psychology-v2],
+      [data-tt-psychology-coach-v2]
+    )
+  )
+  .tt-trades-v2-portaled-menu
+  .bg-\[\#1f2937\] {
   background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-hover)) !important;
   color: var(--tt-text) !important;
 }

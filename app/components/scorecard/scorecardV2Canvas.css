@@ -42,7 +42,7 @@ body:has([data-tt-scorecard-v2]) :is(
   border-radius: var(--tt-radius-lg);
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface);
-  box-shadow: var(--tt-shadow-card);
+  box-shadow: none;
   padding: 1rem 1.25rem;
   backdrop-filter: none;
 }
@@ -173,26 +173,39 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
 [data-tt-scorecard-v2] .tt-scorecard-v2-page-stack {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.875rem;
 }
 
 @media (min-width: 768px) {
   [data-tt-scorecard-v2] .tt-scorecard-v2-page-stack {
-    gap: 1.25rem;
+    gap: 1rem;
   }
 }
 
-[data-tt-scorecard-v2] .tt-scorecard-v2-hero-split {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  align-items: stretch;
+[data-tt-scorecard-v2] .tt-scorecard-v2-primary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   min-width: 0;
 }
 
 @media (min-width: 960px) {
-  [data-tt-scorecard-v2] .tt-scorecard-v2-hero-split {
-    grid-template-columns: 2fr 3fr;
+  [data-tt-scorecard-v2] .tt-scorecard-v2-primary-stack {
+    gap: 1rem;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-duo {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-rules-duo {
+    grid-template-columns: 1fr 1fr;
     gap: 1rem;
   }
 }
@@ -201,52 +214,49 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
   min-height: 0;
 }
 
-[data-tt-scorecard-v2] .tt-scorecard-v2-scope-toolbar {
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-toolbar-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-filter-bar {
   border-radius: var(--tt-radius-lg);
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface);
-  padding: 0.75rem 1rem;
-  box-shadow: var(--tt-shadow-card);
 }
 
-html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-scope-toolbar {
-  background-color: #ffffff;
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--tt-text-muted);
 }
 
-[data-tt-scorecard-v2] .tt-scorecard-v2-scope-controls {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.5rem;
+[data-tt-scorecard-v2] .tt-scorecard-v2-scope-caption--inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
 }
 
-@media (min-width: 768px) {
-  [data-tt-scorecard-v2] .tt-scorecard-v2-scope-controls {
-    grid-template-columns: minmax(10rem, 1.4fr) minmax(7rem, 0.7fr) minmax(9rem, 0.9fr);
-    align-items: center;
+@media (max-width: 639px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-scope-caption--inline {
+    flex-basis: 100%;
+    justify-content: center;
+    text-align: center;
   }
 }
 
-[data-tt-scorecard-v2] .tt-scorecard-v2-scope-meta {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--tt-border-subtle);
-}
-
-[data-tt-scorecard-v2] .tt-scorecard-v2-select-trigger {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: var(--tt-control-height);
-  border-radius: var(--tt-radius-md);
-  border: 1px solid var(--tt-border);
-  background-color: var(--tt-surface-nested);
-  padding: 0 0.625rem;
-  font-size: var(--tt-font-caption);
-  color: var(--tt-text);
-}
-
-html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-select-trigger {
-  background-color: #ffffff;
+[data-tt-scorecard-v2] .tt-dash-v2-filter-toolbar > * {
+  flex-grow: 0;
 }
 
 body:has([data-tt-scorecard-v2]) .tt-scorecard-v2-portaled-menu {
@@ -270,38 +280,203 @@ body:has([data-tt-scorecard-v2]) .tt-scorecard-v2-portaled-menu {
   color: var(--tt-text-secondary);
 }
 
-[data-tt-scorecard-v2] .tt-scorecard-v2-psych-card {
+[data-tt-scorecard-v2] .tt-scorecard-v2-section-heading {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  line-height: 1.3;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-section-subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-card-header {
+  margin-bottom: 0.625rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-card-header--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-score-card--featured {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-score-hero .tt-scorecard-v2-stat-pill {
+  align-items: flex-start;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-inline-empty {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  min-height: 5.5rem;
-  padding: 1rem 1.125rem;
-  border-radius: var(--tt-radius-lg);
-  border: 1px solid var(--tt-border);
-  background-color: var(--tt-surface);
-  box-shadow: var(--tt-shadow-card);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
 }
 
-html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-psych-card {
-  background-color: #ffffff;
-}
-
-[data-tt-scorecard-v2] .tt-scorecard-v2-psych-card:hover {
-  border-color: var(--tt-accent);
-  background-color: var(--tt-surface-hover, var(--tt-surface-nested));
-}
-
-[data-tt-scorecard-v2] .tt-scorecard-v2-psych-icon {
+[data-tt-scorecard-v2] .tt-scorecard-v2-inline-empty-icon {
   display: flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
   border-radius: var(--tt-radius-md);
-  background-color: var(--tt-surface-nested);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface);
   color: var(--tt-accent);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-hero {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+
+@media (min-width: 520px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-compliance-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-stat {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+  padding: 0.5rem 0.625rem;
+  text-align: center;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-categories--flat {
+  gap: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-categories--flat .tt-scorecard-v2-rule-category {
+  padding: 0.625rem 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-categories--flat .tt-scorecard-v2-rule-category:not(:first-child) {
+  border-top: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-category {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+  padding: 0.625rem 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-categories--flat .tt-scorecard-v2-rule-category {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-category-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-category-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tt-accent);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  font-size: 0.8125rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-label {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-value {
+  font-weight: 600;
+  color: var(--tt-text);
+  text-align: right;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rule-note {
+  grid-column: 1 / -1;
+  font-size: 0.6875rem;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-adherence-value--muted {
+  color: var(--tt-text-muted);
+  font-weight: 500;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-adherence-value--pending {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-psych-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-psych-section-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-tertiary);
 }
 
 [data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel :is(.text-white, .text-gray-100) {
@@ -335,4 +510,168 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-psych-c
   background-color: transparent !important;
   box-shadow: none;
   padding: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined {
+  padding: 0.875rem 1rem 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined-header {
+  margin-bottom: 0.5rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined-grid {
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+    gap: 0;
+    column-gap: 1rem;
+  }
+
+  [data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined-score {
+    border-right: 1px solid var(--tt-border-subtle);
+    padding-right: 1rem;
+  }
+
+  [data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined-discipline {
+    padding-left: 0.125rem;
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-bar-track--thin {
+  height: 0.25rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-discipline-kicker {
+  margin: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-combined-score .tt-scorecard-v2-score-hero .tt-scorecard-v2-stat-pill {
+  align-items: center;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-insights {
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-insights-label {
+  margin: 0 0 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.375rem 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-insight-item:not(:last-child) {
+  border-bottom: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-hero-insight-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.2rem;
+  color: var(--tt-accent);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-stats--compact {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-stat-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 4.25rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rules {
+  margin-top: 0.25rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rules-title {
+  margin: 0 0 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rule-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--tt-border-subtle);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rule-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rule-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  min-width: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rule-pct {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+  flex-shrink: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-compliance-rule-counts {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.35;
 }

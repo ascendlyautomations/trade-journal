@@ -30,6 +30,8 @@ export type ConversationThreadMessageV1 = {
   deleted_for_everyone: boolean
   image_url: string | null
   audio_url: string | null
+  private_media_bucket: string | null
+  private_media_path: string | null
   audio_duration_ms: number | null
   is_system: boolean
   profiles: { username: string | null; avatar_url: string | null } | null
@@ -180,6 +182,8 @@ export function decodeConversationThreadMessageV1(
     deleted_for_everyone: asBool(row.deleted_for_everyone),
     image_url: asString(row.image_url),
     audio_url: asString(row.audio_url),
+    private_media_bucket: asString(row.private_media_bucket),
+    private_media_path: asString(row.private_media_path),
     audio_duration_ms:
       row.audio_duration_ms == null ? null : asNumber(row.audio_duration_ms, 0),
     is_system: asBool(row.is_system),
@@ -295,6 +299,8 @@ export function mapThreadBootstrapMessagesToWire(
     deleted_for_everyone: m.deleted_for_everyone,
     image_url: m.image_url,
     audio_url: m.audio_url,
+    private_media_bucket: m.private_media_bucket,
+    private_media_path: m.private_media_path,
     audio_duration_ms: m.audio_duration_ms,
     is_system: m.is_system,
     profiles: m.profiles,

@@ -89,8 +89,8 @@ export default function TradesPage() {
     refresh: refreshAccounts,
   } = useCachedAccounts(user?.id)
 
-  const { presentFeature, access, proFeatureUnlocked } = useProGate(gateProfile)
-  const isPro = access !== "free"
+  const { presentFeature, verifiedTraxPro, proFeatureUnlocked } = useProGate(gateProfile)
+  const isPro = verifiedTraxPro
 
   const [resultFilter, setResultFilter] = useState<TradesResultFilter>("all")
   const [advancedFilters, setAdvancedFilters] = useState<TradesPageAdvancedFilters>(

@@ -20,9 +20,12 @@ import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { countNoun } from "@/lib/countNoun"
 import { tradeRoomSharePath } from "@/lib/tradeRoomShareUrl"
-
-const PANEL_CLASS =
-  "tt-explore-v2-panel rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:backdrop-blur-none"
+import {
+  EXPLORE_V2_DISCOVERY_CARD_CLASS,
+  EXPLORE_V2_PANEL_CLASS_MOBILE_FLAT,
+  EXPLORE_V2_SECTION_SUB_CLASS,
+  EXPLORE_V2_SECTION_TITLE_CLASS,
+} from "@/lib/exploreUi"
 
 function roomHref(room: PopularTradeRoom): string {
   const key = room.slug?.trim() || room.id
@@ -49,7 +52,7 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
 
   return (
     <div
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sm font-semibold text-gray-200"
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-hover)] text-sm font-semibold text-[color:var(--tt-text-secondary)]"
       aria-hidden
     >
       {initials}
@@ -140,17 +143,15 @@ export default function ExploreSuggestedRoomsSection({
   }
 
   return (
-    <section className={PANEL_CLASS} aria-labelledby="explore-suggested-rooms-heading">
-      <div className="mb-3">
-        <h2
-          id="explore-suggested-rooms-heading"
-          className="text-sm font-semibold text-white md:text-base"
-        >
+    <section
+      className={EXPLORE_V2_PANEL_CLASS_MOBILE_FLAT}
+      aria-labelledby="explore-suggested-rooms-heading"
+    >
+      <div className="tt-explore-v2-section-head mb-3">
+        <h2 id="explore-suggested-rooms-heading" className={EXPLORE_V2_SECTION_TITLE_CLASS}>
           Suggested Trade Rooms
         </h2>
-        <p className="mt-0.5 text-xs text-gray-400">
-          Public rooms to explore
-        </p>
+        <p className={EXPLORE_V2_SECTION_SUB_CLASS}>Public rooms to explore</p>
       </div>
 
       {loading ? (
@@ -159,7 +160,7 @@ export default function ExploreSuggestedRoomsSection({
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="h-40 w-[160px] shrink-0 animate-pulse rounded-[10px] bg-white/5"
+                className={`${EXPLORE_V2_DISCOVERY_CARD_CLASS} tt-explore-v2-discovery-card--compact h-40 w-[160px] shrink-0 animate-pulse`}
               />
             ))}
           </div>
@@ -167,7 +168,7 @@ export default function ExploreSuggestedRoomsSection({
             {Array.from({ length: EXPLORE_COMMUNITY_ROOMS_PAGE_SIZE }).map((_, i) => (
               <div
                 key={i}
-                className="h-36 animate-pulse rounded-xl border border-white/10 bg-white/5"
+                className={`${EXPLORE_V2_DISCOVERY_CARD_CLASS} h-36 animate-pulse`}
               />
             ))}
           </div>
@@ -181,7 +182,7 @@ export default function ExploreSuggestedRoomsSection({
             <button
               type="button"
               onClick={() => void loadInitial()}
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+              className="tt-explore-v2-primary-btn"
             >
               Retry
             </button>
@@ -199,7 +200,7 @@ export default function ExploreSuggestedRoomsSection({
             {visibleRooms.map((room) => (
               <article
                 key={`rail-${room.id}`}
-                className="flex w-[160px] shrink-0 flex-col rounded-[10px] bg-[color:var(--tt-surface-nested,#1a222c)] p-2.5"
+                className={`flex w-[160px] shrink-0 flex-col ${EXPLORE_V2_DISCOVERY_CARD_CLASS} tt-explore-v2-discovery-card--compact`}
               >
                 <Link href={roomHref(room)} className="min-w-0">
                   <RoomAvatar room={room} />
@@ -214,7 +215,7 @@ export default function ExploreSuggestedRoomsSection({
                   type="button"
                   disabled={!user?.id || joiningId === room.id}
                   onClick={() => void handleJoin(room)}
-                  className="tt-mobile-web-hit-y mt-2 min-h-8 rounded-md bg-blue-500 px-2 text-[12px] font-semibold text-white disabled:opacity-60"
+                  className="tt-v2-btn-primary tt-explore-v2-action-btn tt-mobile-web-hit-y mt-2 min-h-8 w-full px-2 text-[12px] font-semibold disabled:opacity-60"
                 >
                   {joiningId === room.id ? "Joining…" : "Join"}
                 </button>
@@ -225,7 +226,7 @@ export default function ExploreSuggestedRoomsSection({
             {visibleRooms.map((room) => (
               <article
                 key={room.id}
-                className="flex h-full flex-col rounded-xl border border-white/10 bg-black/20 p-3"
+                className={`flex h-full flex-col p-3 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
               >
                 <div className="flex gap-3">
                   <RoomAvatar room={room} />
@@ -251,7 +252,7 @@ export default function ExploreSuggestedRoomsSection({
                 <div className="mt-3 flex gap-2">
                   <Link
                     href={roomHref(room)}
-                    className="flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-center text-sm font-medium text-white transition hover:bg-white/10"
+                    className="tt-v2-btn-secondary tt-explore-v2-action-btn flex-1 px-3 py-2 text-center text-sm font-medium"
                   >
                     Open
                   </Link>
@@ -259,7 +260,7 @@ export default function ExploreSuggestedRoomsSection({
                     type="button"
                     disabled={!user?.id || joiningId === room.id}
                     onClick={() => void handleJoin(room)}
-                    className="flex-1 rounded-lg bg-blue-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="tt-v2-btn-primary tt-explore-v2-action-btn flex-1 px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {joiningId === room.id ? "Joining…" : "Join"}
                   </button>
@@ -277,7 +278,7 @@ export default function ExploreSuggestedRoomsSection({
                       count + EXPLORE_COMMUNITY_ROOMS_PAGE_SIZE
                   )
                 }
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
+                className="tt-explore-v2-primary-btn"
               >
                 Load More
               </button>

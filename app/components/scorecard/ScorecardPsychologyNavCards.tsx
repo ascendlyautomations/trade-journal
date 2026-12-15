@@ -1,8 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { LineChart, Sparkles } from "lucide-react"
+import { ChevronRight, LineChart, Sparkles } from "lucide-react"
+import {
+  dashV2QuickActionCard,
+  dashV2QuickActionChevron,
+  dashV2QuickActionDesc,
+  dashV2QuickActionIconWrap,
+  dashV2QuickActionTitle,
+} from "@/app/components/dashboard/v2/dashboardV2Styles"
 import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
+import { TRAXPRO_UNLOCK_BUTTON } from "@/lib/monetization/traxProPresentationCopy"
 
 type Props = {
   proFeatureUnlocked: boolean
@@ -27,15 +35,14 @@ function NavCard({
 }) {
   const body = (
     <>
-      <div className="tt-scorecard-v2-psych-icon" aria-hidden>
-        <Icon className="h-5 w-5" strokeWidth={2} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[color:var(--tt-text)]">{title}</p>
-        <p className="mt-0.5 text-xs leading-snug text-[color:var(--tt-text-muted)]">
-          {description}
-        </p>
-      </div>
+      <span className={dashV2QuickActionIconWrap} aria-hidden>
+        <Icon className="h-5 w-5" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={dashV2QuickActionTitle}>{title}</span>
+        <span className={`mt-0.5 block ${dashV2QuickActionDesc}`}>{description}</span>
+      </span>
+      <ChevronRight className={dashV2QuickActionChevron} aria-hidden />
     </>
   )
 
@@ -43,7 +50,7 @@ function NavCard({
     return (
       <button
         type="button"
-        className="tt-scorecard-v2-psych-card w-full text-left"
+        className={`${dashV2QuickActionCard} w-full`}
         data-testid={testId}
         onClick={onUpgrade}
       >
@@ -53,7 +60,7 @@ function NavCard({
   }
 
   return (
-    <Link href={href} className="tt-scorecard-v2-psych-card" data-testid={testId}>
+    <Link href={href} className={dashV2QuickActionCard} data-testid={testId}>
       {body}
     </Link>
   )
@@ -64,24 +71,21 @@ export default function ScorecardPsychologyNavCards({ proFeatureUnlocked }: Prop
 
   if (!proFeatureUnlocked) {
     return (
-      <section className="tt-scorecard-v2-card space-y-3" data-testid="scorecard.psychology.promo">
-        <SectionIntro
-          title="Unlock Your Trading Psychology"
-          description="Understand how emotions and habits impact performance. TraxPro includes Psychology Analytics and the Psychology Coach."
-        />
+      <section className="tt-scorecard-v2-psych-section" data-testid="scorecard.psychology.promo">
+        <h2 className="tt-scorecard-v2-psych-section-title">Trading psychology</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <NavCard
             href="/psychology/analytics"
             icon={LineChart}
             title="Psychology Analytics"
-            description="Preview charts and patterns from your journal."
+            description="Charts and patterns from your journal."
             testId="scorecard.psychologyAnalytics"
           />
           <NavCard
             href="/psychology/coach"
             icon={Sparkles}
             title="Psychology Coach"
-            description="TraxPro AI coaching from your trading data."
+            description="TraxPro AI coaching from your data."
             testId="scorecard.psychologyCoach"
             locked
             onUpgrade={() =>
@@ -93,7 +97,7 @@ export default function ScorecardPsychologyNavCards({ proFeatureUnlocked }: Prop
         </div>
         <button
           type="button"
-          className="tt-v2-btn-primary w-full text-sm sm:w-auto"
+          className="tt-v2-btn-primary mt-3 w-full text-sm sm:w-auto"
           data-testid="scorecard.psychology.upgrade"
           onClick={() =>
             upgrade?.presentProUpgrade({
@@ -101,37 +105,31 @@ export default function ScorecardPsychologyNavCards({ proFeatureUnlocked }: Prop
             })
           }
         >
-          Upgrade to TraxsPro
+          {TRAXPRO_UNLOCK_BUTTON}
         </button>
       </section>
     )
   }
 
   return (
-    <section className="grid gap-3 sm:grid-cols-2" data-testid="scorecard.psychology.nav">
-      <NavCard
-        href="/psychology/analytics"
-        icon={LineChart}
-        title="Psychology Analytics"
-        description="Deeper mindset and behavior charts for this journal."
-        testId="scorecard.psychologyAnalytics"
-      />
-      <NavCard
-        href="/psychology/coach"
-        icon={Sparkles}
-        title="Psychology Coach"
-        description="Ask the AI coach about habits, emotions, and discipline."
-        testId="scorecard.psychologyCoach"
-      />
+    <section className="tt-scorecard-v2-psych-section" data-testid="scorecard.psychology.nav">
+      <h2 className="tt-scorecard-v2-psych-section-title">Trading psychology</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <NavCard
+          href="/psychology/analytics"
+          icon={LineChart}
+          title="Psychology Analytics"
+          description="Mindset and behavior charts for this journal."
+          testId="scorecard.psychologyAnalytics"
+        />
+        <NavCard
+          href="/psychology/coach"
+          icon={Sparkles}
+          title="Psychology Coach"
+          description="Ask the AI coach about habits and discipline."
+          testId="scorecard.psychologyCoach"
+        />
+      </div>
     </section>
-  )
-}
-
-function SectionIntro({ title, description }: { title: string; description: string }) {
-  return (
-    <div>
-      <h2 className="text-base font-semibold text-[color:var(--tt-text)]">{title}</h2>
-      <p className="mt-1 text-sm text-[color:var(--tt-text-secondary)]">{description}</p>
-    </div>
   )
 }

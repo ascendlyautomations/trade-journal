@@ -982,7 +982,7 @@ export default function ExplorePage() {
                     <button
                       type="button"
                       onClick={() => void runExploreSearch(trimmedSearch)}
-                      className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                      className="tt-explore-v2-primary-btn"
                     >
                       Retry
                     </button>
@@ -1023,7 +1023,7 @@ export default function ExplorePage() {
               <button
                 type="button"
                 onClick={applyDiscoverFilters}
-                className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                className="tt-explore-v2-primary-btn"
               >
                 Apply Filters
               </button>
@@ -1044,7 +1044,7 @@ export default function ExplorePage() {
               <button
                 type="button"
                 onClick={() => void init()}
-                className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+                className="tt-explore-v2-primary-btn"
               >
                 Retry
               </button>
@@ -1088,7 +1088,7 @@ export default function ExplorePage() {
                     Active public profiles worth following
                   </p>
                 </div>
-                <p className="mb-3 text-xs text-gray-400">
+                <p className="mb-3 text-xs text-[color:var(--tt-text-muted)]">
                   Showing {visibleTraders.length.toLocaleString()} of{" "}
                   {countNoun(displayedTraders.length, "trader")}
                   {hasMoreProfiles ? "+" : ""}
@@ -1115,7 +1115,7 @@ export default function ExplorePage() {
                       type="button"
                       onClick={() => void handleLoadMore()}
                       disabled={loadingMore}
-                      className="tt-explore-v2-primary-btn rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="tt-explore-v2-primary-btn disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loadingMore ? "Loading…" : "Load More"}
                     </button>

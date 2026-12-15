@@ -62,31 +62,35 @@ export default function ExploreTraderCard({
       : null
 
   return (
-    <article className="tt-explore-v2-trader-card flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-md transition hover:border-white/20 hover:bg-white/[0.08]">
+    <article className="tt-explore-v2-trader-card">
       <Link href={href} prefetch={false} className="shrink-0">
         <ProfileAvatarImg
           src={profile.avatar_url}
-          className="h-11 w-11 border border-white/10"
+          className="h-11 w-11 border border-[color:var(--tt-border)]"
           priority={eagerAvatar}
         />
       </Link>
 
       <div className="min-w-0 flex-1">
         <Link href={href} prefetch={false} className="block min-w-0">
-          <p className="truncate text-sm font-semibold text-white">
+          <p className="truncate text-sm font-semibold text-[color:var(--tt-text)]">
             {displayName}
           </p>
           {username ? (
-            <p className="truncate text-xs text-gray-300">@{username}</p>
+            <p className="truncate text-xs text-[color:var(--tt-text-secondary)]">
+              @{username}
+            </p>
           ) : null}
         </Link>
         {detailParts.length > 0 ? (
-          <p className="mt-1 truncate text-xs text-gray-300">
+          <p className="mt-1 truncate text-xs text-[color:var(--tt-text-secondary)]">
             {detailParts.join(" · ")}
           </p>
         ) : null}
         {followers ? (
-          <p className="mt-0.5 truncate text-xs text-gray-400">{followers}</p>
+          <p className="mt-0.5 truncate text-xs text-[color:var(--tt-text-muted)]">
+            {followers}
+          </p>
         ) : null}
       </div>
 
@@ -100,6 +104,7 @@ export default function ExploreTraderCard({
           followsYouIds={followsYouIds}
           onFollowingChange={onFollowingChange}
           onRequestedChange={onRequestedChange}
+          variant="exploreV2"
         />
       </div>
     </article>

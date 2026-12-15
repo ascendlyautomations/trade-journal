@@ -1,0 +1,9 @@
+-- Staging correction: trading preference Free-tier server enforcement.
+-- Target project ref: vasclfbyzwlhngbiwiaq
+-- Rollback: trading-preferences-free-tier-enforcement-rollback.sql
+--
+-- Apply (from repo root, with staging guards + TRADETRAXS_STAGING_DATABASE_URL):
+--   psql "$TRADETRAXS_STAGING_DATABASE_URL" -v ON_ERROR_STOP=1 \
+--     -f supabase/migrations/20261212000000_trading_preferences_free_tier_enforcement.sql
+--
+-- Applied on staging via Supabase migration: trading_preferences_free_tier_enforcement (20261212022239).

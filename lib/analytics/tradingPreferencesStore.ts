@@ -271,13 +271,29 @@ export async function fetchTradingPreferenceGlobal(
   )
 }
 
+export type SaveTradingPreferenceGlobalOptions = {
+  /**
+   * When set, only Free-tier columns are taken from `prefs`; premium columns are kept
+   * from this snapshot (downgrade preservation). Does not replace server-side enforcement.
+   */
+  preservePremiumFrom?: TradingPreferenceGlobal
+}
+
 export async function saveTradingPreferenceGlobal(
   client: Client,
-  prefs: TradingPreferenceGlobal
+  prefs: TradingPreferenceGlobal,
+  options?: SaveTradingPreferenceGlobalOptions
 ): Promise<TradingPreferenceGlobal> {
+  const { applyFreeTierTradingPreferenceDraft } = await import(
+    "@/lib/analytics/tradingRulesSettingsTier"
+  )
+  const toPersist =
+    options?.preservePremiumFrom != null
+      ? applyFreeTierTradingPreferenceDraft(options.preservePremiumFrom, prefs)
+      : prefs
   const { data, error } = await client
     .from("trading_preferences")
-    .upsert(globalToRow(prefs) as never, { onConflict: "user_id" })
+    .upsert(globalToRow(toPersist) as never, { onConflict: "user_id" })
     .select(GLOBAL_SELECT)
     .single()
   if (error) throw error

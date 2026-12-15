@@ -1,4 +1,5 @@
 import { supabaseServiceRole, getRouteUser } from "@/app/api/_lib/getRouteUser"
+import { logAdminActionService } from "@/lib/adminAuditService"
 import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { adminApproveAffiliateApplication } from "@/lib/affiliateAdmin"
@@ -144,6 +145,19 @@ export async function POST(req: Request) {
     if (error) {
       return Response.json({ error: error.message }, { status: 400 })
     }
+
+    await logAdminActionService(supabaseServiceRole, {
+      adminUserId: user.id,
+      targetUserId: affiliateUserId,
+      action: "affiliate_application_approve",
+      targetType: "affiliate_application",
+      targetId: applicationId,
+      details: {
+        application_id: applicationId,
+        affiliate_code: resolvedCode,
+        stripe_promo_configured: Boolean(stripePromo),
+      },
+    })
 
     return Response.json({
       ok: true,

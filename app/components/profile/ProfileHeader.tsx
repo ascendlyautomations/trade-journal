@@ -221,43 +221,42 @@ export default function ProfileHeader({
 
         <div className="tt-profile-v2-header-actions">
           {isOwnProfile ? (
-            <>
-              <div className="tt-profile-v2-inline-actions w-full justify-end">
-                {isBackendV2Enabled("profileInsights") ? (
-                  <Link
-                    href="/profile/insights"
-                    prefetch={false}
-                    className="tt-profile-v2-insights-link"
-                    aria-label="Insights"
-                  >
-                    <BarChart3 className="h-3.5 w-3.5" aria-hidden />
-                    Insights
-                  </Link>
-                ) : null}
-                <ProfileCreateMenu
-                  profileV2
-                  onCreateStory={onCreateStory}
-                  onCreatePost={onCreatePost}
-                  onCreateReel={onCreateReel}
-                  onCreateQuickTrade={onCreateQuickTrade}
-                />
-              </div>
-              <div className="tt-profile-v2-visitor-actions flex w-full justify-end">
-                {onShareProfile ? (
-                  <EngagementShareButton
-                    appearance="profileHeader"
-                    onClick={() => onShareProfile()}
-                  />
-                ) : null}
-                <button
-                  type="button"
-                  onClick={onEditProfile}
-                  className="tt-profile-v2-btn-secondary min-w-0 flex-1 sm:flex-none"
+            <div className="tt-profile-v2-owner-actions">
+              {isBackendV2Enabled("profileInsights") ? (
+                <Link
+                  href="/profile/insights"
+                  prefetch={false}
+                  className="tt-profile-v2-insights-link shrink-0"
+                  aria-label="Insights"
                 >
-                  Edit Profile
-                </button>
-              </div>
-            </>
+                  <BarChart3 className="h-3.5 w-3.5" aria-hidden />
+                  Insights
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={onEditProfile}
+                className="tt-profile-v2-btn-secondary tt-profile-v2-owner-action-btn shrink-0"
+              >
+                Edit Profile
+              </button>
+              {onShareProfile ? (
+                <EngagementShareButton
+                  appearance="profileHeader"
+                  ariaLabel="Share profile"
+                  title="Share profile"
+                  onClick={() => onShareProfile()}
+                />
+              ) : null}
+              <ProfileCreateMenu
+                profileV2
+                headerAction
+                onCreateStory={onCreateStory}
+                onCreatePost={onCreatePost}
+                onCreateReel={onCreateReel}
+                onCreateQuickTrade={onCreateQuickTrade}
+              />
+            </div>
           ) : currentUserId ? (
             <div className="tt-profile-v2-visitor-actions w-full">
               <FollowButton

@@ -17,6 +17,8 @@ import {
 import type { CalendarDayCellSummary } from "@/lib/calendarTradeAggregation"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
+import { periodTradeStatsFromAnalyticsDailyRows } from "@/lib/calendar/calendarYearPeriodStats"
+import type { PeriodTradeStats } from "@/lib/periodTradeStats"
 
 export function useCalendarV2MonthData(input: {
   userId?: string | null
@@ -32,6 +34,7 @@ export function useCalendarV2MonthData(input: {
   v2Loading: boolean
   v2Error: string | null
   dailyData: Record<number, CalendarDayCellSummary> | null
+  monthlyStats: PeriodTradeStats | null
   loadDayTrades: (calendarDayKey: string, signal?: AbortSignal) => Promise<any[]>
 } {
   const eligible =
@@ -118,6 +121,12 @@ export function useCalendarV2MonthData(input: {
     return cells as Record<number, CalendarDayCellSummary>
   }, [eligible, error, rows, input.year, input.monthZeroBased])
 
+  const monthlyStats = useMemo(() => {
+    if (!eligible || error || loading) return null
+    const prefix = `${input.year}-${String(input.monthZeroBased + 1).padStart(2, "0")}-`
+    return periodTradeStatsFromAnalyticsDailyRows(rows, { monthPrefix: prefix })
+  }, [eligible, error, loading, rows, input.year, input.monthZeroBased])
+
   const loadDayTrades = async (calendarDayKey: string, signal?: AbortSignal) => {
     const trades = await loadAnalyticsCalendarDayTrades(supabase, {
       calendarDay: calendarDayKey,
@@ -133,6 +142,7 @@ export function useCalendarV2MonthData(input: {
     v2Loading: eligible && loading,
     v2Error: eligible ? error : null,
     dailyData,
+    monthlyStats,
     loadDayTrades,
   }
 }

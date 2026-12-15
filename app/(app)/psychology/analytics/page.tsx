@@ -3,13 +3,14 @@
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import "@/app/components/psychology/psychologyV2Canvas.css"
+import "../../trades/tradesV2Canvas.css"
 import PsychologyAnalyticsDetail from "@/app/components/psychology/PsychologyAnalyticsDetail"
 import {
   displayCheckInDayCountForGate,
   displayTradeCountForGate,
   PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT,
 } from "@/lib/psychology/unlockProgress"
-import PsychologyProGate from "@/app/components/psychology/PsychologyProGate"
+import PsychologyAnalyticsEntitlementGate from "@/app/components/psychology/PsychologyAnalyticsEntitlementGate"
 import {
   focusPsychologySection,
   getPsychologySession,
@@ -22,7 +23,6 @@ import { useEffect } from "react"
 import TradingPreferenceDiscovery from "@/app/components/analytics/TradingPreferenceDiscovery"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
-import PsychologyCoachEntryLink from "@/app/components/psychology/PsychologyCoachEntryLink"
 
 function PsychologyAnalyticsPageContent() {
   useScrollPageTopOnMount()
@@ -111,22 +111,17 @@ function PsychologyAnalyticsPageContent() {
         tradesReady={ready}
         surface="analytics"
       />
-      <div className="tt-psych-v2-page-actions">
-        {showsRequirement && unlock ? (
-          <p
-            className="text-xs tabular-nums text-[color:var(--tt-text-muted)]"
-            data-testid="psychologyAnalytics.progress"
-          >
-            Deeper report comparisons: check-in days{" "}
-            {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-            {" · "}
-            trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-          </p>
-        ) : (
-          <span />
-        )}
-        <PsychologyCoachEntryLink variant="v2" className="hidden md:inline-flex" />
-      </div>
+      {showsRequirement && unlock ? (
+        <p
+          className="text-xs tabular-nums text-[color:var(--tt-text-muted)]"
+          data-testid="psychologyAnalytics.progress"
+        >
+          Deeper comparisons: journal check-in days{" "}
+          {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+          {" · "}
+          scoped trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+        </p>
+      ) : null}
       <PsychologyAnalyticsDetail
         variant="v2"
         report={report}
@@ -137,7 +132,6 @@ function PsychologyAnalyticsPageContent() {
         scopeLabel={scopeLabel ?? scope?.label ?? null}
         behavioralPatternCards={behavioralPatternCards}
         scopePsychologyMetrics={scopePsychologyMetrics}
-        coachAction={<PsychologyCoachEntryLink variant="v2" className="w-full md:hidden" />}
         filterRow={
           <PsychologyAnalyticsV2ScopeToolbar
             prefs={prefs}
@@ -149,6 +143,7 @@ function PsychologyAnalyticsPageContent() {
             onRequestCopyGroups={() => {
               /* copy groups load when account picker opens */
             }}
+            showCoachNav
           />
         }
       />
@@ -160,9 +155,9 @@ export default function PsychologyAnalyticsPage() {
   return (
     <main className="tt-psych-v2-page w-full" data-tt-psychology-v2="">
       <div className={AUTH_PAGE_CONTAINER_CLASS}>
-        <PsychologyProGate variant="v2">
+        <PsychologyAnalyticsEntitlementGate variant="v2">
           <PsychologyAnalyticsPageContent />
-        </PsychologyProGate>
+        </PsychologyAnalyticsEntitlementGate>
       </div>
     </main>
   )

@@ -1347,7 +1347,7 @@ export default function SettingsPage() {
             {activeTab === "trading-accounts" && (
               <SettingsTradingAccountsWorkspace
                 userId={user?.id}
-                isPro={planGate.access !== "free"}
+                isPro={planGate.verifiedTraxPro}
                 isProForCopyTrading={planGate.access === "pro"}
               />
             )}

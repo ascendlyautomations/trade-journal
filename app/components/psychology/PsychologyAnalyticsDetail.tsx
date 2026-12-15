@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react"
 import PsychologyCoachEntryLink from "./PsychologyCoachEntryLink"
+import PsychologyAnalyticsComparisonCharts from "./PsychologyAnalyticsComparisonCharts"
+import PsychologyAnalyticsInsightList from "./PsychologyAnalyticsInsightList"
 import PsychologySummarySection from "./PsychologySummarySection"
-import PsychologyAnalyticsOverview, {
-  psychologyInsightsDisclaimerText,
-} from "./PsychologyAnalyticsOverview"
+import PsychologyAnalyticsOverview from "./PsychologyAnalyticsOverview"
 import type { PsychologyInsightCard } from "@/lib/psychology/reports/types"
 import type { ScopePsychologyTradeMetrics } from "@/lib/psychology/scopePsychologyTradeMetrics"
 import PsychologyAnalyticsMetricsRow from "./PsychologyAnalyticsMetricsRow"
@@ -25,7 +25,6 @@ type PsychologyAnalyticsDetailProps = {
   behavioralPatternCards?: readonly PsychologyInsightCard[]
   scopePsychologyMetrics: ScopePsychologyTradeMetrics
   variant?: "legacy" | "v2"
-  coachAction?: React.ReactNode
 }
 
 function InsightCardBody({
@@ -66,7 +65,6 @@ export default function PsychologyAnalyticsDetail({
   behavioralPatternCards = [],
   scopePsychologyMetrics,
   variant = "legacy",
-  coachAction,
 }: PsychologyAnalyticsDetailProps) {
   const highlightRef = useRef<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -85,9 +83,6 @@ export default function PsychologyAnalyticsDetail({
     node?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [advancedSections, highlightedSectionID])
 
-  const duoInsights =
-    variant === "v2" && insightCards.length > 0 && behavioralPatternCards.length > 0
-
   const rootClass =
     variant === "v2"
       ? "tt-psych-v2-page-stack"
@@ -97,81 +92,34 @@ export default function PsychologyAnalyticsDetail({
     <div className={rootClass} data-testid="psychologyAnalytics.detail">
       {variant === "v2" ? (
         <>
-          <div className="max-md:order-2 flex flex-wrap items-center justify-between gap-2">
-            {coachAction ?? (
-              <PsychologyCoachEntryLink
-                variant="v2"
-                className="w-full max-md:min-h-11 md:w-auto"
-              />
-            )}
-          </div>
+          <PsychologyAnalyticsOverview
+            report={report}
+            journalTrades={journalTrades}
+            checkIns={checkIns}
+            filterRow={filterRow}
+            scopePsychologyMetrics={scopePsychologyMetrics}
+            variant="v2"
+          />
 
-          <div className="max-md:order-1">
-            <PsychologyAnalyticsOverview
-              report={report}
-              journalTrades={journalTrades}
-              checkIns={checkIns}
-              filterRow={filterRow}
-              scopePsychologyMetrics={scopePsychologyMetrics}
-              variant="v2"
-            />
-          </div>
+          <PsychologyAnalyticsComparisonCharts sections={advancedSections} />
 
-          <div
-            className={`max-md:order-5 ${duoInsights ? "tt-psych-v2-insight-grid tt-psych-v2-insight-grid--duo" : ""}`}
-          >
-            {insightCards.length > 0 ? (
-              <section className={duoInsights ? "" : "space-y-2"}>
-                <div className="mb-2 flex items-center gap-2">
-                  <h2 className="tt-psych-v2-section-title">Insights</h2>
-                  <button
-                    type="button"
-                    className="tt-psych-v2-info-btn"
-                    aria-label="About psychology insights"
-                    title={psychologyInsightsDisclaimerText()}
-                    data-testid="psychologyAnalytics.insights.info"
-                  >
-                    i
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {insightCards.map((card) => (
-                    <InsightCardBody key={card.id} card={card} variant="v2" />
-                  ))}
-                </div>
-              </section>
-            ) : (
-              <NoInsightPlaceholder variant="v2" />
-            )}
-
-            {behavioralPatternCards.length > 0 ? (
-              <section
-                className={duoInsights ? "" : "space-y-2"}
-                data-testid="psychologyAnalytics.behavioralPatterns"
-              >
-                <h2 className="tt-psych-v2-section-title mb-2">Behavioral patterns</h2>
-                <div className="space-y-2">
-                  {behavioralPatternCards.map((card) => (
-                    <InsightCardBody key={card.id} card={card} variant="v2" />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </div>
+          <PsychologyAnalyticsInsightList
+            insightCards={insightCards}
+            behavioralPatternCards={behavioralPatternCards}
+            comparisonSections={advancedSections}
+          />
 
           {summary ? (
-            <div className="max-md:order-6">
-              <PsychologySummarySection
-                summary={summary}
-                showCoachLink={false}
-                recommendationsOnly
-                variant="v2"
-              />
-            </div>
+            <PsychologySummarySection
+              summary={summary}
+              showCoachLink={false}
+              recommendationsOnly
+              variant="v2"
+            />
           ) : null}
 
           {advancedSections.length > 0 ? (
-            <section className="tt-psych-v2-card max-md:order-7 space-y-3">
+            <section className="tt-psych-v2-card space-y-3">
               <button
                 type="button"
                 className="tt-psych-v2-advanced-toggle"

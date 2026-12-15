@@ -41,11 +41,14 @@ export type TradeRoomV2ConversationMessageModel = {
   image_url?: string | null
   audio_url?: string | null
   audio_duration_ms?: number | null
+  private_media_bucket?: string | null
+  private_media_path?: string | null
   trade_id?: string | null
   trades?: { id?: string } | null
 }
 
 type Props = {
+  roomId?: string | null
   msg: TradeRoomV2ConversationMessageModel
   viewerUserId?: string | null
   needsJoin: boolean
@@ -81,6 +84,7 @@ type Props = {
 }
 
 export default function TradeRoomV2ConversationMessage({
+  roomId,
   msg,
   viewerUserId,
   needsJoin,
@@ -234,6 +238,7 @@ export default function TradeRoomV2ConversationMessage({
           />
         ) : null}
         <RoomMessageContent
+          roomId={roomId}
           msg={msg}
           viewerUserId={viewerUserId}
           nativeIos={nativeIos}
@@ -350,6 +355,7 @@ export default function TradeRoomV2ConversationMessage({
             ) : null}
 
             <RoomMessageContent
+              roomId={roomId}
               msg={msg}
               viewerUserId={viewerUserId}
               nativeIos={false}

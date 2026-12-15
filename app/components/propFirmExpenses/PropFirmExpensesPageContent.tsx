@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   useCallback,
@@ -10,24 +9,33 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
+import ExpenseTrackerChartsSection from "@/app/components/propFirmExpenses/ExpenseTrackerChartsSection"
+import {
+  ExpenseTrackerBreakdownSection,
+  ExpenseTrackerPropFirmSection,
+  ExpenseTrackerTaxSection,
+} from "@/app/components/propFirmExpenses/ExpenseTrackerFinancialTools"
+import ExpenseTrackerTransactionSection, {
+  type ExpenseTrackerTxTab,
+} from "@/app/components/propFirmExpenses/ExpenseTrackerTransactionSection"
+import ExpenseTrackerV2Toolbar from "@/app/components/propFirmExpenses/ExpenseTrackerV2Toolbar"
 import PropFirmExpenseEditorModal from "@/app/components/propFirmExpenses/PropFirmExpenseEditorModal"
 import PropFirmExpenseTaxExportModal from "@/app/components/propFirmExpenses/PropFirmExpenseTaxExportModal"
 import TrackerIncomeEditorModal from "@/app/components/propFirmExpenses/TrackerIncomeEditorModal"
-import EmptyState from "@/app/components/ui/EmptyState"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 import {
   buildDemoExpenseTrackerBundle,
   demoOverviewPayouts,
 } from "@/lib/demoExpenseTrackerDataset"
 import {
-  buildExpenseHistoryLineMeta,
-  expenseTrackerBarHeight,
+  buildMonthlyIncomeExpenseSeries,
   expenseTrackerNetTone,
 } from "@/lib/expenseTrackerPresentation"
 import {
-  EXPENSE_TRACKER_KINDS,
-  PROP_FIRM_EXPENSE_TYPES,
   createPropFirmExpense,
   decimalToCents,
   deletePropFirmExpense,
@@ -47,13 +55,10 @@ import {
 import { FINANCIAL_INVALIDATION_EVENT } from "@/lib/backendV2/financialCacheInvalidation.ts"
 import {
   DEFAULT_TAX_RESERVE_PERCENT,
-  TAX_RESERVE_PRESETS,
-  UNASSIGNED_FIRM_KEY,
   buildPropFirmYearOverview,
   formatTaxReservePercent,
   isTaxReservePreset,
   loadTaxReservePercent,
-  parseTaxReservePercent,
   saveTaxReservePercent,
 } from "@/lib/propFirmExpenseOverview"
 import {
@@ -85,24 +90,21 @@ import {
   type TrackerIncomeDraft,
   type TrackerIncomeRecord,
 } from "@/lib/trackerIncome"
-import { TRADETRAXS_PRO_PLAN } from "@/lib/tradeTraxsPlans"
-
 export default function PropFirmExpensesPageContent() {
   useScrollPageTopOnMount()
   const router = useRouter()
   const { user, profile, loading: profileLoading } = useUserProfile()
   const {
-    access,
-    proFeatureUnlocked,
-    showProLocks,
+    restrictsPremiumFeatures,
+    showsEntitlementVerification,
     presentFeature,
     entitlementStatus,
     refreshEntitlement,
   } = useProGate(profile)
 
-  const restrictsExpenseTracker = showProLocks && !proFeatureUnlocked
-  const [previewSampleActive, setPreviewSampleActive] = useState(false)
-  const previewSampleOnly = restrictsExpenseTracker && previewSampleActive
+  const restrictsExpenseTracker = restrictsPremiumFeatures
+  const expensePreviewActive = useTraxsProPreviewActive("expenseTracker")
+  const previewSampleOnly = restrictsExpenseTracker && expensePreviewActive
 
   const payouts = useWithdrawalsHistory(previewSampleOnly ? undefined : user?.id)
   const demoBundle = useMemo(() => buildDemoExpenseTrackerBundle(), [])
@@ -132,6 +134,7 @@ export default function PropFirmExpensesPageContent() {
   const [customPercent, setCustomPercent] = useState("")
   const [reserveError, setReserveError] = useState<string | null>(null)
   const [assignments, setAssignments] = useState<Record<string, string>>({})
+  const [txTab, setTxTab] = useState<ExpenseTrackerTxTab>("all")
   const reserveSaveTimer = useRef<number | null>(null)
   const didAutoPresentGate = useRef(false)
   const expenseCacheGeneration = useSyncExternalStore(
@@ -337,6 +340,24 @@ export default function PropFirmExpensesPageContent() {
   }, [listFrom, listTo, recordedIncome, withdrawalIncome])
 
   const spending = useMemo(() => summarizeExpenseTracker(filtered), [filtered])
+  const yearSpending = useMemo(() => {
+    const start = period.start
+    const end = period.end
+    const yearExpenses = expandedExpenses.filter(
+      (expense) => expense.datePaid >= start && expense.datePaid <= end
+    )
+    return summarizeExpenseTracker(yearExpenses)
+  }, [expandedExpenses, period.end, period.start])
+
+  const monthlyIncomeExpense = useMemo(
+    () =>
+      buildMonthlyIncomeExpenseSeries({
+        year,
+        income: [...withdrawalIncome, ...recordedIncome],
+        expenses: expandedExpenses,
+      }),
+    [expandedExpenses, recordedIncome, withdrawalIncome, year]
+  )
   const projects = useMemo(() => {
     const names = new Map<string, string>()
     for (const expense of expenses) {
@@ -453,11 +474,10 @@ export default function PropFirmExpensesPageContent() {
     }, 250)
   }
 
-  const chartMax = Math.max(
+  const propFirmChartMax = Math.max(
     ...overview.months.flatMap((month) => [month.expenseCents, month.payoutCents]),
     1
   )
-  const mostProfitable = overview.firms.find((firmRow) => firmRow.key === overview.mostProfitableFirmKey)
 
   const showInitialLoading = loading && expenses.length === 0 && !error && !previewSampleOnly
 
@@ -465,7 +485,7 @@ export default function PropFirmExpensesPageContent() {
     return null
   }
 
-  if (access === "unknown") {
+  if (showsEntitlementVerification) {
     return (
       <div
         data-tt-expense-tracker-v2
@@ -480,7 +500,7 @@ export default function PropFirmExpensesPageContent() {
     )
   }
 
-  if (restrictsExpenseTracker && !previewSampleActive) {
+  if (restrictsExpenseTracker && !expensePreviewActive) {
     return (
       <div
         data-tt-expense-tracker-v2
@@ -495,33 +515,13 @@ export default function PropFirmExpensesPageContent() {
               </p>
             </div>
           </header>
-          <div className="tt-expense-v2-gate-card">
-            <h2 className="text-lg font-semibold text-[var(--tt-text)]">
-              Prop Firm Expense Tracker
-            </h2>
-            <p className="mt-2 text-sm text-[var(--tt-text-secondary)]">
-              Track evaluations, funded payouts, tools, and tax-ready exports. Preview with sample
-              data or unlock {TRADETRAXS_PRO_PLAN.name}.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="tt-expense-v2-btn-primary"
-                onClick={() => presentFeature("prop_firm")}
-              >
-                Upgrade to {TRADETRAXS_PRO_PLAN.name}
-              </button>
-              <button
-                type="button"
-                className="tt-expense-v2-btn-secondary"
-                onClick={() => {
-                  setPreviewSampleActive(true)
-                }}
-              >
-                Preview sample data
-              </button>
-            </div>
-          </div>
+          <TraxProFeaturePreviewCard
+            title="Prop Firm Expense Tracker"
+            message="Track evaluations, funded payouts, tools, and tax-ready exports with TraxPro."
+            feature="prop_firm"
+            previewFeature="expenseTracker"
+            testId="expenseTracker.upgrade"
+          />
         </div>
       </div>
     )
@@ -536,93 +536,31 @@ export default function PropFirmExpensesPageContent() {
     >
       <div className="tt-expense-v2-stack">
         {previewReadOnly ? (
-          <div className="tt-expense-v2-preview-banner">
-            <span>
-              Sample data — unlock {TRADETRAXS_PRO_PLAN.name} to track your real expenses and
-              income.
-            </span>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="tt-expense-v2-btn-primary"
-                onClick={() => presentFeature("prop_firm")}
-              >
-                Unlock
-              </button>
-              <button
-                type="button"
-                className="tt-expense-v2-btn-secondary"
-                onClick={() => setPreviewSampleActive(false)}
-              >
-                Exit preview
-              </button>
-            </div>
-          </div>
+          <TraxProPreviewBanner
+            feature="prop_firm"
+            subtitle="Sample expense and income data — your real ledger stays empty until you unlock TraxPro."
+            testId="expenseTracker.preview.banner"
+          />
         ) : null}
 
-        <header className="tt-expense-v2-toolbar">
-          <div className="min-w-0 flex-1">
-            <h1 className="tt-expense-v2-title lg:sr-only">Expense Tracker</h1>
-            <p className="tt-expense-v2-subtitle max-md:sr-only">
-              {year} income and expenses. Withdrawals you already recorded are included.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-xs text-[var(--tt-text-muted)]">
-              Tax year
-              <select
-                value={year}
-                onChange={(event) => setYear(Number(event.target.value))}
-                className="tt-expense-v2-select"
-                aria-label="Tax year"
-              >
-                {years.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                if (!requireWriteAccess()) return
-                setEditingIncome(null)
-                setFormError(null)
-                setIncomeEditorOpen(true)
-              }}
-              className="tt-expense-v2-btn-secondary"
-              data-tt-tour-target="expenseTrackerIncome"
-            >
-              Add income
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!requireWriteAccess()) return
-                setEditing(null)
-                setFormError(null)
-                setEditorOpen(true)
-              }}
-              className="tt-expense-v2-btn-primary"
-              data-tt-tour-target="expenseTrackerAdd"
-            >
-              Add expense
-            </button>
-          </div>
-        </header>
-
-        <Link href="/withdrawals" className="tt-expense-v2-workflow-link">
-          <span className="min-w-0">
-            <span className="tt-expense-v2-workflow-title">Trading Payouts</span>
-            <span className="tt-expense-v2-workflow-meta">
-              Live withdrawals and funded prop payout cycles
-            </span>
-          </span>
-          <span className="shrink-0 text-lg text-[var(--tt-positive)]" aria-hidden>
-            →
-          </span>
-        </Link>
+        <h1 className="sr-only">Expense Tracker</h1>
+        <ExpenseTrackerV2Toolbar
+          year={year}
+          years={years}
+          onYearChange={setYear}
+          onAddIncome={() => {
+            if (!requireWriteAccess()) return
+            setEditingIncome(null)
+            setFormError(null)
+            setIncomeEditorOpen(true)
+          }}
+          onAddExpense={() => {
+            if (!requireWriteAccess()) return
+            setEditing(null)
+            setFormError(null)
+            setEditorOpen(true)
+          }}
+        />
 
         {error ? (
           <div className="tt-expense-v2-error">
@@ -639,17 +577,23 @@ export default function PropFirmExpensesPageContent() {
           <>
             <div className="tt-expense-v2-kpi-grid">
               <div className="tt-expense-v2-kpi">
-                <p className="tt-expense-v2-kpi-label">Income</p>
+                <p className="tt-expense-v2-kpi-label">Total income</p>
                 <p className="tt-expense-v2-kpi-value tt-expense-v2-kpi-value--positive">
                   {formatCents(money.incomeCents)}
                 </p>
+                <p className="tt-expense-v2-kpi-meta">
+                  Withdrawals {formatCents(money.withdrawalCents)} · Business{" "}
+                  {formatCents(money.businessCents)}
+                </p>
               </div>
               <div className="tt-expense-v2-kpi">
-                <p className="tt-expense-v2-kpi-label">Expenses</p>
-                <p className="tt-expense-v2-kpi-value">{formatCents(money.expenseCents)}</p>
+                <p className="tt-expense-v2-kpi-label">Total expenses</p>
+                <p className="tt-expense-v2-kpi-value tt-expense-v2-kpi-value--expense">
+                  {formatCents(money.expenseCents)}
+                </p>
               </div>
               <div className="tt-expense-v2-kpi">
-                <p className="tt-expense-v2-kpi-label">Net</p>
+                <p className="tt-expense-v2-kpi-label">Net income</p>
                 <p
                   className={`tt-expense-v2-kpi-value ${
                     netTone === "positive"
@@ -661,378 +605,89 @@ export default function PropFirmExpensesPageContent() {
                 >
                   {formatCents(money.netCents)}
                 </p>
-                <p className="tt-expense-v2-kpi-meta">
-                  Withdrawals {formatCents(money.withdrawalCents)} · Business{" "}
-                  {formatCents(money.businessCents)}
-                </p>
               </div>
             </div>
 
-            <div className="tt-expense-v2-two-col">
-              <section className="min-w-0">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <h2 className="tt-expense-v2-section-title mb-0">Income</h2>
-                  <Link href="/withdrawals" className="text-xs font-semibold text-[var(--tt-accent)]">
-                    Withdrawals
-                  </Link>
-                </div>
-                {incomeHistory.length === 0 ? (
-                  <EmptyState
-                    title="No income yet"
-                    description="Withdrawals you already recorded show up here. Add business income for money a project receives."
-                  />
-                ) : (
-                  <div className="tt-expense-v2-history-list">
-                    {incomeHistory.map((row) => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        onClick={() => {
-                          if (row.source === "withdrawal" && row.href) {
-                            router.push(row.href)
-                            return
-                          }
-                          if (!requireWriteAccess()) return
-                          const source = income.find((item) => item.id === row.seriesId) ?? row
-                          setEditingIncome(source)
-                          setFormError(null)
-                          setIncomeEditorOpen(true)
-                        }}
-                        className="tt-expense-v2-history-row"
-                      >
-                        <span className="min-w-0">
-                          <span className="tt-expense-v2-history-primary">{row.name}</span>
-                          <span className="tt-expense-v2-history-secondary">
-                            {incomeHistorySubtitle(row)}
-                          </span>
-                        </span>
-                        <span className="tt-expense-v2-history-amount tt-expense-v2-income-amount">
-                          {formatCents(row.amountCents)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
+            <ExpenseTrackerChartsSection
+              months={monthlyIncomeExpense}
+              categoryRows={yearSpending.byCategory}
+            />
 
-              <section className="min-w-0">
-                <h2 className="tt-expense-v2-section-title">Expenses</h2>
-                <div className="tt-expense-v2-filter-bar mb-3">
-                  <select
-                    value={kind}
-                    onChange={(event) => setKind(event.target.value)}
-                    className="tt-expense-v2-select"
-                    aria-label="Filter by expense type"
-                  >
-                    <option value="all">All types</option>
-                    {EXPENSE_TRACKER_KINDS.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={project}
-                    onChange={(event) => setProject(event.target.value)}
-                    className="tt-expense-v2-select"
-                    aria-label="Filter by business or project"
-                  >
-                    <option value="all">All projects</option>
-                    {projects.map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={firm}
-                    onChange={(event) => setFirm(event.target.value)}
-                    className="tt-expense-v2-select"
-                    aria-label="Filter by name"
-                  >
-                    <option value="all">All names</option>
-                    {firms.map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                    className="tt-expense-v2-select"
-                    aria-label="Filter by category"
-                  >
-                    <option value="all">All categories</option>
-                    {PROP_FIRM_EXPENSE_TYPES.map((type) => (
-                      <option key={type.value} value={type.value}>
-                        Prop firm · {type.label}
-                      </option>
-                    ))}
-                    {categories.map((name) => (
-                      <option key={name} value={`custom:${name.toLowerCase()}`}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="date"
-                    value={from}
-                    onChange={(event) => setFrom(event.target.value)}
-                    className="tt-expense-v2-input"
-                    aria-label="From date"
-                  />
-                  <input
-                    type="date"
-                    value={to}
-                    onChange={(event) => setTo(event.target.value)}
-                    className="tt-expense-v2-input"
-                    aria-label="To date"
-                  />
-                </div>
-                {filtered.length === 0 ? (
-                  <EmptyState
-                    title={expenses.length === 0 ? "No expenses yet" : "No expenses in this view"}
-                    description="Add a prop firm fee, business cost, or trading tool."
-                  />
-                ) : (
-                  <div className="tt-expense-v2-history-list">
-                    {filtered.map((expense) => {
-                      const meta = buildExpenseHistoryLineMeta(
-                        expense,
-                        expense.accountId ? accountNames.get(expense.accountId) : undefined
-                      )
-                      return (
-                        <button
-                          key={expense.id}
-                          type="button"
-                          onClick={() => {
-                            if (!requireWriteAccess()) return
-                            const source =
-                              expenses.find((item) => item.id === expense.seriesId) ?? expense
-                            setEditing(source)
-                            setFormError(null)
-                            setEditorOpen(true)
-                          }}
-                          className="tt-expense-v2-history-row"
-                        >
-                          <span className="min-w-0">
-                            <span className="tt-expense-v2-history-primary">{meta.primary}</span>
-                            <span className="tt-expense-v2-history-secondary">{meta.secondary}</span>
-                          </span>
-                          <span className="tt-expense-v2-history-amount">
-                            {formatCents(meta.amountCents)}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </section>
-            </div>
+            <ExpenseTrackerBreakdownSection spending={spending} />
 
-            <section className="min-w-0">
-              <h2 className="tt-expense-v2-section-title">Breakdown</h2>
-              <div className="tt-expense-v2-breakdown-grid">
-                <Breakdown title="Type" rows={spending.byKind} empty="No spending yet." />
-                <Breakdown title="Category" rows={spending.byCategory} empty="No categories yet." />
-                <Breakdown
-                  title="Business or project"
-                  rows={spending.byProject}
-                  empty="No projects yet."
-                />
-              </div>
-            </section>
+            <ExpenseTrackerPropFirmSection
+              overview={overview}
+              year={year}
+              chartMax={propFirmChartMax}
+              onExport={() => {
+                if (!requireWriteAccess()) return
+                setExportOpen(true)
+              }}
+            />
 
-            <section
-              id="prop-firm"
-              className="min-w-0 scroll-mt-24"
-              data-tt-tour-target="expenseTrackerAnalytics"
-            >
-              <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 className="tt-expense-v2-section-title mb-1">Prop firm</h2>
-                  <p className="text-sm text-[var(--tt-text-secondary)]">
-                    Payouts {formatCents(overview.payoutCents)} · Expenses{" "}
-                    {formatCents(overview.expenseCents)} · Net {formatCents(overview.netCents)}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!requireWriteAccess()) return
-                    setExportOpen(true)
-                  }}
-                  className="tt-expense-v2-btn-secondary"
-                  data-tt-tour-target="expenseTrackerExport"
-                >
-                  Download CSV
-                </button>
-              </div>
+            <ExpenseTrackerTaxSection
+              overview={overview}
+              reserveMode={reserveMode}
+              reservePercent={reservePercent}
+              customPercent={customPercent}
+              reserveError={reserveError}
+              onReservePreset={(preset) => {
+                setReserveMode("preset")
+                setReservePercent(preset)
+                setReserveError(null)
+                persistReserve(preset)
+              }}
+              onReserveCustomMode={() => setReserveMode("custom")}
+              onCustomPercentChange={(next, parsed) => {
+                setCustomPercent(next)
+                if (parsed == null) return
+                setReservePercent(parsed)
+                setReserveError(null)
+                persistReserve(parsed)
+              }}
+            />
 
-              <div className="tt-expense-v2-two-col mb-3">
-                <div className="tt-expense-v2-card tt-expense-v2-card-pad">
-                  <p className="text-xs text-[var(--tt-text-muted)]">Estimated Tax Reserve</p>
-                  <p className="mt-1 text-lg font-semibold tabular-nums text-[var(--tt-text)]">
-                    {formatCents(overview.reserveCents)}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {TAX_RESERVE_PRESETS.map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => {
-                          setReserveMode("preset")
-                          setReservePercent(preset)
-                          setReserveError(null)
-                          persistReserve(preset)
-                        }}
-                        className={`tt-expense-v2-chip ${
-                          reserveMode === "preset" && reservePercent === preset
-                            ? "tt-expense-v2-chip--active"
-                            : ""
-                        }`}
-                      >
-                        {preset}%
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setReserveMode("custom")}
-                      className={`tt-expense-v2-chip ${
-                        reserveMode === "custom" ? "tt-expense-v2-chip--active" : ""
-                      }`}
-                    >
-                      Custom
-                    </button>
-                  </div>
-                  {reserveMode === "custom" ? (
-                    <label className="mt-2 block text-xs text-[var(--tt-text-muted)]">
-                      Custom percentage
-                      <input
-                        inputMode="decimal"
-                        value={customPercent}
-                        onChange={(event) => {
-                          const next = event.target.value
-                          setCustomPercent(next)
-                          const parsed = parseTaxReservePercent(next)
-                          if (parsed == null) return
-                          setReservePercent(parsed)
-                          setReserveError(null)
-                          persistReserve(parsed)
-                        }}
-                        placeholder="22.5"
-                        className="tt-expense-v2-input mt-1 w-28"
-                        aria-label="Custom tax reserve percentage"
-                      />
-                    </label>
-                  ) : null}
-                  {reserveError ? (
-                    <p className="mt-2 text-sm text-[var(--tt-negative)]">{reserveError}</p>
-                  ) : null}
-                </div>
-                <div className="tt-expense-v2-kpi">
-                  <p className="tt-expense-v2-kpi-label">Potential Tax-Deductible Expenses</p>
-                  <p className="tt-expense-v2-kpi-value">
-                    {formatCents(overview.deductibleEstimateCents)}
-                  </p>
-                  <p className="tt-expense-v2-kpi-meta">Unverified estimate</p>
-                </div>
-              </div>
-
-              <div className="tt-expense-v2-two-col">
-                <section className="min-w-0">
-                  <h3 className="tt-expense-v2-section-title">Firms</h3>
-                  {mostProfitable ? (
-                    <p className="mb-3 text-sm text-[var(--tt-positive)]">
-                      Most profitable: {mostProfitable.label}
-                    </p>
-                  ) : (
-                    <p className="mb-3 text-sm text-[var(--tt-text-muted)]">
-                      No firm is attributed for {year} yet.
-                    </p>
-                  )}
-                  {overview.firms.length === 0 ? (
-                    <p className="tt-expense-v2-muted">No spending or payouts in {year}.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {overview.firms.map((firmRow) => (
-                        <li
-                          key={firmRow.key}
-                          className={`tt-expense-v2-card tt-expense-v2-card-pad ${
-                            firmRow.key === overview.mostProfitableFirmKey
-                              ? "tt-expense-v2-firm-highlight"
-                              : ""
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <p className="font-medium text-[var(--tt-text)]">{firmRow.label}</p>
-                            <p
-                              className={`shrink-0 tabular-nums text-sm font-semibold ${
-                                firmRow.netCents > 0
-                                  ? "text-[var(--tt-positive)]"
-                                  : firmRow.netCents < 0
-                                    ? "text-[var(--tt-negative)]"
-                                    : "text-[var(--tt-text)]"
-                              }`}
-                            >
-                              {formatCents(firmRow.netCents)} net
-                            </p>
-                          </div>
-                          <p className="mt-1 text-xs text-[var(--tt-text-muted)]">
-                            Spent {formatCents(firmRow.spentCents)} · Payouts{" "}
-                            {formatCents(firmRow.payoutCents)}
-                          </p>
-                          {firmRow.key === UNASSIGNED_FIRM_KEY ? (
-                            <p className="mt-1 text-xs text-[var(--tt-text-muted)]">
-                              These payouts are not tied to one recorded prop firm.
-                            </p>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-                <section className="min-w-0">
-                  <h3 className="tt-expense-v2-section-title">Payouts vs. expenses</h3>
-                  <div className="tt-expense-v2-card tt-expense-v2-card-pad">
-                    <p className="mb-3 text-xs text-[var(--tt-text-muted)]">
-                      <span className="tt-expense-v2-chart-legend-payout">Payouts</span>
-                      {" · "}
-                      <span className="tt-expense-v2-chart-legend-expense">Expenses</span>
-                    </p>
-                    <div className="flex h-36 items-end gap-1">
-                      {overview.months.map((month) => (
-                        <div
-                          key={month.monthKey}
-                          className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                        >
-                          <div className="flex h-28 items-end gap-0.5">
-                            <div
-                              className="w-1.5 rounded-t sm:w-2 tt-expense-v2-bar-payout"
-                              style={{
-                                height: expenseTrackerBarHeight(month.payoutCents, chartMax),
-                              }}
-                              title={`${month.label} payouts: ${formatCents(month.payoutCents)}`}
-                            />
-                            <div
-                              className="w-1.5 rounded-t sm:w-2 tt-expense-v2-bar-expense"
-                              style={{
-                                height: expenseTrackerBarHeight(month.expenseCents, chartMax),
-                              }}
-                              title={`${month.label} expenses: ${formatCents(month.expenseCents)}`}
-                            />
-                          </div>
-                          <span className="text-[10px] text-[var(--tt-text-muted)]">
-                            {month.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </section>
-              </div>
-            </section>
+            <ExpenseTrackerTransactionSection
+              tab={txTab}
+              onTabChange={setTxTab}
+              incomeHistory={incomeHistory}
+              filteredExpenses={filtered}
+              totalExpensesCount={expenses.length}
+              accountNames={accountNames}
+              kind={kind}
+              onKindChange={setKind}
+              project={project}
+              onProjectChange={setProject}
+              firm={firm}
+              onFirmChange={setFirm}
+              category={category}
+              onCategoryChange={setCategory}
+              from={from}
+              onFromChange={setFrom}
+              to={to}
+              onToChange={setTo}
+              projects={projects}
+              firms={firms}
+              categories={categories}
+              onIncomeRowClick={(row) => {
+                if (row.source === "withdrawal" && row.href) {
+                  router.push(row.href)
+                  return
+                }
+                if (!requireWriteAccess()) return
+                const source = income.find((item) => item.id === row.seriesId) ?? row
+                setEditingIncome(source)
+                setFormError(null)
+                setIncomeEditorOpen(true)
+              }}
+              onExpenseRowClick={(expense) => {
+                if (!requireWriteAccess()) return
+                const source = expenses.find((item) => item.id === expense.seriesId) ?? expense
+                setEditing(source)
+                setFormError(null)
+                setEditorOpen(true)
+              }}
+            />
           </>
         )}
       </div>
@@ -1076,44 +731,5 @@ export default function PropFirmExpensesPageContent() {
         assignments={assignments}
       />
     </div>
-  )
-}
-
-function Breakdown({
-  title,
-  rows,
-  empty,
-}: {
-  title: string
-  rows: Array<{ key: string; label: string; totalCents: number }>
-  empty: string
-}) {
-  const max = Math.max(...rows.map((row) => row.totalCents), 1)
-  return (
-    <section className="tt-expense-v2-card tt-expense-v2-card-pad">
-      <h2 className="tt-expense-v2-section-title mb-2">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="tt-expense-v2-muted">{empty}</p>
-      ) : (
-        <ul className="space-y-3">
-          {rows.map((row) => (
-            <li key={row.key}>
-              <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                <span className="truncate text-[var(--tt-text)]">{row.label}</span>
-                <span className="shrink-0 tabular-nums text-[var(--tt-text-secondary)]">
-                  {formatCents(row.totalCents)}
-                </span>
-              </div>
-              <div className="tt-expense-v2-breakdown-bar">
-                <div
-                  className="tt-expense-v2-breakdown-bar-fill"
-                  style={{ width: `${(row.totalCents / max) * 100}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   )
 }

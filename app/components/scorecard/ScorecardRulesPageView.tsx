@@ -6,11 +6,12 @@ import { useTradingRulesCompliance } from "@/lib/analytics/useTradingRulesCompli
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 import { formatTradeAccountNameSizeLine } from "@/lib/tradeAccountDisplay"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
-import ScorecardDisciplineBreakdown from "./ScorecardDisciplineBreakdown"
-import ScorecardPsychologyNavCards from "./ScorecardPsychologyNavCards"
+import ScorecardCombinedHeroCard from "./ScorecardCombinedHeroCard"
 import ScorecardRulesComplianceSection from "./ScorecardRulesComplianceSection"
 import ScorecardRulesScopeToolbar from "./ScorecardRulesScopeToolbar"
-import ScorecardTradingScorecardCard from "./ScorecardTradingScorecardCard"
+import ScorecardTradingScorecardEmpty, {
+  resolveScorecardEmptyVariant,
+} from "./ScorecardTradingScorecardEmpty"
 import TradingRulesConfiguredSummary from "./TradingRulesConfiguredSummary"
 
 type Props = {
@@ -21,9 +22,11 @@ type Props = {
   userId: string
   filteredTrades: readonly Record<string, unknown>[]
   totalTradesInScope: number
-  proFeatureUnlocked: boolean
+  journalTradeCount: number
   accounts: DashboardAccountRow[]
   copyGroups?: CopyTradingGroup[]
+  restrictsTradingRulesAnalytics: boolean
+  tradingRulesPreviewActive: boolean
 }
 
 function resolveAccountLabel(
@@ -44,12 +47,22 @@ export default function ScorecardRulesPageView({
   userId,
   filteredTrades,
   totalTradesInScope,
-  proFeatureUnlocked,
+  journalTradeCount,
   accounts,
   copyGroups,
+  restrictsTradingRulesAnalytics,
+  tradingRulesPreviewActive,
 }: Props) {
-  const complianceEnabled = totalTradesInScope > 0
-  const rulesContext = useTradingRulesCompliance(userId, filteredTrades, complianceEnabled)
+  const complianceEnabled =
+    tradingRulesPreviewActive || totalTradesInScope > 0
+  const rulesContext = useTradingRulesCompliance(
+    tradingRulesPreviewActive ? null : userId,
+    tradingRulesPreviewActive ? [] : filteredTrades,
+    complianceEnabled && !tradingRulesPreviewActive,
+    {
+      freeTierOnly: restrictsTradingRulesAnalytics && !tradingRulesPreviewActive,
+    }
+  )
   const accountLabel = resolveAccountLabel(scopeFilters.accountFilter, accounts)
 
   return (
@@ -62,35 +75,32 @@ export default function ScorecardRulesPageView({
         copyGroups={copyGroups}
       />
 
-      {result ? (
-        <div className="tt-scorecard-v2-hero-split">
-          <ScorecardTradingScorecardCard result={result} scopeLabel={scopeLabel} />
-          <ScorecardDisciplineBreakdown result={result} />
-        </div>
-      ) : (
-        <section className="tt-scorecard-v2-card" data-testid="scorecard.detail.emptyScope">
-          <h2 className="text-sm font-semibold text-[color:var(--tt-text)]">Trading Scorecard</h2>
-          <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
-            No trades match this scope ({scopeLabel}). Adjust filters or log trades to unlock scorecard
-            metrics. You can still review and edit your trading rules below.
-          </p>
-        </section>
-      )}
+      <div className="tt-scorecard-v2-primary-stack">
+        {result ? (
+          <ScorecardCombinedHeroCard result={result} scopeLabel={scopeLabel} />
+        ) : (
+          <ScorecardTradingScorecardEmpty
+            variant={resolveScorecardEmptyVariant(journalTradeCount, totalTradesInScope)}
+            scopeLabel={scopeLabel}
+          />
+        )}
+      </div>
 
-      <ScorecardPsychologyNavCards proFeatureUnlocked={proFeatureUnlocked} />
-
-      <ScorecardRulesComplianceSection
-        userId={userId}
-        trades={filteredTrades}
-        enabled={complianceEnabled}
-      />
-
-      <TradingRulesConfiguredSummary
-        context={rulesContext.context}
-        loading={rulesContext.loading}
-        accountFilter={scopeFilters.accountFilter}
-        accountLabel={accountLabel}
-      />
+      <div className="tt-scorecard-v2-rules-duo">
+        <ScorecardRulesComplianceSection
+          userId={userId}
+          trades={filteredTrades}
+          enabled={complianceEnabled}
+          restrictsFullAnalytics={restrictsTradingRulesAnalytics}
+          tradingRulesPreviewActive={tradingRulesPreviewActive}
+        />
+        <TradingRulesConfiguredSummary
+          context={rulesContext.context}
+          loading={rulesContext.loading}
+          accountFilter={scopeFilters.accountFilter}
+          accountLabel={accountLabel}
+        />
+      </div>
     </div>
   )
 }

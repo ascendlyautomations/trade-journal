@@ -209,6 +209,12 @@ import {
   ROOM_MESSAGE_SELECT_SHAPE,
 } from "@/lib/roomMessageSelect"
 import { asJsonObject } from "@/lib/supabaseProjectedQuery"
+import { shouldUsePrivateRoomAttachments } from "@/lib/messaging/privateMediaFlags"
+import {
+  uploadPrivateRoomAudio,
+  uploadPrivateRoomImage,
+} from "@/lib/messaging/privateMediaUpload"
+import { typingRealtimeChannelConfig } from "@/lib/messaging/privateTypingChannelConfig"
 import { uploadVoiceMessageBlob } from "@/lib/voiceMessage"
 import { stopVoicePlayback } from "@/lib/voiceMessagePlayback"
 import { logRoomMessagePostgrestError } from "@/lib/roomMessagePostgrest"
@@ -283,6 +289,8 @@ type RoomMessage = {
   image_url?: string | null
   audio_url?: string | null
   audio_duration_ms?: number | null
+  private_media_bucket?: string | null
+  private_media_path?: string | null
   created_at: string
   /** Client-only optimistic send state */
   send_status?: "sending" | "sent" | "failed" | null
@@ -3903,26 +3911,38 @@ function CommunityContent() {
       }
     })
 
-    const channel = supabase.channel(topic)
-    typingChannelRef.current = channel
+    let cancelled = false
 
-    channel.on("broadcast", { event: "typing" }, (payload: any) => {
-      const typingUser = payload?.payload?.user
-      if (!typingUser || typingUser === usernameRef.current) return
+    void (async () => {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const accessToken = sessionData.session?.access_token
+      if (accessToken) {
+        await supabase.realtime.setAuth(accessToken)
+      }
+      if (cancelled) return
 
-      setTypingUsers((prev) => {
-        if (prev.includes(typingUser)) return prev
-        return [...prev, typingUser]
+      const channel = supabase.channel(topic, typingRealtimeChannelConfig())
+      typingChannelRef.current = channel
+
+      channel.on("broadcast", { event: "typing" }, (payload: any) => {
+        const typingUser = payload?.payload?.user
+        if (!typingUser || typingUser === usernameRef.current) return
+
+        setTypingUsers((prev) => {
+          if (prev.includes(typingUser)) return prev
+          return [...prev, typingUser]
+        })
+
+        window.setTimeout(() => {
+          setTypingUsers((prev) => prev.filter((u) => u !== typingUser))
+        }, 2000)
       })
 
-      window.setTimeout(() => {
-        setTypingUsers((prev) => prev.filter((u) => u !== typingUser))
-      }, 2000)
-    })
-
-    channel.subscribe()
+      channel.subscribe()
+    })()
 
     return () => {
+      cancelled = true
       if (typingChannelRef.current) {
         supabase.removeChannel(typingChannelRef.current)
         typingChannelRef.current = null
@@ -4110,38 +4130,61 @@ function CommunityContent() {
                 error instanceof Error ? error.message : "Couldn't prepare that image."
               )
             }
-            const filePath = optimizedStorageObjectPath("room-images", "jpg")
+            const usePrivateRoomMedia =
+              shouldUsePrivateRoomAttachments(selectedRoom) && Boolean(selectedRoom)
+
+            let privateMediaBucket: string | null = null
+            let privateMediaPath: string | null = null
+            let publicImageUrl: string | null = null
 
             report({ percent: 18, stage: "Uploading…" })
             const mediaReport = createMonotonicReporter(report, {
               min: 18,
               max: 72,
             })
-            const { error: uploadError } = await uploadToSupabaseStorageWithProgress(
-              supabase,
-              {
-                bucket: "screenshots",
-                path: filePath,
+
+            if (usePrivateRoomMedia && selectedRoom) {
+              const priv = await uploadPrivateRoomImage(supabase, {
+                room: selectedRoom,
+                roomId: selectedRoomId,
+                userId: user.id,
                 file: uploadFile,
-                onProgress: (loaded, total) => {
-                  mediaReport({
-                    percent: mapUploadBytesToPercent(loaded, total, {
-                      start: 20,
-                      end: 72,
-                    }),
-                    stage: "Uploading…",
-                  })
-                },
+              })
+              if (!priv.ok) {
+                throw new Error(priv.message)
               }
-            )
+              privateMediaBucket = priv.bucket
+              privateMediaPath = priv.path
+              mediaReport({ percent: 72, stage: "Uploading…" })
+            } else {
+              const filePath = optimizedStorageObjectPath("room-images", "jpg")
+              const { error: uploadError } = await uploadToSupabaseStorageWithProgress(
+                supabase,
+                {
+                  bucket: "screenshots",
+                  path: filePath,
+                  file: uploadFile,
+                  onProgress: (loaded, total) => {
+                    mediaReport({
+                      percent: mapUploadBytesToPercent(loaded, total, {
+                        start: 20,
+                        end: 72,
+                      }),
+                      stage: "Uploading…",
+                    })
+                  },
+                }
+              )
 
-            if (uploadError) {
-              throw new Error(handleSupabaseError(uploadError))
+              if (uploadError) {
+                throw new Error(handleSupabaseError(uploadError))
+              }
+
+              const { data } = supabase.storage
+                .from("screenshots")
+                .getPublicUrl(filePath)
+              publicImageUrl = data.publicUrl
             }
-
-            const { data } = supabase.storage
-              .from("screenshots")
-              .getPublicUrl(filePath)
 
             report({ percent: 82, stage: "Publishing…" })
 
@@ -4167,7 +4210,9 @@ function CommunityContent() {
                 room_id: selectedRoomId,
                 user_id: user.id,
                 type: "image" as const,
-                image_url: data.publicUrl,
+                image_url: publicImageUrl,
+                private_media_bucket: privateMediaBucket,
+                private_media_path: privateMediaPath,
                 content: messageContent || "",
                 section_id: insertSectionId,
                 ...(roomMessageParentId()
@@ -4379,16 +4424,49 @@ function CommunityContent() {
         })
       }
 
-      const audioUrl = await uploadVoiceMessageBlob(
-        supabase,
-        user.id,
-        payload.blob,
-        payload.format
-      )
+      const usePrivateRoomMedia =
+        shouldUsePrivateRoomAttachments(selectedRoom) && Boolean(selectedRoom)
+
+      let privateMediaBucket: string | null = null
+      let privateMediaPath: string | null = null
+      let audioUrl: string | null = null
+
+      if (usePrivateRoomMedia && selectedRoom) {
+        const ext = payload.format === "webm" ? "webm" : "m4a"
+        const contentType =
+          payload.format === "webm" ? "audio/webm" : "audio/mp4"
+        const priv = await uploadPrivateRoomAudio(supabase, {
+          room: selectedRoom,
+          roomId: selectedRoomId,
+          userId: user.id,
+          blob: payload.blob,
+          extension: ext,
+          contentType,
+        })
+        if (!priv.ok) {
+          throw new Error(priv.message)
+        }
+        privateMediaBucket = priv.bucket
+        privateMediaPath = priv.path
+      } else {
+        audioUrl = await uploadVoiceMessageBlob(
+          supabase,
+          user.id,
+          payload.blob,
+          payload.format
+        )
+      }
 
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === tempId ? { ...m, audio_url: audioUrl } : m
+          m.id === tempId
+            ? {
+                ...m,
+                audio_url: audioUrl,
+                private_media_bucket: privateMediaBucket,
+                private_media_path: privateMediaPath,
+              }
+            : m
         )
       )
 
@@ -4400,6 +4478,8 @@ function CommunityContent() {
           type: "voice" as const,
           content: "",
           audio_url: audioUrl,
+          private_media_bucket: privateMediaBucket,
+          private_media_path: privateMediaPath,
           audio_duration_ms: durationMs,
           section_id: insertSectionId,
           ...(parentId ? { parent_message_id: parentId } : {}),
@@ -5309,6 +5389,7 @@ function CommunityContent() {
                         return (
                           <TradeRoomV2ConversationMessage
                             key={msg.id}
+                            roomId={selectedRoomId}
                             msg={msg}
                             viewerUserId={user?.id}
                             needsJoin={needsJoin}
@@ -5365,6 +5446,7 @@ function CommunityContent() {
                     return (
                       <TradeRoomV2ConversationMessage
                         key={msg.id}
+                        roomId={selectedRoomId}
                         msg={msg}
                         viewerUserId={user?.id}
                         needsJoin={needsJoin}

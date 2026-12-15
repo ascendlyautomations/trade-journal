@@ -90,8 +90,7 @@ function NavLink({
 export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) {
   const pathname = usePathname() ?? ""
   const { user, profile } = useUserProfile()
-  const { access } = useProGate(profile)
-  const isProUser = access !== "free"
+  const { showProLocks } = useProGate(profile)
   const profileHref = profile
     ? profilePath(profile)
     : user?.id
@@ -218,7 +217,7 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
                         collapsed={collapsed}
                         href={href}
                         badge={badge}
-                        showProBadge={item.proOnly && !isProUser}
+                        showProBadge={item.proOnly && showProLocks}
                       />
                     </li>
                   )

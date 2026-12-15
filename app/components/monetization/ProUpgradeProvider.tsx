@@ -292,13 +292,15 @@ export function ProUpgradeProvider({ children }: { children: ReactNode }) {
         open={open}
         onClose={() => setOpen(false)}
         size="md"
-        panelClassName="border border-white/10 bg-[#0b1f3a] p-6 text-gray-100"
+        panelClassName="border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-6 text-[color:var(--tt-text)]"
       >
-        <h2 className="text-xl font-semibold text-white">
-          Upgrade to {TRADETRAXS_PRO_DISPLAY_NAME}
+        <h2 className="text-xl font-semibold text-[color:var(--tt-text)]">
+          Unlock {TRADETRAXS_PRO_DISPLAY_NAME}
         </h2>
         {reason ? (
-          <p className="mt-2 text-sm text-gray-300">{proGateSubtitle(reason)}</p>
+          <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
+            {proGateSubtitle(reason)}
+          </p>
         ) : null}
         <div className="mt-5 space-y-4">
           <TraxProSelectedPlanPrice interval={billingInterval} />

@@ -2581,6 +2581,8 @@ export type Database = {
           is_system: boolean | null
           parent_message_id: string | null
           post_id: string | null
+          private_media_bucket: string | null
+          private_media_path: string | null
           profile_post_id: string | null
           reel_id: string | null
           seen_by: string[] | null
@@ -2604,6 +2606,8 @@ export type Database = {
           is_system?: boolean | null
           parent_message_id?: string | null
           post_id?: string | null
+          private_media_bucket?: string | null
+          private_media_path?: string | null
           profile_post_id?: string | null
           reel_id?: string | null
           seen_by?: string[] | null
@@ -2627,6 +2631,8 @@ export type Database = {
           is_system?: boolean | null
           parent_message_id?: string | null
           post_id?: string | null
+          private_media_bucket?: string | null
+          private_media_path?: string | null
           profile_post_id?: string | null
           reel_id?: string | null
           seen_by?: string[] | null
@@ -4927,6 +4933,8 @@ export type Database = {
           created_at: string | null
           id: string
           image_url: string | null
+          private_media_bucket: string | null
+          private_media_path: string | null
           parent_message_id: string | null
           pinned: boolean | null
           pinned_trade_id: string | null
@@ -4944,6 +4952,8 @@ export type Database = {
           created_at?: string | null
           id?: string
           image_url?: string | null
+          private_media_bucket?: string | null
+          private_media_path?: string | null
           parent_message_id?: string | null
           pinned?: boolean | null
           pinned_trade_id?: string | null
@@ -4961,6 +4971,8 @@ export type Database = {
           created_at?: string | null
           id?: string
           image_url?: string | null
+          private_media_bucket?: string | null
+          private_media_path?: string | null
           parent_message_id?: string | null
           pinned?: boolean | null
           pinned_trade_id?: string | null

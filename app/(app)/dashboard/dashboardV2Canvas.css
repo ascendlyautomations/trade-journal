@@ -30,6 +30,19 @@
   margin-bottom: 12px;
 }
 
+/* Single centered toolbar row — dashboard only (not Trades filter bar). */
+[data-tt-dashboard-v2] .tt-dash-v2-filter-toolbar {
+  gap: 0.5rem;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-filter-toolbar > * {
+  flex-grow: 0;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-filter-toolbar .trade-account-picker {
+  width: 100%;
+}
+
 [data-tt-dashboard-v2] .tt-dash-v2-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

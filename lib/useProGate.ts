@@ -7,7 +7,14 @@ import { resolveClientProAccess, type BillingProvider, type ClientProAccess, typ
 import { isProActive } from "./subscription"
 import type { ProFeatureKind, ProGateReason, ProLimitKind } from "./proGateReason"
 import { parseProLimitPayload } from "./proGateReason"
-import { entitlementGatingActive, shouldEnforceFreeLimits } from "./proMonetizationPolicy"
+import {
+  entitlementGatingActive,
+  hasVerifiedTraxProAccess,
+  shouldEnforceFreeLimits,
+  shouldRestrictPremiumFeatures,
+  shouldRestrictTradingRulesComplianceAnalytics,
+  shouldShowEntitlementVerification,
+} from "./proMonetizationPolicy"
 import type { ProUpgradeRetryAction } from "./proUpgradeContinuation"
 
 type ProfileLike = Parameters<typeof isProActive>[0]
@@ -27,16 +34,23 @@ export function useProGate(profile: ProfileLike) {
         traxProActive: profileIsPro,
       })
   const isPro = access === "pro"
-  const proFeatureUnlocked = access === "pro" || !enforcementOn
-  const showProLocks = access === "free" && enforcementOn
+  const verifiedTraxPro = hasVerifiedTraxProAccess(access, flags)
+  const restrictsPremiumFeatures = shouldRestrictPremiumFeatures(access, flags)
+  const restrictsTradingRulesComplianceAnalytics =
+    shouldRestrictTradingRulesComplianceAnalytics(access, flags)
+  const showsEntitlementVerification = shouldShowEntitlementVerification(access, flags)
+  /** @deprecated Prefer `verifiedTraxPro` / `restrictsPremiumFeatures` for iOS parity. */
+  const proFeatureUnlocked = verifiedTraxPro
+  const showProLocks = restrictsPremiumFeatures
 
   const shouldGateFeature = useCallback(
     (featureIsProOnly = true) => {
       if (!featureIsProOnly || access === "pro") return false
       if (access === "unknown") return false
-      return upgrade?.shouldGateProFeature(false) ?? false
+      if (!enforcementOn) return false
+      return access === "free" && (upgrade?.shouldGateProFeature(false) ?? false)
     },
-    [access, upgrade]
+    [access, enforcementOn, upgrade]
   )
 
   const presentLimit = useCallback(
@@ -85,6 +99,10 @@ export function useProGate(profile: ProfileLike) {
   return {
     isPro,
     access,
+    verifiedTraxPro,
+    restrictsPremiumFeatures,
+    restrictsTradingRulesComplianceAnalytics,
+    showsEntitlementVerification,
     proFeatureUnlocked,
     showProLocks,
     entitlementStatus: (billing?.status ?? "ready") as BillingEntitlementStatus,

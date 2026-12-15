@@ -66,7 +66,7 @@ function FeedPostList({
   )
 
   return (
-    <div className="contents">
+    <div className="tt-feed-v2-card-stack">
       {posts.map((post) => {
         const pid = String(post.id)
         const impressionRef = (el: HTMLDivElement | null) => {
@@ -78,7 +78,7 @@ function FeedPostList({
 
         if (post.feedKind === "profile") {
           return (
-            <div key={`profile-wrap-${pid}`} ref={impressionRef} className="contents">
+            <div key={`profile-wrap-${pid}`} ref={impressionRef} className="min-w-0">
               <FeedProfilePostCard
                 key={`profile-${pid}`}
                 post={post}
@@ -98,7 +98,7 @@ function FeedPostList({
 
         if (post.feedKind === "achievement") {
           return (
-            <div key={`achievement-wrap-${pid}`} ref={impressionRef} className="contents">
+            <div key={`achievement-wrap-${pid}`} ref={impressionRef} className="min-w-0">
             <FeedAchievementPostCard
               key={`achievement-${pid}`}
               post={post}
@@ -120,7 +120,7 @@ function FeedPostList({
           const canManageReel =
             user?.id != null && String(user.id) === String(post.user_id)
           return (
-            <div key={`reel-wrap-${pid}`} ref={impressionRef} className="contents">
+            <div key={`reel-wrap-${pid}`} ref={impressionRef} className="min-w-0">
             <FeedReelCard
               key={`reel-${pid}`}
               post={post}
@@ -146,7 +146,7 @@ function FeedPostList({
         }
 
         return (
-          <div key={`trade-wrap-${pid}`} ref={impressionRef} className="contents">
+          <div key={`trade-wrap-${pid}`} ref={impressionRef} className="min-w-0">
           <FeedPostCard
             key={`trade-${pid}`}
             post={post}

@@ -23,6 +23,16 @@ import { reportIDForRef } from "@/lib/psychology/reports/periods"
 import type { PsychologyReportPeriodRef } from "@/lib/psychology/reports/types"
 import { usePsychologyReports } from "@/lib/usePsychologyReports"
 import { useTradingReports } from "@/lib/useTradingReports"
+import { useUserProfile } from "@/lib/useUserProfile"
+import { useProGate } from "@/lib/useProGate"
+import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
+import {
+  allowsTraxsProPreviewTradeNavigation,
+  traxsProPreviewJournalTrades,
+} from "@/lib/traxsProPreviewJournal"
 import { tradesSelectedTradeHref } from "@/lib/tradesSelectedTrade"
 import { generateTradingReportForWeek } from "@/lib/tradingReports/generateTradingReport"
 import { parseTradingReportWeekPeriodId } from "@/lib/tradingReports/tradingReportPeriods"
@@ -88,12 +98,28 @@ const TradingReportsSection = forwardRef<
   TradingReportsSectionHandle,
   TradingReportsSectionProps
 >(function TradingReportsSection({ userId, trades }, ref) {
+  const { profile } = useUserProfile()
+  const {
+    restrictsPremiumFeatures,
+    showsEntitlementVerification,
+    entitlementStatus,
+    refreshEntitlement,
+    presentFeature,
+  } = useProGate(profile)
+  const reportsPreviewActive = useTraxsProPreviewActive("reports")
+  const dashboardPreviewActive = useTraxsProPreviewActive("dashboard")
+  const catalogRestricted =
+    restrictsPremiumFeatures && !reportsPreviewActive && !dashboardPreviewActive
+  const journalTrades =
+    reportsPreviewActive || dashboardPreviewActive
+      ? traxsProPreviewJournalTrades()
+      : trades
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
   const { snapshot, loading, newBadge, getReport, markSeen } = useTradingReports(
-    userId,
-    trades
+    catalogRestricted ? null : userId,
+    journalTrades
   )
 
   const [open, setOpen] = useState(false)
@@ -106,10 +132,14 @@ const TradingReportsSection = forwardRef<
   const [yearlyOpen, setYearlyOpen] = useState(false)
   const [yearlyYear, setYearlyYear] = useState<number | null>(null)
 
-  const psychology = usePsychologyReports(userId, trades, open && tab === "psychology")
+  const psychology = usePsychologyReports(
+    reportsPreviewActive || dashboardPreviewActive ? null : userId,
+    journalTrades,
+    open && tab === "psychology"
+  )
   const tradingRules = useTradingRulesCompliance(
-    userId,
-    trades,
+    reportsPreviewActive || dashboardPreviewActive ? null : userId,
+    journalTrades,
     open && tab === "performance"
   )
 
@@ -119,14 +149,14 @@ const TradingReportsSection = forwardRef<
   )
   const absoluteReport = useMemo(() => {
     if (!absoluteWeekMonday) return null
-    return generateTradingReportForWeek(trades, absoluteWeekMonday)
-  }, [absoluteWeekMonday, trades])
+    return generateTradingReportForWeek(journalTrades, absoluteWeekMonday)
+  }, [absoluteWeekMonday, journalTrades])
   const report = absoluteReport ?? catalogReport
 
   const bestTrade = useMemo(() => {
     if (!report?.bestTradeId) return null
-    return trades.find((trade) => String(trade.id) === report.bestTradeId) ?? null
-  }, [report?.bestTradeId, trades])
+    return journalTrades.find((trade) => String(trade.id) === report.bestTradeId) ?? null
+  }, [report?.bestTradeId, journalTrades])
 
   const writeReportParam = useCallback(
     (value: string | null) => {
@@ -141,6 +171,10 @@ const TradingReportsSection = forwardRef<
 
   const openModal = useCallback(
     (key?: TradingReportPeriodKey) => {
+      if (catalogRestricted) {
+        presentFeature("trading_reports")
+        return
+      }
       const nextKey = key ?? periodKey
       setAbsoluteWeekMonday(null)
       setPeriodKey(nextKey)
@@ -154,11 +188,15 @@ const TradingReportsSection = forwardRef<
         }
       }
     },
-    [markSeen, periodKey, userId, writeReportParam]
+    [catalogRestricted, markSeen, periodKey, presentFeature, userId, writeReportParam]
   )
 
   const openPsychology = useCallback(
     (reportId?: string) => {
+      if (catalogRestricted) {
+        presentFeature("trading_reports")
+        return
+      }
       setTab("psychology")
       setOpen(true)
       if (reportId) {
@@ -170,7 +208,7 @@ const TradingReportsSection = forwardRef<
         writeReportParam("psychology")
       }
     },
-    [writeReportParam]
+    [catalogRestricted, presentFeature, writeReportParam]
   )
 
   const openDefaultReport = useCallback(() => {
@@ -187,9 +225,15 @@ const TradingReportsSection = forwardRef<
     (trade: { id?: string | null }) => {
       const id = String(trade?.id ?? "").trim()
       if (!id) return
+      if (
+        (reportsPreviewActive || dashboardPreviewActive) &&
+        !allowsTraxsProPreviewTradeNavigation(id)
+      ) {
+        return
+      }
       router.push(tradesSelectedTradeHref(id))
     },
-    [router]
+    [dashboardPreviewActive, reportsPreviewActive, router]
   )
 
   useImperativeHandle(
@@ -205,6 +249,11 @@ const TradingReportsSection = forwardRef<
   useEffect(() => {
     const parsed = parseReportSearch(searchParams.get("report"))
     if (!parsed) return
+    if (catalogRestricted) {
+      presentFeature("trading_reports")
+      writeReportParam(null)
+      return
+    }
     if (parsed.yearlyCatalog || parsed.yearlyYear != null) {
       setYearlyYear(parsed.yearlyYear ?? null)
       setYearlyOpen(true)
@@ -224,14 +273,14 @@ const TradingReportsSection = forwardRef<
     if (parsed.tab === "psychology" && !parsed.psychologyRef) {
       setPsychologyRef(null)
     }
-  }, [searchParams])
+  }, [catalogRestricted, presentFeature, searchParams, writeReportParam])
 
   useEffect(() => {
-    if (!open || !userId) return
+    if (!open || !userId || reportsPreviewActive || dashboardPreviewActive) return
     if (periodKey === "weekly_last" || periodKey === "monthly_last") {
       markSeen(periodKey)
     }
-  }, [open, periodKey, markSeen, userId])
+  }, [dashboardPreviewActive, open, periodKey, markSeen, reportsPreviewActive, userId])
 
   const selectedPsychologyReport = psychologyRef
     ? psychology.getReport(psychologyRef)
@@ -243,14 +292,43 @@ const TradingReportsSection = forwardRef<
 
   if (!userId) return null
 
+  if (showsEntitlementVerification) {
+    return (
+      <EntitlementStatusNotice
+        status={entitlementStatus}
+        onRetry={() => void refreshEntitlement()}
+      />
+    )
+  }
+
+  const onDashboardRoute =
+    pathname === "/dashboard" || pathname?.endsWith("/dashboard")
+  const showReportsPreviewBanner =
+    reportsPreviewActive || (dashboardPreviewActive && !onDashboardRoute)
+
   return (
     <>
-      <div className="tt-dash-hide-desktop-v1 hidden md:block">
-        <TradingReportsDashboardCard
-          onOpen={openDefaultReport}
-          loading={loading && !snapshot}
-          newBadge={newBadge}
+      {showReportsPreviewBanner ? (
+        <TraxProPreviewBanner
+          feature={reportsPreviewActive ? "trading_reports" : "premium_analytics"}
+          className="mb-4 hidden md:block"
         />
+      ) : null}
+      <div className="tt-dash-hide-desktop-v1 hidden md:block">
+        {restrictsPremiumFeatures && !reportsPreviewActive && !dashboardPreviewActive ? (
+          <TraxProFeaturePreviewCard
+            title="Trading reports"
+            message="Performance reviews and psychology insights from your journal are available with TraxPro."
+            feature="trading_reports"
+            testId="reports.catalog.upgrade"
+          />
+        ) : (
+          <TradingReportsDashboardCard
+            onOpen={openDefaultReport}
+            loading={loading && !snapshot}
+            newBadge={newBadge}
+          />
+        )}
       </div>
 
       <YearlyTradingReportModal
@@ -260,7 +338,7 @@ const TradingReportsSection = forwardRef<
           setYearlyYear(null)
           writeReportParam(null)
         }}
-        trades={trades}
+        trades={journalTrades}
         initialYear={yearlyYear}
         onYearChange={(year) => {
           setYearlyYear(year)
@@ -298,7 +376,7 @@ const TradingReportsSection = forwardRef<
         preferenceDiscovery={
           <TradingPreferenceDiscovery
             userId={userId}
-            hasTrade={trades.some((trade) => trade?.mode !== "backtest")}
+            hasTrade={journalTrades.some((trade) => trade?.mode !== "backtest")}
             surface="analytics"
           />
         }

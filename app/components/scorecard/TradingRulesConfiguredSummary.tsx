@@ -1,7 +1,13 @@
 "use client"
 
-import type { ReactNode } from "react"
 import Link from "next/link"
+import {
+  Brain,
+  CalendarClock,
+  Settings2,
+  Shield,
+  Target,
+} from "lucide-react"
 import {
   formatMinuteLabel,
   TRADING_STYLE_OPTIONS,
@@ -34,18 +40,6 @@ function hasConfiguredGlobalRules(global: TradingPreferenceGlobal | null | undef
     global.consecutiveLossPause != null ||
     global.waitAfterLossMinutes != null ||
     global.breakevenTolerance != null
-  )
-}
-
-function RuleRow({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-      <span className="text-sm text-[color:var(--tt-text-secondary)]">{label}</span>
-      <span className="text-sm font-medium text-[color:var(--tt-text)] sm:text-right">{value}</span>
-      {note ? (
-        <span className="text-[10px] text-[color:var(--tt-text-muted)] sm:basis-full">{note}</span>
-      ) : null}
-    </div>
   )
 }
 
@@ -94,7 +88,10 @@ export default function TradingRulesConfiguredSummary({
 
   if (loading) {
     return (
-      <section className="tt-scorecard-v2-card" data-testid="scorecard.configuredRules.loading">
+      <section
+        className="tt-scorecard-v2-card tt-scorecard-v2-rules-card"
+        data-testid="scorecard.configuredRules.loading"
+      >
         <p className="text-sm text-[color:var(--tt-text-muted)]">Loading your trading rules…</p>
       </section>
     )
@@ -102,15 +99,32 @@ export default function TradingRulesConfiguredSummary({
 
   if (!hasConfiguredGlobalRules(global)) {
     return (
-      <section className="tt-scorecard-v2-card space-y-3" data-testid="scorecard.configuredRules.empty">
-        <h2 className="text-sm font-semibold text-[color:var(--tt-text)]">Your Trading Rules</h2>
-        <p className="text-sm text-[color:var(--tt-text-secondary)]">
-          You have not configured trading rules yet. Set sessions, limits, and discipline preferences
-          to enable automated compliance checks.
-        </p>
-        <Link href={EDIT_RULES_HREF} className="tt-v2-btn-primary inline-block text-sm">
-          Configure rules
-        </Link>
+      <section
+        className="tt-scorecard-v2-card tt-scorecard-v2-rules-card"
+        data-testid="scorecard.configuredRules.empty"
+      >
+        <div className="tt-scorecard-v2-card-header tt-scorecard-v2-card-header--row">
+          <div>
+            <h2 className="tt-scorecard-v2-section-heading">Your Trading Rules</h2>
+            <p className="tt-scorecard-v2-section-subtitle">
+              Set limits and session preferences to power compliance checks.
+            </p>
+          </div>
+        </div>
+        <div className="tt-scorecard-v2-inline-empty" role="status">
+          <div className="tt-scorecard-v2-inline-empty-icon" aria-hidden>
+            <Settings2 className="h-5 w-5" strokeWidth={1.75} />
+          </div>
+          <div className="min-w-0 flex-1 text-left">
+            <p className="text-sm font-semibold text-[color:var(--tt-text)]">No rules configured</p>
+            <p className="mt-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
+              Add sessions, limits, and discipline preferences in Settings.
+            </p>
+            <Link href={EDIT_RULES_HREF} className="tt-v2-btn-primary mt-3 inline-block text-sm">
+              Configure rules
+            </Link>
+          </div>
+        </div>
       </section>
     )
   }
@@ -127,129 +141,164 @@ export default function TradingRulesConfiguredSummary({
     !accountFilter.startsWith("copy-") &&
     context?.overrides.find((o) => o.accountId === accountFilter)
 
+  const scheduleItems = compactItems([
+    g.preferredSessions.length > 0
+      ? { label: "Preferred sessions", value: g.preferredSessions.join(", ") }
+      : null,
+    g.primaryInstruments.length > 0
+      ? { label: "Primary instruments", value: g.primaryInstruments.join(", ") }
+      : null,
+    plannedHours ? { label: "Planned hours", value: plannedHours } : null,
+    g.allowedTradingDays.length > 0
+      ? {
+          label: "Allowed days",
+          value: g.allowedTradingDays.map((d) => weekdayDisplayLabel(d)).join(", "),
+        }
+      : null,
+  ])
+
+  const riskItems = compactItems([
+    g.dailyLossLimit != null
+      ? {
+          label: "Daily loss limit",
+          value: `$${g.dailyLossLimit}`,
+          note: scopeBucketLabel(g.dailyLossLimitScope),
+        }
+      : null,
+    g.dailyProfitTarget != null
+      ? {
+          label: "Daily profit stop",
+          value: `$${g.dailyProfitTarget}${g.stopAfterDailyProfitTarget ? " (stop)" : ""}`,
+          note: scopeBucketLabel(g.dailyProfitRulesScope),
+        }
+      : null,
+    g.maxWeeklyLoss != null
+      ? {
+          label: "Weekly loss limit",
+          value: `$${g.maxWeeklyLoss}`,
+          note: scopeBucketLabel(g.maxWeeklyLossScope),
+        }
+      : null,
+    g.maxDrawdownGoal != null
+      ? { label: "Max drawdown goal", value: `$${g.maxDrawdownGoal}` }
+      : null,
+    g.maxRiskPerTrade != null
+      ? { label: "Max risk per trade", value: `$${g.maxRiskPerTrade}` }
+      : null,
+    g.maxContractsPerTrade != null
+      ? { label: "Max contracts", value: String(g.maxContractsPerTrade) }
+      : null,
+  ])
+
+  const qualityItems = compactItems([
+    g.minAcceptableRr != null
+      ? { label: "Minimum planned R:R", value: String(g.minAcceptableRr) }
+      : null,
+    g.targetRr != null ? { label: "Target R:R", value: String(g.targetRr) } : null,
+    g.maxTradesPerDay != null
+      ? {
+          label: "Daily trade cap",
+          value: String(g.maxTradesPerDay),
+          note: scopeBucketLabel(g.maxTradesPerDayScope),
+        }
+      : null,
+  ])
+
+  const disciplineItems = compactItems([
+    formatStyle(g.tradingStyle)
+      ? { label: "Trading style", value: formatStyle(g.tradingStyle)! }
+      : null,
+    g.consecutiveLossPause != null
+      ? { label: "Consecutive loss pause", value: `${g.consecutiveLossPause} losses` }
+      : null,
+    g.waitAfterLossMinutes != null
+      ? { label: "Wait after loss", value: `${g.waitAfterLossMinutes} min` }
+      : null,
+    g.breakevenTolerance != null
+      ? { label: "Breakeven tolerance", value: `$${g.breakevenTolerance}` }
+      : null,
+  ])
+
   return (
-    <section className="tt-scorecard-v2-card space-y-4" data-testid="scorecard.configuredRules">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[color:var(--tt-text)]">Your Trading Rules</h2>
-          <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
-            Current saved preferences. Compliance uses rules active when each trade occurred when
-            revisions are available.
-          </p>
+    <section className="tt-scorecard-v2-card tt-scorecard-v2-rules-card" data-testid="scorecard.configuredRules">
+      <div className="tt-scorecard-v2-card-header tt-scorecard-v2-card-header--row">
+        <div className="min-w-0">
+          <h2 className="tt-scorecard-v2-section-heading">Your Trading Rules</h2>
+          <p className="tt-scorecard-v2-section-subtitle">Saved preferences for this journal.</p>
         </div>
         <Link href={EDIT_RULES_HREF} className="tt-v2-btn-secondary shrink-0 text-sm">
-          Edit Rules
+          Edit rules
         </Link>
       </div>
 
-      <RuleGroup title="Evaluated in compliance" description="Automated checks when data is present.">
-        {g.preferredSessions.length > 0 ? (
-          <RuleRow label="Preferred sessions" value={g.preferredSessions.join(", ")} />
+      <div className="tt-scorecard-v2-rule-categories tt-scorecard-v2-rule-categories--flat">
+        {scheduleItems.length > 0 ? (
+          <RuleCategory icon={CalendarClock} title="Sessions & schedule" items={scheduleItems} />
         ) : null}
-        {g.primaryInstruments.length > 0 ? (
-          <RuleRow label="Primary instruments" value={g.primaryInstruments.join(", ")} />
+        {riskItems.length > 0 ? (
+          <RuleCategory icon={Shield} title="Risk & limits" items={riskItems} />
         ) : null}
-        {plannedHours ? <RuleRow label="Planned trading hours" value={plannedHours} /> : null}
-        {g.allowedTradingDays.length > 0 ? (
-          <RuleRow
-            label="Allowed trading days"
-            value={g.allowedTradingDays.map((d) => weekdayDisplayLabel(d)).join(", ")}
+        {qualityItems.length > 0 ? (
+          <RuleCategory icon={Target} title="Trade quality" items={qualityItems} />
+        ) : null}
+        {disciplineItems.length > 0 ? (
+          <RuleCategory icon={Brain} title="Discipline preferences" items={disciplineItems} />
+        ) : null}
+        {selectedOverride && accountLabel ? (
+          <RuleCategory
+            icon={Shield}
+            title={`Overrides — ${accountLabel}`}
+            items={accountOverrideRows(selectedOverride, accountLabel)}
           />
         ) : null}
-        {g.minAcceptableRr != null ? (
-          <RuleRow label="Minimum planned R:R" value={String(g.minAcceptableRr)} />
-        ) : null}
-        {g.maxContractsPerTrade != null ? (
-          <RuleRow label="Max contracts per trade" value={String(g.maxContractsPerTrade)} />
-        ) : null}
-        {g.maxRiskPerTrade != null ? (
-          <RuleRow label="Max risk per trade" value={`$${g.maxRiskPerTrade}`} />
-        ) : null}
-        {g.targetRr != null ? (
-          <RuleRow label="Target R:R (max reached)" value={String(g.targetRr)} />
-        ) : null}
-        {g.maxTradesPerDay != null ? (
-          <RuleRow
-            label="Daily trade cap"
-            value={String(g.maxTradesPerDay)}
-            note={`Scope: ${scopeBucketLabel(g.maxTradesPerDayScope)}`}
-          />
-        ) : null}
-        {g.dailyLossLimit != null ? (
-          <RuleRow
-            label="Daily loss limit"
-            value={`$${g.dailyLossLimit}`}
-            note={`Scope: ${scopeBucketLabel(g.dailyLossLimitScope)}`}
-          />
-        ) : null}
-        {g.dailyProfitTarget != null ? (
-          <RuleRow
-            label="Daily profit stop"
-            value={`$${g.dailyProfitTarget}${g.stopAfterDailyProfitTarget ? " (stop trading)" : ""}`}
-            note={`Scope: ${scopeBucketLabel(g.dailyProfitRulesScope)}`}
-          />
-        ) : null}
-        {g.maxWeeklyLoss != null ? (
-          <RuleRow
-            label="Weekly loss limit"
-            value={`$${g.maxWeeklyLoss}`}
-            note={`Scope: ${scopeBucketLabel(g.maxWeeklyLossScope)}`}
-          />
-        ) : null}
-      </RuleGroup>
-
-      <RuleGroup
-        title="Stored preferences"
-        description="Journal guidance — not all fields are automated compliance checks."
-      >
-        {formatStyle(g.tradingStyle) ? (
-          <RuleRow label="Trading style" value={formatStyle(g.tradingStyle)!} />
-        ) : null}
-        {g.maxDrawdownGoal != null ? (
-          <RuleRow label="Max drawdown goal (global)" value={`$${g.maxDrawdownGoal}`} />
-        ) : null}
-        {g.consecutiveLossPause != null ? (
-          <RuleRow label="Consecutive loss pause" value={`${g.consecutiveLossPause} losses`} />
-        ) : null}
-        {g.waitAfterLossMinutes != null ? (
-          <RuleRow label="Wait after loss" value={`${g.waitAfterLossMinutes} min`} />
-        ) : null}
-        {g.breakevenTolerance != null ? (
-          <RuleRow label="Breakeven tolerance" value={`$${g.breakevenTolerance}`} />
-        ) : null}
-      </RuleGroup>
-
-      {selectedOverride && accountLabel ? (
-        <RuleGroup title={`Account overrides — ${accountLabel}`}>
-          {accountOverrideRows(selectedOverride, accountLabel).map((row) => (
-            <RuleRow key={row.label} label={row.label} value={row.value} />
-          ))}
-        </RuleGroup>
-      ) : null}
+      </div>
     </section>
   )
 }
 
-function RuleGroup({
+type RuleItem = { label: string; value: string; note?: string }
+
+function compactItems(items: Array<RuleItem | null>): RuleItem[] {
+  return items.filter((row): row is RuleItem => row != null)
+}
+
+function RuleCategory({
+  icon: Icon,
   title,
-  description,
-  children,
+  items,
 }: {
+  icon: typeof CalendarClock
   title: string
-  description?: string
-  children: ReactNode
+  items: RuleItem[]
 }) {
+  if (items.length === 0) return null
   return (
-    <div className="space-y-2 rounded-lg border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] p-3">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]">
-          {title}
-        </p>
-        {description ? (
-          <p className="mt-0.5 text-[11px] text-[color:var(--tt-text-muted)]">{description}</p>
-        ) : null}
-      </div>
-      <div className="space-y-2">{children}</div>
+    <div className="tt-scorecard-v2-rule-category">
+      <CategoryHeader icon={Icon} title={title} />
+      <ul className="tt-scorecard-v2-rule-list">
+        {items.map((row) => (
+          <li key={row.label} className="tt-scorecard-v2-rule-row">
+            <span className="tt-scorecard-v2-rule-label">{row.label}</span>
+            <span className="tt-scorecard-v2-rule-value">{row.value}</span>
+            {row.note ? (
+              <span className="tt-scorecard-v2-rule-note">Scope: {row.note}</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function CategoryHeader({ icon: Icon, title }: { icon: typeof CalendarClock; title: string }) {
+  return (
+    <div className="tt-scorecard-v2-rule-category-head">
+      <span className="tt-scorecard-v2-rule-category-icon" aria-hidden>
+        <Icon className="h-4 w-4" strokeWidth={1.75} />
+      </span>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]">
+        {title}
+      </p>
     </div>
   )
 }

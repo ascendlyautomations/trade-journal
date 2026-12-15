@@ -56,7 +56,7 @@ function FeedContentToggle({
   }, [contentType])
 
   return (
-    <div className="tt-feed-v2-filter mb-4 flex w-full min-w-0 justify-center px-1 max-md:mb-2 max-md:justify-start max-md:px-0">
+    <div className="tt-feed-v2-filter mb-0 flex w-full min-w-0 justify-center px-1 max-md:justify-start max-md:px-0">
       {/*
         Keep options in one row. When the row is wider than the viewport,
         justify-center + ancestor overflow-x-hidden clipped the leftmost

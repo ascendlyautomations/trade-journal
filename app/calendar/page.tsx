@@ -70,8 +70,8 @@ export default function CalendarPage() {
   useScrollPageTopOnMount()
   const router = useRouter()
   const { user, profile: shareProfile, loading: profileLoading } = useUserProfile()
-  const { access } = useProGate(shareProfile)
-  const isPro = access !== "free"
+  const { verifiedTraxPro } = useProGate(shareProfile)
+  const isPro = verifiedTraxPro
   const [accountFilter, setAccountFilter] = useState("all")
   const [selectedMode, setSelectedMode] = useState("all")
   const calendarV2Eligible =
@@ -330,7 +330,9 @@ export default function CalendarPage() {
   const {
     v2Active: calendarV2Active,
     v2Loading: calendarV2Loading,
+    v2Error: calendarV2MonthError,
     dailyData: calendarV2DailyData,
+    monthlyStats: calendarV2MonthlyStats,
     loadDayTrades,
   } = useCalendarV2MonthData({
     userId: user?.id,
@@ -346,6 +348,7 @@ export default function CalendarPage() {
   const {
     v2YearActive: calendarV2YearActive,
     v2YearLoading: calendarV2YearLoading,
+    v2YearError: calendarV2YearError,
     yearOverview: calendarV2YearOverview,
     yearlyStats: calendarV2YearlyStats,
   } = useCalendarV2YearData({
@@ -355,7 +358,7 @@ export default function CalendarPage() {
     selectedMode,
     accountShowInDropdowns,
     copyGroups,
-    enabled: calendarV2Eligible && calendarScope === "year",
+    enabled: calendarV2Eligible,
   })
 
   const firstDayOfMonth = new Date(year, month, 1).getDay()
@@ -378,9 +381,13 @@ export default function CalendarPage() {
     () => Object.values(dailyData).map((d) => Number(d.pnl) || 0),
     [dailyData]
   )
-  const monthlyStats = computePeriodTradeStats(monthTrades, {
+  const legacyMonthlyStats = computePeriodTradeStats(monthTrades, {
     dailyPnls: monthDailyPnls,
   })
+  const monthlyStats =
+    calendarV2Eligible && calendarV2MonthlyStats != null
+      ? calendarV2MonthlyStats
+      : legacyMonthlyStats
 
   const yearTradeScope = useMemo(
     () => collectCalendarTradesForYear(filteredTrades, year),
@@ -399,6 +406,24 @@ export default function CalendarPage() {
         ? calendarV2YearlyStats
         : yearlyStats
       : monthlyStats
+
+  const scopeStatsLoading =
+    calendarScope === "year"
+      ? calendarV2Eligible
+        ? calendarV2YearLoading
+        : !tradesLoaded
+      : calendarV2Eligible
+        ? calendarV2Loading
+        : !tradesLoaded
+
+  const scopeStatsError =
+    calendarScope === "year"
+      ? calendarV2Eligible
+        ? calendarV2YearError
+        : null
+      : calendarV2Eligible
+        ? calendarV2MonthError
+        : null
 
   const calendarDays = []
   for (let i = 0; i < 42; i++) {
@@ -448,6 +473,12 @@ export default function CalendarPage() {
     calendarV2YearActive && calendarV2YearOverview
       ? calendarV2YearOverview
       : legacyYearOverview
+
+  const hasTradesOutsideCurrentMonthScope =
+    trades.length > 0 ||
+    filteredTrades.length > 0 ||
+    yearTradeScope.trades.length > 0 ||
+    yearOverview.tradeCount > 0
 
   function handleDaySelect(dayNum: number) {
     const key = toDateKey(year, month, dayNum)
@@ -839,11 +870,9 @@ export default function CalendarPage() {
                   <CalendarMonthlyStats
                     stats={scopePeriodStats}
                     formatPNL={formatPNL}
-                    hasAnyTrades={
-                      calendarScope === "year"
-                        ? yearTradeScope.trades.length > 0
-                        : trades.length > 0
-                    }
+                    hasAnyTrades={hasTradesOutsideCurrentMonthScope}
+                    loading={scopeStatsLoading}
+                    error={scopeStatsError}
                     variant="calendarV2"
                   />
                 </>

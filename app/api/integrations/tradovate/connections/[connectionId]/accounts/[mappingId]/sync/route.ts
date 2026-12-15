@@ -4,7 +4,8 @@ import { loadOwnedBrokerConnection } from "@/lib/integrations/brokerConnectionAc
 import { listSafeBrokerIntegrationAccounts } from "@/lib/integrations/brokerIntegrationAccounts"
 import { TradovateApiError } from "@/lib/integrations/tradovate/tradovateApiClient"
 import { attachSyncViewsToBrokerAccounts } from "@/lib/integrations/tradovate/runTradovateAccountTradeSync"
-import { clearManualImportPreviewHold } from "@/lib/integrations/tradovate/tradovateManualImportHold"
+import { clearManualImportPreviewHoldForOwner } from "@/lib/integrations/tradovate/tradovateManualImportHold"
+import { consumeBrokerApiRateLimit } from "@/lib/server/brokerApiRateLimit"
 import {
   syncTradovateBrokerAccount,
   type TradovateSyncMode,
@@ -173,7 +174,19 @@ export async function POST(req: Request, context: RouteContext) {
   const { connectionId, mappingId } = await context.params
 
   if (mode === "cancel_preview") {
-    await clearManualImportPreviewHold(integrationDb, mappingId)
+    const rate = await consumeBrokerApiRateLimit(user.id, "broker_sync_manual")
+    if (!rate.allowed) {
+      return consumeBrokerApiRateLimit.rateLimitResponse(rate.retryAfterSec)
+    }
+
+    const cleared = await clearManualImportPreviewHoldForOwner(integrationDb, {
+      userId: user.id,
+      connectionId,
+      mappingId,
+    })
+    if (cleared === "not_owned") {
+      return Response.json({ error: "Connection not found." }, { status: 404 })
+    }
     const summary: TradovateSyncSummary = {
       ok: true,
       status: "success",
@@ -204,6 +217,11 @@ export async function POST(req: Request, context: RouteContext) {
   })
   if (!owned) {
     return Response.json({ error: "Connection not found." }, { status: 404 })
+  }
+
+  const rate = await consumeBrokerApiRateLimit(user.id, "broker_sync_manual")
+  if (!rate.allowed) {
+    return consumeBrokerApiRateLimit.rateLimitResponse(rate.retryAfterSec)
   }
 
   let summary: TradovateSyncSummary

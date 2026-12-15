@@ -45,8 +45,8 @@ type CreateAccountSavePayload = Parameters<CreateAccountModalProps["onSave"]>[0]
 export default function ImportPageContent() {
   useScrollPageTopOnMount()
   const { user, profile } = useUserProfile()
-  const { access } = useProGate(profile)
-  const clientHasProAccess = access !== "free"
+  const { verifiedTraxPro } = useProGate(profile)
+  const clientHasProAccess = verifiedTraxPro
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
 
   const [importMethod, setImportMethod] = useState<CsvImportMethod>("csv")

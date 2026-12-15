@@ -4,7 +4,7 @@ import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import DmStyleComposer, {
   type VoiceSendPayload,
 } from "@/app/components/DmStyleComposer"
-import VoiceMessageBubble from "@/app/components/messages/VoiceMessageBubble"
+import DmMessageMedia from "@/app/components/messages/DmMessageMedia"
 import SharedTradeMessageCard from "@/app/components/SharedTradeMessageCard"
 import FeedPostScreenshot from "@/app/components/feed/FeedPostScreenshot"
 import {
@@ -29,6 +29,12 @@ import { supabase } from "@/lib/supabaseClient"
 import { devLog } from "@/lib/devLog"
 import { prepareImageForUpload } from "@/lib/imagePreparation"
 import { optimizedStorageObjectPath } from "@/lib/storageOptimizedMedia"
+import { isPrivateDmMediaEnabledClient } from "@/lib/messaging/privateMediaFlags"
+import {
+  uploadPrivateDmAudio,
+  uploadPrivateDmImage,
+} from "@/lib/messaging/privateMediaUpload"
+import { messageHasPrivateImage } from "@/lib/messaging/privateMediaResolver"
 import { validateImageUpload } from "@/lib/uploadValidation"
 import { feedbackPresets } from "@/lib/feedbackPresets"
 import { LOADING_COPY } from "@/lib/loadingCopy"
@@ -1857,9 +1863,15 @@ export default function DMPage() {
       await Promise.all(stale.map((existing) => supabase.removeChannel(existing)))
       if (cancelled) return
 
-      channel = supabase.channel(topic, {
-        config: { broadcast: { self: false } },
-      })
+      const { typingRealtimeChannelConfig } = await import(
+        "@/lib/messaging/privateTypingChannelConfig"
+      )
+      const { data: sessionData } = await supabase.auth.getSession()
+      const accessToken = sessionData.session?.access_token
+      if (accessToken) {
+        await supabase.realtime.setAuth(accessToken)
+      }
+      channel = supabase.channel(topic, typingRealtimeChannelConfig())
       if (cancelled) {
         void supabase.removeChannel(channel)
         channel = null
@@ -3188,6 +3200,8 @@ export default function DMPage() {
 
     try {
       let imageUrl = opts?.retryImageUrl ?? null
+      let privateMediaBucket: string | null = null
+      let privateMediaPath: string | null = null
 
       if (selected) {
         let uploadFile: File
@@ -3211,43 +3225,72 @@ export default function DMPage() {
           setSendingMessage(false)
           return
         }
-        const fileName = optimizedStorageObjectPath(user.id, "jpg")
 
-        const { error: uploadError } = await supabase.storage
-          .from("screenshots")
-          .upload(fileName, uploadFile, {
-            cacheControl: "31536000",
-            upsert: false,
-          })
-        if (uploadError) {
-          logSupabaseError("sendMessage image upload", uploadError, {
-            bucket: "screenshots",
-            path: fileName,
+        if (isPrivateDmMediaEnabledClient() && activeConversationId) {
+          const priv = await uploadPrivateDmImage(supabase, {
+            conversationId: activeConversationId,
             userId: user.id,
+            file: uploadFile,
           })
-          setMessagesWithCache((prev) =>
-            markOptimisticMessageFailed(prev, tempId)
-          )
-          if (!isRetry) {
-            setInput(prevInput)
-            setReplyTarget(prevReply)
-            setSelectedFile(prevFile)
-            setPreviewUrl(prevPreview)
-            setSelectedImage(prevSelectedImage)
+          if (!priv.ok) {
+            setMessagesWithCache((prev) =>
+              markOptimisticMessageFailed(prev, tempId)
+            )
+            if (!isRetry) {
+              setInput(prevInput)
+              setReplyTarget(prevReply)
+              setSelectedFile(prevFile)
+              setPreviewUrl(prevPreview)
+              setSelectedImage(prevSelectedImage)
+            }
+            showPopup({
+              type: "error",
+              message: "Could not upload this image. Please try again.",
+            })
+            return
           }
-          showPopup({
-            type: "error",
-            message: "Could not upload this image. Please try again.",
-          })
-          return
-        }
+          privateMediaBucket = priv.bucket
+          privateMediaPath = priv.path
+          imageUrl = null
+        } else {
+          const fileName = optimizedStorageObjectPath(user.id, "jpg")
 
-        imageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/screenshots/${fileName}`
-        setMessagesWithCache((prev) =>
-          prev.map((m) =>
-            String(m.id) === tempId ? { ...m, image_url: imageUrl } : m
+          const { error: uploadError } = await supabase.storage
+            .from("screenshots")
+            .upload(fileName, uploadFile, {
+              cacheControl: "31536000",
+              upsert: false,
+            })
+          if (uploadError) {
+            logSupabaseError("sendMessage image upload", uploadError, {
+              bucket: "screenshots",
+              path: fileName,
+              userId: user.id,
+            })
+            setMessagesWithCache((prev) =>
+              markOptimisticMessageFailed(prev, tempId)
+            )
+            if (!isRetry) {
+              setInput(prevInput)
+              setReplyTarget(prevReply)
+              setSelectedFile(prevFile)
+              setPreviewUrl(prevPreview)
+              setSelectedImage(prevSelectedImage)
+            }
+            showPopup({
+              type: "error",
+              message: "Could not upload this image. Please try again.",
+            })
+            return
+          }
+
+          imageUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/screenshots/${fileName}`
+          setMessagesWithCache((prev) =>
+            prev.map((m) =>
+              String(m.id) === tempId ? { ...m, image_url: imageUrl } : m
+            )
           )
-        )
+        }
       }
 
       const sendPayload = {
@@ -3255,6 +3298,8 @@ export default function DMPage() {
         sender_id: user.id,
         content: contentText || "",
         image_url: imageUrl,
+        private_media_bucket: privateMediaBucket,
+        private_media_path: privateMediaPath,
         channel: null,
         ...(parentId ? { parent_message_id: parentId } : {}),
       }
@@ -3374,18 +3419,46 @@ export default function DMPage() {
     setSendingMessage(true)
 
     try {
-      const audioUrl = await uploadVoiceMessageBlob(
-        supabase,
-        user.id,
-        payload.blob,
-        payload.format
-      )
+      let audioUrl: string | null = null
+      let privateMediaBucket: string | null = null
+      let privateMediaPath: string | null = null
 
-      setMessagesWithCache((prev) =>
-        prev.map((m) =>
-          String(m.id) === tempId ? { ...m, audio_url: audioUrl } : m
+      if (isPrivateDmMediaEnabledClient() && activeConversationId) {
+        const priv = await uploadPrivateDmAudio(supabase, {
+          conversationId: activeConversationId,
+          userId: user.id,
+          blob: payload.blob,
+          extension: payload.format.extension,
+          contentType: payload.format.contentType,
+        })
+        if (!priv.ok) throw new Error(priv.message)
+        privateMediaBucket = priv.bucket
+        privateMediaPath = priv.path
+        setMessagesWithCache((prev) =>
+          prev.map((m) =>
+            String(m.id) === tempId
+              ? {
+                  ...m,
+                  audio_url: null,
+                  private_media_bucket: priv.bucket,
+                  private_media_path: priv.path,
+                }
+              : m
+          )
         )
-      )
+      } else {
+        audioUrl = await uploadVoiceMessageBlob(
+          supabase,
+          user.id,
+          payload.blob,
+          payload.format
+        )
+        setMessagesWithCache((prev) =>
+          prev.map((m) =>
+            String(m.id) === tempId ? { ...m, audio_url: audioUrl } : m
+          )
+        )
+      }
 
       const sendPayload = {
         conversation_id: activeConversationId,
@@ -3393,6 +3466,8 @@ export default function DMPage() {
         type: "voice" as const,
         content: "",
         audio_url: audioUrl,
+        private_media_bucket: privateMediaBucket,
+        private_media_path: privateMediaPath,
         audio_duration_ms: durationMs,
         channel: null,
         ...(parentId ? { parent_message_id: parentId } : {}),
@@ -4462,48 +4537,23 @@ export default function DMPage() {
                                 onUnavailable={notifyReplyUnavailable}
                                 webV2={!nativeIos}
                               />
-                              {isVoice ? (
-                                message.audio_url ? (
-                                  <VoiceMessageBubble
-                                    messageId={String(message.id)}
-                                    audioUrl={message.audio_url}
-                                    durationMs={message.audio_duration_ms}
-                                    isOutgoing={isMe}
-                                    messagesV2={!nativeIos}
-                                  />
-                                ) : (
-                                  <div
-                                    className={`inline-flex min-w-[180px] items-center gap-2 rounded-xl px-3 py-2 text-xs opacity-80 ${dmVoiceBubbleShellClass(isMe, nativeIos)}`}
-                                  >
-                                    Sending voice message…
-                                  </div>
-                                )
-                              ) : message.image_url ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    setLightboxImageUrl(message.image_url)
-                                  }}
-                                  className="tt-mobile-web-message-media block max-w-full cursor-zoom-in"
-                                  aria-label="View image full screen"
-                                >
-                                  <StorageImage
-                                    src={message.image_url}
-                                    originalSrc={message.image_url}
-                                    preset="message-preview"
-                                    fallbackToOriginal={false}
-                                    className="max-h-64 max-w-full rounded-lg object-contain"
-                                    alt=""
-                                    onLoad={bumpMessageLayout}
-                                    onError={bumpMessageLayout}
-                                  />
-                                </button>
-                              ) : null}
+                              <DmMessageMedia
+                                message={message}
+                                conversationId={activeConversationId ?? ""}
+                                viewerUserId={user?.id}
+                                isMe={isMe}
+                                isVoice={isVoice}
+                                nativeIos={nativeIos}
+                                onImageClick={(url) => setLightboxImageUrl(url)}
+                                onLayoutBump={bumpMessageLayout}
+                              />
                               {message.content ? (
                                 <p
                                   className={`whitespace-pre-wrap break-words ${
-                                    message.image_url ? "mt-2" : undefined
+                                    message.image_url ||
+                                    messageHasPrivateImage(message)
+                                      ? "mt-2"
+                                      : undefined
                                   }`}
                                 >
                                   {message.content}

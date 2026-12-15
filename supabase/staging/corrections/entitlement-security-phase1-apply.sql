@@ -1,0 +1,8 @@
+-- Staging correction pointer: entitlement security phase 1
+-- Target: vasclfbyzwlhngbiwiaq
+--
+-- Applied via Supabase migration: entitlement_security_phase1
+-- Source: supabase/migrations/20261213120000_entitlement_security_phase1.sql
+--
+-- After table/column hardening from 007, run bootstrap allowlist (if 007 was re-applied):
+--   psql ... -f supabase/staging/bootstrap/009_entitlement_phase1_function_execute_allowlist.sql

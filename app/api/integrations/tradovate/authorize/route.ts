@@ -26,6 +26,7 @@ import {
   TRADOVATE_NATIVE_OAUTH_REDIRECT_AFTER,
 } from "@/lib/integrations/tradovate/tradovateAuthorizePost"
 import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
+import { consumeBrokerApiRateLimit } from "@/lib/server/brokerApiRateLimit"
 import { resolveAppUrl } from "@/lib/stripeServer"
 
 export const runtime = "nodejs"
@@ -170,6 +171,11 @@ export async function POST(request: NextRequest) {
   const user = await getRouteUser(request)
   if (!user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const rate = await consumeBrokerApiRateLimit(user.id, "broker_oauth_authorize")
+  if (!rate.allowed) {
+    return consumeBrokerApiRateLimit.rateLimitResponse(rate.retryAfterSec)
   }
 
   try {

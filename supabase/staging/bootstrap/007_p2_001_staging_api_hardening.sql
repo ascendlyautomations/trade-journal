@@ -88,7 +88,9 @@ BEGIN
   END LOOP;
 END $$;
 
--- RPC execution (required for session bootstrap and Backend V2)
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+-- RPC execution: do NOT grant EXECUTE ON ALL FUNCTIONS (overrides per-function REVOKEs).
+-- After 007 table/column grants, run:
+--   009_entitlement_phase1_function_execute_allowlist.sql
+-- or apply migration 20261213120000_entitlement_security_phase1.sql.
 
-SELECT 'p2_001_staging_api_hardening applied' AS result;
+SELECT 'p2_001_staging_api_hardening applied (function EXECUTE: use 009 or entitlement_security_phase1)' AS result;

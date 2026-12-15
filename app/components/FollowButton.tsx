@@ -30,7 +30,7 @@ type FollowButtonProps = {
   onRequestedChange?: (targetUserId: string, requested: boolean) => void
   className?: string
   stopPropagation?: boolean
-  variant?: "default" | "profileV2"
+  variant?: "default" | "profileV2" | "exploreV2"
 }
 
 function stateFromSets(
@@ -65,12 +65,17 @@ export default function FollowButton({
   variant = "default",
 }: FollowButtonProps) {
   const profileV2 = variant === "profileV2"
+  const exploreV2 = variant === "exploreV2"
   const followingClass = profileV2
     ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--muted"
-    : FOLLOWING_BUTTON_CLASS
+    : exploreV2
+      ? "tt-v2-btn-secondary tt-explore-v2-follow-btn"
+      : FOLLOWING_BUTTON_CLASS
   const primaryClass = profileV2
     ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--primary"
-    : PRIMARY_BUTTON_CLASS
+    : exploreV2
+      ? "tt-v2-btn-primary tt-explore-v2-follow-btn"
+      : PRIMARY_BUTTON_CLASS
   const presetState = stateFromSets(targetUserId, followingIds, requestedIds)
   const [followState, setFollowState] = useState<FollowUiState>(
     presetState ?? "none"
@@ -224,10 +229,12 @@ export default function FollowButton({
         stopPropagation={stopPropagation}
         align={followMenuAlign}
         menuClassName={followMenuClass}
-        className={profileV2 ? `min-w-0 flex-1 ${className}`.trim() : className}
+        className={
+          profileV2 ? `min-w-0 flex-1 ${className}`.trim() : className
+        }
         triggerButtonClassName={`${followingClass} gap-1 ${
           profileV2 ? "w-full justify-center" : ""
-        } ${busy ? MICRO.syncPulse : ""}`}
+        } ${exploreV2 ? "tt-explore-v2-follow-btn" : ""} ${busy ? MICRO.syncPulse : ""}`}
         trigger={
           <span className="inline-flex items-center justify-center gap-1">
             <span>{relationshipLabel}</span>

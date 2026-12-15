@@ -24,6 +24,8 @@ const TITLES: { prefix: string; title: string }[] = [
   { prefix: "/withdrawals/", title: "Withdrawal" },
   { prefix: "/withdrawals", title: "Trading Payouts" },
   { prefix: "/prop-firm-expenses", title: "Expense Tracker" },
+  { prefix: "/psychology/analytics", title: "Psychology Analytics" },
+  { prefix: "/psychology/coach", title: "Psychology Coach" },
   { prefix: "/analyst", title: "AI Analyst" },
   { prefix: "/backtest", title: "Backtesting" },
   { prefix: "/vault", title: "Vault" },

@@ -9,6 +9,11 @@ import { profilePath } from "@/lib/profileRoutes"
 import { Trophy } from "lucide-react"
 import ExploreLiveTradersNowSection from "@/app/components/explore/ExploreLiveTradersNowSection"
 import type { ExploreLiveTraderNow } from "@/lib/exploreLiveTradersNowClient"
+import {
+  EXPLORE_V2_DISCOVERY_CARD_CLASS,
+  EXPLORE_V2_SECTION_SUB_CLASS,
+  EXPLORE_V2_SECTION_TITLE_CLASS,
+} from "@/lib/exploreUi"
 
 type MobileWebExploreDiscoveryProps = {
   traders: ExploreProfile[]
@@ -47,7 +52,7 @@ export default function MobileWebExploreDiscovery({
     <div className="flex flex-col gap-5">
       <Link
         href="/leaderboard"
-        className="flex min-h-[72px] items-center gap-3 rounded-[10px] border border-[color:color-mix(in_srgb,var(--tt-text)_12%,transparent)] bg-[color:var(--tt-surface-nested,#1a222c)] px-3 py-2.5"
+        className={`flex min-h-[72px] items-center gap-3 px-3 py-2.5 ${EXPLORE_V2_DISCOVERY_CARD_CLASS} tt-explore-v2-discovery-card--compact`}
       >
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_srgb,var(--tt-accent)_18%,transparent)] text-[color:var(--tt-accent,#4ec4e0)]">
           <Trophy className="h-[18px] w-[18px]" aria-hidden />
@@ -75,10 +80,8 @@ export default function MobileWebExploreDiscovery({
       {traders.length > 0 ? (
         <section>
           <div className="px-0.5">
-            <h2 className="text-[15px] font-semibold text-[color:var(--tt-text,#f0f3f6)]">
-              Suggested Traders
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[color:var(--tt-text-tertiary,#a8b3c2)]">
+            <h2 className={EXPLORE_V2_SECTION_TITLE_CLASS}>Suggested Traders</h2>
+            <p className={EXPLORE_V2_SECTION_SUB_CLASS}>
               Active public profiles worth following
             </p>
           </div>
@@ -99,7 +102,7 @@ export default function MobileWebExploreDiscovery({
               return (
                 <article
                   key={profile.id}
-                  className="flex w-[148px] shrink-0 flex-col rounded-[10px] bg-[color:var(--tt-surface-nested,#1a222c)] p-2.5"
+                  className={`flex w-[148px] shrink-0 flex-col ${EXPLORE_V2_DISCOVERY_CARD_CLASS} tt-explore-v2-discovery-card--compact`}
                 >
                   <Link href={href} prefetch={false} className="min-w-0">
                     <ProfileAvatarImg
@@ -130,7 +133,8 @@ export default function MobileWebExploreDiscovery({
                       followsYouIds={followsYouIds}
                       onFollowingChange={onFollowingChange}
                       onRequestedChange={onRequestedChange}
-                      className="tt-mobile-web-hit-y w-full justify-center px-2 text-[12px]"
+                      variant="exploreV2"
+                      className="tt-mobile-web-hit-y w-full justify-center"
                     />
                   </div>
                 </article>
@@ -143,7 +147,7 @@ export default function MobileWebExploreDiscovery({
                 type="button"
                 onClick={onLoadMore}
                 disabled={loadingMore}
-                className="h-11 rounded-[14px] bg-blue-500 px-4 text-sm font-semibold text-white disabled:opacity-60"
+                className="tt-explore-v2-primary-btn h-11 px-4 text-sm font-semibold disabled:opacity-60"
               >
                 {loadingMore ? "Loading…" : "View More"}
               </button>

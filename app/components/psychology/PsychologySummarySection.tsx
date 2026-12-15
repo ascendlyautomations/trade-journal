@@ -21,6 +21,21 @@ export default function PsychologySummarySection({
 }: PsychologySummarySectionProps) {
   if (recommendationsOnly && summary.recommendations.length === 0) return null
 
+  if (variant === "v2" && recommendationsOnly) {
+    return (
+      <section className="tt-psych-v2-recommendations" data-testid="psychologyCoach.summary">
+        <h2 className="tt-psych-v2-section-title">Recommendations</h2>
+        <ul className="tt-psych-v2-recommendation-list">
+          {summary.recommendations.map((item) => (
+            <li key={item} className="tt-psych-v2-recommendation-row">
+              {item}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
   const shellClass =
     variant === "v2"
       ? "tt-psych-v2-card"

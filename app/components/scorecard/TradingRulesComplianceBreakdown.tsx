@@ -2,6 +2,7 @@
 
 import { summarizeChecksByRule } from "@/lib/analytics/tradingRulesCheckSummary"
 import type { TradingRulesComplianceAnalytics } from "@/lib/analytics/tradingRulesComplianceAnalytics"
+import { scorecardBarFillClass } from "./scorecardStyles"
 
 type Props = {
   analytics: TradingRulesComplianceAnalytics
@@ -12,30 +13,56 @@ export default function TradingRulesComplianceBreakdown({ analytics }: Props) {
   if (rows.length === 0) return null
 
   return (
-    <div className="mt-4 space-y-2" data-testid="scorecard.rules.breakdown">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]">
-        By rule
-      </p>
-      <ul className="space-y-2">
-        {rows.map((row) => (
-          <li
-            key={row.ruleId}
-            className="rounded-lg border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] px-3 py-2"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-sm font-medium text-[color:var(--tt-text)]">
-                {row.ruleLabel}
-              </span>
-              <span className="text-xs font-semibold tabular-nums text-[color:var(--tt-text-secondary)]">
-                {row.adherencePercent != null ? `${row.adherencePercent}%` : "—"}
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] text-[color:var(--tt-text-muted)]">
-              {row.followed} followed · {row.violated} violated
-              {row.unevaluated > 0 ? ` · ${row.unevaluated} unevaluated` : ""}
-            </p>
-          </li>
-        ))}
+    <div className="tt-scorecard-v2-compliance-rules" data-testid="scorecard.rules.breakdown">
+      <p className="tt-scorecard-v2-compliance-rules-title">By rule</p>
+      <ul className="tt-scorecard-v2-compliance-rules-list">
+        {rows.map((row) => {
+          const percent = row.adherencePercent
+          return (
+            <li key={row.ruleId} className="tt-scorecard-v2-compliance-rule-row">
+              <div className="tt-scorecard-v2-compliance-rule-head">
+                <span className="tt-scorecard-v2-compliance-rule-name">{row.ruleLabel}</span>
+                <span className="tt-scorecard-v2-compliance-rule-pct tabular-nums">
+                  {percent != null ? `${percent}%` : "—"}
+                </span>
+              </div>
+              <p className="tt-scorecard-v2-compliance-rule-counts">
+                <span className="text-[color:var(--tt-positive)]">{row.followed} followed</span>
+                <span className="text-[color:var(--tt-text-disabled)]" aria-hidden>
+                  {" "}
+                  ·{" "}
+                </span>
+                <span className="text-[color:var(--tt-negative)]">{row.violated} violated</span>
+                {row.unevaluated > 0 ? (
+                  <>
+                    <span className="text-[color:var(--tt-text-disabled)]" aria-hidden>
+                      {" "}
+                      ·{" "}
+                    </span>
+                    <span className="text-[color:var(--tt-text-muted)]">
+                      {row.unevaluated} unevaluated
+                    </span>
+                  </>
+                ) : null}
+              </p>
+              {percent != null ? (
+                <div
+                  className="tt-scorecard-v2-bar-track--thin h-1 w-full overflow-hidden rounded-full bg-[color:var(--tt-surface-nested)]"
+                  role="progressbar"
+                  aria-valuenow={percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`${row.ruleLabel} compliance`}
+                >
+                  <div
+                    className={scorecardBarFillClass(percent)}
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              ) : null}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

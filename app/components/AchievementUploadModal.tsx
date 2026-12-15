@@ -252,8 +252,8 @@ export default function AchievementUploadModal({
     userId,
   })
 
-  const { access } = useProGate(planProfile)
-  const isPro = access !== "free"
+  const { verifiedTraxPro } = useProGate(planProfile)
+  const isPro = verifiedTraxPro
 
   const loadAccounts = useCallback(async (uid: string) => {
     const { data, error: fetchErr } = await supabase

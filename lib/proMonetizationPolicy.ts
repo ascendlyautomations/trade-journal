@@ -1,6 +1,48 @@
 import type { EffectiveMonetizationFlags } from "./monetizationConfig.ts"
+import type { ClientProAccess } from "./billingEntitlement.ts"
 
 export type MonetizationPlatform = "web" | "ios"
+
+/**
+ * Mirrors iOS `TraxProEffectiveEntitlement.shouldRestrictPremiumFeatures`:
+ * only confirmed Free users are restricted; unknown is not treated as Free.
+ */
+export function shouldRestrictPremiumFeatures(
+  access: ClientProAccess,
+  flags: EffectiveMonetizationFlags | null | undefined
+): boolean {
+  if (!entitlementGatingActive(flags)) return false
+  return access === "free"
+}
+
+/** Mirrors iOS `ProMonetizationPolicy.shouldRestrictTradingRulesComplianceAnalytics`. */
+export function shouldRestrictTradingRulesComplianceAnalytics(
+  access: ClientProAccess,
+  flags: EffectiveMonetizationFlags | null | undefined
+): boolean {
+  return shouldRestrictPremiumFeatures(access, flags)
+}
+
+/** Mirrors iOS `shouldShowEntitlementVerification`. */
+export function shouldShowEntitlementVerification(
+  access: ClientProAccess,
+  flags: EffectiveMonetizationFlags | null | undefined
+): boolean {
+  if (!entitlementGatingActive(flags)) return false
+  return access === "unknown"
+}
+
+/**
+ * Mirrors iOS `hasVerifiedTraxProAccess` (pro or enforcement-off unrestricted).
+ * Does not grant Pro during unknown entitlement loading.
+ */
+export function hasVerifiedTraxProAccess(
+  access: ClientProAccess,
+  flags: EffectiveMonetizationFlags | null | undefined
+): boolean {
+  if (!entitlementGatingActive(flags)) return true
+  return access === "pro"
+}
 
 /** Free-plan caps and Pro-feature gating apply only when enforcement is on. */
 export function entitlementGatingActive(

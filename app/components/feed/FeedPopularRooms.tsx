@@ -89,7 +89,7 @@ export default function FeedPopularRooms({
       aria-label="Popular Trade Rooms"
       className="tt-feed-v2-rail-panel"
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="tt-feed-v2-rail-panel-header flex items-center justify-between gap-3">
         <h2 className="tt-feed-v2-rail-title">Popular Trade Rooms</h2>
         <Link
           href="/community"
@@ -113,7 +113,7 @@ export default function FeedPopularRooms({
           ))}
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="tt-feed-v2-rail-list space-y-0">
           {rooms.map((room) => (
             <li key={room.id}>
               <Link

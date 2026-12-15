@@ -1,12 +1,12 @@
 "use client"
 
 import type { ReactNode } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useMemo, useState } from "react"
 import "@/app/components/scorecard/scorecardV2Canvas.css"
+import "../trades/tradesV2Canvas.css"
 import ScorecardRulesPageView from "@/app/components/scorecard/ScorecardRulesPageView"
-import ScorecardRulesScopeToolbar from "@/app/components/scorecard/ScorecardRulesScopeToolbar"
+import ScorecardPageStatePanel from "@/app/components/scorecard/ScorecardPageStatePanel"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 import { resolveScorecardScopeFilters } from "@/lib/scorecard/resolveScorecardScopeFilters"
 import {
@@ -17,32 +17,26 @@ import { useScorecardPageHydration } from "@/lib/scorecard/useScorecardPageHydra
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
+import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
 import { usePhoneWebTouchTarget } from "@/lib/usePhoneWebTouchTarget"
 import { useCachedAccounts } from "@/lib/useAppDataCache"
 import { shouldFetchCopyTradingGroupsForFilter } from "@/lib/tradeAccountSelection"
 import { useCopyTradingGroups } from "@/lib/useCopyTradingGroups"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 
-function ScorecardStateCard({
-  testId,
-  children,
-}: {
-  testId: string
-  children: ReactNode
-}) {
-  return (
-    <section className="tt-scorecard-v2-card" data-testid={testId}>
-      {children}
-    </section>
-  )
-}
-
 export default function ScorecardRulesPage() {
   useScrollPageTopOnMount()
   const router = useRouter()
   const phoneWeb = usePhoneWebTouchTarget()
   const { user, profile } = useUserProfile()
-  const { proFeatureUnlocked } = useProGate(profile)
+  const {
+    restrictsTradingRulesComplianceAnalytics,
+    showsEntitlementVerification,
+    entitlementStatus,
+    refreshEntitlement,
+  } = useProGate(profile)
+  const tradingRulesPreviewActive = useTraxsProPreviewActive("tradingRules")
   const [scopeFilters, setScopeFilters] = useState<ScorecardScopeFilters>(() =>
     resolveScorecardScopeFilters()
   )
@@ -88,14 +82,24 @@ export default function ScorecardRulesPage() {
     </div>
   )
 
+  if (showsEntitlementVerification) {
+    return shell(
+      <EntitlementStatusNotice
+        status={entitlementStatus}
+        onRetry={() => void refreshEntitlement()}
+        className="mx-auto max-w-lg py-8"
+      />
+    )
+  }
+
+  const rulesEntitlementProps = {
+    restrictsTradingRulesAnalytics: restrictsTradingRulesComplianceAnalytics,
+    tradingRulesPreviewActive,
+  }
+
   if (hydration.status === "loading" && !hydration.result) {
     return shell(
-      <ScorecardStateCard testId="scorecard.page.loading">
-        <p className="text-sm text-[color:var(--tt-text-secondary)]">
-          Loading trades and check-ins for your scope…
-        </p>
-        <div className="mt-4 h-2 w-48 animate-pulse rounded-full bg-[color:var(--tt-surface-nested)]" />
-      </ScorecardStateCard>
+      <ScorecardPageStatePanel testId="scorecard.page.loading" variant="loading" />
     )
   }
 
@@ -113,9 +117,10 @@ export default function ScorecardRulesPage() {
           userId={user!.id}
           filteredTrades={hydration.filteredTrades}
           totalTradesInScope={hydration.totalTradesInScope}
-          proFeatureUnlocked={proFeatureUnlocked}
+          journalTradeCount={hydration.journalTradeCount}
           accounts={accounts}
           copyGroups={copyGroups}
+          {...rulesEntitlementProps}
         />
       </>
     )
@@ -123,25 +128,18 @@ export default function ScorecardRulesPage() {
 
   if (hydration.status === "error") {
     return shell(
-      <ScorecardStateCard testId="scorecard.page.error">
-        <p className="text-sm text-[color:var(--tt-negative)]">
-          {hydration.errorMessage ?? "Could not load scorecard data."}
-        </p>
-        <Link href="/dashboard" className="tt-scorecard-v2-link mt-4 inline-block">
-          Return to Dashboard
-        </Link>
-      </ScorecardStateCard>
+      <ScorecardPageStatePanel
+        testId="scorecard.page.error"
+        variant="error"
+        message={hydration.errorMessage ?? undefined}
+      />
     )
   }
 
   if (hydration.status === "empty") {
     if (!user?.id) {
       return shell(
-        <ScorecardStateCard testId="scorecard.page.empty">
-          <p className="text-sm text-[color:var(--tt-text-secondary)]">
-            Sign in to view your scorecard and trading rules.
-          </p>
-        </ScorecardStateCard>
+        <ScorecardPageStatePanel testId="scorecard.page.empty" variant="sign_in" />
       )
     }
     return shell(
@@ -153,23 +151,17 @@ export default function ScorecardRulesPage() {
         userId={user.id}
         filteredTrades={hydration.filteredTrades}
         totalTradesInScope={hydration.totalTradesInScope}
-        proFeatureUnlocked={proFeatureUnlocked}
+        journalTradeCount={hydration.journalTradeCount}
         accounts={accounts}
         copyGroups={copyGroups}
+        {...rulesEntitlementProps}
       />
     )
   }
 
   if (!hydration.result || !user?.id) {
     return shell(
-      <ScorecardStateCard testId="scorecard.page.unavailable">
-        <p className="text-sm text-[color:var(--tt-text-secondary)]">
-          Open the dashboard to load your journal, then return here.
-        </p>
-        <Link href="/dashboard" className="tt-scorecard-v2-link mt-4 inline-block">
-          Go to Dashboard
-        </Link>
-      </ScorecardStateCard>
+      <ScorecardPageStatePanel testId="scorecard.page.unavailable" variant="unavailable" />
     )
   }
 
@@ -193,9 +185,10 @@ export default function ScorecardRulesPage() {
         userId={user.id}
         filteredTrades={hydration.filteredTrades}
         totalTradesInScope={hydration.totalTradesInScope}
-        proFeatureUnlocked={proFeatureUnlocked}
+        journalTradeCount={hydration.journalTradeCount}
         accounts={accounts}
         copyGroups={copyGroups}
+        {...rulesEntitlementProps}
       />
     </>
   )

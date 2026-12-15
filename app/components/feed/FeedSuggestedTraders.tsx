@@ -89,7 +89,7 @@ export default function FeedSuggestedTraders({
       aria-label="Suggested Traders"
       className="tt-feed-v2-rail-panel"
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="tt-feed-v2-rail-panel-header flex items-center justify-between gap-3">
         <h2 className="tt-feed-v2-rail-title">Suggested Traders</h2>
         <Link
           href="/explore"
@@ -116,7 +116,7 @@ export default function FeedSuggestedTraders({
           ))}
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="tt-feed-v2-rail-list space-y-0">
           {traders.map((profile) => {
             const displayName =
               profile.name?.trim() || profile.username?.trim() || "Trader"
@@ -157,6 +157,7 @@ export default function FeedSuggestedTraders({
                   targetIsPrivate={false}
                   followingIds={followingSet}
                   onFollowingChange={onFollowingChange}
+                  className="tt-feed-v2-rail-follow"
                 />
                 </div>
               </li>

@@ -200,6 +200,8 @@ function FeedProfilePostCard({
 
       {useFeedV2 ? v2Media : legacyMedia}
 
+      {useFeedV2 ? captionBlock : null}
+
       <FeedPostActions
         post={post}
         user={user}
@@ -212,7 +214,7 @@ function FeedProfilePostCard({
         tradeV2={useFeedV2}
       />
 
-      {captionBlock}
+      {useFeedV2 ? null : captionBlock}
     </article>
   )
 }

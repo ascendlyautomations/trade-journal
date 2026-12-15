@@ -1,5 +1,7 @@
 "use client"
 
+import { TRADE_ENTRY_V2_SHARE_PANEL_CLASS } from "@/lib/tradeFormUi"
+
 type TradePublicShareToggleProps = {
   isPublic: boolean
   onToggle: () => void
@@ -10,10 +12,10 @@ export default function TradePublicShareToggle({
   onToggle,
 }: TradePublicShareToggleProps) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3">
+    <div className={TRADE_ENTRY_V2_SHARE_PANEL_CLASS}>
       <div>
-        <p className="text-sm font-medium text-white">Share Publicly</p>
-        <p className="text-xs text-gray-400">
+        <p className="text-sm font-medium text-[color:var(--tt-text)]">Share Publicly</p>
+        <p className="text-xs text-[color:var(--tt-text-muted)]">
           {isPublic
             ? "This trade will be visible on your profile and feed."
             : "🔒 Only you can see this trade."}

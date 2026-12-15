@@ -20,6 +20,7 @@ import {
   markRithmicConnectPhase,
   resetRithmicConnectTiming,
 } from "@/lib/integrations/rithmic/rithmicConnectTiming"
+import { consumeBrokerApiRateLimit } from "@/lib/server/brokerApiRateLimit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -87,6 +88,11 @@ export async function POST(req: Request): Promise<Response> {
       } satisfies ConnectResponse,
       { status: 403 }
     )
+  }
+
+  const rate = await consumeBrokerApiRateLimit(user.id, "broker_oauth_authorize")
+  if (!rate.allowed) {
+    return consumeBrokerApiRateLimit.rateLimitResponse(rate.retryAfterSec)
   }
 
   let rawBody: unknown

@@ -1,0 +1,123 @@
+"use client"
+
+import { AlertTriangle, LineChart, Sparkles } from "lucide-react"
+import type {
+  PsychologyAnalyticsSection,
+  PsychologyInsightCard,
+} from "@/lib/psychology/reports/types"
+import { psychologyInsightsDisclaimerText } from "./PsychologyAnalyticsOverview"
+
+type Props = {
+  insightCards: readonly PsychologyInsightCard[]
+  behavioralPatternCards: readonly PsychologyInsightCard[]
+  comparisonSections: readonly PsychologyAnalyticsSection[]
+}
+
+const MIN_TRADES = 5
+
+function iconFor(card: PsychologyInsightCard) {
+  if (card.category === "afterLosses" || card.category === "discipline") {
+    return AlertTriangle
+  }
+  if (card.category === "combined" || card.category === "conviction") {
+    return LineChart
+  }
+  return Sparkles
+}
+
+function toneClass(reliability: PsychologyInsightCard["reliability"]) {
+  if (reliability === "strong" || reliability === "developing") {
+    return "tt-psych-v2-insight-row--positive"
+  }
+  if (reliability === "earlySignal") {
+    return "tt-psych-v2-insight-row--watch"
+  }
+  return ""
+}
+
+function cardOverlapsComparison(
+  card: PsychologyInsightCard,
+  sections: readonly PsychologyAnalyticsSection[]
+): boolean {
+  for (const section of sections) {
+    if (!section.groups.some((g) => g.metrics.tradeCount >= MIN_TRADES)) continue
+    if (card.id === section.id || card.id.startsWith(`${section.id}.`)) return true
+    if (card.sectionTitle.trim().toLowerCase() === section.title.trim().toLowerCase()) {
+      return true
+    }
+  }
+  return false
+}
+
+export default function PsychologyAnalyticsInsightList({
+  insightCards,
+  behavioralPatternCards,
+  comparisonSections,
+}: Props) {
+  const headlines = new Set<string>()
+  const items: PsychologyInsightCard[] = []
+
+  for (const card of insightCards) {
+    if (cardOverlapsComparison(card, comparisonSections)) continue
+    const key = card.headline.trim().toLowerCase()
+    if (headlines.has(key)) continue
+    headlines.add(key)
+    items.push(card)
+  }
+
+  for (const card of behavioralPatternCards) {
+    const key = card.headline.trim().toLowerCase()
+    if (headlines.has(key)) continue
+    headlines.add(key)
+    items.push(card)
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="tt-psych-v2-card">
+        <p className="tt-psych-v2-section-title">Insights &amp; patterns</p>
+        <p className="mt-1 text-sm text-[color:var(--tt-text-muted)]">
+          Unique interpretations appear here when they add context beyond the comparison charts
+          above.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <section data-testid="psychologyAnalytics.insights">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h2 className="tt-psych-v2-section-title">Insights &amp; patterns</h2>
+        <button
+          type="button"
+          className="tt-psych-v2-info-btn"
+          aria-label="About psychology insights"
+          title={psychologyInsightsDisclaimerText()}
+          data-testid="psychologyAnalytics.insights.info"
+        >
+          i
+        </button>
+      </div>
+      <ul className="tt-psych-v2-insight-rows">
+        {items.map((card) => {
+          const Icon = iconFor(card)
+          return (
+            <li
+              key={card.id}
+              className={`tt-psych-v2-insight-row ${toneClass(card.reliability)}`}
+            >
+              <span className="tt-psych-v2-insight-row-icon" aria-hidden>
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="tt-psych-v2-insight-row-kicker">{card.sectionTitle}</p>
+                <p className="tt-psych-v2-insight-row-headline">{card.headline}</p>
+                <p className="tt-psych-v2-insight-row-detail">{card.detail}</p>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

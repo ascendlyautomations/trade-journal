@@ -11,6 +11,12 @@ import {
   type ScopePsychologyTradeMetrics,
 } from "@/lib/psychology/scopePsychologyTradeMetrics"
 import type { ReactNode } from "react"
+import HelpHint from "@/app/components/ui/HelpHint"
+import {
+  PSYCHOLOGY_CHECKIN_OVERVIEW_HELP,
+  PSYCHOLOGY_PSYCHOLOGY_COVERAGE_HELP,
+  PSYCHOLOGY_QUALIFYING_TRADES_HELP,
+} from "@/lib/psychology/psychologyV2HelpCopy"
 
 type PsychologyAnalyticsOverviewProps = {
   report: PsychologyAnalyticsReport
@@ -54,108 +60,94 @@ export default function PsychologyAnalyticsOverview({
       <section className="tt-psych-v2-overview" data-testid="psychologyAnalytics.overview">
         {filterRow}
 
-        <div className="tt-psych-v2-count-row mt-3">
-          <CountTileV2 label="Check-in days" value={counts.checkInPsychDays} />
-          <CountTileV2 label="Qualifying trades" value={counts.scopedTradeCount} />
-          <CountTileV2 label="Matched days" value={counts.matchedDayCount} />
-        </div>
-
-        {showMetrics ? (
-          <div className="tt-psych-v2-overview-split mt-3">
-            <div className="tt-psych-v2-card">
-              <p className="tt-psych-v2-section-kicker">Your trades in this scope</p>
-              <div className="tt-psych-v2-metrics-grid mt-3">
-                <MetricCellV2
-                  label="Win rate"
-                  value={formatScopePsychologyMetric("winRate", scopePsychologyMetrics)}
-                />
-                <MetricCellV2
-                  label="Average P&L"
-                  value={formatScopePsychologyMetric("averagePnL", scopePsychologyMetrics)}
-                  valueClassName={pnlClass}
-                />
-                <MetricCellV2
-                  label="Average conviction"
-                  value={formatScopePsychologyMetric(
-                    "averageConviction",
-                    scopePsychologyMetrics
-                  )}
-                />
-                <MetricCellV2
-                  label="Average execution"
-                  value={formatScopePsychologyMetric(
-                    "averageExecutionRating",
-                    scopePsychologyMetrics
-                  )}
-                />
-                <MetricCellV2
-                  label="Plan adherence"
-                  value={formatScopePsychologyMetric(
-                    "planAdherence",
-                    scopePsychologyMetrics
-                  )}
-                />
-                <MetricCellV2
-                  label="Psychology coverage"
-                  value={formatScopePsychologyMetric(
-                    "psychologyCoverage",
-                    scopePsychologyMetrics
-                  )}
-                />
-              </div>
+        <div className="tt-psych-v2-overview-duo mt-2">
+          <div className="tt-psych-v2-card tt-psych-v2-overview-card">
+            <h2 className="tt-psych-v2-overview-card-title">Trading psychology overview</h2>
+            <p className="tt-psych-v2-overview-card-support">
+              {counts.scopedTradeCount} qualifying trades in this scope
+              <HelpHint body={PSYCHOLOGY_QUALIFYING_TRADES_HELP} className="ml-1 align-middle" />
+            </p>
+            <div className="tt-psych-v2-overview-metric-grid">
+              <OverviewMetric label="Win rate" value={formatScopePsychologyMetric("winRate", scopePsychologyMetrics)} />
+              <OverviewMetric
+                label="Average P&L"
+                value={formatScopePsychologyMetric("averagePnL", scopePsychologyMetrics)}
+                valueClassName={pnlClass}
+              />
+              <OverviewMetric
+                label="Plan adherence"
+                value={formatScopePsychologyMetric("planAdherence", scopePsychologyMetrics)}
+              />
+              <OverviewMetric
+                label="Psychology coverage"
+                value={formatScopePsychologyMetric("psychologyCoverage", scopePsychologyMetrics)}
+                helpBody={PSYCHOLOGY_PSYCHOLOGY_COVERAGE_HELP}
+              />
+              <OverviewMetric
+                label="Avg conviction"
+                value={formatScopePsychologyMetric("averageConviction", scopePsychologyMetrics)}
+              />
+              <OverviewMetric
+                label="Avg execution"
+                value={formatScopePsychologyMetric(
+                  "averageExecutionRating",
+                  scopePsychologyMetrics
+                )}
+              />
             </div>
+          </div>
 
-            {summary.checkInCount > 0 ? (
-              <div
-                className="tt-psych-v2-card"
-                data-testid="psychologyAnalytics.checkInTrends"
-              >
-                <p className="tt-psych-v2-section-kicker">
-                  Daily check-in trends ({summary.checkInCount} matched days)
-                </p>
-                <div className="tt-psych-v2-trends-grid mt-3">
-                  {summary.averageSleepHours != null ? (
-                    <TrendRowV2
-                      label="Avg sleep"
-                      value={`${summary.averageSleepHours.toFixed(1)} h`}
-                    />
-                  ) : null}
-                  {summary.averageSleepQuality != null ? (
-                    <TrendRowV2
-                      label="Sleep quality"
-                      value={summary.averageSleepQuality.toFixed(1)}
-                    />
-                  ) : null}
-                  {summary.averageMorningRating != null ? (
-                    <TrendRowV2
-                      label="Morning rating"
-                      value={summary.averageMorningRating.toFixed(1)}
-                    />
-                  ) : null}
-                  {summary.averageStress != null ? (
-                    <TrendRowV2
-                      label="Stress"
-                      value={stressAverageDisplayText(summary.averageStress)}
-                    />
-                  ) : null}
-                  {summary.averageEnergy != null ? (
-                    <TrendRowV2 label="Energy" value={summary.averageEnergy.toFixed(1)} />
-                  ) : null}
-                  {summary.averageFocus != null ? (
-                    <TrendRowV2 label="Focus" value={summary.averageFocus.toFixed(1)} />
-                  ) : null}
-                </div>
+          <div
+            className="tt-psych-v2-card tt-psych-v2-overview-card"
+            data-testid="psychologyAnalytics.checkInTrends"
+          >
+            <h2 className="tt-psych-v2-overview-card-title">Daily check-in overview</h2>
+            <p className="tt-psych-v2-overview-card-support">
+              {counts.matchedDayCount} matched trading days in scope · {counts.checkInPsychDays}{" "}
+              journal check-ins (history window)
+              <HelpHint body={PSYCHOLOGY_CHECKIN_OVERVIEW_HELP} className="ml-1 align-middle" />
+            </p>
+            {showMetrics && summary.checkInCount > 0 ? (
+              <div className="tt-psych-v2-overview-metric-grid">
+                {summary.averageSleepHours != null ? (
+                  <OverviewMetric
+                    label="Avg sleep"
+                    value={`${summary.averageSleepHours.toFixed(1)} h`}
+                  />
+                ) : null}
+                {summary.averageSleepQuality != null ? (
+                  <OverviewMetric
+                    label="Sleep quality"
+                    value={summary.averageSleepQuality.toFixed(1)}
+                  />
+                ) : null}
+                {summary.averageMorningRating != null ? (
+                  <OverviewMetric
+                    label="Morning rating"
+                    value={summary.averageMorningRating.toFixed(1)}
+                  />
+                ) : null}
+                {summary.averageStress != null ? (
+                  <OverviewMetric
+                    label="Stress"
+                    value={stressAverageDisplayText(summary.averageStress)}
+                  />
+                ) : null}
+                {summary.averageEnergy != null ? (
+                  <OverviewMetric label="Energy" value={summary.averageEnergy.toFixed(1)} />
+                ) : null}
+                {summary.averageFocus != null ? (
+                  <OverviewMetric label="Focus" value={summary.averageFocus.toFixed(1)} />
+                ) : null}
               </div>
             ) : (
-              <div className="tt-psych-v2-card tt-psych-v2-card--nested">
-                <p className="text-xs text-[color:var(--tt-text-muted)]">
-                  No matched check-in days in this scope yet. Complete daily check-ins on days
-                  you trade to unlock trend comparisons.
-                </p>
-              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[color:var(--tt-text-muted)]">
+                No matched check-in days in this scope yet. Complete check-ins on days you trade to
+                see trend averages here.
+              </p>
             )}
           </div>
-        ) : null}
+        </div>
       </section>
     )
   }
@@ -259,11 +251,24 @@ export default function PsychologyAnalyticsOverview({
   )
 }
 
-function CountTileV2({ label, value }: { label: string; value: number }) {
+function OverviewMetric({
+  label,
+  value,
+  valueClassName = "",
+  helpBody,
+}: {
+  label: string
+  value: string
+  valueClassName?: string
+  helpBody?: string
+}) {
   return (
-    <div className="tt-psych-v2-count-tile">
-      <p className="tt-psych-v2-count-value">{value}</p>
-      <p className="tt-psych-v2-count-label">{label}</p>
+    <div className="tt-psych-v2-overview-metric">
+      <p className="tt-psych-v2-metric-label">
+        {label}
+        {helpBody ? <HelpHint body={helpBody} className="ml-0.5 inline align-middle" /> : null}
+      </p>
+      <p className={`tt-psych-v2-metric-value ${valueClassName}`}>{value}</p>
     </div>
   )
 }

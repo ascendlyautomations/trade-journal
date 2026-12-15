@@ -148,15 +148,9 @@ export default function CalendarV2Toolbar({
         <ScopeToggle
           calendarScope={calendarScope}
           onCalendarScopeChange={onCalendarScopeChange}
-          className="hidden shrink-0 md:inline-flex"
+          className="shrink-0"
         />
       </div>
-
-      <ScopeToggle
-        calendarScope={calendarScope}
-        onCalendarScopeChange={onCalendarScopeChange}
-        className="mt-2 grid w-full grid-cols-2 md:hidden"
-      />
     </header>
   )
 }

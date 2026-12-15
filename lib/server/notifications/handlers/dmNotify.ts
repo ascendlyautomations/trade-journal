@@ -73,6 +73,18 @@ export async function notifyDmMessage(
     return { ok: false, error: "Forbidden", status: 403 }
   }
 
+  const { error: ledgerInsertError } = await supabaseServiceRole
+    .from("dm_push_notify_ledger")
+    .insert({ message_id: messageId })
+
+  if (ledgerInsertError) {
+    if (ledgerInsertError.code === "23505") {
+      return { ok: true, pushed: 0, skipped: "already_scheduled" }
+    }
+    console.error("[api/messaging/notify-dm] ledger insert", ledgerInsertError)
+    return { ok: false, error: ledgerInsertError.message, status: 500 }
+  }
+
   // Never push previews for deleted or system messages.
   const preview = buildDirectMessagePushPreview(messageRow)
   if (!preview) {

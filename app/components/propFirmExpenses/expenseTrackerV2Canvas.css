@@ -12,13 +12,8 @@
 }
 
 html[data-tt-appearance="tradetraxs-og"] [data-tt-expense-tracker-v2].tt-expense-v2-page {
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1e3a8a 45%,
-    #065f46 100%
-  );
-  color: #f3f4f6;
+  background-color: var(--tt-page);
+  background-image: none;
 }
 
 body:has([data-tt-expense-tracker-v2]) :is(
@@ -29,15 +24,6 @@ body:has([data-tt-expense-tracker-v2]) :is(
   background-image: none;
 }
 
-html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-expense-tracker-v2])
-  :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-expense-tracker-v2])) {
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1e3a8a 45%,
-    #065f46 100%
-  );
-}
 
 [data-tt-expense-tracker-v2] .tt-expense-v2-stack {
   display: flex;
@@ -97,6 +83,33 @@ html[data-tt-appearance="light"] [data-tt-expense-tracker-v2] .tt-expense-v2-too
   filter: brightness(1.05);
 }
 
+[data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:active:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 55%, var(--tt-border));
+  outline-offset: 2px;
+}
+
+/* Toolbar — match filter control height; equal primary actions */
+[data-tt-expense-tracker-v2] .tt-expense-v2-toolbar-action {
+  gap: 0.375rem;
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
+  min-width: 9.25rem;
+  padding: 0 0.75rem;
+  font-size: var(--tt-font-caption, 0.8125rem);
+  font-weight: var(--tt-weight-medium, 600);
+  line-height: 1;
+}
+
 [data-tt-expense-tracker-v2] .tt-expense-v2-btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -148,11 +161,32 @@ html[data-tt-appearance="light"] [data-tt-expense-tracker-v2] .tt-expense-v2-too
   color: var(--tt-text-secondary);
 }
 
+[data-tt-expense-tracker-v2] .tt-expense-v2-filter-bar-root {
+  width: 100%;
+  min-width: 0;
+  margin-top: 11px;
+  margin-bottom: 12px;
+}
+
+[data-tt-expense-tracker-v2] .tt-dash-v2-filter-toolbar {
+  gap: 0.5rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-dash-v2-filter-toolbar > * {
+  flex-grow: 0;
+}
+
 [data-tt-expense-tracker-v2] .tt-expense-v2-kpi-grid {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: 1fr;
   min-width: 0;
+}
+
+@media (min-width: 640px) {
+  [data-tt-expense-tracker-v2] .tt-expense-v2-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 [data-tt-expense-tracker-v2] .tt-expense-v2-kpi {
@@ -187,6 +221,326 @@ html[data-tt-appearance="light"] [data-tt-expense-tracker-v2] .tt-expense-v2-kpi
 
 [data-tt-expense-tracker-v2] .tt-expense-v2-kpi-value--negative {
   color: var(--tt-negative);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-kpi-value--expense {
+  color: var(--tt-text);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-card-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  line-height: 1.3;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-charts-grid {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-expense-tracker-v2] .tt-expense-v2-charts-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-chart-legend-income {
+  color: var(--tt-positive);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-monthly-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  min-height: 9rem;
+  min-width: 0;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-monthly-chart--compact {
+  min-height: 7rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-monthly-chart-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-monthly-chart-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.2rem;
+  height: 7rem;
+  width: 100%;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-monthly-chart--compact .tt-expense-v2-monthly-chart-bars {
+  height: 5.5rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-bar-income,
+[data-tt-expense-tracker-v2] .tt-expense-v2-bar-payout {
+  width: 0.45rem;
+  border-radius: 4px 4px 0 0;
+  background-color: color-mix(in srgb, var(--tt-positive) 85%, transparent);
+}
+
+@media (min-width: 640px) {
+  [data-tt-expense-tracker-v2] .tt-expense-v2-bar-income,
+  [data-tt-expense-tracker-v2] .tt-expense-v2-bar-payout {
+    width: 0.55rem;
+  }
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut {
+  width: 8.5rem;
+  height: 8.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-hole {
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: 50%;
+  background-color: var(--tt-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.25rem;
+}
+
+html[data-tt-appearance="light"] [data-tt-expense-tracker-v2] .tt-expense-v2-donut-hole {
+  background-color: #ffffff;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-total-label {
+  font-size: 0.625rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-total-value {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-legend {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-donut-swatch {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-monthly-chart-label {
+  font-size: 0.6875rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-segment {
+  border: none;
+  border-radius: calc(var(--tt-radius-md) - 2px);
+  background: transparent;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tt-text-secondary);
+  cursor: pointer;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-segment--active {
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-table {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-head,
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 0.75fr) minmax(0, 1fr) 5.5rem 5.5rem;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  width: 100%;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-head {
+  padding: 0.5rem 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--tt-text-secondary);
+  border-bottom: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-row {
+  padding: 0.65rem 1rem;
+  text-align: left;
+  border: none;
+  border-top: 1px solid var(--tt-border-subtle);
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  transition: background-color 0.12s ease;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-row:hover {
+  background-color: var(--tt-surface-hover, color-mix(in srgb, var(--tt-surface) 94%, var(--tt-text)));
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-primary {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--tt-text);
+  line-height: 1.35;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-meta {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-type,
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-account,
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-date {
+  font-size: 0.8125rem;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-amount {
+  justify-self: end;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tx-amount--income {
+  color: var(--tt-positive);
+}
+
+@media (max-width: 767px) {
+  [data-tt-expense-tracker-v2] .tt-expense-v2-tx-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.35rem 0.75rem;
+  }
+
+  [data-tt-expense-tracker-v2] .tt-expense-v2-tx-desc {
+    flex: 1 1 100%;
+  }
+
+  [data-tt-expense-tracker-v2] .tt-expense-v2-tx-date {
+    margin-right: auto;
+  }
+
+  [data-tt-expense-tracker-v2] .tt-expense-v2-tx-amount {
+    justify-self: auto;
+  }
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tools-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-tax-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  [data-tt-expense-tracker-v2] .tt-expense-v2-tax-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-firm-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+[data-tt-expense-tracker-v2] .tt-expense-v2-firm-row {
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
 }
 
 [data-tt-expense-tracker-v2] .tt-expense-v2-kpi-meta {
@@ -263,8 +617,6 @@ html[data-tt-appearance="light"] [data-tt-expense-tracker-v2] .tt-expense-v2-car
   background-color: var(--tt-surface);
   box-shadow: var(--tt-shadow-card);
   overflow: hidden;
-  max-height: 32rem;
-  overflow-y: auto;
   min-width: 0;
 }
 

@@ -23,6 +23,8 @@ export const ROOM_MESSAGE_SELECT_SHAPE = `
   image_url,
   audio_url,
   audio_duration_ms,
+  private_media_bucket,
+  private_media_path,
   created_at,
   trades!room_messages_trade_id_fkey (
     id
@@ -54,6 +56,8 @@ export const ROOM_MESSAGE_SELECT_COMPACT = `
   image_url,
   audio_url,
   audio_duration_ms,
+  private_media_bucket,
+  private_media_path,
   created_at,
   trades!room_messages_trade_id_fkey ( id ),
   profiles ( username, avatar_url ),

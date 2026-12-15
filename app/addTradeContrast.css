@@ -3,6 +3,9 @@
  * TradeTraxs OG never sets data-tt-appearance to dark or light, so these
  * rules do not apply there.
  *
+ * Full Input / Edit Trade field surfaces live under `[data-tt-trade-entry-v2]`
+ * in `tradeEntryV2Canvas.css` — do not duplicate input background overrides here.
+ *
  * The leading :is() matches the appearance stylesheet, whose specificity
  * includes the dialog branch even when the matched node is the app shell.
  */

@@ -1,4 +1,5 @@
 import { supabaseServiceRole, getRouteUser } from "@/app/api/_lib/getRouteUser"
+import { logAdminActionService } from "@/lib/adminAuditService"
 import { getStripeServer } from "@/lib/stripeServer"
 import Stripe from "stripe"
 import {
@@ -258,6 +259,21 @@ export async function POST(req: Request) {
         { status: 500 }
       )
     }
+
+    await logAdminActionService(supabaseServiceRole, {
+      adminUserId: adminUser.id,
+      targetUserId: userId || null,
+      action: "affiliate_payout_execute",
+      targetType: "affiliate_payout_request",
+      targetId: payoutRequestId,
+      details: {
+        payout_request_id: payoutRequestId,
+        affiliate_id: affiliateId,
+        amount_usd: amountNum,
+        currency: CURRENCY,
+        stripe_transfer_id: transfer.id,
+      },
+    })
 
     return Response.json({
       ok: true,

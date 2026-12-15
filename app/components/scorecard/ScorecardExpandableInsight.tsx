@@ -6,18 +6,28 @@ import { scorecardDisplayProse } from "./scorecardDisplay"
 type ScorecardExpandableInsightProps = {
   text: string
   testId?: string
+  /** When false, omit top border and outer margin (nested insight rows). */
+  bordered?: boolean
 }
 
 /** Compact insight row with expand/collapse (mirrors native DashboardExpandableInsightText). */
 export default function ScorecardExpandableInsight({
   text,
   testId,
+  bordered = true,
 }: ScorecardExpandableInsightProps) {
   const [expanded, setExpanded] = useState(false)
   const prose = scorecardDisplayProse(text)
 
   return (
-    <div className="tt-scorecard-v2-insight mt-3 border-t border-[color:var(--tt-border-subtle)] pt-3" data-testid={testId}>
+    <div
+      className={
+        bordered
+          ? "tt-scorecard-v2-insight mt-3 border-t border-[color:var(--tt-border-subtle)] pt-3"
+          : "tt-scorecard-v2-insight"
+      }
+      data-testid={testId}
+    >
       <p
         className={
           expanded

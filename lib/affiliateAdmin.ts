@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 
+import { logAdminAction } from "@/lib/adminAudit"
 import { formatPostgrestErrorMessage, logPostgrestErrorDev } from "@/lib/postgrestError"
 
 export type AdminAffiliateApplicationCounts = {
@@ -100,7 +101,12 @@ export async function adminApproveAffiliateApplication(
 
 export async function adminRejectAffiliateApplication(
   supabase: SupabaseClient,
-  input: { applicationId: string; adminNotes: string | null }
+  input: {
+    applicationId: string
+    adminNotes: string | null
+    adminUserId?: string | null
+    targetUserId?: string | null
+  }
 ): Promise<{ error: Error | null }> {
   const { error } = await supabase.rpc("admin_affiliate_reject", {
     p_application_id: input.applicationId,
@@ -110,5 +116,23 @@ export async function adminRejectAffiliateApplication(
   if (error) {
     return { error: new Error(mapAffiliateAdminRpcError(error)) }
   }
+
+  if (input.adminUserId) {
+    const { error: auditError } = await logAdminAction(supabase, {
+      adminUserId: input.adminUserId,
+      targetUserId: input.targetUserId ?? input.adminUserId,
+      action: "affiliate_application_reject",
+      targetType: "affiliate_application",
+      targetId: input.applicationId,
+      details: {
+        application_id: input.applicationId,
+        has_admin_notes: Boolean(input.adminNotes?.trim()),
+      },
+    })
+    if (auditError) {
+      logPostgrestErrorDev("adminRejectAffiliateApplication audit", auditError)
+    }
+  }
+
   return { error: null }
 }

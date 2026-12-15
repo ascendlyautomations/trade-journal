@@ -4,6 +4,7 @@ import Link from "next/link"
 import type { ScorecardAdherenceReadout, ScorecardResult } from "@/lib/scorecard"
 import { scorecardOverallBuildingRingProgress } from "@/lib/scorecard/scorecardVisualSupport"
 import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
+import { TRAXPRO_UNLOCK_BUTTON } from "@/lib/monetization/traxProPresentationCopy"
 import ScorecardScoreRing from "./ScorecardScoreRing"
 import { scorecardDisplayProse } from "./scorecardDisplay"
 
@@ -127,7 +128,7 @@ export default function TradingScorecardDetailView({
                 })
               }
             >
-              Upgrade to TraxsPro
+              {TRAXPRO_UNLOCK_BUTTON}
             </button>
           </div>
         </section>

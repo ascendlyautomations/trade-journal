@@ -49,7 +49,7 @@ function SearchRoomAvatar({ room }: { room: PopularTradeRoom }) {
       <img
         src={src}
         alt=""
-        className="h-10 w-10 shrink-0 rounded-xl object-cover border border-white/10"
+        className="h-10 w-10 shrink-0 rounded-xl border border-[color:var(--tt-border)] object-cover"
         onError={() => setFailed(true)}
       />
     )
@@ -57,7 +57,7 @@ function SearchRoomAvatar({ room }: { room: PopularTradeRoom }) {
 
   return (
     <div
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-xs font-semibold text-gray-200"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-hover)] text-xs font-semibold text-[color:var(--tt-text-secondary)]"
       aria-hidden
     >
       {initials}
@@ -67,7 +67,7 @@ function SearchRoomAvatar({ room }: { room: PopularTradeRoom }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="border-b border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400 max-md:border-[color:color-mix(in_srgb,var(--tt-text)_8%,transparent)] max-md:bg-[color:var(--tt-surface-nested,#1a222c)] max-md:text-[color:var(--tt-text-tertiary,#a8b3c2)]">
+    <p className="border-b border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)]">
       {children}
     </p>
   )
@@ -88,14 +88,14 @@ export default function ExploreSearchResultsPanel({
   const [joiningRoomId, setJoiningRoomId] = useState<string | null>(null)
 
   return (
-    <div className="absolute left-0 right-0 z-[100] mt-2 max-h-[min(70vh,28rem)] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-[#0f172a] shadow-xl">
+    <div className="tt-explore-v2-search-results absolute left-0 right-0 z-[100] mt-2 max-h-[min(70vh,28rem)] overflow-y-auto overscroll-contain">
       {profiles.length > 0 ? (
         <div>
           <SectionLabel>People</SectionLabel>
           {profiles.map((result) => (
             <div
               key={result.id}
-              className="flex items-center justify-between gap-3 border-b border-white/5 px-3 py-2.5 last:border-b-0 hover:bg-white/5"
+              className="flex items-center justify-between gap-3 border-b border-[color:var(--tt-border)] px-3 py-2.5 last:border-b-0 hover:bg-[color:var(--tt-surface-hover)]"
             >
               <Link
                 href={profilePath({
@@ -106,7 +106,7 @@ export default function ExploreSearchResultsPanel({
               >
                 <ProfileAvatarImg
                   src={result.avatar_url}
-                  className="h-10 w-10 shrink-0 border border-white/10"
+                  className="h-10 w-10 shrink-0 border border-[color:var(--tt-border)]"
                 />
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-white">
@@ -128,6 +128,7 @@ export default function ExploreSearchResultsPanel({
                 followsYouIds={followsYouIds}
                 onFollowingChange={onFollowingChange}
                 onRequestedChange={onRequestedChange}
+                variant="exploreV2"
               />
             </div>
           ))}
@@ -142,7 +143,7 @@ export default function ExploreSearchResultsPanel({
             return (
               <div
                 key={room.id}
-                className="flex items-center justify-between gap-3 border-b border-white/5 px-3 py-2.5 last:border-b-0 hover:bg-white/5"
+                className="flex items-center justify-between gap-3 border-b border-[color:var(--tt-border)] px-3 py-2.5 last:border-b-0 hover:bg-[color:var(--tt-surface-hover)]"
               >
                 <Link
                   href={roomHref(room)}
@@ -167,7 +168,7 @@ export default function ExploreSearchResultsPanel({
                 {isMember ? (
                   <Link
                     href={roomHref(room)}
-                    className="shrink-0 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
+                    className="tt-v2-btn-secondary tt-explore-v2-action-btn shrink-0 px-3 py-1.5 text-xs font-semibold"
                   >
                     Open
                   </Link>
@@ -179,7 +180,7 @@ export default function ExploreSearchResultsPanel({
                       setJoiningRoomId(room.id)
                       void onJoinRoom(room).finally(() => setJoiningRoomId(null))
                     }}
-                    className="shrink-0 rounded-lg bg-blue-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="tt-v2-btn-primary tt-explore-v2-action-btn shrink-0 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {joiningRoomId === room.id ? "Joining…" : "Join"}
                   </button>

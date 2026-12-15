@@ -16,7 +16,10 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { deleteUserTrade } from "@/lib/deleteTrade"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
-import LockedFeature from "../components/LockedFeature"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
+import { canMutateJournalInApp } from "@/lib/traxsProPreviewSession"
 import { useProGate } from "@/lib/useProGate"
 import Calendar from "@/components/Calendar"
 import { ConfirmModal, useDeleteTradeConfirmation } from "../components/ui"
@@ -108,13 +111,14 @@ export default function BacktestPage() {
   const toast = useToast()
   const { user, profile: contextProfile } = useUserProfile()
   const {
-    access,
-    proFeatureUnlocked,
-    shouldGateFeature,
-    presentFeature,
+    verifiedTraxPro,
+    restrictsPremiumFeatures,
+    showsEntitlementVerification,
     entitlementStatus,
     refreshEntitlement,
   } = useProGate(contextProfile)
+  const backtestPreviewActive = useTraxsProPreviewActive("backtestLab")
+  const previewReadOnly = restrictsPremiumFeatures && backtestPreviewActive
   const [allBacktestTrades, setAllBacktestTrades] = useState<BacktestTrade[]>(
     []
   )
@@ -151,15 +155,22 @@ export default function BacktestPage() {
       return
     }
 
-    if (proFeatureUnlocked) {
+    if (verifiedTraxPro) {
       setProLocked(false)
       setShareProfile(
         contextProfile?.referral_code != null
           ? { referral_code: contextProfile.referral_code }
           : null
       )
-    } else if (shouldGateFeature(true)) {
+    } else if (restrictsPremiumFeatures && !backtestPreviewActive) {
       setProLocked(true)
+      setLoading(false)
+      return
+    } else if (previewReadOnly) {
+      setShareProfile(null)
+      setAllBacktestTrades(getDemoBacktestTrades() as BacktestTrade[])
+      setAccounts([])
+      setProLocked(false)
       setLoading(false)
       return
     } else {
@@ -202,18 +213,20 @@ export default function BacktestPage() {
     setAccounts(Array.isArray(accountRows) ? accountRows : [])
     setLoading(false)
   }, [
-    user?.id,
+    backtestPreviewActive,
     contextProfile?.referral_code,
-    proFeatureUnlocked,
+    previewReadOnly,
+    restrictsPremiumFeatures,
     router,
-    shouldGateFeature,
+    user?.id,
+    verifiedTraxPro,
   ])
 
   useEffect(() => {
     if (isDemoSupabaseBlocked() && !user?.id) return
-    if (access === "unknown") return
+    if (showsEntitlementVerification) return
     void loadBacktests()
-  }, [user?.id, access, proFeatureUnlocked, loadBacktests])
+  }, [user?.id, showsEntitlementVerification, verifiedTraxPro, loadBacktests])
 
   const filteredTrades = useMemo(
     () => applyBacktestLabFilters(allBacktestTrades, filters),
@@ -331,15 +344,17 @@ export default function BacktestPage() {
   )
 
   const performDeleteTrade = useCallback(async (id: string) => {
+    if (previewReadOnly || !canMutateJournalInApp()) return
     if (isExploreWriteBlocked()) {
       requestDemoSignup("delete")
       return
     }
     await deleteUserTrade(supabase, id)
     setAllBacktestTrades((prev) => prev.filter((t) => t.id !== id))
-  }, [])
+  }, [previewReadOnly])
 
   const handleEditTrade = useCallback((trade: Record<string, unknown>) => {
+    if (previewReadOnly || !canMutateJournalInApp()) return
     if (isExploreWriteBlocked()) {
       requestDemoSignup("edit")
       return
@@ -351,10 +366,11 @@ export default function BacktestPage() {
     if (isExploreWriteBlocked()) {
       requestDemoSignup("trade")
     }
-  }, [])
+  }, [previewReadOnly])
 
   const handleAnalyzeTrade = useCallback(
     (trade: Record<string, unknown>) => {
+      if (previewReadOnly) return
       if (isExploreWriteBlocked()) {
         requestDemoSignup("ai")
         return
@@ -368,12 +384,13 @@ export default function BacktestPage() {
     useDeleteTradeConfirmation(performDeleteTrade)
 
   const openLogBacktestTrade = useCallback(() => {
+    if (previewReadOnly || !canMutateJournalInApp()) return
     if (isExploreWriteBlocked()) {
       requestDemoSignup("save")
       return
     }
     setShowLogTrade(true)
-  }, [])
+  }, [previewReadOnly])
 
   const pageShell = (children: ReactNode) => (
     <main
@@ -384,7 +401,7 @@ export default function BacktestPage() {
     </main>
   )
 
-  if (access === "unknown") {
+  if (showsEntitlementVerification) {
     return pageShell(
       <div className="mx-auto max-w-lg px-3 py-8 md:px-0">
         <EntitlementStatusNotice
@@ -397,12 +414,14 @@ export default function BacktestPage() {
 
   if (proLocked) {
     return pageShell(
-      <LockedFeature
-        title="Backtest Lab"
-        feature="backtest_lab"
-        className="mx-auto max-w-lg"
-        onUpgradeClick={() => presentFeature("backtest_lab")}
-      />
+      <div className="mx-auto max-w-lg px-3 py-8 md:px-0">
+        <TraxProFeaturePreviewCard
+          title="Backtest Lab"
+          message="Replay sessions, compare strategies, and review simulated trades with TraxPro."
+          feature="backtest_lab"
+          testId="backtest.gate"
+        />
+      </div>
     )
   }
 
@@ -410,6 +429,9 @@ export default function BacktestPage() {
     <>
       {pageShell(
         <div className="tt-backtest-v2-stack min-w-0">
+          {previewReadOnly ? (
+            <TraxProPreviewBanner feature="backtest_lab" className="mb-4" />
+          ) : null}
           <BacktestLabToolbar
             filters={filters}
             onFiltersChange={setFilters}
@@ -441,7 +463,7 @@ export default function BacktestPage() {
                     expectancy={expectancy}
                     maxDrawdown={maxDrawdown}
                     equityChartData={equityChartData}
-                    proFeatureUnlocked={proFeatureUnlocked}
+                    proFeatureUnlocked={verifiedTraxPro}
                     filteredTrades={filteredTrades}
                     reportDateRangeLabel={reportDateRangeLabel}
                     viewerUserId={user?.id}

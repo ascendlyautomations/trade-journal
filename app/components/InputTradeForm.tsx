@@ -264,9 +264,9 @@ export default function InputTradeForm({
   const { isNativeIos } = usePlatformPresentation()
   const { user, profile: contextProfile } = useUserProfile()
   const userId = user?.id ?? null
-  const { fromError, presentLimit, enforceFreeLimits, access } =
+  const { fromError, presentLimit, enforceFreeLimits, verifiedTraxPro } =
     useProGate(contextProfile)
-  const clientHasProAccess = access !== "free"
+  const clientHasProAccess = verifiedTraxPro
 
   function showMutationLimitOrError(error: unknown, title: string) {
     if (fromError(error)) return
@@ -2885,7 +2885,7 @@ export default function InputTradeForm({
                       setFullTp(on)
                       if (on) setEarlyExit(false)
                     }}
-                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40"
+                    className="shrink-0"
                   />
                   Full TP?
                 </label>
@@ -2898,7 +2898,7 @@ export default function InputTradeForm({
                       setEarlyExit(on)
                       if (on) setFullTp(false)
                     }}
-                    className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40"
+                    className="shrink-0"
                   />
                   Early Exit?
                 </label>
@@ -3083,7 +3083,7 @@ export default function InputTradeForm({
                   tabIndex={12}
                   value={entryDate}
                   onChange={(e) => handleEntryDateChange(e.target.value)}
-                  className="tt-date-field--compact mt-0 rounded border border-white/10 bg-[#0f172a]"
+                  className="tt-date-field--compact mt-0"
                 />
               </div>
               <div>
@@ -3109,7 +3109,7 @@ export default function InputTradeForm({
                   tabIndex={14}
                   value={exitDate}
                   onChange={(e) => handleExitDateChange(e.target.value)}
-                  className="tt-date-field--compact mt-0 rounded border border-white/10 bg-[#0f172a]"
+                  className="tt-date-field--compact mt-0"
                 />
               </div>
               <div>
@@ -3173,7 +3173,7 @@ export default function InputTradeForm({
                       onClick={handleClickUpload}
                       onDrop={handleDrop}
                       onDragOver={(e) => e.preventDefault()}
-                      className={`${TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS} tt-trade-entry-v2-media-upload`}
+                      className={TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS}
                     >
                       <p>Upload Screenshot</p>
                     </div>
@@ -3256,7 +3256,7 @@ export default function InputTradeForm({
                   onClick={handleClickUpload}
                   onDrop={handleDrop}
                   onDragOver={(e) => e.preventDefault()}
-                  className={`${TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS} tt-trade-entry-v2-media-upload`}
+                  className={TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS}
                 >
                   {image ? <p>{image.name}</p> : <p>Upload Screenshot</p>}
                   <input

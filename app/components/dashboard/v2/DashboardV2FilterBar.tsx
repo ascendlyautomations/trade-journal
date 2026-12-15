@@ -80,14 +80,14 @@ export default function DashboardV2FilterBar({
   return (
     <div className="tt-dash-v2-filter-bar-root">
       <div
-        className="tt-trades-v2-filter-bar relative z-50 flex w-full max-w-full flex-col gap-3 overflow-visible px-2 py-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-3"
+        className="tt-trades-v2-filter-bar tt-dash-v2-filter-toolbar relative z-50 flex w-full max-w-full flex-wrap items-center justify-center gap-2 overflow-visible px-2 py-3"
         style={{ ["--tt-control-height" as string]: "34px" }}
         data-testid="dashboard.v2.filterBar"
         data-tt-tour-target="dashboardAccountAndDates"
         role="toolbar"
         aria-label="Dashboard filters and actions"
       >
-        <div className="w-full min-w-0 shrink-0 basis-full md:w-auto md:max-w-[9.5rem] md:basis-auto md:flex-none">
+        <div className="tt-dash-v2-filter-toolbar__account min-w-0 w-full max-w-[9.5rem] shrink-0 sm:w-[9.5rem]">
           <TradeAccountPicker
             accounts={[]}
             isPro={isPro}
@@ -103,32 +103,30 @@ export default function DashboardV2FilterBar({
           />
         </div>
 
-        <div className="flex w-full min-w-0 basis-full gap-2 md:contents md:items-center">
-          <div className="min-w-0 flex-1 shrink-0 md:w-[7rem] md:flex-none">
-            <CustomSelect
-              value={accountTypeFilter}
-              onChange={onAccountTypeChange}
-              className="h-full w-full min-h-0 md:w-auto"
-              triggerClassName="tt-trades-v2-toolbar-select tt-mobile-web-hit-y h-full w-full min-h-0"
-              menuClassName={PORTAL_MENU_CLASS}
-              options={[...MODE_OPTIONS]}
-            />
-          </div>
-          <div className="min-w-0 flex-1 shrink-0 md:w-[8rem] md:flex-none">
-            <button
-              type="button"
-              className="tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn w-full min-w-0 truncate md:h-[34px] md:w-auto"
-              title={timeframeLabel}
-              onClick={() => setTimeframeOpen(true)}
-            >
-              {timeframeLabel}
-            </button>
-          </div>
+        <div className="tt-dash-v2-filter-toolbar__mode min-w-0 w-full max-w-[7rem] shrink-0 sm:w-[7rem]">
+          <CustomSelect
+            value={accountTypeFilter}
+            onChange={onAccountTypeChange}
+            className="h-full w-full min-h-0"
+            triggerClassName="tt-trades-v2-toolbar-select tt-mobile-web-hit-y h-full w-full min-h-0"
+            menuClassName={PORTAL_MENU_CLASS}
+            options={[...MODE_OPTIONS]}
+          />
         </div>
 
-        <div className="flex w-full basis-full flex-wrap items-center justify-center gap-2 md:w-auto md:justify-start">
+        <div className="tt-dash-v2-filter-toolbar__timeframe min-w-0 w-full max-w-[8rem] shrink-0 sm:w-[8rem]">
           <button
-            ref={moreFiltersBtnRef}
+            type="button"
+            className="tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn h-[34px] w-full min-w-0 truncate"
+            title={timeframeLabel}
+            onClick={() => setTimeframeOpen(true)}
+          >
+            {timeframeLabel}
+          </button>
+        </div>
+
+        <button
+          ref={moreFiltersBtnRef}
             type="button"
             className={`${toolbarActionClass} relative ${
               moreFiltersActive
@@ -195,7 +193,6 @@ export default function DashboardV2FilterBar({
               disabled={performanceShareDisabled}
             />
           ) : null}
-        </div>
       </div>
 
       {showPropFirmLink ? (

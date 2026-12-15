@@ -198,6 +198,8 @@ function FeedReelCard({
         </div>
       )}
 
+      {useFeedV2 ? captionBlock : null}
+
       <FeedReelCardActions
         post={post}
         user={user}
@@ -211,8 +213,6 @@ function FeedReelCard({
         onOpenLinkedTrade={onOpenLinkedTrade ? handleOpenLinkedTrade : undefined}
         tradeV2={useFeedV2}
       />
-
-      {useFeedV2 ? captionBlock : null}
     </article>
   )
 }

@@ -31,7 +31,8 @@ import {
   type PropfirmTrade,
   type TrailingDrawdownResult,
 } from "@/lib/propfirmMetrics"
-import LockedFeature from "@/app/components/LockedFeature"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
+import Link from "next/link"
 import CustomSelect from "@/app/components/CustomSelect"
 import EmptyState from "@/app/components/ui/EmptyState"
 import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
@@ -225,12 +226,14 @@ export default function PropFirmPage() {
   const { user, profile } = useUserProfile()
   const {
     access,
-    proFeatureUnlocked,
+    verifiedTraxPro,
+    restrictsPremiumFeatures,
+    showsEntitlementVerification,
     presentFeature,
     entitlementStatus,
     refreshEntitlement,
   } = useProGate(profile)
-  const canUsePropFirm = proFeatureUnlocked
+  const canUsePropFirm = verifiedTraxPro
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
   const withdrawals = useWithdrawalsHistory(user?.id)
   const [portfolioExpenses, setPortfolioExpenses] = useState<PropFirmExpenseRecord[]>([])
@@ -485,7 +488,7 @@ export default function PropFirmPage() {
       setPlanChecked(true)
       return
     }
-    if (access === "unknown") {
+    if (showsEntitlementVerification) {
       setPlanChecked(false)
       return
     }
@@ -1058,7 +1061,7 @@ export default function PropFirmPage() {
   if (!planChecked) {
     return (
       <PropfirmPageShell>
-        {access === "unknown" && entitlementStatus === "error" ? (
+        {showsEntitlementVerification && entitlementStatus === "error" ? (
           <EntitlementStatusNotice
             status="error"
             onRetry={() => void refreshEntitlement()}
@@ -1074,12 +1077,20 @@ export default function PropFirmPage() {
   if (!hasProAccess) {
     return (
       <PropfirmPageShell>
-        <LockedFeature
-          title="Advanced Prop Firm Analytics"
-          feature="prop_firm"
-          className="mx-auto max-w-lg"
-          onUpgradeClick={() => presentFeature("prop_firm")}
-        />
+        <div className="mx-auto max-w-lg space-y-4 py-4">
+          <TraxProFeaturePreviewCard
+            title="Advanced Prop Firm Analytics"
+            message="Payout cycles, prop rules, and portfolio metrics require TraxPro. Preview the Prop Firm Expense Tracker with sample data to explore related TraxPro tooling."
+            feature="prop_firm"
+            testId="propfirm.analytics.gate"
+          />
+          <p className="text-center text-sm text-[color:var(--tt-text-secondary)]">
+            <Link href="/prop-firm-expenses" className="text-[color:var(--tt-text-link)] hover:underline">
+              Open Expense Tracker
+            </Link>{" "}
+            to preview sample evaluations and payouts (iOS parity).
+          </p>
+        </div>
       </PropfirmPageShell>
     )
   }

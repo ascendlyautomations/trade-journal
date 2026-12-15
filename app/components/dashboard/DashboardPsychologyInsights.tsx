@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react"
 import { createPortal } from "react-dom"
-import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
 import {
   PSYCHOLOGY_JOURNAL_EMPTY_DASHBOARD_TRADES,
   usePsychologyJournalInputs,
@@ -25,6 +25,7 @@ import { hydratePsychologySession } from "@/lib/psychology/hydratePsychologySess
 import { setPsychologyAnalyticsScope } from "@/lib/psychology/psychologySessionStore"
 import { createPsychologyAnalyticsScope } from "@/lib/psychology/psychologyScope"
 import { hasMatchedPsychologyData } from "@/lib/psychology/dailyPsychologyInsights"
+import { buildDashboardTraxsProPsychologyPreview } from "@/lib/psychology/psychologyAnalyticsPreviewSupport"
 import {
   displayCheckInDayCountForGate,
   displayTradeCountForGate,
@@ -45,6 +46,8 @@ type DashboardPsychologyInsightsProps = {
   tradesReady?: boolean
   /** Matches dashboard filters — keeps analytics scope aligned with this widget. */
   scopeLabel?: string
+  /** TraxsPro dashboard preview — synthetic check-ins/cards only (no Supabase, no AI). */
+  samplePreview?: boolean
 }
 
 /** One instance is portaled into the slot for the active dashboard layout. */
@@ -141,28 +144,13 @@ export function DashboardPsychologyInsightsSkeleton() {
 }
 
 function PsychologyUpgradeSection() {
-  const upgrade = useProUpgradeOptional()
   return (
-    <div
-      className="tt-dash-psych-upgrade rounded-xl border border-white/10 bg-white/5 p-4"
-      data-testid="dashboard.psychology.upgrade.traxpro"
-    >
-      <h3 className="text-sm font-semibold text-white">TraxPro psychology analytics</h3>
-      <p className="mt-1 text-xs text-gray-400">
-        Advanced psychology analytics and coaching are included with TraxPro.
-      </p>
-      <button
-        type="button"
-        className="mt-3 w-full rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white"
-        onClick={() =>
-          upgrade?.presentProUpgrade({
-            reason: { type: "feature", feature: "premium_analytics" },
-          })
-        }
-      >
-        Upgrade to TraxPro
-      </button>
-    </div>
+    <TraxProFeaturePreviewCard
+      title="TraxPro psychology analytics"
+      message="Advanced psychology analytics and coaching are included with TraxPro."
+      feature="premium_analytics"
+      testId="dashboard.psychology.upgrade.traxpro"
+    />
   )
 }
 
@@ -209,21 +197,32 @@ export default function DashboardPsychologyInsights({
   trades,
   tradesReady = true,
   scopeLabel = "Dashboard filters",
+  samplePreview = false,
 }: DashboardPsychologyInsightsProps) {
   const router = useRouter()
   const { profile } = useUserProfile()
   const { proFeatureUnlocked } = useProGate(profile)
+  const previewPresentation = useMemo(
+    () => (samplePreview ? buildDashboardTraxsProPsychologyPreview() : null),
+    [samplePreview]
+  )
   const { checkIns, ready, loadError, refresh } = usePsychologyJournalInputs(
-    userId,
+    samplePreview ? null : userId,
     PSYCHOLOGY_JOURNAL_EMPTY_DASHBOARD_TRADES
   )
   const [reportReady, setReportReady] = useState(true)
   const [cards, setCards] = useState<PsychologyInsightCard[]>([])
 
-  const stats = useMemo(
-    () => buildDashboardPsychologyStats(trades, checkIns),
-    [trades, checkIns]
-  )
+  const resolvedCheckIns = samplePreview ? (previewPresentation?.checkIns ?? []) : checkIns
+  const showsPremiumPsychology = proFeatureUnlocked || samplePreview
+
+  const stats = useMemo(() => {
+    if (samplePreview && previewPresentation) {
+      const matched = buildDashboardPsychologyStats(trades, previewPresentation.checkIns)
+      return { ...matched, unlock: previewPresentation.unlockProgress }
+    }
+    return buildDashboardPsychologyStats(trades, checkIns)
+  }, [checkIns, previewPresentation, samplePreview, trades])
 
   const tradeRecords = useMemo(
     () => trades as ReadonlyArray<Record<string, unknown>>,
@@ -231,6 +230,11 @@ export default function DashboardPsychologyInsights({
   )
 
   useEffect(() => {
+    if (samplePreview && previewPresentation) {
+      setCards(previewPresentation.report.dashboardCards)
+      setReportReady(true)
+      return
+    }
     if (!ready || !tradesReady || !proFeatureUnlocked) {
       return
     }
@@ -258,31 +262,37 @@ export default function DashboardPsychologyInsights({
     }
   }, [
     checkIns,
+    previewPresentation,
     ready,
     proFeatureUnlocked,
+    samplePreview,
     scopeLabel,
     tradeRecords,
     tradesReady,
     userId,
   ])
 
-  const displayCards = cards
+  const displayCards = samplePreview
+    ? (previewPresentation?.report.dashboardCards ?? [])
+    : cards
 
   const hasMatched = useMemo(
-    () => hasMatchedPsychologyData(trades, checkIns),
-    [trades, checkIns]
+    () => hasMatchedPsychologyData(trades, resolvedCheckIns),
+    [resolvedCheckIns, trades]
   )
 
-  if (!ready || !tradesReady) {
+  if ((!samplePreview && !ready) || !tradesReady) {
     return <DashboardPsychologyInsightsSkeleton />
   }
 
   const { unlock } = stats
 
   function openAnalytics(highlightSection: string | null) {
-    setPsychologyAnalyticsScope(
-      createPsychologyAnalyticsScope(userId, scopeLabel, tradeRecords)
-    )
+    if (!samplePreview) {
+      setPsychologyAnalyticsScope(
+        createPsychologyAnalyticsScope(userId, scopeLabel, tradeRecords)
+      )
+    }
     focusPsychologySection(highlightSection)
     const query = highlightSection
       ? `?section=${encodeURIComponent(highlightSection)}`
@@ -299,30 +309,31 @@ export default function DashboardPsychologyInsights({
             Patterns from your trades and daily check-ins
           </p>
         </div>
-        {proFeatureUnlocked ? (
+        {showsPremiumPsychology ? (
           <Link
             href="/psychology/analytics"
             className="shrink-0 text-xs font-semibold text-blue-400 hover:text-blue-300"
             data-testid="dashboard.psychologyInsights.seeAll"
-            onClick={() =>
+            onClick={() => {
+              if (samplePreview) return
               setPsychologyAnalyticsScope(
                 createPsychologyAnalyticsScope(userId, scopeLabel, tradeRecords)
               )
-            }
+            }}
           >
             See all
           </Link>
         ) : null}
       </div>
 
-      {loadError && checkIns.length === 0 ? (
+      {loadError && !samplePreview && checkIns.length === 0 ? (
         <p className="text-xs text-red-400">
           {loadError}{" "}
           <button type="button" className="underline" onClick={() => void refresh()}>
             Retry
           </button>
         </p>
-      ) : !proFeatureUnlocked ? (
+      ) : !showsPremiumPsychology ? (
         <PsychologyUpgradeSection />
       ) : !reportReady ? (
         <DashboardPsychologyInsightsSkeleton />

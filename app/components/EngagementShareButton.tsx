@@ -14,6 +14,7 @@ export const PROFILE_HEADER_SHARE_BUTTON_CLASS =
 type EngagementShareButtonProps = {
   onClick: (e: MouseEvent<HTMLButtonElement>) => void
   ariaLabel?: string
+  title?: string
   disabled?: boolean
   className?: string
   /** `profileHeader` — compact icon control on profile header (semantic tokens). */
@@ -24,6 +25,7 @@ type EngagementShareButtonProps = {
 export default function EngagementShareButton({
   onClick,
   ariaLabel = "Share",
+  title,
   disabled = false,
   className = "",
   appearance = "default",
@@ -40,6 +42,7 @@ export default function EngagementShareButton({
       onClick={onClick}
       className={`${rootClass} ${className}`.trim()}
       aria-label={ariaLabel}
+      title={title ?? ariaLabel}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

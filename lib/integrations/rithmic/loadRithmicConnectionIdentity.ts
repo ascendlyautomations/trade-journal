@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { RithmicApiEnvironment } from "@/lib/integrations/rithmic/rithmicEnv"
+import { isRithmicDevelopmentIntegrationEnabled } from "@/lib/integrations/rithmic/rithmicDevIntegration"
 import { loadRithmicServerConfigFromEnv } from "@/lib/integrations/rithmic/rithmicEnv"
 import type { RithmicServerConfig } from "@/lib/integrations/rithmic/rithmicEnv"
 import { buildRithmicServerConfigForVerification } from "@/lib/integrations/rithmic/rithmicConnectionConfig"
@@ -79,6 +80,7 @@ export async function loadRithmicPhase1EnvSessionConfig(
   if (data.credentials_ciphertext) return null
   if (data.broker_login_username?.trim()) return null
   if (data.api_environment !== "test") return null
+  if (!isRithmicDevelopmentIntegrationEnabled()) return null
 
   try {
     return loadRithmicServerConfigFromEnv()

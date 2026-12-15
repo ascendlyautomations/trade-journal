@@ -4,7 +4,6 @@ import DashboardFilters from "../../components/dashboard/DashboardFilters"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import DashboardHeader from "../../components/dashboard/DashboardHeader"
-import GettingStartedChecklist from "../../components/dashboard/GettingStartedChecklist"
 import TradingPreferenceDiscovery from "../../components/analytics/TradingPreferenceDiscovery"
 import DashboardJournalEmptyState from "../../components/dashboard/DashboardJournalEmptyState"
 import TraxsProForLifeCard from "../../components/dashboard/TraxsProForLifeCard"
@@ -73,6 +72,9 @@ import { supabase } from "../../../lib/supabaseClient"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import { useProGate } from "@/lib/useProGate"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
+import { traxsProPreviewJournalTrades } from "@/lib/traxsProPreviewJournal"
 import { CREATOR_ACCESS_SUCCESS_MESSAGE } from "@/lib/creatorAccess"
 import { filterTradesForPerformanceSharePool } from "@/lib/performanceShare"
 import { excludeBacktestTrades } from "@/lib/tradeModeFilters"
@@ -103,13 +105,7 @@ import {
   markStripeReconciliationPending,
   subscribeStripeReconciliationComplete,
 } from "@/lib/stripeReconciliation"
-import {
-  shouldAutoShowGettingStartedChecklist,
-} from "@/lib/gettingStartedChecklist"
-import {
-  auditLogDashboardDecision,
-  auditLogDashboardMounted,
-} from "@/lib/onboardingChecklistAudit"
+import { auditLogDashboardMounted } from "@/lib/onboardingChecklistAudit"
 import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { dashboardPayoutTotalFromHistory } from "@/lib/dashboardPayoutScope"
@@ -251,7 +247,6 @@ function isDashboardDemoExperience(userId: string | null | undefined): boolean {
 export default function Dashboard() {
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
   const {
-    progress: gettingStartedProgress,
     signals: checklistSignals,
     signalsReady: checklistSignalsReady,
     refreshChecklistSignals,
@@ -267,13 +262,17 @@ export default function Dashboard() {
   const { accounts: accountRows, loading: accountsLoading } =
     useCachedAccounts(user?.id)
   const {
-    access,
+    verifiedTraxPro,
+    restrictsPremiumFeatures,
+    showsEntitlementVerification,
     proFeatureUnlocked,
     entitlementStatus,
     refreshEntitlement,
     presentFeature,
   } = useProGate(profile)
-  const isPro = proFeatureUnlocked
+  const dashboardPreviewActive = useTraxsProPreviewActive("dashboard")
+  const isPro = verifiedTraxPro
+  const dashboardShowsPremiumLayout = verifiedTraxPro || dashboardPreviewActive
   const router = useRouter()
   const {
     items: withdrawalHistoryItems,
@@ -521,7 +520,12 @@ export default function Dashboard() {
     () => excludeBacktestTrades([...trades]),
     [trades]
   )
+  const previewTradesExcludingBacktest = useMemo(
+    () => excludeBacktestTrades([...traxsProPreviewJournalTrades()]),
+    []
+  )
   const deferredTradesExcludingBacktest = useDeferredValue(tradesExcludingBacktest)
+  const deferredPreviewTradesExcludingBacktest = useDeferredValue(previewTradesExcludingBacktest)
 
   function handleDashboardTimeframeChange(value: string) {
     setHasUserSelectedTimeframe(true)
@@ -622,65 +626,6 @@ export default function Dashboard() {
   useEffect(() => {
     auditLogDashboardMounted(user?.id ?? null)
   }, [user?.id])
-
-  const hasSeenOnboardingCompletePopup =
-    profile?.has_seen_onboarding_complete_popup === true ||
-    checklistSignals.hasSeenOnboardingCompletePopup
-
-  useEffect(() => {
-    if (!user?.id) return
-
-    const profileLoaded = profile != null
-    const onboardingCompleted = profileLoaded
-      ? profile.onboarding_completed === true
-      : checklistSignals.onboardingCompleted
-    // Mirrors the render gate: nothing mounts until the checklist signals are
-    // resolved (fetched or restored from the session cache); trades cache can
-    // only hide the card sooner via the max().
-    const effectiveTradeCount = Math.max(
-      checklistSignals.tradeCount,
-      trades.length
-    )
-
-    const renderChecklist =
-      checklistSignalsReady &&
-      shouldAutoShowGettingStartedChecklist(user.id, {
-        onboardingCompleted,
-        allComplete: gettingStartedProgress.allComplete,
-        hasSeenOnboardingCompletePopup,
-        tradeCount: effectiveTradeCount,
-      })
-
-    auditLogDashboardDecision({
-      source: "app/(app)/dashboard/page.tsx",
-      onboardingResolved: checklistSignalsReady,
-      onboardingCompleted,
-      renderChecklist,
-      reason: !checklistSignalsReady
-        ? "waiting for checklist signals (fetch or session cache)"
-        : !onboardingCompleted
-          ? "profile onboarding incomplete"
-          : effectiveTradeCount > 0
-            ? "first trade logged — checklist moves to navbar"
-            : gettingStartedProgress.allComplete ||
-                hasSeenOnboardingCompletePopup
-              ? "getting started complete or popup seen"
-              : renderChecklist
-                ? "active getting started — auto-show until first trade"
-                : "session dismissed or no user",
-    })
-  }, [
-    user?.id,
-    profile,
-    profileLoading,
-    checklistSignalsReady,
-    checklistSignals.onboardingCompleted,
-    checklistSignals.hasSeenOnboardingCompletePopup,
-    checklistSignals.tradeCount,
-    gettingStartedProgress.allComplete,
-    hasSeenOnboardingCompletePopup,
-    trades.length,
-  ])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -955,7 +900,9 @@ export default function Dashboard() {
     insightBestWeekdayAvg,
     hasTradingDayTimeSource,
   } = useDashboardAnalyticsSource({
-    deferredTradesExcludingBacktest,
+    deferredTradesExcludingBacktest: dashboardPreviewActive
+      ? deferredPreviewTradesExcludingBacktest
+      : deferredTradesExcludingBacktest,
     showPublicOnly,
     accountFilter,
     accountTypeFilter,
@@ -1118,7 +1065,7 @@ export default function Dashboard() {
 
   // 🔥 LOADING STATE (FIXES GLITCH)
   const showFreePlanAccountBanner = useMemo(() => {
-    if (access !== "free" || !tradesExcludingBacktest.length) return false
+    if (!restrictsPremiumFeatures || !tradesExcludingBacktest.length) return false
     const keys = new Set(
       tradesExcludingBacktest.map((t) =>
         [
@@ -1129,7 +1076,7 @@ export default function Dashboard() {
       )
     )
     return keys.size >= 1
-  }, [tradesExcludingBacktest, access])
+  }, [restrictsPremiumFeatures, tradesExcludingBacktest])
 
   const dashboardHasCachedData =
     user?.id != null && getCachedTrades(user.id) != null
@@ -1168,50 +1115,6 @@ export default function Dashboard() {
     tradesExcludingBacktest.length === 0 &&
     !tradesLoadError
 
-  const onboardingCompletedForAutoShow = profile
-    ? profile.onboarding_completed === true
-    : checklistSignals.onboardingCompleted
-  const hasSeenOnboardingCompletePopupForAutoShow =
-    profile?.has_seen_onboarding_complete_popup === true ||
-    checklistSignals.hasSeenOnboardingCompletePopup
-
-  // Trades cache only ever HIDES the card sooner (e.g. right after the first
-  // trade is logged, before the signals refetch lands) — it never shows it.
-  const tradeCountForAutoShow = Math.max(
-    checklistSignals.tradeCount,
-    trades.length
-  )
-
-  // The checklist mounts only once completion state is definitively known:
-  // signals resolved by the fetch or restored from the per-user session cache.
-  // While unresolved, render nothing — completed users must never see a flash.
-  const showOnboardingSection =
-    checklistSignalsReady &&
-    shouldAutoShowGettingStartedChecklist(user?.id, {
-      onboardingCompleted: onboardingCompletedForAutoShow,
-      allComplete: gettingStartedProgress.allComplete,
-      hasSeenOnboardingCompletePopup: hasSeenOnboardingCompletePopupForAutoShow,
-      tradeCount: tradeCountForAutoShow,
-    })
-
-  const renderGettingStartedChecklist = (options?: {
-    showWelcomeHeading?: boolean
-    variant?: "default" | "compact"
-    defaultExpanded?: boolean
-  }) =>
-    showOnboardingSection && user?.id ? (
-      <GettingStartedChecklist
-        progress={gettingStartedProgress}
-        userId={user.id}
-        profileId={user.id ?? profile?.id}
-        firstPrivateTradeId={checklistSignals.firstPrivateTradeId}
-        onChecklistRefresh={() => void refreshChecklistSignals()}
-        defaultExpanded={options?.defaultExpanded ?? true}
-        showWelcomeHeading={options?.showWelcomeHeading === true}
-        variant={options?.variant ?? "default"}
-      />
-    ) : null
-
   const handleEmptyJournalAddTrade = useCallback(() => {
     if (isExploreWriteBlocked()) {
       requestDemoSignup("trade")
@@ -1227,22 +1130,6 @@ export default function Dashboard() {
     }
     openImport()
   }, [openImport])
-
-  /** Desktop: dashboard card until first trade only. */
-  const gettingStartedSection = (() => {
-    const checklist = renderGettingStartedChecklist()
-    return checklist ? (
-      <div className="hidden md:block">{checklist}</div>
-    ) : null
-  })()
-
-  /** Mobile: dashboard card until first trade only (then navbar entry). */
-  const gettingStartedSectionMobile = (() => {
-    const checklist = renderGettingStartedChecklist({
-      showWelcomeHeading: true,
-    })
-    return checklist ? <div className="md:hidden">{checklist}</div> : null
-  })()
 
   const currentStreak =
     streakData?.currentType === "loss"
@@ -1550,12 +1437,14 @@ export default function Dashboard() {
   )
 
   const timeframeLabel = syncTimeframeDisplayLabel(timeFilter, selectedDate)
-  const dashboardUserIsPro = proFeatureUnlocked
+  const dashboardUserIsPro = verifiedTraxPro
+  const dashboardRulesFreeTierOnly =
+    restrictsPremiumFeatures && !dashboardPreviewActive
 
   const psychologyGuardrails = useDashboardPsychologyGuardrails(
-    user?.id,
+    dashboardPreviewActive ? undefined : user?.id,
     filteredTrades,
-    Boolean(user?.id && totalTrades > 0)
+    Boolean(user?.id && totalTrades > 0 && !dashboardPreviewActive)
   )
 
   const psychologyGuardrailsSection = (
@@ -1594,6 +1483,7 @@ export default function Dashboard() {
             userId={user.id}
             trades={filteredTrades}
             enabled={tradingRulesEnabled}
+            freeTierRulesOnly={dashboardRulesFreeTierOnly}
             onOpenTrade={(id) => {
               const trade = filteredTrades.find((row) => String(row.id) === id)
               if (trade) handleSelectRecentTrade(trade)
@@ -1610,6 +1500,7 @@ export default function Dashboard() {
           userId={user.id}
           trades={filteredTrades}
           enabled={tradingRulesEnabled}
+          freeTierRulesOnly={dashboardRulesFreeTierOnly}
           onOpenTrade={(id) => handleSelectRecentTrade({ id } as DashboardTradeRow)}
         />
       </div>
@@ -1630,7 +1521,7 @@ export default function Dashboard() {
   ) : null
 
   const sharedTerminalMetrics = {
-    isPro: dashboardUserIsPro,
+    isPro: dashboardShowsPremiumLayout,
     deferredSectionsReady,
     timeframeLabel,
     totalTrades,
@@ -1710,7 +1601,7 @@ export default function Dashboard() {
   )
 
   const propFirmOverview =
-    dashboardUserIsPro && propFirmAccount ? (
+    dashboardUserIsPro && !dashboardPreviewActive && propFirmAccount ? (
       <DashboardPropFirmDetails
         account={propFirmAccount}
         trades={propFirmTrades}
@@ -1863,11 +1754,8 @@ export default function Dashboard() {
     />
   ) : null}
 
-  {gettingStartedSectionMobile}
-
       {totalTrades === 0 && !hasNoTrades ? (
     <>
-      {gettingStartedSection}
       <EmptyState
         title="No trades match your filters"
         description="Try adjusting your account, mode, timeframe, or date filters to see your trades."
@@ -1876,7 +1764,6 @@ export default function Dashboard() {
     </>
       ) : (
     <>
-      {gettingStartedSection}
       {tradesLoadError && tradesExcludingBacktest.length === 0 ? (
         <EmptyState
           title="Couldn't load trades"
@@ -1891,14 +1778,19 @@ export default function Dashboard() {
           className="max-md:mt-0"
         />
       ) : null}
-      {dashboardUserIsPro ? (
+      {dashboardShowsPremiumLayout ? (
         <>
+      {dashboardPreviewActive ? (
+        <TraxProPreviewBanner feature="premium_analytics" className="mb-2" />
+      ) : null}
       {user?.id && deferredSectionsReady ? (
         <div className="contents">
         <DashboardTradingReports
           ref={tradingReportsRef}
           userId={user.id}
-          trades={tradesExcludingBacktest}
+          trades={
+            dashboardPreviewActive ? previewTradesExcludingBacktest : tradesExcludingBacktest
+          }
         />
         </div>
       ) : null}
@@ -2079,28 +1971,30 @@ export default function Dashboard() {
           />
           <div className="tt-dash-hide-desktop-v1">{recentTradesSection}</div>
           {recentTradesJournal}
-          {access === "unknown" ? (
+          {showsEntitlementVerification ? (
             <EntitlementStatusNotice
               status={entitlementStatus}
               onRetry={() => void refreshEntitlement()}
             />
-          ) : deferredSectionsReady ? (
+          ) : restrictsPremiumFeatures &&
+            !dashboardPreviewActive &&
+            deferredSectionsReady ? (
             <DashboardPremiumPreviewSection />
-          ) : (
+          ) : restrictsPremiumFeatures ? (
             <DashboardPremiumPreviewSkeleton />
-          )}
+          ) : null}
         </>
       )}
     </>
       )}
 
-  {user?.id && dashboardUserIsPro ? (
+  {user?.id && dashboardShowsPremiumLayout ? (
     <DashboardPsychologyInsightsPlacement
       placementKey={[
         statsStillLoading ? "loading" : "ready",
         hasNoTrades ? "empty" : "trades",
         totalTrades > 0 ? "visible" : "filtered",
-        "pro",
+        dashboardPreviewActive ? "preview" : "pro",
         deferredSectionsReady ? "deferred" : "pending",
       ].join(":")}
     >
@@ -2109,6 +2003,7 @@ export default function Dashboard() {
         trades={filteredTrades}
         tradesReady={!statsStillLoading || dashboardHasCachedData}
         scopeLabel={psychologyScopeLabel}
+        samplePreview={dashboardPreviewActive}
       />
     </DashboardPsychologyInsightsPlacement>
   ) : null}

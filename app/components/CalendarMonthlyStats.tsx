@@ -125,11 +125,15 @@ export default function CalendarMonthlyStats({
   stats,
   formatPNL,
   hasAnyTrades,
+  loading = false,
+  error = null,
   variant = "legacy",
 }: {
   stats: PeriodTradeStats
   formatPNL: (value: number) => string
   hasAnyTrades: boolean
+  loading?: boolean
+  error?: string | null
   variant?: "legacy" | "calendarV2"
 }) {
   const emptyClass =
@@ -138,6 +142,29 @@ export default function CalendarMonthlyStats({
     variant === "calendarV2"
       ? "text-sm font-medium text-[color:var(--tt-text-link)] hover:text-[color:var(--tt-accent-hover)]"
       : "inline-block text-sm font-medium text-blue-300 hover:text-blue-200"
+
+  if (loading) {
+    return (
+      <p className={emptyClass} role="status" aria-live="polite">
+        Loading statistics…
+      </p>
+    )
+  }
+
+  if (error) {
+    return (
+      <p
+        className={
+          variant === "calendarV2"
+            ? "text-sm text-[color:var(--tt-negative)]"
+            : "text-sm text-red-400"
+        }
+        role="alert"
+      >
+        {error}
+      </p>
+    )
+  }
 
   if (stats.totalTrades === 0) {
     return (

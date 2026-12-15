@@ -1,10 +1,9 @@
 "use client"
 
 import { memo, useCallback, useRef } from "react"
-import VoiceMessageBubble from "@/app/components/messages/VoiceMessageBubble"
+import RoomMessageMedia from "@/app/components/messages/RoomMessageMedia"
 import RoomSharedContentCard from "@/app/components/messages/RoomSharedContentCard"
 import StoryShareMessageCard from "@/app/components/messages/StoryShareMessageCard"
-import StorageImage from "@/app/components/ui/StorageImage"
 import SyncStatusText from "@/app/components/ui/SyncStatusText"
 import { isVoiceMessage } from "@/lib/voiceMessage"
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/lib/roomMessageSharedContent"
 import { resolveStorySharePayload } from "@/lib/storyShareMessage"
 import { canEditRoomMessage } from "@/lib/roomModeration"
+import { messageUsesPrivateMedia } from "@/lib/messaging/privateMediaResolver"
 
 function roomMessageContentCompareProps(
   prev: RoomMessageContentProps,
@@ -30,10 +30,13 @@ function roomMessageContentCompareProps(
     pm.audio_duration_ms !== nm.audio_duration_ms ||
     pm.trade_id !== nm.trade_id ||
     pm.send_status !== nm.send_status ||
-    (pm.trades?.id ?? null) !== (nm.trades?.id ?? null)
+    (pm.trades?.id ?? null) !== (nm.trades?.id ?? null) ||
+    pm.private_media_bucket !== nm.private_media_bucket ||
+    pm.private_media_path !== nm.private_media_path
   ) {
     return false
   }
+  if (prev.roomId !== next.roomId) return false
   if (prev.viewerUserId !== next.viewerUserId) return false
   if (prev.nativeIos !== next.nativeIos) return false
   if (prev.editingMessageId !== next.editingMessageId) return false
@@ -49,12 +52,15 @@ export type RoomMessageContentMessage = {
   image_url?: string | null
   audio_url?: string | null
   audio_duration_ms?: number | null
+  private_media_bucket?: string | null
+  private_media_path?: string | null
   trade_id?: string | null
   trades?: { id?: string } | null
   send_status?: "sending" | "sent" | "failed" | null
 }
 
 type RoomMessageContentProps = {
+  roomId?: string | null
   msg: RoomMessageContentMessage
   viewerUserId?: string | null
   nativeIos?: boolean
@@ -71,6 +77,7 @@ type RoomMessageContentProps = {
 }
 
 function RoomMessageContent({
+  roomId,
   msg,
   viewerUserId,
   nativeIos = false,
@@ -95,48 +102,39 @@ function RoomMessageContent({
     lightboxRef.current(url)
   }, [])
 
+  const isVoice = msg.type === "voice" || isVoiceMessage(msg)
+  const isImage =
+    msg.type === "image" ||
+    Boolean(msg.image_url) ||
+    (messageUsesPrivateMedia(msg) && !isVoice)
+
   return (
     <div className="text-sm">
-      {msg.type === "image" ? (
+      {isImage && !isVoice ? (
         <>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              if (msg.image_url) {
-                stableSetLightbox(msg.image_url)
-              }
-            }}
-            className="mt-1 block max-w-full cursor-zoom-in"
-            aria-label="View image full screen"
-          >
-            <StorageImage
-              src={msg.image_url}
-              originalSrc={msg.image_url}
-              preset="message-preview"
-              fallbackToOriginal={false}
-              intrinsicWidth={640}
-              className="max-w-xs rounded"
-              alt=""
-            />
-          </button>
+          <RoomMessageMedia
+            message={msg}
+            roomId={roomId ?? ""}
+            viewerUserId={viewerUserId ?? undefined}
+            isMe={Boolean(viewerUserId) && msg.user_id === viewerUserId}
+            isVoice={false}
+            onImageClick={stableSetLightbox}
+          />
           {caption ? (
             <p className="mt-2 whitespace-pre-wrap break-words text-sm text-white">
               {caption}
             </p>
           ) : null}
         </>
-      ) : msg.type === "voice" || isVoiceMessage(msg) ? (
-        msg.audio_url ? (
-          <VoiceMessageBubble
-            messageId={String(msg.id)}
-            audioUrl={msg.audio_url}
-            durationMs={msg.audio_duration_ms}
-            isOutgoing={msg.user_id === viewerUserId}
-          />
-        ) : (
-          <p className="text-xs text-gray-400">Sending voice message…</p>
-        )
+      ) : isVoice ? (
+        <RoomMessageMedia
+          message={msg}
+          roomId={roomId ?? ""}
+          viewerUserId={viewerUserId ?? undefined}
+          isMe={Boolean(viewerUserId) && msg.user_id === viewerUserId}
+          isVoice
+          onImageClick={stableSetLightbox}
+        />
       ) : storyPayload ? (
         <StoryShareMessageCard
           payload={storyPayload}

@@ -1,5 +1,6 @@
+import { NextResponse } from "next/server"
 import { supabaseServiceRole } from "@/app/api/_lib/getRouteUser"
-import { entitlementEnforcementEnabled } from "@/lib/server/monetizationConfig"
+import { resolveEntitlementEnforcementMode } from "@/lib/server/monetizationConfig"
 import {
   requireProEntitlement,
   type ProEntitlementCheck,
@@ -12,9 +13,9 @@ import {
 /**
  * Central gate for OpenAI-backed BFF routes.
  *
- * Follows `entitlement_enforcement_enabled`. When that flag is false, or the
- * config cannot be read, authenticated users pass. When it is true, TraxPro
- * is required.
+ * Follows `entitlement_enforcement_enabled`. When enforcement is disabled in
+ * settings, authenticated users pass. When settings are unavailable, returns
+ * 503 (fail closed). When enforcement is on, TraxPro is required.
  */
 export async function requireAIFeatureEntitlement(
   userId: string,
@@ -23,8 +24,24 @@ export async function requireAIFeatureEntitlement(
     reply?: string
   }
 ): Promise<ProEntitlementCheck> {
-  const enforced = await entitlementEnforcementEnabled(supabaseServiceRole)
-  if (!enforced) {
+  const enforcementMode = await resolveEntitlementEnforcementMode(
+    supabaseServiceRole
+  )
+  if (enforcementMode === "unavailable") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: "Could not verify subscription",
+          reply:
+            "We couldn't verify your TraxsPro subscription right now. Please try again in a moment.",
+          code: "monetization_config_unavailable",
+        },
+        { status: 503 }
+      ),
+    }
+  }
+  if (enforcementMode === "disabled") {
     const loaded = await loadTraxProEntitlementSnapshot(
       supabaseServiceRole,
       userId

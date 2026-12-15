@@ -48,3 +48,106 @@ export function expenseTrackerNetTone(
   if (netCents < 0) return "negative"
   return "neutral"
 }
+
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const
+
+export type MonthlyIncomeExpensePoint = {
+  monthKey: string
+  label: string
+  incomeCents: number
+  expenseCents: number
+}
+
+/** Tax-year monthly totals from already-expanded income rows and expenses (presentation only). */
+export function buildMonthlyIncomeExpenseSeries(input: {
+  year: number
+  income: ReadonlyArray<{ dateReceived: string; amountCents: number }>
+  expenses: ReadonlyArray<{ datePaid: string; totalCostCents: number }>
+}): MonthlyIncomeExpensePoint[] {
+  const start = `${input.year}-01-01`
+  const end = `${input.year}-12-31`
+  const incomeByMonth = new Map<string, number>()
+  const expenseByMonth = new Map<string, number>()
+
+  for (const row of input.income) {
+    if (row.dateReceived < start || row.dateReceived > end) continue
+    const key = row.dateReceived.slice(0, 7)
+    incomeByMonth.set(key, (incomeByMonth.get(key) ?? 0) + row.amountCents)
+  }
+  for (const expense of input.expenses) {
+    if (expense.datePaid < start || expense.datePaid > end) continue
+    const key = expense.datePaid.slice(0, 7)
+    expenseByMonth.set(key, (expenseByMonth.get(key) ?? 0) + expense.totalCostCents)
+  }
+
+  return MONTH_SHORT.map((label, index) => {
+    const monthKey = `${input.year}-${String(index + 1).padStart(2, "0")}`
+    return {
+      monthKey,
+      label,
+      incomeCents: incomeByMonth.get(monthKey) ?? 0,
+      expenseCents: expenseByMonth.get(monthKey) ?? 0,
+    }
+  })
+}
+
+export type ExpenseDonutSlice = {
+  key: string
+  label: string
+  totalCents: number
+  percent: number
+}
+
+const DONUT_COLORS = [
+  "var(--tt-accent)",
+  "var(--tt-positive)",
+  "color-mix(in srgb, var(--tt-accent) 65%, var(--tt-positive))",
+  "var(--tt-warning, #f59e0b)",
+  "color-mix(in srgb, var(--tt-negative) 70%, var(--tt-accent))",
+  "var(--tt-text-muted)",
+] as const
+
+export function buildExpenseCategoryDonut(
+  rows: ReadonlyArray<{ key: string; label: string; totalCents: number }>
+): { slices: ExpenseDonutSlice[]; gradient: string; totalCents: number } {
+  const positive = rows.filter((row) => row.totalCents > 0)
+  const totalCents = positive.reduce((sum, row) => sum + row.totalCents, 0)
+  if (totalCents <= 0) {
+    return { slices: [], gradient: "conic-gradient(var(--tt-border) 0 100%)", totalCents: 0 }
+  }
+
+  let cursor = 0
+  const gradientParts: string[] = []
+  const slices: ExpenseDonutSlice[] = positive.map((row, index) => {
+    const percent = (row.totalCents / totalCents) * 100
+    const start = cursor
+    cursor += percent
+    const color = DONUT_COLORS[index % DONUT_COLORS.length]
+    gradientParts.push(`${color} ${start}% ${cursor}%`)
+    return {
+      key: row.key,
+      label: row.label,
+      totalCents: row.totalCents,
+      percent,
+    }
+  })
+
+  return {
+    slices,
+    gradient: `conic-gradient(${gradientParts.join(", ")})`,
+    totalCents,
+  }
+}

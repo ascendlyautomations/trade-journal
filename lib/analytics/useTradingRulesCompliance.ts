@@ -7,6 +7,7 @@ import {
   complianceTradesFromRows,
   type TradingRulesComplianceAnalytics,
 } from "@/lib/analytics/tradingRulesComplianceAnalytics"
+import { filterTradingRulesComplianceForFreeTier } from "@/lib/analytics/tradingRulesPlanTier"
 import {
   loadTradingPreferenceBundle,
 } from "@/lib/analytics/tradingPreferencesStore"
@@ -15,7 +16,8 @@ import { supabase } from "@/lib/supabaseClient"
 export function useTradingRulesCompliance(
   userId: string | null | undefined,
   trades: readonly Record<string, unknown>[],
-  enabled: boolean
+  enabled: boolean,
+  options?: { freeTierOnly?: boolean }
 ) {
   const [context, setContext] = useState<PreferenceRuleContext | null>(null)
   const [loading, setLoading] = useState(false)
@@ -47,8 +49,11 @@ export function useTradingRulesCompliance(
     if (!enabled || !context) return null
     const rows = complianceTradesFromRows(trades)
     if (rows.length === 0) return null
-    return buildTradingRulesComplianceAnalytics(rows, context)
-  }, [context, enabled, trades])
+    const built = buildTradingRulesComplianceAnalytics(rows, context)
+    return options?.freeTierOnly
+      ? filterTradingRulesComplianceForFreeTier(built)
+      : built
+  }, [context, enabled, options?.freeTierOnly, trades])
 
   return { analytics, loading, error, context, reload: load }
 }

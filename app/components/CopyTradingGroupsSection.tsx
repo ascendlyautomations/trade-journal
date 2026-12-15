@@ -63,9 +63,8 @@ export default function CopyTradingGroupsSection({
 }: CopyTradingGroupsSectionProps) {
   const useV2 = presentation === "settings-v2"
   const { profile } = useUserProfile()
-  const { proFeatureUnlocked } = useProGate(profile)
-  const isPro = isProProp || proFeatureUnlocked
-  const copyTradingEnabled = isPro
+  const { verifiedTraxPro, presentFeature } = useProGate(profile)
+  const copyTradingEnabled = isProProp || verifiedTraxPro
   const [groups, setGroups] = useState<CopyTradingGroup[]>([])
   const [accounts, setAccounts] = useState<TradingAccountListItem[]>([])
   const [loading, setLoading] = useState(Boolean(userId))
@@ -135,11 +134,13 @@ export default function CopyTradingGroupsSection({
   }, [userId, refresh])
 
   function openCreate() {
+    if (presentFeature("copy_trading")) return
     setEditingGroup(null)
     setEditorOpen(true)
   }
 
   function openEdit(group: CopyTradingGroup) {
+    if (presentFeature("copy_trading")) return
     setEditingGroup(group)
     setEditorOpen(true)
   }

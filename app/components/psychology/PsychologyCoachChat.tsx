@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { Brain, ChevronRight, Sparkles } from "lucide-react"
 import { createAiCoachRequestGuard } from "@/lib/aiCoach/aiCoachRequestGuard"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import type { PsychologyCoachFacts } from "@/lib/psychology/reports/types"
@@ -35,6 +36,7 @@ type PsychologyCoachChatProps = {
   initialFactsSnapshot?: PsychologyCoachFacts | null
   variant?: "legacy" | "v2"
   showScopeHeader?: boolean
+  layout?: "default" | "workspace"
 }
 
 type CoachApiResponse = {
@@ -54,6 +56,7 @@ export default function PsychologyCoachChat({
   initialFactsSnapshot = null,
   variant = "legacy",
   showScopeHeader = true,
+  layout = "default",
 }: PsychologyCoachChatProps) {
   const [facts, setFacts] = useState(initialFactsSnapshot ?? initialFacts)
   const deterministic = buildPsychologyCoachDeterministicSummary(facts).overview
@@ -194,9 +197,12 @@ export default function PsychologyCoachChat({
   const sendDisabled = !question.trim() || phase === "loading"
   const showsStarters = messages.length === 0 && phase !== "loading"
 
+  const hasThread = messages.length > 0
   const shellClass =
     variant === "v2"
-      ? "tt-psych-coach-v2-card tt-psych-coach-v2-chat-shell"
+      ? `tt-psych-coach-v2-card tt-psych-coach-v2-chat-shell${
+          layout === "workspace" ? " tt-psych-coach-v2-chat-shell--workspace" : ""
+        }${hasThread ? " tt-psych-coach-v2-chat-shell--thread" : ""}`
       : "tt-psych-coach flex min-h-[60vh] flex-col rounded-xl border border-white/10 bg-white/5"
 
   return (
@@ -242,16 +248,32 @@ export default function PsychologyCoachChat({
         <div
           className={
             variant === "v2"
-              ? "flex items-center justify-end border-b border-[color:var(--tt-border-subtle)] px-3 py-2"
+              ? "tt-psych-coach-v2-chat-toolbar flex items-center justify-between gap-2 border-b border-[color:var(--tt-border-subtle)] px-3 py-2"
               : "flex items-center justify-end border-b border-white/10 px-4 py-3"
           }
         >
+          {variant === "v2" ? (
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-accent)]"
+                aria-hidden
+              >
+                <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[color:var(--tt-text)]">Psychology Coach</p>
+                <p className="truncate text-xs text-[color:var(--tt-text-secondary)]">
+                  Scoped to your journal facts
+                </p>
+              </div>
+            </div>
+          ) : null}
           <button
             type="button"
             onClick={startNewConversation}
             className={
               variant === "v2"
-                ? "text-xs font-semibold text-[color:var(--tt-accent)]"
+                ? "shrink-0 text-xs font-semibold text-[color:var(--tt-accent)]"
                 : "text-xs font-medium text-blue-400 hover:text-blue-300"
             }
             disabled={phase === "loading"}
@@ -264,35 +286,52 @@ export default function PsychologyCoachChat({
       <div
         className={
           variant === "v2"
-            ? "tt-psych-coach-v2-chat-scroll space-y-3 p-3"
+            ? `tt-psych-coach-v2-chat-scroll${
+                layout === "workspace" && showsStarters
+                  ? " tt-psych-coach-v2-chat-scroll--welcome"
+                  : ""
+              }${hasThread ? " tt-psych-coach-v2-chat-scroll--thread" : ""}`
             : "flex-1 space-y-4 overflow-y-auto p-4"
         }
       >
         {showsStarters ? (
-          <div className="space-y-3">
-            <div>
-              <p
-                className={
-                  variant === "v2"
-                    ? "tt-psych-coach-v2-section-title"
-                    : "text-base font-semibold text-white"
-                }
-              >
-                {PSYCHOLOGY_COACH_INTRO_TITLE}
-              </p>
-              <p
-                className={
-                  variant === "v2"
-                    ? "tt-psych-coach-v2-body mt-2"
-                    : "mt-2 text-sm text-gray-400"
-                }
-              >
-                {PSYCHOLOGY_COACH_INTRO_BODY}
-              </p>
-            </div>
-            <div>
+          <div
+            className={
+              variant === "v2" ? "tt-psych-coach-v2-welcome" : "space-y-3"
+            }
+          >
+            {variant === "v2" ? (
+              <span className="tt-psych-coach-v2-welcome-icon" aria-hidden>
+                <Brain className="h-7 w-7" strokeWidth={1.5} />
+              </span>
+            ) : null}
+            <p
+              className={
+                variant === "v2"
+                  ? "tt-psych-coach-v2-welcome-title"
+                  : "text-base font-semibold text-white"
+              }
+            >
+              {PSYCHOLOGY_COACH_INTRO_TITLE}
+            </p>
+            <p
+              className={
+                variant === "v2"
+                  ? "tt-psych-coach-v2-body mt-2 max-w-lg"
+                  : "mt-2 text-sm text-gray-400"
+              }
+            >
+              {PSYCHOLOGY_COACH_INTRO_BODY}
+            </p>
+            <div className={variant === "v2" ? "mt-4 w-full max-w-2xl" : undefined}>
               <p className="tt-psych-coach-v2-kicker">Suggested questions</p>
-              <ul className="mt-2 space-y-2">
+              <ul
+                className={
+                  variant === "v2"
+                    ? "tt-psych-coach-v2-starter-grid mt-2"
+                    : "mt-2 space-y-2"
+                }
+              >
                 {PSYCHOLOGY_COACH_STARTERS.map((starter) => (
                   <li key={starter}>
                     <button
@@ -305,7 +344,13 @@ export default function PsychologyCoachChat({
                           : "w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-left text-sm text-gray-100 hover:bg-white/10 disabled:opacity-50"
                       }
                     >
-                      {starter}
+                      <span className="min-w-0 flex-1 text-left">{starter}</span>
+                      {variant === "v2" ? (
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-[color:var(--tt-text-muted)]"
+                          aria-hidden
+                        />
+                      ) : null}
                     </button>
                   </li>
                 ))}

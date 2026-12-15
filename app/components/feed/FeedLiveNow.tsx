@@ -67,7 +67,7 @@ export default function FeedLiveNow({
 
   return (
     <section aria-label="Live Now" className="tt-feed-v2-rail-panel">
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="tt-feed-v2-rail-panel-header flex items-center justify-between gap-3">
         <h2 className="tt-feed-v2-rail-title">Live Now</h2>
         <Link
           href="/explore"
@@ -105,7 +105,7 @@ export default function FeedLiveNow({
           </button>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="tt-feed-v2-rail-list space-y-0">
           {items.map((item) => {
             const href = feedLiveBroadcastHref(item)
             const title = feedLiveCardTitle(item)

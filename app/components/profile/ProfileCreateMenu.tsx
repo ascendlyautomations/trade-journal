@@ -26,6 +26,8 @@ type ProfileCreateMenuProps = {
   className?: string
   /** Profile Web V2 semantic menu surfaces */
   profileV2?: boolean
+  /** Desktop profile header: labeled primary “+ Create” at fixed height. */
+  headerAction?: boolean
 }
 
 function StoryIcon({ className }: { className?: string }) {
@@ -122,6 +124,7 @@ export default function ProfileCreateMenu({
   variant = "button",
   className,
   profileV2 = false,
+  headerAction = false,
 }: ProfileCreateMenuProps) {
   const [open, setOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
@@ -227,13 +230,21 @@ export default function ProfileCreateMenu({
         aria-label="Create"
         className={
           className ??
-          "h-9 w-9 shrink-0 p-0 text-base leading-none sm:h-auto sm:w-auto sm:px-4 sm:py-1.5 sm:text-sm sm:leading-normal"
+          (headerAction
+            ? "tt-profile-v2-owner-create-btn"
+            : "h-9 w-9 shrink-0 p-0 text-base leading-none sm:h-auto sm:w-auto sm:px-4 sm:py-1.5 sm:text-sm sm:leading-normal")
         }
       >
-        <span className="sm:hidden" aria-hidden>
-          +
-        </span>
-        <span className="hidden sm:inline">+ Create</span>
+        {headerAction ? (
+          "+ Create"
+        ) : (
+          <>
+            <span className="sm:hidden" aria-hidden>
+              +
+            </span>
+            <span className="hidden sm:inline">+ Create</span>
+          </>
+        )}
       </Button>
     ) : (
       <button

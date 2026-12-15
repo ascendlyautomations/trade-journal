@@ -42,7 +42,7 @@ function FeedPostActions({
   return (
     <div
       className={`${
-        tradeV2 ? "tt-feed-v2-trade-engagement" : FEED_CARD_ENGAGEMENT_ROW_CLASS
+        tradeV2 ? "tt-feed-v2-card-engagement" : FEED_CARD_ENGAGEMENT_ROW_CLASS
       }${phoneWeb ? " max-md:px-3" : ""}`}
     >
       <div className="min-w-0">

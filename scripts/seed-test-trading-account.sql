@@ -6,9 +6,13 @@
 -- / lib/tradePointsAndRealizedRr.ts: `rr` = targeted (positive), `points` =
 -- points targeted (plan), `realized_rr` / `exit_rr` stored for manual trades.
 --
--- Populates a dedicated `public.accounts` row (created on first `apply`),
--- `public.trades`, and `public.trader_daily_check_ins` for ONE target user.
--- Does NOT create payouts, balances, posts, or other users' data.
+-- Populates five namespace-tagged synthetic `public.accounts`, `public.trades`,
+-- `public.trader_daily_check_ins`, optional `trading_preferences` (if absent),
+-- prop expenses, and payout cycles/entries for ONE target user.
+-- Does not create posts, broker OAuth, or payment-provider activity.
+--
+-- Preferred execution: `npm run staging:seed-test-trading-account -- <mode> --user-id …`
+-- (guards staging ref vasclfbyzwlhngbiwiaq). SQL editor: set CONFIG below + dry_run only.
 --
 -- Schema-aligned with:
 --   public.trades (incl. rr, max_rr_reached, realized_rr, full_tp, early_exit,
@@ -24,8 +28,10 @@
 -- 1) Adjust CONFIG if needed (user, seed_id, mode). No account UUID required.
 -- 2) v_run_mode := 'dry_run' — preview trades/check-ins; no account or writes.
 -- 3) v_run_mode := 'validate' — consistency checks on existing seed rows.
--- 4) v_run_mode := 'apply' — create/reuse tagged test account + insert data.
--- 5) v_run_mode := 'cleanup' — remove seed trades/check-ins + tagged test account.
+-- 4) v_run_mode := 'apply' — create/reuse tagged accounts + insert namespaced rows.
+-- 5) v_run_mode := 'cleanup' — remove namespaced seed rows (preserves manual data).
+--
+-- Default dataset: 500 trades / 12 months / 180 check-ins / 5 accounts (see CONFIG).
 --
 -- Fingerprints: `import_fingerprint` = `<namespace>:trade:<date>:<seq>`
 -- Check-in notes prefix: `[<namespace>]`
@@ -33,46 +39,83 @@
 
 BEGIN;
 
+-- Staging guard (apply/cleanup via guarded runner sets tradetraxs.seed.project_ref)
+DO $guard$
+BEGIN
+  IF coalesce(current_setting('tradetraxs.seed.run_mode', true), '') IN ('apply', 'cleanup') THEN
+    IF current_setting('tradetraxs.seed.project_ref', true) IS DISTINCT FROM 'vasclfbyzwlhngbiwiaq' THEN
+      RAISE EXCEPTION
+        'Refusing % — use scripts/run-seed-test-trading-account.mjs (staging vasclfbyzwlhngbiwiaq only)',
+        current_setting('tradetraxs.seed.run_mode', true);
+    END IF;
+    IF current_setting('tradetraxs.seed.guarded_runner', true) IS DISTINCT FROM 'true' THEN
+      RAISE EXCEPTION
+        'Refusing % — set SEED_TEST_TRADING_CONFIRM=yes and run the guarded Node runner',
+        current_setting('tradetraxs.seed.run_mode', true);
+    END IF;
+  END IF;
+END $guard$;
+
 -- ---------------------------------------------------------------------------
--- >>> CONFIG — edit these values before running <<<
+-- >>> CONFIG — runner overrides via set_config; edit fallbacks for SQL editor <<<
 -- ---------------------------------------------------------------------------
 DO $$
 DECLARE
+  v_cfg text;
+  v_payout_count       integer := 12;
+  v_expense_count      integer := 24;
+  v_recent_trade_bias  integer := 150;
+  v_rules_seeded       boolean := false;
+
   -- Target profile (auth.users / profiles.id)
-  v_user_id            uuid := '30548db7-aeba-4b03-b3fb-4d9a1734ad03'::uuid;
+  v_user_id            uuid := coalesce(
+    nullif(current_setting('tradetraxs.seed.user_id', true), '')::uuid,
+    '00000000-0000-0000-0000-000000000000'::uuid
+  );
 
   -- Email guard (recommended on shared/staging DBs; set NULL to skip).
-  v_expected_email     text := 'nicholasautomationllc@gmail.com';
-
-  -- Dedicated test account (created on first apply; located by accounts.note tag)
-  v_config_account_name     text := 'Reports Test Account';
-  v_config_account_category text := 'Personal';
-  v_config_account_mode     text := 'Sim';
-  v_config_account_size     text := '50000';  -- $50,000 Sim size label
+  v_expected_email     text := nullif(current_setting('tradetraxs.seed.expected_email', true), '');
 
   -- Seed namespace (used for fingerprints, notes, cleanup). Keep stable per dataset.
-  v_seed_id            text := 'local-dev-001';
+  v_seed_id            text := coalesce(
+    nullif(current_setting('tradetraxs.seed.seed_id', true), ''),
+    'staging-comprehensive-001'
+  );
   v_namespace          text := 'test_trading_seed:' || v_seed_id;
 
   -- PRNG: `setseed()` argument in [-1, 1]; same value => same dataset.
-  v_random_seed        double precision := 0.424242;
+  v_random_seed        double precision := coalesce(
+    nullif(current_setting('tradetraxs.seed.random_seed', true), '')::double precision,
+    0.424242
+  );
 
   -- Volume & window (Eastern trade dates, Mon–Fri trading days only)
-  -- Default: 300 trades + 100 check-ins across the last ~6 calendar months.
-  v_trade_count        integer := 300;
-  v_check_in_count     integer := 100;
-  v_start_date         date := (current_date - interval '6 months')::date;
+  v_trade_count        integer := coalesce(
+    nullif(current_setting('tradetraxs.seed.trade_count', true), '')::integer,
+    500
+  );
+  v_check_in_count     integer := coalesce(
+    nullif(current_setting('tradetraxs.seed.check_in_count', true), '')::integer,
+    180
+  );
+  v_months_back        integer := coalesce(
+    nullif(current_setting('tradetraxs.seed.months_back', true), '')::integer,
+    12
+  );
+  v_start_date         date := (current_date - make_interval(months => v_months_back))::date;
   v_end_date           date := current_date;
 
   -- Behavior: run mode
-  --   dry_run  — generate into temp tables, preview, ROLLBACK implied by caller
-  --   apply    — insert rows (idempotent on import_fingerprint)
-  --   cleanup  — delete seed rows + tagged test account (when safe)
-  --   validate — consistency queries on existing seeded rows (no writes)
-  v_run_mode           text := 'dry_run';
+  v_run_mode           text := coalesce(
+    nullif(current_setting('tradetraxs.seed.run_mode', true), ''),
+    'dry_run'
+  );
 
   -- Generation tuning
-  v_psych_coverage     numeric := 0.98;  -- psychology report charts need dense tags
+  v_psych_coverage     numeric := coalesce(
+    nullif(current_setting('tradetraxs.seed.psych_coverage', true), '')::numeric,
+    0.97
+  );
   v_target_win_rate    numeric := 0.57;
 
   -- Working vars
@@ -105,6 +148,7 @@ DECLARE
   v_stop_price         numeric;
   v_target_price       numeric;
   v_points_targeted    numeric;  -- trades.points (plan "points targeted", always > 0)
+  v_points             numeric;  -- preview loop alias for trades.points
   v_actual_points      numeric;  -- from entry/exit prices (P&L + realized R:R math)
   v_gross_pnl          numeric;
   v_pnl                numeric;
@@ -191,11 +235,23 @@ DECLARE
   v_prev_trade_date    date;
   v_effective_checkins integer;
   v_account_id         uuid;
-  v_det_account_id     uuid;
   v_account_fingerprint text;
   v_account_note       text;
   v_deleted_accounts   integer := 0;
+  v_recent_day_span    integer;
+  v_equity_curve       numeric := 0;
+  v_inserted_payouts   integer := 0;
+  v_inserted_expenses  integer := 0;
 BEGIN
+  IF v_user_id = '00000000-0000-0000-0000-000000000000'::uuid THEN
+    RAISE EXCEPTION 'Configure v_user_id via guarded runner (tradetraxs.seed.user_id) before running';
+  END IF;
+
+  v_cfg := nullif(current_setting('tradetraxs.seed.payout_count', true), '');
+  IF v_cfg IS NOT NULL THEN v_payout_count := v_cfg::integer; END IF;
+  v_cfg := nullif(current_setting('tradetraxs.seed.expense_count', true), '');
+  IF v_cfg IS NOT NULL THEN v_expense_count := v_cfg::integer; END IF;
+
   IF v_run_mode NOT IN ('dry_run', 'apply', 'cleanup', 'validate') THEN
     RAISE EXCEPTION 'Invalid v_run_mode: %', v_run_mode;
   END IF;
@@ -223,60 +279,114 @@ BEGIN
     RAISE EXCEPTION 'profiles.id missing for user %', v_user_id;
   END IF;
 
-  v_account_fingerprint := v_namespace || ':account';
-  v_det_account_id := (
-    substr(md5(v_account_fingerprint), 1, 8)  || '-' ||
-    substr(md5(v_account_fingerprint), 9, 4)  || '-' ||
-    '4' || substr(md5(v_account_fingerprint), 13, 3) || '-' ||
-    'c' || substr(md5(v_account_fingerprint), 17, 3) || '-' ||
-    substr(md5(v_account_fingerprint), 21, 12)
-  )::uuid;
-  v_account_note := '[' || v_namespace || '] dedicated reports test account';
+  CREATE OR REPLACE FUNCTION pg_temp.tt_seed_det_uuid(p_key text) RETURNS uuid
+  LANGUAGE sql IMMUTABLE AS $tt_uuid$
+    SELECT (
+      substr(md5(p_key), 1, 8)  || '-' ||
+      substr(md5(p_key), 9, 4)  || '-' ||
+      '4' || substr(md5(p_key), 13, 3) || '-' ||
+      'a' || substr(md5(p_key), 17, 3) || '-' ||
+      substr(md5(p_key), 21, 12)
+    )::uuid;
+  $tt_uuid$;
 
-  SELECT a.id, a.user_id, a.name, a.category, a.mode, a.account_size
-  INTO v_account_id, v_acct_user, v_acct_name, v_acct_category, v_acct_mode, v_acct_size
-  FROM public.accounts a
-  WHERE a.user_id = v_user_id
-    AND coalesce(a.note, '') LIKE ('[' || v_namespace || ']%')
-  ORDER BY a.created_at NULLS LAST, a.id
-  LIMIT 1;
+  CREATE TEMP TABLE IF NOT EXISTS _tt_seed_accounts (
+    slot_key text PRIMARY KEY,
+    account_id uuid NOT NULL,
+    name text NOT NULL,
+    category text NOT NULL,
+    mode text NOT NULL,
+    account_size text NOT NULL,
+    trade_quota integer NOT NULL CHECK (trade_quota > 0),
+    quota_end integer NOT NULL,
+    profit_target numeric,
+    max_drawdown numeric,
+    daily_drawdown numeric,
+    drawdown_type text,
+    payout_drawdown_behavior text,
+    note text NOT NULL
+  ) ON COMMIT DROP;
+  TRUNCATE _tt_seed_accounts;
 
-  IF v_account_id IS NULL THEN
-    v_account_id := v_det_account_id;
-    v_acct_user := v_user_id;
-    v_acct_name := v_config_account_name;
-    v_acct_category := v_config_account_category;
-    v_acct_mode := v_config_account_mode;
-    v_acct_size := v_config_account_size;
-  ELSIF v_acct_user <> v_user_id THEN
-    RAISE EXCEPTION 'Resolved seed account % belongs to %, not target user %', v_account_id, v_acct_user, v_user_id;
-  END IF;
+  INSERT INTO _tt_seed_accounts (
+    slot_key, account_id, name, category, mode, account_size, trade_quota, quota_end,
+    profit_target, max_drawdown, daily_drawdown, drawdown_type, payout_drawdown_behavior, note
+  ) VALUES
+    (
+      'personal_live',
+      pg_temp.tt_seed_det_uuid(v_namespace || ':acct:personal_live'),
+      'Personal Live',
+      'Personal', 'Live', '25000',
+      150, 150,
+      NULL, NULL, NULL, NULL, NULL,
+      '[' || v_namespace || '] Personal Live'
+    ),
+    (
+      'funded_50k',
+      pg_temp.tt_seed_det_uuid(v_namespace || ':acct:funded_50k'),
+      'Apex 50K Funded',
+      'Prop Firm', 'Funded', '50000',
+      120, 270,
+      NULL, 2500, 1200, 'end_of_day_trailing', 'keep_trailing',
+      '[' || v_namespace || '] Funded 50K'
+    ),
+    (
+      'funded_150k',
+      pg_temp.tt_seed_det_uuid(v_namespace || ':acct:funded_150k'),
+      'Apex 150K Funded',
+      'Prop Firm', 'Funded', '150000',
+      100, 370,
+      NULL, 5000, 2500, 'end_of_day_trailing', 'keep_trailing',
+      '[' || v_namespace || '] Funded 150K'
+    ),
+    (
+      'eval_50k',
+      pg_temp.tt_seed_det_uuid(v_namespace || ':acct:eval_50k'),
+      'Apex 50K Evaluation',
+      'Prop Firm', 'Eval', '50000',
+      80, 450,
+      3000, 2500, 1200, 'end_of_day_trailing', NULL,
+      '[' || v_namespace || '] Eval 50K'
+    ),
+    (
+      'sim',
+      pg_temp.tt_seed_det_uuid(v_namespace || ':acct:sim'),
+      'Practice Sim',
+      'Personal', 'Sim', '50000',
+      50, 500,
+      NULL, NULL, NULL, NULL, NULL,
+      '[' || v_namespace || '] Sim'
+    );
 
-  IF EXISTS (
-    SELECT 1
-    FROM public.accounts a
-    WHERE a.id = v_det_account_id
-      AND a.user_id <> v_user_id
-  ) THEN
-    RAISE EXCEPTION 'Deterministic account id % is already owned by another user', v_det_account_id;
-  END IF;
-
-  IF EXISTS (
-    SELECT 1
-    FROM public.accounts a
-    WHERE a.user_id = v_user_id
-      AND coalesce(a.note, '') LIKE ('[' || v_namespace || ']%')
-      AND a.id <> v_account_id
-  ) THEN
+  IF v_run_mode IN ('dry_run', 'apply')
+    AND (SELECT sum(trade_quota) FROM _tt_seed_accounts) <> v_trade_count THEN
     RAISE EXCEPTION
-      'Multiple accounts tagged with %; consolidate to one tagged account before re-run',
-      v_namespace;
+      'Account trade_quota sum (%) must equal v_trade_count (%) — adjust _tt_seed_accounts or v_trade_count',
+      (SELECT sum(trade_quota) FROM _tt_seed_accounts), v_trade_count;
   END IF;
+
+  SELECT a.account_id, a.name, a.category, a.mode, a.account_size
+  INTO v_account_id, v_acct_name, v_acct_category, v_acct_mode, v_acct_size
+  FROM _tt_seed_accounts a
+  ORDER BY a.quota_end
+  LIMIT 1;
 
   -- -------------------------------------------------------------------------
   -- CLEANUP (namespace-scoped only)
   -- -------------------------------------------------------------------------
   IF v_run_mode = 'cleanup' THEN
+    DELETE FROM public.account_payout_entries pe
+    WHERE pe.user_id = v_user_id
+      AND coalesce(pe.note, '') LIKE ('[' || v_namespace || ']%');
+
+    DELETE FROM public.account_payout_cycles pc
+    WHERE pc.user_id = v_user_id
+      AND coalesce(pc.note, '') LIKE ('[' || v_namespace || ']%');
+
+    DELETE FROM public.prop_firm_expenses e
+    WHERE e.user_id = v_user_id
+      AND coalesce(e.notes, '') LIKE ('[' || v_namespace || ']%');
+
     DELETE FROM public.trader_daily_check_ins ci
     WHERE ci.user_id = v_user_id
       AND coalesce(ci.notes, '') LIKE ('[' || v_namespace || ']%');
@@ -300,11 +410,11 @@ BEGIN
       WHERE a.user_id = v_user_id
         AND coalesce(a.note, '') LIKE ('[' || v_namespace || ']%')
     ) THEN
-      RAISE WARNING '[%] tagged test account retained — delete or reassign remaining trades on that account first',
+      RAISE WARNING '[%] tagged seed account(s) retained — unrelated trades still reference the account',
         v_namespace;
     END IF;
 
-    RAISE NOTICE '[%] cleanup complete for user % (removed % tagged account(s) with no remaining trades)',
+    RAISE NOTICE '[%] cleanup complete for user % (removed % empty tagged account(s))',
       v_namespace, v_user_id, v_deleted_accounts;
     RETURN;
   END IF;
@@ -314,12 +424,14 @@ BEGIN
   -- -------------------------------------------------------------------------
   IF v_run_mode = 'validate' THEN
     RAISE NOTICE '--- validate: % ---', v_namespace;
-    RAISE NOTICE 'Seed account: % (name=%)', v_account_id, coalesce(v_acct_name, v_config_account_name);
+    RAISE NOTICE 'Tagged seed accounts: %', (
+      SELECT count(*) FROM public.accounts a
+      WHERE a.user_id = v_user_id AND coalesce(a.note, '') LIKE ('[' || v_namespace || ']%')
+    );
 
     SELECT count(*) INTO v_seed_trade_count
     FROM public.trades t
     WHERE t.user_id = v_user_id
-      AND t.account_id = v_account_id
       AND t.import_fingerprint LIKE (v_namespace || ':%');
 
     IF coalesce(v_seed_trade_count, 0) = 0 THEN
@@ -453,43 +565,31 @@ BEGIN
   END IF;
 
   -- -------------------------------------------------------------------------
-  -- Ensure dedicated account exists (apply only; dry_run previews without writing)
+  -- Ensure tagged synthetic accounts exist (apply only)
   -- -------------------------------------------------------------------------
   IF v_run_mode = 'apply' THEN
-    IF NOT EXISTS (
-      SELECT 1
-      FROM public.accounts a
-      WHERE a.user_id = v_user_id
-        AND coalesce(a.note, '') LIKE ('[' || v_namespace || ']%')
-    ) THEN
-      INSERT INTO public.accounts (
-        id, user_id, name, category, mode, account_size, can_add_trades, is_active,
-        show_in_account_dropdowns, note
-      ) VALUES (
-        v_det_account_id, v_user_id, v_config_account_name, v_config_account_category,
-        v_config_account_mode, v_config_account_size, true, true, true, v_account_note
-      );
+    INSERT INTO public.accounts (
+      id, user_id, name, category, mode, account_size, can_add_trades, is_active,
+      show_in_account_dropdowns, profit_target, max_drawdown, daily_drawdown,
+      drawdown_type, payout_drawdown_behavior, winning_day_threshold, note
+    )
+    SELECT
+      a.account_id, v_user_id, a.name, a.category, a.mode, a.account_size,
+      true, true, true,
+      a.profit_target, a.max_drawdown, a.daily_drawdown,
+      a.drawdown_type, a.payout_drawdown_behavior, 150, a.note
+    FROM _tt_seed_accounts a
+  ON CONFLICT (id) DO UPDATE SET
+      name = EXCLUDED.name,
+      category = EXCLUDED.category,
+      mode = EXCLUDED.mode,
+      account_size = EXCLUDED.account_size,
+      note = EXCLUDED.note
+    WHERE public.accounts.user_id = v_user_id
+      AND coalesce(public.accounts.note, '') LIKE ('[' || v_namespace || ']%');
 
-      v_account_id := v_det_account_id;
-      v_acct_name := v_config_account_name;
-      v_acct_category := v_config_account_category;
-      v_acct_mode := v_config_account_mode;
-      v_acct_size := v_config_account_size;
-
-      RAISE NOTICE '[%] created dedicated test account % (%)',
-        v_namespace, v_account_id, v_config_account_name;
-    ELSE
-      SELECT a.id, a.name, a.category, a.mode, a.account_size
-      INTO v_account_id, v_acct_name, v_acct_category, v_acct_mode, v_acct_size
-      FROM public.accounts a
-      WHERE a.user_id = v_user_id
-        AND coalesce(a.note, '') LIKE ('[' || v_namespace || ']%')
-      ORDER BY a.created_at NULLS LAST, a.id
-      LIMIT 1;
-
-      RAISE NOTICE '[%] reusing dedicated test account % (%)',
-        v_namespace, v_account_id, v_acct_name;
-    END IF;
+    RAISE NOTICE '[%] upserted % tagged seed accounts',
+      v_namespace, (SELECT count(*) FROM _tt_seed_accounts);
   END IF;
 
   -- -------------------------------------------------------------------------
@@ -555,6 +655,7 @@ BEGIN
   END IF;
 
   v_effective_checkins := v_check_in_count;
+  v_recent_day_span := least(90, v_day_count);
 
   -- Check-ins: evenly spread across days that will receive trades (never orphan dates).
   FOR v_i IN 1..v_effective_checkins LOOP
@@ -607,7 +708,15 @@ BEGIN
   v_prev_trade_date := NULL;
 
   WHILE v_trade_seq < v_trade_count LOOP
-      v_day_index := (v_trade_seq % v_day_count) + 1;
+      IF v_trade_seq < v_trade_count - v_recent_trade_bias THEN
+        v_day_index := 1 + floor(
+          ((v_trade_seq)::numeric * (v_day_count - 1))
+          / greatest(1, v_trade_count - v_recent_trade_bias - 1)
+        )::integer;
+      ELSE
+        v_day_index := greatest(1, v_day_count - v_recent_day_span + 1)
+          + ((v_trade_seq - (v_trade_count - v_recent_trade_bias)) % greatest(1, v_recent_day_span));
+      END IF;
       v_d := v_trading_days[v_day_index];
 
       IF v_prev_trade_date IS DISTINCT FROM v_d THEN
@@ -625,6 +734,11 @@ BEGIN
         IF v_stress_level IS NOT NULL AND v_stress_level >= 4 THEN
           v_win_bias := v_win_bias - 0.08;
         END IF;
+        IF v_equity_curve < -2500 THEN
+          v_win_bias := v_win_bias - 0.06;
+        ELSIF v_equity_curve > 4000 THEN
+          v_win_bias := v_win_bias + 0.04;
+        END IF;
         v_win_bias := greatest(0.38, least(0.72, v_win_bias));
 
         v_prev_trade_date := v_d;
@@ -641,6 +755,14 @@ BEGIN
       END IF;
 
       v_trade_seq := v_trade_seq + 1;
+
+      SELECT sa.account_id, sa.name, sa.category, sa.mode, sa.account_size
+      INTO v_account_id, v_acct_name, v_acct_category, v_acct_mode, v_acct_size
+      FROM _tt_seed_accounts sa
+      WHERE v_trade_seq <= sa.quota_end
+      ORDER BY sa.quota_end
+      LIMIT 1;
+
       v_fingerprint := v_namespace || ':trade:' || to_char(v_d, 'YYYY-MM-DD') || ':' || lpad(v_trade_seq::text, 4, '0');
 
       v_trade_id := (
@@ -809,6 +931,9 @@ BEGIN
       v_pnl := round(v_gross_pnl - v_fees, 2);
 
       v_dollar_risk := round(v_risk_points * v_point_value * v_contracts, 2);
+      IF v_trade_seq % 28 = 0 THEN
+        v_dollar_risk := round(v_dollar_risk * 1.4, 2);
+      END IF;
 
       -- Psychology + discipline (stratified for iOS psychology charts)
       IF random() < v_psych_coverage THEN
@@ -831,10 +956,18 @@ BEGIN
 
         IF v_is_win AND v_execution_rating >= 4 THEN
           v_followed_plan := true;
-        ELSIF v_is_loss OR v_consec_losses >= 2 THEN
+        ELSIF v_is_loss OR v_consec_losses >= 2 OR coalesce(v_stress_level, 3) >= 4 THEN
           v_followed_plan := false;
+          IF coalesce(v_stress_level, 3) >= 4 THEN
+            v_confidence := least(coalesce(v_confidence, 3), 2);
+          END IF;
         ELSE
           v_followed_plan := random() < 0.62;
+        END IF;
+
+        IF v_trade_seq % 28 = 0 THEN
+          v_followed_plan := false;
+          v_execution_rating := least(coalesce(v_execution_rating, 3), 2);
         END IF;
 
         v_mistake_type := NULL;
@@ -914,6 +1047,7 @@ BEGIN
       );
 
       v_day_pnl := v_day_pnl + coalesce(v_pnl, 0);
+      v_equity_curve := v_equity_curve + coalesce(v_pnl, 0);
       INSERT INTO _tt_day_trading_state (trade_date, day_pnl, revenge_today)
       VALUES (v_d, v_day_pnl, v_revenge_today)
       ON CONFLICT (trade_date) DO UPDATE SET
@@ -970,13 +1104,34 @@ BEGIN
   FROM _tt_seed_trades;
 
   RAISE NOTICE '--- % generated (mode=%) ---', v_namespace, v_run_mode;
-  RAISE NOTICE 'account=% | % / % / % / $%',
-    v_account_id, v_acct_name, v_acct_category, v_acct_mode, v_acct_size;
+  RAISE NOTICE 'accounts=% (first slot=% | % / % / %)',
+    (SELECT count(*) FROM _tt_seed_accounts),
+    v_account_id, v_acct_name, v_acct_category, v_acct_mode;
   RAISE NOTICE 'trades=%, check_ins=%, win%%=%, total_pnl=%',
     (SELECT count(*) FROM _tt_seed_trades),
     (SELECT count(*) FROM _tt_seed_checkins),
     round(100.0 * v_win_count / nullif((SELECT count(*) FROM _tt_seed_trades), 0), 1),
     round(v_total_pnl, 2);
+
+  RAISE NOTICE 'avg targeted_rr=%, avg realized_rr=%',
+    (SELECT round(avg(rr)::numeric, 2) FROM _tt_seed_trades),
+    (SELECT round(avg(realized_rr)::numeric, 2) FROM _tt_seed_trades);
+
+  RAISE NOTICE 'trade_date window: % .. % (distinct trade days=%)',
+    (SELECT min(trade_date) FROM _tt_seed_trades),
+    (SELECT max(trade_date) FROM _tt_seed_trades),
+    (SELECT count(DISTINCT trade_date) FROM _tt_seed_trades);
+
+  RAISE NOTICE 'trades in rolling window: last_7d=% last_30d=% last_90d=%',
+    (SELECT count(*) FROM _tt_seed_trades WHERE trade_date >= v_end_date - 7),
+    (SELECT count(*) FROM _tt_seed_trades WHERE trade_date >= v_end_date - 30),
+    (SELECT count(*) FROM _tt_seed_trades WHERE trade_date >= v_end_date - 90);
+
+  RAISE NOTICE 'psychology coverage (emotion tagged): %/% trades (%)',
+    (SELECT count(*) FROM _tt_seed_trades WHERE emotion IS NOT NULL),
+    (SELECT count(*) FROM _tt_seed_trades),
+    (round(100.0 * (SELECT count(*) FROM _tt_seed_trades WHERE emotion IS NOT NULL)
+      / nullif((SELECT count(*) FROM _tt_seed_trades), 0), 1)::text || '%');
 
   RAISE NOTICE 'emotion buckets (trades tagged): %',
     (SELECT jsonb_object_agg(emotion, n)
@@ -1078,6 +1233,106 @@ BEGIN
     IF (SELECT count(*) FROM public.trades t WHERE t.user_id = v_user_id AND t.import_fingerprint LIKE (v_namespace || ':%')) < greatest(1, v_trade_count - 5) THEN
       RAISE WARNING 'Seeded trade count lower than expected — re-run apply or check conflicts';
     END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.trading_preferences tp WHERE tp.user_id = v_user_id) THEN
+      INSERT INTO public.trading_preferences (
+        user_id, trading_style, preferred_sessions, primary_instruments,
+        target_rr, max_trades_per_day, daily_loss_limit, consecutive_loss_pause,
+        breakeven_tolerance, daily_profit_target, max_drawdown_goal,
+        planned_start_minute, planned_end_minute, wait_after_loss_minutes,
+        max_risk_per_trade, min_acceptable_rr, allowed_trading_days,
+        max_contracts_per_trade, max_weekly_loss, stop_after_daily_profit_target,
+        max_trades_per_day_scope, daily_loss_limit_scope, daily_profit_rules_scope,
+        max_weekly_loss_scope, apply_rules_to_past_trades
+      ) VALUES (
+        v_user_id, 'day_trader',
+        ARRAY['NY AM', 'NY PM', 'London']::text[],
+        ARRAY['MNQ', 'NQ', 'ES']::text[],
+        2.0, 8, 800, 3,
+        25, 1200, 3500,
+        570, 960, 15,
+        450, 1.15, ARRAY['monday','tuesday','wednesday','thursday','friday']::text[],
+        4, 2200, false,
+        'combined', 'combined', 'combined', 'combined',
+        true
+      );
+      v_rules_seeded := true;
+      RAISE NOTICE '[%] inserted default trading_preferences (no prior row)', v_namespace;
+    ELSE
+      RAISE NOTICE '[%] skipped trading_preferences — existing manual rules preserved', v_namespace;
+    END IF;
+
+    FOR v_i IN 1..v_payout_count LOOP
+      v_fingerprint := v_namespace || ':payout:' || lpad(v_i::text, 3, '0');
+      IF v_i <= ceil(v_payout_count * 0.75)::integer THEN
+        INSERT INTO public.account_payout_cycles (
+          id, user_id, account_id, started_at, cycle_start_balance, payout_amount,
+          cycle_number, note, ended_at
+        )
+        SELECT
+          pg_temp.tt_seed_det_uuid(v_fingerprint),
+          v_user_id,
+          sa.account_id,
+          (v_end_date - ((v_i % 120) + 14))::timestamptz,
+          50000 + (v_i * 175),
+          750 + (v_i * 85),
+          v_i,
+          '[' || v_namespace || '] synthetic funded payout cycle ' || v_i,
+          (v_end_date - ((v_i % 90) + 7))::timestamptz
+        FROM _tt_seed_accounts sa
+        WHERE sa.slot_key = CASE WHEN v_i % 2 = 0 THEN 'funded_150k' ELSE 'funded_50k' END
+        ON CONFLICT (id) DO NOTHING;
+      ELSE
+        INSERT INTO public.account_payout_entries (
+          id, user_id, account_id, amount, payout_date, note
+        )
+        SELECT
+          pg_temp.tt_seed_det_uuid(v_fingerprint),
+          v_user_id,
+          sa.account_id,
+          350 + (v_i * 40),
+          v_end_date - ((v_i % 60) + 3),
+          '[' || v_namespace || '] synthetic live payout ' || v_i
+        FROM _tt_seed_accounts sa
+        WHERE sa.slot_key = 'personal_live'
+        ON CONFLICT (id) DO NOTHING;
+      END IF;
+    END LOOP;
+
+    GET DIAGNOSTICS v_inserted_payouts = ROW_COUNT;
+
+    FOR v_i IN 1..v_expense_count LOOP
+      v_fingerprint := v_namespace || ':expense:' || lpad(v_i::text, 3, '0');
+      INSERT INTO public.prop_firm_expenses (
+        id, user_id, account_id, prop_firm_name, expense_type, tracker_kind, source,
+        cost_per_account, quantity, date_paid, recurrence, notes
+      )
+      SELECT
+        pg_temp.tt_seed_det_uuid(v_fingerprint),
+        v_user_id,
+        CASE WHEN v_i % 5 = 0 THEN NULL ELSE sa.account_id END,
+        'SeedFirm Analytics',
+        CASE WHEN v_i % 4 = 0 THEN 'subscription_renewal' ELSE 'evaluation_purchase' END,
+        'prop_firm',
+        'manual',
+        49 + (v_i % 7) * 25,
+        1,
+        v_end_date - ((v_i % 200) + 1),
+        CASE WHEN v_i % 4 = 0 THEN 'monthly' ELSE NULL END,
+        '[' || v_namespace || '] synthetic expense ' || v_i
+      FROM _tt_seed_accounts sa
+      WHERE sa.slot_key = CASE
+        WHEN v_i % 3 = 0 THEN 'eval_50k'
+        WHEN v_i % 3 = 1 THEN 'funded_50k'
+        ELSE 'funded_150k'
+      END
+      ON CONFLICT (id) DO NOTHING;
+    END LOOP;
+
+    GET DIAGNOSTICS v_inserted_expenses = ROW_COUNT;
+
+    RAISE NOTICE '[%] apply financial: preferences_seeded=% payouts+entries~% expenses~%',
+      v_namespace, v_rules_seeded, v_inserted_payouts, v_inserted_expenses;
   END IF;
 END $$;
 
