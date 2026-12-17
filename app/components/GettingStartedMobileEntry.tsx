@@ -183,6 +183,7 @@ export default function GettingStartedMobileEntry({
         type="button"
         onClick={() => setDrawerOpen(true)}
         data-tt-tour-target="dashboardGettingStarted"
+        data-tt-tour-prefer="compact"
         className="tt-getting-started-nav-badge hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold md:inline-flex"
         aria-label={ariaLabel}
       >

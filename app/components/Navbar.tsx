@@ -275,7 +275,7 @@ export default function Navbar() {
       if (!detail?.menu) return
       if (detail.openMobileNav) setIsOpen(true)
       setActiveMenu(detail.menu)
-      setMoreSubmenu(null)
+      setMoreSubmenu(detail.menu === "community" ? "community" : null)
       setAccountMenuOpen(false)
     }
     window.addEventListener(CONTEXTUAL_TOUR_NAV_MENU_EVENT, onTourNavMenu)

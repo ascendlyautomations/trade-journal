@@ -1,0 +1,24 @@
+{
+  "stagingProjectRef": "vasclfbyzwlhngbiwiaq",
+  "baseUrl": "http://localhost:3000",
+  "branch": "work/web-onboarding-walkthrough-20261217",
+  "desktopWalkthrough9of9": "pass",
+  "returningUserInviteAfterDismiss": false,
+  "blockingGsModalDuringTour": false,
+  "feedSpotlightClearInterior": true,
+  "completionFinishCardCaptured": true,
+  "mobileFullTourAutomated": "not_run_stable",
+  "fixesDuringValidation": [
+    "Navbar tour nav: expand community submenu on desktop (setMoreSubmenu community)"
+  ],
+  "screenshots": [
+    "desktop-dark-01-welcome-invite.png",
+    "desktop-dark-02-dashboard-spotlight.png",
+    "desktop-dark-05-getting-started-spotlight.png",
+    "desktop-dark-getting-started-drawer.png",
+    "desktop-dark-03-feed-spotlight.png",
+    "desktop-dark-04-completion.png",
+    "desktop-dark-returning-user-dashboard.png",
+    "desktop-light-dashboard.png"
+  ]
+}
