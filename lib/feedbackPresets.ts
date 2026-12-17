@@ -8,6 +8,10 @@ import {
 } from "@/lib/freePlanMessagingLimits"
 import { FREE_PLAN_ACCOUNT_LIMIT_MESSAGE } from "@/lib/tradingAccounts"
 
+import { GETTING_STARTED_PROGRESS_POPUP_TITLE } from "@/lib/gettingStartedProgressToast"
+
+export { GETTING_STARTED_PROGRESS_POPUP_TITLE } from "@/lib/gettingStartedProgressToast"
+
 export function persistentError(
   title: string,
   message: string
@@ -143,7 +147,7 @@ export const feedbackPresets = {
     taskLabel: string
   ): FeedbackPopupInput =>
     persistentSuccess(
-      "Getting Started Progress",
+      GETTING_STARTED_PROGRESS_POPUP_TITLE,
       `${completedCount}/${totalCount} Complete\n\nCompleted:\n${taskLabel}`
     ),
 

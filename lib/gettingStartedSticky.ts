@@ -17,6 +17,7 @@ export const GETTING_STARTED_PROGRESS_POPUP_TASK_IDS_KEY =
 const ALL_ITEM_IDS: GettingStartedChecklistItemId[] = [
   "profile",
   "trade",
+  "dailyCheckIn",
   "post",
   "follow",
   "room",

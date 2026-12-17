@@ -14,6 +14,10 @@ import { useEarlyAccessChallengeProgress } from "@/lib/useEarlyAccessChallengePr
 import { auditLogNavbarDecision } from "@/lib/onboardingChecklistAudit"
 import { useUserProfile } from "@/lib/useUserProfile"
 import "@/app/components/gettingStartedNavBadge.css"
+import {
+  subscribeTourOnboardingGate,
+  type TourOnboardingGateState,
+} from "@/lib/contextualTour/tourOnboardingGate"
 
 const FOUNDING_CHALLENGE_TASK_COUNT = 3
 
@@ -129,6 +133,15 @@ export default function GettingStartedMobileEntry({
 
   useModalScrollLock(drawerOpen)
 
+  useEffect(() => {
+  function maybeClose(state: TourOnboardingGateState) {
+    if (state.inviteOpen || state.tourActive) {
+      setDrawerOpen(false)
+    }
+  }
+  return subscribeTourOnboardingGate(maybeClose)
+  }, [])
+
   if (!visible || !user?.id) return null
 
   const completedCount =
@@ -158,6 +171,7 @@ export default function GettingStartedMobileEntry({
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
+        data-tt-tour-target="dashboardGettingStarted"
         className="tt-getting-started-nav-badge tt-getting-started-nav-badge--menu w-full rounded-lg px-3 py-2 text-left text-sm font-medium"
         aria-label={ariaLabel}
       >
@@ -168,6 +182,7 @@ export default function GettingStartedMobileEntry({
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
+        data-tt-tour-target="dashboardGettingStarted"
         className="tt-getting-started-nav-badge hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold md:inline-flex"
         aria-label={ariaLabel}
       >
@@ -178,6 +193,7 @@ export default function GettingStartedMobileEntry({
       <button
         type="button"
         onClick={() => setDrawerOpen(true)}
+        data-tt-tour-target="dashboardGettingStarted"
         className="tt-getting-started-nav-badge md:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
         aria-label={ariaLabel}
       >
@@ -201,16 +217,19 @@ export default function GettingStartedMobileEntry({
           role="presentation"
           onClick={closeDrawer}
         >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" aria-hidden />
+          <div
+            className="absolute inset-0 bg-[var(--tt-page)]/80 backdrop-blur-sm"
+            aria-hidden
+          />
           <div
             role="dialog"
             aria-modal="true"
             aria-label={`${drawerTitle} checklist`}
-            className={`absolute right-0 ${NAVBAR_HEIGHT_CLASS} bottom-0 flex w-full max-w-md flex-col border-l border-white/10 bg-[#0b1f3a] shadow-2xl`}
+            className={`absolute right-0 ${NAVBAR_HEIGHT_CLASS} bottom-0 flex w-full max-w-md flex-col border-l border-[var(--tt-border)] bg-[var(--tt-surface)] shadow-2xl`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
-              <h2 className="text-base font-semibold text-white">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--tt-border)] px-4 py-3">
+              <h2 className="text-base font-semibold text-[var(--tt-text)]">
                 {drawerTitle}
               </h2>
               <ModalCloseButton onClick={closeDrawer} />

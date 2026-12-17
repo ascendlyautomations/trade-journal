@@ -50,7 +50,9 @@ function ChecklistItemRow({
   const labelRow = (
     <span
       className={`flex min-w-0 flex-1 items-start gap-2.5 text-sm ${
-        item.complete ? "text-gray-400" : "text-gray-200"
+        item.complete
+          ? "text-[var(--tt-text-tertiary)]"
+          : "text-[var(--tt-text-muted)]"
       }`}
     >
       <span className="mt-0.5 shrink-0 text-base leading-none" aria-hidden>
@@ -60,7 +62,7 @@ function ChecklistItemRow({
         className={
           item.complete
             ? "min-w-0 flex-1 line-through"
-            : "min-w-0 flex-1 font-medium text-gray-100"
+            : "min-w-0 flex-1 font-medium text-[var(--tt-text)]"
         }
       >
         {item.label}
@@ -171,7 +173,7 @@ export default function GettingStartedChecklist({
 
   const progressBar = (
     <div
-      className={`overflow-hidden rounded-full bg-white/10 ${compact ? "mt-2.5 h-1.5" : "mt-4 h-2"}`}
+      className={`overflow-hidden rounded-full bg-[var(--tt-surface-raised)] ${compact ? "mt-2.5 h-1.5" : "mt-4 h-2"}`}
       role="progressbar"
       aria-valuenow={completedCount}
       aria-valuemin={0}
@@ -179,7 +181,7 @@ export default function GettingStartedChecklist({
       aria-label={`Getting started progress: ${completedCount} of ${totalCount} complete`}
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-[width] duration-300"
+        className="h-full rounded-full bg-gradient-to-r from-[var(--tt-accent)] to-[var(--tt-positive)] transition-[width] duration-300"
         style={{ width: `${progressPct}%` }}
       />
     </div>
