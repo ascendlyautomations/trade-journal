@@ -4,6 +4,14 @@
  * .z-[10070] — do not use those on full-viewport tour hosts.
  */
 
+:root {
+  --tt-tour-scrim: rgb(13 17 23 / 0.78);
+}
+
+html[data-tt-appearance="light"] {
+  --tt-tour-scrim: rgb(15 23 42 / 0.55);
+}
+
 [data-tt-contextual-tour-popover],
 [data-tt-contextual-tour-ring] {
   background: transparent !important;
@@ -15,25 +23,50 @@
 }
 
 [data-tt-contextual-tour-card] {
-  background-color: #0f172a !important;
-  color: #f1f5f9 !important;
-  border: 1px solid rgb(148 163 184 / 0.25) !important;
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.45);
+  background-color: var(--tt-surface) !important;
+  color: var(--tt-text) !important;
+  border: 1px solid var(--tt-border) !important;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
 }
 
 [data-tt-contextual-tour-card] [data-tt-tour-muted] {
-  color: #94a3b8 !important;
+  color: var(--tt-text-tertiary) !important;
 }
 
 [data-tt-contextual-tour-card] [data-tt-tour-title] {
-  color: #f8fafc !important;
+  color: var(--tt-text) !important;
 }
 
 [data-tt-contextual-tour-card] [data-tt-tour-body] {
-  color: #cbd5e1 !important;
+  color: var(--tt-text-muted) !important;
 }
 
 [data-tt-contextual-tour-card] button[data-tt-tour-secondary] {
-  color: #e2e8f0 !important;
-  border-color: rgb(148 163 184 / 0.35) !important;
+  color: var(--tt-text-muted) !important;
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-contextual-tour-card] button[data-tt-tour-primary] {
+  background-color: var(--tt-accent-fill) !important;
+  color: var(--tt-on-accent) !important;
+}
+
+[data-tt-contextual-tour-card] button[data-tt-tour-primary]:hover {
+  background-color: var(--tt-accent-hover) !important;
+}
+
+[data-tt-contextual-tour-ring] {
+  box-shadow:
+    0 0 0 1px var(--tt-accent),
+    0 0 20px var(--tt-ring) !important;
+  --tw-ring-color: var(--tt-accent) !important;
+}
+
+[data-tt-tour-spotlight-active] {
+  position: relative !important;
+  z-index: 10076 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

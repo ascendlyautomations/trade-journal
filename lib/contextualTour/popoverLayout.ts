@@ -21,13 +21,14 @@ export function computeTourPopoverPlacement(
   )
 
   if (!target) {
+    const centeredTop = Math.max(
+      VIEWPORT_MARGIN,
+      (viewport.height - CARD_ESTIMATED_HEIGHT) / 2
+    )
     return {
       width,
       left: Math.max(VIEWPORT_MARGIN, (viewport.width - width) / 2),
-      top: Math.max(
-        VIEWPORT_MARGIN,
-        viewport.height - CARD_ESTIMATED_HEIGHT - VIEWPORT_MARGIN - 16
-      ),
+      top: centeredTop,
     }
   }
 

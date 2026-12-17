@@ -30,6 +30,7 @@ export function dispatchContextualTourNavMenu(
 
 export function prepareTourNavForTarget(target: ContextualTourTargetId): void {
   switch (target) {
+    case "feedContentFilters":
     case "feedTradeRooms":
     case "feedExplore":
       dispatchContextualTourNavMenu({ menu: "community", openMobileNav: true })

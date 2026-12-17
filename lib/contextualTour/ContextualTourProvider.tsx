@@ -43,6 +43,11 @@ import {
   settingsTabForTourTarget,
 } from "./settingsTourTab"
 import { prepareTourNavForTarget } from "./navMenuBridge"
+import {
+  notifyTourOnboardingEnded,
+  setTourActive,
+  setTourInviteOpen,
+} from "./tourOnboardingGate"
 
 type ContextualTourContextValue = {
   phase: ContextualTourPhase
@@ -115,6 +120,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
   const scrollIssuedForStepRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
   const mountedRef = useRef(true)
+  const tourWasActiveRef = useRef(false)
 
   const currentStep = definition.steps[stepIndex] ?? null
   const visibleStepIndex = phase === "presenting" ? stepIndex : displayedStepIndex
@@ -158,6 +164,10 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       previousFrameRef.current = null
       resolveStartedAtRef.current = null
       scrollIssuedForStepRef.current = null
+      if (tourWasActiveRef.current) {
+        tourWasActiveRef.current = false
+        notifyTourOnboardingEnded()
+      }
     },
     [definition.id, definition.version, userId]
   )
@@ -207,6 +217,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
     if (!userId) return
     setShowInvite(false)
     setHasPresentedStep(false)
+    tourWasActiveRef.current = true
     startMeasuringStep(0)
   }, [startMeasuringStep, userId])
 
@@ -297,6 +308,18 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
   }, [])
 
   useEffect(() => {
+    setTourInviteOpen(showInvite)
+  }, [showInvite])
+
+  useEffect(() => {
+    const active = phase !== "idle"
+    setTourActive(active)
+    if (active) {
+      tourWasActiveRef.current = true
+    }
+  }, [phase])
+
+  useEffect(() => {
     if (phase !== "measuring" && phase !== "presenting") return
     if (!userId || !currentStep) return
 
@@ -368,31 +391,21 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
           resolveStartedAtRef.current = null
           return
         }
-        if (step.presentsIfUnmeasured) {
-          if (frame && isUsableRect(frame)) setSpotlightRect(frame)
-          setPhase("presenting")
-          setHasPresentedStep(true)
-          setDisplayedStepIndex(stepIndex)
-          previousFrameRef.current = frame
-          resolveStartedAtRef.current = null
-          return
-        }
         previousFrameRef.current = frame
       }
 
       const resolveTimeoutMs = resolveTimeoutMsForTarget(targetId)
 
       if (elapsed >= resolveTimeoutMs) {
-        if (step.presentsIfUnmeasured) {
-          if (frame && isUsableRect(frame)) {
-            setSpotlightRect(frame)
-          }
-          setPhase("presenting")
-          setHasPresentedStep(true)
-          setDisplayedStepIndex(stepIndex)
-        } else {
-          advance()
-        }
+        const showSpotlight =
+          frame != null &&
+          isUsableRect(frame) &&
+          isRenderableSpotlight(frame, viewport)
+        setSpotlightRect(showSpotlight ? frame : null)
+        setPhase("presenting")
+        setHasPresentedStep(true)
+        setDisplayedStepIndex(stepIndex)
+        resolveStartedAtRef.current = null
         return
       }
 
@@ -432,6 +445,8 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       }
       if (isUsableRect(frame) && isRenderableSpotlight(frame, viewport)) {
         setSpotlightRect(frame)
+      } else {
+        setSpotlightRect(null)
       }
     }
 
