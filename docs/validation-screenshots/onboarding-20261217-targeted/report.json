@@ -1,0 +1,24 @@
+{
+  "stagingProjectRef": "vasclfbyzwlhngbiwiaq",
+  "persona": "onboarding_empty",
+  "userIdPrefix": "7f2fac57",
+  "checks": {
+    "navbarIndicatorVisible": true,
+    "navbarShowsFraction": true,
+    "drawerOpen": true,
+    "step5SpotlightRing": true,
+    "drawerOpenDuringTour": false,
+    "tourScrimBlocksDrawerOpen": true,
+    "skipInviteDismissesTour": true,
+    "skipPersistsDismissed": true,
+    "replayStartsTour": true,
+    "taskCompletionToast": true,
+    "noBlockingProgressModal": true,
+    "progressPersistsAfterRefresh": true,
+    "noBlockingModalMidTour": true,
+    "deferredToastMidTour": true,
+    "mobileDarkWalkthrough": true,
+    "mobileLightWalkthrough": true
+  },
+  "ok": true
+}

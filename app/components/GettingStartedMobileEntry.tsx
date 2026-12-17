@@ -15,6 +15,7 @@ import { auditLogNavbarDecision } from "@/lib/onboardingChecklistAudit"
 import { useUserProfile } from "@/lib/useUserProfile"
 import "@/app/components/gettingStartedNavBadge.css"
 import {
+  getTourOnboardingGateState,
   subscribeTourOnboardingGate,
   type TourOnboardingGateState,
 } from "@/lib/contextualTour/tourOnboardingGate"
@@ -118,6 +119,12 @@ export default function GettingStartedMobileEntry({
     setDrawerOpen(false)
   }, [])
 
+  const openDrawer = useCallback(() => {
+    const gate = getTourOnboardingGateState()
+    if (gate.inviteOpen || gate.tourActive) return
+    setDrawerOpen(true)
+  }, [])
+
   useEffect(() => {
     closeDrawer()
   }, [pathname, closeDrawer])
@@ -170,7 +177,7 @@ export default function GettingStartedMobileEntry({
     placement === "menu" ? (
       <button
         type="button"
-        onClick={() => setDrawerOpen(true)}
+        onClick={openDrawer}
         data-tt-tour-target="dashboardGettingStarted"
         className="tt-getting-started-nav-badge tt-getting-started-nav-badge--menu w-full rounded-lg px-3 py-2 text-left text-sm font-medium"
         aria-label={ariaLabel}
@@ -181,9 +188,7 @@ export default function GettingStartedMobileEntry({
     ) : placement === "desktop-nav" ? (
       <button
         type="button"
-        onClick={() => setDrawerOpen(true)}
-        data-tt-tour-target="dashboardGettingStarted"
-        data-tt-tour-prefer="compact"
+        onClick={openDrawer}
         className="tt-getting-started-nav-badge hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold md:inline-flex"
         aria-label={ariaLabel}
       >
@@ -193,7 +198,7 @@ export default function GettingStartedMobileEntry({
     ) : (
       <button
         type="button"
-        onClick={() => setDrawerOpen(true)}
+        onClick={openDrawer}
         data-tt-tour-target="dashboardGettingStarted"
         className="tt-getting-started-nav-badge md:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
         aria-label={ariaLabel}
