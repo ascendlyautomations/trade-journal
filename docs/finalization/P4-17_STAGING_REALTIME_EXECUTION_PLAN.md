@@ -1,6 +1,6 @@
 # P4-17 Staging Realtime Execution Plan (EXEC-03 — proposal only)
 
-**Status:** Not executed on hosted infrastructure.  
+**Status:** EXEC-03 **blocked** on automated paths (2026-12-16) — requires Dashboard SQL Editor. EXEC-04 helpers re-applied via `psql`. See [`PHASE_2C_REPORT.md`](PHASE_2C_REPORT.md).  
 **Staging ref:** `vasclfbyzwlhngbiwiaq` (verified in Phase 2 read-only inventory).  
 **Production:** Out of scope.
 

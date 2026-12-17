@@ -53,3 +53,14 @@ Chronological record of Phase 1 actions on local branches only.
 ### Deferred (approval gate)
 
 - `20261217120002` migration file, no-op `17120000`, hosted P4-17 manual apply, `types:supabase`
+
+---
+
+## 2026-12-16 — Phase 2C (staging execution — partial)
+
+| Action | Result |
+|--------|--------|
+| EXEC-04 | Applied `17120002` SQL on `vasclfbyzwlhngbiwiaq` via narrow `psql` |
+| EXEC-03 | **Blocked** — cannot create policies on `realtime.messages` without Dashboard owner |
+| Regressions | messaging 12 pass; entitlement 36; broker 4; storage 12 |
+| Docs | `PHASE_2C_REPORT.md` |
