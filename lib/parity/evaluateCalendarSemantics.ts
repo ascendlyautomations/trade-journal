@@ -21,7 +21,6 @@ export function calendarSemanticsForTrade(trade: ParityFixtureTrade): {
     propfirm_trading_day: getPropfirmTradingDay({
       entry_time: trade.entry_time ?? null,
       exit_time: trade.exit_time ?? null,
-      created_at: trade.created_at ?? null,
     }),
   }
 }
