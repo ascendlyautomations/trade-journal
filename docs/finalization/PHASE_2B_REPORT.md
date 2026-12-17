@@ -11,8 +11,8 @@
 |-------|-----|----------|
 | **RC1-PHASE-2-DOCS** | `212370ae` | Phase 2 investigation docs |
 | **RC1-EXEC-01-MIGRATION** | `3be21444` | P4-17 `20261217120002` + rollback + contract tests |
-| **RC1-PHASE-2B-TYPES** | *(pending)* | Staging-synced `lib/database.types.ts` (surgical merge) |
-| **RC1-PHASE-2B-DOCS** | *(pending)* | Phase 2B report, EXEC-03 plan, dependency sequence |
+| **RC1-PHASE-2B-TYPES** | `52c13288` | Staging-synced `lib/database.types.ts` (surgical merge) |
+| **RC1-PHASE-2B-DOCS** | `e2641b48` | Phase 2B report, EXEC-03 plan, dependency sequence |
 
 Update [`ROLLBACK_CHECKPOINTS.md`](ROLLBACK_CHECKPOINTS.md) after final commits.
 
