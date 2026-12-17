@@ -1,6 +1,6 @@
 # Final Release Readiness
 
-**Branch:** `release/finalization-rc1` @ `72e8b02140165e05ff4e785da1b45514d8a59ddf`  
+**Branch:** `release/finalization-rc1` — use `git rev-parse HEAD` at release time (checkpoint `RC1-RELEASE-READY-DOCS` in ROLLBACK_CHECKPOINTS.md)  
 **Production Supabase:** `fobudrkniacatvilbofw` (read-only metadata, 2026-12-16)  
 **`origin/main` included:** yes — merge-base `8a680853` = `main` tip; **0** commits on `main` not in RC1.
 
