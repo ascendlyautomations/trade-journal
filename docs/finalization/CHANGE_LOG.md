@@ -4,6 +4,18 @@ Chronological record of Phase 1 actions on local branches only.
 
 ---
 
+## 2026-12-16 — Unified integration
+
+| Commit | Branch | Change |
+|--------|--------|--------|
+| `71c4f72bcb3746a45e81ef8033ca83b16bad153b` | `release/finalization-rc1` | Unified release compatibility audit pack |
+| `4c6027ed7b1f34c96cabbcf8b246408640dea7dc` | `release/finalization-rc1` | Merge `work/phase3-data-parity` (Phase 3A) |
+| `aa21e14996da4a99ac7c222bcd57fb9c00ce75ce` | `release/finalization-rc1` | Parity calendar tsc fix; integration reports |
+
+Deliverables: `UNIFIED_INTEGRATION_REPORT.md`, `PRODUCTION_SCHEMA_COMPATIBILITY.md`, `MINIMUM_SAFE_WEB_RELEASE_PLAN.md`.
+
+---
+
 ## 2026-12-16 — Phase 1
 
 | When | Commit | Branch | Change | Purpose |

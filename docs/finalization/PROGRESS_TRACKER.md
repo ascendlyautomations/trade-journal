@@ -24,5 +24,11 @@
 | 2B | Staging types partial sync | `BL-P1-03` | Done (surgical) | `PHASE_2B_REPORT.md` §5 |
 | 2 | Full `supabase gen types` replace | `BL-P1-03` | Deferred | 12 tsc errors on full regen |
 | 3 | Staging HTTP regressions | `BL-P1-02` | Not started | After EXEC-03 + flags |
+| U | Unified audit docs committed | — | Done | `71c4f72b` |
+| U | Phase 3A merged into RC1 | — | Done | `4c6027ed` |
+| U | Production schema read-only verify | — | Done | `PRODUCTION_SCHEMA_COMPATIBILITY.md` |
+| U | Integration validation (`tsc`, tests, build) | — | Done | `UNIFIED_INTEGRATION_REPORT.md` |
+| U | Fast-forward `main` to RC1 tip | — | **Pending approval** | After staging RTV |
+| U | Production web deploy (Option A) | — | **Blocked** | Release gate |
 
 **Legend:** Done · Pending approval · Not started · Blocked
