@@ -17,8 +17,10 @@ Ship **modernization + Release B** safely on top of **documented Release A produ
 | Phase | Scope | Status |
 |-------|--------|--------|
 | **1** | Repository reconciliation, `main` → RC1 merge, migration **proposal**, local validation | **Complete** — see [`PHASE_1_REPORT.md`](PHASE_1_REPORT.md) |
-| **2** | Migration reconciliation **proposal**, staging read-only inventory, security/deps/env docs, local contract tests | **Complete (prep)** — see [`PHASE_2_REPORT.md`](PHASE_2_REPORT.md); **hosted SQL blocked** at EXEC-01–04 |
-| **3** | Staging HTTP regressions + Vercel preview (non-prod) | Blocked on EXEC-03 + typegen approval |
+| **2** | Migration reconciliation **proposal**, staging read-only inventory, security/deps/env docs, local contract tests | **Complete (prep)** — [`PHASE_2_REPORT.md`](PHASE_2_REPORT.md) |
+| **2B** | Local EXEC-01 migration, types partial sync, validation | **Complete** — [`PHASE_2B_REPORT.md`](PHASE_2B_REPORT.md) |
+| **2C** | Staging EXEC-04 helpers + regressions; EXEC-03 Realtime policies | **Partial** — [`PHASE_2C_REPORT.md`](PHASE_2C_REPORT.md); policies need Dashboard owner |
+| **3** | Staging HTTP regressions + Vercel preview (non-prod) | Blocked on **2C-BLK-01** (P4-17 policies) + app URL for BFF tests |
 | **4** | PO/RTV web + iOS sign-off | Blocked |
 | **5** | Production promotion (web + SQL + flags) | Blocked |
 

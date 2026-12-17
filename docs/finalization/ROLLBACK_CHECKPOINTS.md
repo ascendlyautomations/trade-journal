@@ -12,6 +12,7 @@
 | **RC1-EXEC-01-MIGRATION** | `3be21444` | `release/finalization-rc1` | P4-17 `20261217120002` + tests |
 | **RC1-PHASE-2B-TYPES** | `52c13288` | `release/finalization-rc1` | Surgical staging type sync |
 | **RC1-PHASE-2B-DOCS** | `e2641b48` | `release/finalization-rc1` | Phase 2B report + EXEC-03 plan |
+| **RC1-PHASE-2C-DOCS** | `52b16ecf` | `release/finalization-rc1` | Staging execution report (EXEC-04 done, EXEC-03 blocked) |
 | **PROD-MAIN-REFERENCE** | `8a6808539b422e21bfd7b87cc5ec38127308a683` | `origin/main` | Documented production web SHA (unchanged) |
 
 ## Rollback procedures
