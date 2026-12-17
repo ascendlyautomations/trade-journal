@@ -34,3 +34,22 @@ Chronological record of Phase 1 actions on local branches only.
 - Dependencies
 - `20261217120000_messaging_social_p4_11_17.sql` (still present — **decision deferred** to Phase 2)
 - B1/B2 migration bodies
+
+---
+
+## 2026-12-16 — Phase 2 (investigation & preparation)
+
+| When | Commit | Branch | Change | Purpose |
+|------|--------|--------|--------|---------|
+| — | (pending) | `release/finalization-rc1` | Add Phase 2 finalization docs (4 files + tracker updates) | Backend/security reconciliation gate |
+
+### Actions (no application or SQL commits)
+
+- DEC-01: Forward-only P4-17 design in `MIGRATION_EXECUTION_PLAN.md`
+- Staging read-only verification `vasclfbyzwlhngbiwiaq` (no MCP prod mutation)
+- `DEPENDENCY_SECURITY_REGISTER.md`, `ENVIRONMENT_FLAG_MATRIX.md`, `PHASE_2_REPORT.md`
+- Local `npm run test:release-a-units`
+
+### Deferred (approval gate)
+
+- `20261217120002` migration file, no-op `17120000`, hosted P4-17 manual apply, `types:supabase`

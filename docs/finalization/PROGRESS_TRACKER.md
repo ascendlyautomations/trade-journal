@@ -10,9 +10,14 @@
 | 1 | Add `20261217120001_*` from main | `AUD-MIG-002` | Done | Files added at merge |
 | 1 | Migration reconciliation **proposal** | `BL-P0-02` | Done | `PHASE_1_REPORT.md` §4 |
 | 1 | `tsc` / build / unit suites | `VALIDATION_EVIDENCE` | Done | Phase 1 report §6 |
-| 2 | Resolve P4-11 duplicate semantics (`17120000` vs `17120001`) | `AUD-MIG-002` | **Pending approval** | — |
-| 2 | Staging migration replay | `BL-P1-01` | Not started | — |
-| 2 | `supabase gen types` | `BL-P1-03`, `AUD-MIG-001` | Not started | — |
-| 2 | Staging HTTP regressions | `BL-P1-02` | Not started | — |
+| 2 | P4-11/P4-17 overlap + forward proposal | `AUD-MIG-002`, DEC-01 | Done (proposal) | `MIGRATION_EXECUTION_PLAN.md` |
+| 2 | Staging read-only inventory | `BL-P1-01`, DEC-02 | Done | `PHASE_2_REPORT.md` §2 |
+| 2 | Security / deps / env matrices | `AUD-SEC-*`, `BL-P1-05` | Done | `PHASE_2_REPORT.md` §3–6 |
+| 2 | Release A contract unit tests | `VALIDATION_EVIDENCE` | Done | `npm run test:release-a-units` exit 0 |
+| 2 | Commit `17120002` / no-op `17120000` | EXEC-01, EXEC-02 | **Pending approval** | — |
+| 2 | Manual P4-17 on staging | EXEC-03 | **Pending approval** | 0 `realtime.messages` policies |
+| 2 | Hosted migration apply | EXEC-04 | **Blocked** | — |
+| 2 | `supabase gen types` (staging) | `BL-P1-03`, `AUD-MIG-001` | Pending approval | types drift documented |
+| 3 | Staging HTTP regressions | `BL-P1-02` | Not started | After EXEC-03 + flags |
 
 **Legend:** Done · Pending approval · Not started · Blocked
