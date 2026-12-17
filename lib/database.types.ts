@@ -1171,6 +1171,55 @@ export type Database = {
         }
         Relationships: []
       }
+      b2_private_media_migration_audit: {
+        Row: {
+          action: string
+          created_at: string
+          fixture_tag: string
+          id: string
+          new_private_media_bucket: string | null
+          new_private_media_path: string | null
+          old_audio_url: string | null
+          old_image_url: string | null
+          old_private_media_bucket: string | null
+          old_private_media_path: string | null
+          row_id: string
+          run_id: string
+          table_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          fixture_tag: string
+          id?: string
+          new_private_media_bucket?: string | null
+          new_private_media_path?: string | null
+          old_audio_url?: string | null
+          old_image_url?: string | null
+          old_private_media_bucket?: string | null
+          old_private_media_path?: string | null
+          row_id: string
+          run_id: string
+          table_name: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          fixture_tag?: string
+          id?: string
+          new_private_media_bucket?: string | null
+          new_private_media_path?: string | null
+          old_audio_url?: string | null
+          old_image_url?: string | null
+          old_private_media_bucket?: string | null
+          old_private_media_path?: string | null
+          row_id?: string
+          run_id?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
       billing_accounts: {
         Row: {
           created_at: string
@@ -3117,6 +3166,58 @@ export type Database = {
           values?: Json
         }
         Relationships: []
+      }
+      private_media_objects: {
+        Row: {
+          bucket: string
+          content_type: string | null
+          conversation_id: string | null
+          created_at: string
+          id: string
+          message_id: string | null
+          object_path: string
+          owner_user_id: string
+          room_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          content_type?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          object_path: string
+          owner_user_id: string
+          room_id?: string | null
+        }
+        Update: {
+          bucket?: string
+          content_type?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          object_path?: string
+          owner_user_id?: string
+          room_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_media_objects_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_media_objects_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pro_for_life_awards: {
         Row: {
@@ -8031,6 +8132,22 @@ export type Database = {
         }
         Returns: Json
       }
+      rpc_v1_b2_apply_room_message_private_media_ref: {
+        Args: {
+          p_bucket: string
+          p_clear_audio_url?: boolean
+          p_clear_image_url?: boolean
+          p_fixture_tag: string
+          p_message_id: string
+          p_path: string
+          p_run_id: string
+        }
+        Returns: Json
+      }
+      rpc_v1_b2_rollback_room_message_private_media_ref: {
+        Args: { p_fixture_tag: string; p_message_id: string; p_run_id: string }
+        Returns: Json
+      }
       rpc_v1_ban_trade_room_member: {
         Args: { p_room_id: string; p_user_id: string }
         Returns: undefined
@@ -8220,6 +8337,16 @@ export type Database = {
       rpc_v1_public_room_guest_message_row: {
         Args: { p_message_id: string; p_room_id: string }
         Returns: Json
+      }
+      rpc_v1_register_private_media_object: {
+        Args: {
+          p_bucket: string
+          p_content_type?: string
+          p_conversation_id?: string
+          p_path: string
+          p_room_id?: string
+        }
+        Returns: string
       }
       rpc_v1_request_trade_room_join: {
         Args: { p_room_id: string }
