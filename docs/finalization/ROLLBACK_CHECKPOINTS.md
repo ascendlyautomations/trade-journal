@@ -7,6 +7,7 @@
 | **PRE-AUDIT-BACKUP** | `2c5730654e64aee4aa221c9598365a31f7378532` | `backup/dec-14-2026` | Last backup tip before audit docs |
 | **POST-AUDIT-BACKUP** | `8b080ecd5f8ceb95a883423dbe9ddbeb84df7deb` | `backup/dec-14-2026` | Audit docs committed; RC1 branched here |
 | **RC1-POST-MERGE** | `39b034e1f5f874a4c5143fe60a1410620edf7d29` | `release/finalization-rc1` | After `origin/main` merge + conflict resolution |
+| **RC1-PHASE-1-COMPLETE** | `1924540e679a086c1d0555619c56eedd64db693f` | `release/finalization-rc1` | Phase 1 complete (merge + tracker) |
 | **PROD-MAIN-REFERENCE** | `8a6808539b422e21bfd7b87cc5ec38127308a683` | `origin/main` | Documented production web SHA (unchanged) |
 
 ## Rollback procedures
