@@ -21,9 +21,9 @@
 
 | Commit | Scope |
 |--------|-------|
-| _(see git log below)_ | Documentation archive and finalization docs |
-| _(see git log below)_ | Parity fixtures and consumers |
-| _(see git log below)_ | PAR-002 legacy dashboard completeness guard |
+| `f1db1d63` | Documentation archive and finalization docs |
+| `14479be4` | Parity fixtures and consumers |
+| `bdcb26da` | PAR-002 legacy dashboard completeness guard |
 
 ## PAR-002 — Incomplete trade history
 
