@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { supabase } from "@/lib/supabaseClient"
 import {
   useDashboardAnalytics,
@@ -35,6 +35,14 @@ import {
 import { aggregatePresets } from "@/lib/backendV2/analyticsDashboardV3Contracts"
 import { dashboardTimeFilterToV3Preset } from "@/lib/analytics/dashboardTimeFilterToV3Preset"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
+import {
+  isAnalyticsHistoryComplete,
+  subscribeAppDataCache,
+} from "@/lib/appDataCache"
+import {
+  legacyDashboardScopeRequiresCompleteHistory,
+  shouldBlockLegacyDashboardMetrics,
+} from "@/lib/journal/legacyAnalyticsCompleteness"
 
 export function useDashboardAnalyticsSource(
   params: UseDashboardAnalyticsParams
@@ -42,6 +50,7 @@ export function useDashboardAnalyticsSource(
   analyticsV3Active: boolean
   analyticsV3Loading: boolean
   analyticsV3Error: string | null
+  legacyAnalyticsHistoryPending: boolean
 } {
   const v3Eligible = dashboardAnalyticsV3Eligible({
     userId: params.userId,
@@ -67,7 +76,32 @@ export function useDashboardAnalyticsSource(
     isDemo: isDemoModeActive(),
   })
 
-  const legacy = useDashboardAnalytics(params)
+  const scopeRequiresCompleteHistory =
+    legacyDashboardScopeRequiresCompleteHistory({
+      timeFilter: params.timeFilter,
+      customRangeStart: params.customRangeStart,
+      customRangeEnd: params.customRangeEnd,
+      selectedDate: params.selectedDate,
+    })
+
+  const analyticsHistoryComplete = useSyncExternalStore(
+    subscribeAppDataCache,
+    () => isAnalyticsHistoryComplete(params.userId ?? null),
+    () => false
+  )
+
+  const legacyAnalyticsHistoryPending = shouldBlockLegacyDashboardMetrics({
+    dashboardAnalyticsV3Eligible: v3Eligible,
+    scopeRequiresCompleteHistory,
+    analyticsHistoryComplete,
+  })
+
+  const legacyParams: UseDashboardAnalyticsParams =
+    legacyAnalyticsHistoryPending
+      ? { ...params, deferredTradesExcludingBacktest: [] }
+      : params
+
+  const legacy = useDashboardAnalytics(legacyParams)
 
   const [v3Loading, setV3Loading] = useState(false)
   const [v3Error, setV3Error] = useState<string | null>(null)
@@ -193,6 +227,7 @@ export function useDashboardAnalyticsSource(
         analyticsV3Active: false,
         analyticsV3Loading: v3Eligible && v3Loading,
         analyticsV3Error: v3Eligible ? v3Error : null,
+        legacyAnalyticsHistoryPending,
       }
     }
 
@@ -224,6 +259,7 @@ export function useDashboardAnalyticsSource(
         analyticsV3Active: false,
         analyticsV3Loading: v3Loading,
         analyticsV3Error: v3Error,
+        legacyAnalyticsHistoryPending,
       }
     }
 
@@ -243,6 +279,7 @@ export function useDashboardAnalyticsSource(
         analyticsV3Active: true,
         analyticsV3Loading: v3Loading,
         analyticsV3Error: null,
+        legacyAnalyticsHistoryPending: false,
       }
     }
     return {
@@ -250,9 +287,11 @@ export function useDashboardAnalyticsSource(
       analyticsV3Active: true,
       analyticsV3Loading: v3Loading,
       analyticsV3Error: null,
+      legacyAnalyticsHistoryPending: false,
     }
   }, [
     legacy,
+    legacyAnalyticsHistoryPending,
     v3Eligible,
     v3Loading,
     v3Error,

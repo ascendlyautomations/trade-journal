@@ -899,6 +899,8 @@ export default function Dashboard() {
     insightBestWeekday,
     insightBestWeekdayAvg,
     hasTradingDayTimeSource,
+    legacyAnalyticsHistoryPending,
+    analyticsV3Loading,
   } = useDashboardAnalyticsSource({
     deferredTradesExcludingBacktest: dashboardPreviewActive
       ? deferredPreviewTradesExcludingBacktest
@@ -1084,7 +1086,11 @@ export default function Dashboard() {
   const analyticsPending =
     deferredTradesExcludingBacktest !== tradesExcludingBacktest
   const statsStillLoading =
-    (pageDataLoading || analyticsPending) && !dashboardHasCachedData
+    (pageDataLoading ||
+      analyticsPending ||
+      legacyAnalyticsHistoryPending ||
+      analyticsV3Loading) &&
+    !dashboardHasCachedData
 
   useEffect(() => {
     if (statsStillLoading) return

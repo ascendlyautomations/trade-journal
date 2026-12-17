@@ -21,7 +21,7 @@
 | `messageThreads` | `NEXT_PUBLIC_BACKEND_V2_MESSAGE_THREADS` | OFF | OFF | OFF | **ON** | Partial thread load | `rpc_v1_conversation_thread_bootstrap` | thread RPC | **Partial U** | OFF |
 | `rooms` | `NEXT_PUBLIC_BACKEND_V2_ROOMS` | OFF | OFF | OFF | **ON** | Community legacy | `rpc_v1_room_bootstrap` | room RPCs | **Partial U** | OFF |
 | `roomPresence` | `NEXT_PUBLIC_BACKEND_V2_ROOM_PRESENCE` | OFF | OFF | OFF | OFF (not in shipped set) | N/A | Presence channel | LiveKit/BFF | **U** | OFF |
-| `activity` | `NEXT_PUBLIC_BACKEND_V2_ACTIVITY` | OFF | OFF | OFF | **ON** | **No bootstrap caller** | `rpc_v1_activity_bootstrap` | activity RPC | **Yes R** | OFF — needs **implementation first** (wire UI) |
+| `activity` | `NEXT_PUBLIC_BACKEND_V2_ACTIVITY` | OFF | OFF | OFF | **ON** | Notifications REST fallback | `rpc_v1_activity_bootstrap` via `activityBootstrapRepository` | activity RPC | **Yes R** (wire **S** on RC: `app/notifications/page.tsx`) | OFF — enable after staging RTV |
 | `calendar` | `NEXT_PUBLIC_BACKEND_V2_CALENDAR` | OFF | OFF | OFF | **ON** | Client trade calendar | `rpc_v1_calendar_bootstrap` | calendar bootstrap | **C** needs params | OFF |
 | `explore` | `NEXT_PUBLIC_BACKEND_V2_EXPLORE` | OFF | OFF | OFF | **ON** | Partial explore | `rpc_v1_explore_bootstrap` | explore RPC | **Partial U** | OFF |
 | `leaderboard` | `NEXT_PUBLIC_BACKEND_V2_LEADERBOARD` | OFF | OFF | OFF | **ON** | N/A — RPC often **ungated** | `rpc_v1_leaderboard_bootstrap` | leaderboard | **Partial** | Align gating |
@@ -33,14 +33,14 @@
 
 ---
 
-## iOS-only flags (no web key yet) — Phase 2 required for parity
+## Web analytics / journal flags (RC — keys in `BackendV2FlagKeys`, default OFF on web)
 
-| iOS flag | Env (iOS) | iOS Release | Web equivalent | Read/write | Staging activation prerequisites |
-|----------|-----------|-------------|----------------|------------|----------------------------------|
-| `dashboardAnalyticsV3` | `BACKEND_V2_DASHBOARD_ANALYTICS_V3` | **ON** | **Missing** — implement loader + flag | Reads | Analytics V3 RPCs; forward 17–18 diff |
-| `calendarAnalyticsV2` | `BACKEND_V2_CALENDAR_ANALYTICS_V2` | **ON** | **Missing** | Reads | daily range + day trades RPCs |
-| `tradesList` | `BACKEND_V2_TRADES_LIST` | **ON** | **Missing** | Reads | Use `trades_list_bootstrap_v2` only |
-| `tradeJournalSummaryV2` | `BACKEND_V2_TRADE_JOURNAL_SUMMARY_V2` | **ON** (shipped set) | **Missing** | Reads | Same v2 list contract |
+| iOS flag | Env (iOS) | iOS Release | Web key (`flags.ts`) | Read/write | Staging activation prerequisites |
+|----------|-----------|-------------|----------------------|------------|----------------------------------|
+| `dashboardAnalyticsV3` | `BACKEND_V2_DASHBOARD_ANALYTICS_V3` | **ON** | `dashboardAnalyticsV3` — loaders **S** | Reads | Analytics V3 RPCs; security reconciliation (Agent 1) |
+| `calendarAnalyticsV2` | `BACKEND_V2_CALENDAR_ANALYTICS_V2` | **ON** | `calendarAnalyticsV2` — loaders **S** | Reads | daily range + day trades RPCs |
+| `tradesList` | `BACKEND_V2_TRADES_LIST` | **ON** | `tradesList` — list V2 **S** | Reads | `trades_list_bootstrap_v2` |
+| `tradeJournalSummaryV2` | `BACKEND_V2_TRADE_JOURNAL_SUMMARY_V2` | **ON** (shipped set) | `tradeJournalSummaryV2` — contract **S** | Reads | Follow-up activation (iOS ships; web default OFF) |
 | `profileTradesSummaryV2` | `BACKEND_V2_PROFILE_TRADES_SUMMARY_V2` | **ON** | **Missing** | Reads | `profile_tab_trades_v2` |
 | `gettingStarted` | — | **ON** | Ungated RPC only | Reads | No flag needed if RPC stays always-on |
 | `viewerSyncState` | — | **ON** | **None** | Reads | Optional — avoid if RT matrix covers |
@@ -56,8 +56,8 @@
 
 | Category | Flags |
 |----------|-------|
-| **Ready for controlled staging ON** (repos exist + staging RPC OK) | `session`, `dashboard`, `messages`, `propFirm`, `activity` (after UI wire), `profileInsights` |
-| **Requires implementation before ON** | `dashboardAnalyticsV3`, `calendarAnalyticsV2`, `tradesList`, `messageThreads`, `profile`, `explore`, `rooms`, `calendar`, `feedRotatingRank` |
+| **Ready for controlled staging ON** (repos exist + staging RPC OK) | `session`, `dashboard`, `messages`, `propFirm`, `activity`, `dashboardAnalyticsV3`, `calendarAnalyticsV2`, `tradesList`, `profileInsights` |
+| **Requires staging RTV / security before ON** | `messageThreads`, `profile`, `explore`, `rooms`, `calendar`, `feedRotatingRank`, `tradeJournalSummaryV2` |
 | **Already ON prod web — monitor only** | `feed`, `messages` |
 | **Do not enable on production in Phase 2** | All ladder flags ([74](./74-revised-pass3-roadmap.md)) |
 

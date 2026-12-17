@@ -1,0 +1,1423 @@
+{
+  "format": "PARITY_FIXTURE_V1",
+  "version": 1,
+  "generated_at": "2026-12-16T00:00:00Z",
+  "baseline_commit": "2e5d959328755ccdc2a5a1ddb26851747354d14f",
+  "cases": [
+    {
+      "id": "win-loss-breakeven",
+      "title": "Winning, losing, and breakeven priced trades",
+      "tags": [
+        "pnl",
+        "core"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "pnl": 100
+        },
+        {
+          "id": "2",
+          "pnl": -40
+        },
+        {
+          "id": "3",
+          "pnl": 0
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 3,
+            "pricedCount": 3,
+            "winCount": 1,
+            "lossCount": 1,
+            "breakevenCount": 1,
+            "winRatePct": 33.33333333333333,
+            "totalPnL": 60
+          }
+        }
+      }
+    },
+    {
+      "id": "null-pnl-semantics",
+      "title": "Null P&L excluded from legacy denominator",
+      "tags": [
+        "pnl",
+        "PAR-004"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "pnl": 100
+        },
+        {
+          "id": "2",
+          "pnl": null
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 2,
+            "pricedCount": 1,
+            "winCount": 1,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 100
+          }
+        },
+        "sql_trade_daily_stats": {
+          "status": "pending_approval",
+          "notes": "SQL coalesce(null,0) counts null as breakeven today.",
+          "values": {
+            "trade_count": 2,
+            "win_count": 1,
+            "loss_count": 0,
+            "breakeven_count": 1,
+            "net_pnl": 100
+          },
+          "proposed": {
+            "trade_count": 2,
+            "win_count": 1,
+            "loss_count": 0,
+            "breakeven_count": 0,
+            "net_pnl": 100
+          }
+        }
+      }
+    },
+    {
+      "id": "malformed-pnl",
+      "title": "Malformed P&L treated as unknown",
+      "tags": [
+        "pnl",
+        "import"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "pnl": "not-a-number"
+        },
+        {
+          "id": "2",
+          "pnl": 25
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 2,
+            "pricedCount": 1,
+            "winCount": 1,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 25
+          }
+        }
+      }
+    },
+    {
+      "id": "negative-and-zero",
+      "title": "Negative and zero priced outcomes",
+      "tags": [
+        "pnl"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "pnl": -10
+        },
+        {
+          "id": "2",
+          "pnl": 0
+        },
+        {
+          "id": "3",
+          "pnl": -0.01
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 3,
+            "pricedCount": 3,
+            "winCount": 0,
+            "lossCount": 2,
+            "breakevenCount": 1,
+            "winRatePct": 0,
+            "totalPnL": -10.01
+          }
+        }
+      }
+    },
+    {
+      "id": "multi-account",
+      "title": "Multiple trading accounts in one scope",
+      "tags": [
+        "accounts"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "account_id": "a1",
+          "pnl": 10
+        },
+        {
+          "id": "2",
+          "account_id": "a2",
+          "pnl": 20
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 2,
+            "pricedCount": 2,
+            "winCount": 2,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 30
+          }
+        }
+      }
+    },
+    {
+      "id": "copy-trading",
+      "title": "Copy group metadata present",
+      "tags": [
+        "copy"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "account_id": "master",
+          "pnl": 5,
+          "is_copy": false
+        },
+        {
+          "id": "2",
+          "account_id": "copy",
+          "pnl": 5,
+          "is_copy": true,
+          "copy_group_id": "cg-1"
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 2,
+            "pricedCount": 2,
+            "winCount": 2,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "commissions-and-fees",
+      "title": "Net P&L already includes commissions in stored field",
+      "tags": [
+        "fees"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "pnl": 90,
+          "commission": 2.5,
+          "fees": 1.5
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 1,
+            "pricedCount": 1,
+            "winCount": 1,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 90
+          }
+        }
+      }
+    },
+    {
+      "id": "overnight-et",
+      "title": "Entry/exit across UTC midnight, civil day from entry",
+      "tags": [
+        "overnight",
+        "timezone"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "entry_time": "2026-01-15T23:30:00Z",
+          "exit_time": "2026-01-16T05:30:00Z",
+          "pnl": 12
+        }
+      ],
+      "expected": {
+        "calendar_semantics": {
+          "status": "approved",
+          "values": {
+            "analytics_calendar_day": "2026-01-15",
+            "analytics_legacy_trading_day": "2026-01-16",
+            "propfirm_trading_day": "2026-01-16"
+          }
+        },
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 1,
+            "pricedCount": 1,
+            "winCount": 1,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 12
+          }
+        }
+      }
+    },
+    {
+      "id": "civil-vs-session-monday-evening",
+      "title": "Monday 7:30 PM ET civil vs 18:00 session day",
+      "tags": [
+        "timezone",
+        "PAR-003"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "entry_time": "2026-08-10T23:30:00Z",
+          "pnl": 50
+        }
+      ],
+      "expected": {
+        "calendar_semantics": {
+          "status": "approved",
+          "values": {
+            "analytics_calendar_day": "2026-08-10",
+            "analytics_legacy_trading_day": "2026-08-11",
+            "propfirm_trading_day": "2026-08-11"
+          }
+        },
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 1,
+            "pricedCount": 1,
+            "winCount": 1,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 50
+          }
+        }
+      }
+    },
+    {
+      "id": "dst-edt-instant",
+      "title": "EDT instant mapping (August)",
+      "tags": [
+        "timezone",
+        "dst"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "entry_time": "2026-08-10T14:00:00Z",
+          "pnl": 1
+        }
+      ],
+      "expected": {
+        "calendar_semantics": {
+          "status": "approved",
+          "values": {
+            "analytics_calendar_day": "2026-08-10",
+            "analytics_legacy_trading_day": "2026-08-10",
+            "propfirm_trading_day": "2026-08-10"
+          }
+        }
+      }
+    },
+    {
+      "id": "open-trade",
+      "title": "Open trade without exit or P&L",
+      "tags": [
+        "open"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "status": "open",
+          "entry_time": "2026-08-10T14:00:00Z",
+          "pnl": null
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 1,
+            "pricedCount": 0,
+            "winCount": 0,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 0,
+            "totalPnL": 0
+          }
+        },
+        "calendar_semantics": {
+          "status": "approved",
+          "values": {
+            "analytics_calendar_day": "2026-08-10",
+            "analytics_legacy_trading_day": "2026-08-10",
+            "propfirm_trading_day": "2026-08-10"
+          }
+        }
+      }
+    },
+    {
+      "id": "prop-firm-account",
+      "title": "Prop firm account type tag",
+      "tags": [
+        "prop-firm"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "account_type": "prop_firm",
+          "entry_time": "2026-08-10T23:30:00Z",
+          "pnl": -20
+        }
+      ],
+      "expected": {
+        "calendar_semantics": {
+          "status": "approved",
+          "values": {
+            "analytics_calendar_day": "2026-08-10",
+            "analytics_legacy_trading_day": "2026-08-11",
+            "propfirm_trading_day": "2026-08-11"
+          }
+        },
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 1,
+            "pricedCount": 1,
+            "winCount": 0,
+            "lossCount": 1,
+            "breakevenCount": 0,
+            "winRatePct": 0,
+            "totalPnL": -20
+          }
+        }
+      }
+    },
+    {
+      "id": "long-short-mix",
+      "title": "Long and short directions",
+      "tags": [
+        "direction"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "direction": "Long",
+          "pnl": 10
+        },
+        {
+          "id": "2",
+          "direction": "Short",
+          "pnl": -5
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 2,
+            "pricedCount": 2,
+            "winCount": 1,
+            "lossCount": 1,
+            "breakevenCount": 0,
+            "winRatePct": 50,
+            "totalPnL": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "malformed-points",
+      "title": "Points field does not affect legacy P&L metrics",
+      "tags": [
+        "points"
+      ],
+      "trades": [
+        {
+          "id": "1",
+          "pnl": 10,
+          "points": "bad"
+        },
+        {
+          "id": "2",
+          "pnl": 5,
+          "points": 2
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 2,
+            "pricedCount": 2,
+            "winCount": 2,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 15
+          }
+        }
+      }
+    },
+    {
+      "id": "large-trade-history",
+      "title": "Large scoped trade list (150 rows)",
+      "tags": [
+        "scale",
+        "PAR-002"
+      ],
+      "trades": [
+        {
+          "id": "L0",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L1",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L2",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L3",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L4",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L5",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L6",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L7",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L8",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L9",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L10",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L11",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L12",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L13",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L14",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L15",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L16",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L17",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L18",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L19",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L20",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L21",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L22",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L23",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L24",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L25",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L26",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L27",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L28",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L29",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L30",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L31",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L32",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L33",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L34",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L35",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L36",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L37",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L38",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L39",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L40",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L41",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L42",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L43",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L44",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L45",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L46",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L47",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L48",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L49",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L50",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L51",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L52",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L53",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L54",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L55",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L56",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L57",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L58",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L59",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L60",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L61",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L62",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L63",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L64",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L65",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L66",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L67",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L68",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L69",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L70",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L71",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L72",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L73",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L74",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L75",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L76",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L77",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L78",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L79",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L80",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L81",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L82",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L83",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L84",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L85",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L86",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L87",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L88",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L89",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L90",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L91",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L92",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L93",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L94",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L95",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L96",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L97",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L98",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L99",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L100",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L101",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L102",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L103",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L104",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L105",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L106",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L107",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L108",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L109",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L110",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L111",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L112",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L113",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L114",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L115",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L116",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L117",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L118",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L119",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L120",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L121",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L122",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L123",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L124",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L125",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L126",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L127",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L128",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L129",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L130",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L131",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L132",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L133",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L134",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L135",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L136",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L137",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L138",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L139",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L140",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L141",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L142",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L143",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L144",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L145",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L146",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L147",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        },
+        {
+          "id": "L148",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Long"
+        },
+        {
+          "id": "L149",
+          "pnl": 1,
+          "account_id": "acc-a",
+          "direction": "Short"
+        }
+      ],
+      "expected": {
+        "legacy_web_dashboard": {
+          "status": "approved",
+          "values": {
+            "totalTrades": 150,
+            "pricedCount": 150,
+            "winCount": 150,
+            "lossCount": 0,
+            "breakevenCount": 0,
+            "winRatePct": 100,
+            "totalPnL": 150
+          }
+        }
+      }
+    }
+  ]
+}
