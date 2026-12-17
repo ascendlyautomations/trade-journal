@@ -1,0 +1,23 @@
+# Rollback Checkpoints — Phase 1
+
+**Local only.** No remotes modified.
+
+| Label | Ref | Branch | Purpose |
+|-------|-----|--------|---------|
+| **PRE-AUDIT-BACKUP** | `2c5730654e64aee4aa221c9598365a31f7378532` | `backup/dec-14-2026` | Last backup tip before audit docs |
+| **POST-AUDIT-BACKUP** | `8b080ecd5f8ceb95a883423dbe9ddbeb84df7deb` | `backup/dec-14-2026` | Audit docs committed; RC1 branched here |
+| **RC1-POST-MERGE** | `39b034e1f5f874a4c5143fe60a1410620edf7d29` | `release/finalization-rc1` | After `origin/main` merge + conflict resolution |
+| **PROD-MAIN-REFERENCE** | `8a6808539b422e21bfd7b87cc5ec38127308a683` | `origin/main` | Documented production web SHA (unchanged) |
+
+## Rollback procedures
+
+| Situation | Action |
+|-----------|--------|
+| Abandon RC1 merge work | `git checkout backup/dec-14-2026` (still at `8b080ecd`) |
+| Restore pre-integration code on backup | `git checkout backup/dec-14-2026 && git reset --hard 2c573065` — **destructive; user approval required** |
+| Discard RC1 branch only | `git branch -D release/finalization-rc1` — **only if merge not needed**; backup retains audit commit |
+| Return to RC1 known-good | `git checkout release/finalization-rc1 && git reset --hard 39b034e1` |
+
+## Preserved branches (not deleted)
+
+All existing branches/worktrees listed in Phase 1 report remain intact.

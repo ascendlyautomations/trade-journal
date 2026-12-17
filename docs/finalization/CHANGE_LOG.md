@@ -1,0 +1,36 @@
+# Finalization Change Log
+
+Chronological record of Phase 1 actions on local branches only.
+
+---
+
+## 2026-12-16 — Phase 1
+
+| When | Commit | Branch | Change | Purpose |
+|------|--------|--------|--------|---------|
+| — | `8b080ecd` | `backup/dec-14-2026` | Add `docs/audit/*` (7 files) | Audit baseline (`BL-P3-02` support) |
+| — | — | `release/finalization-rc1` | Create branch from `8b080ecd` | Isolated integration |
+| — | `39b034e1` | `release/finalization-rc1` | Merge `origin/main` @ `8a680853` | Release A packaging + P4-11 split file |
+
+### Merge conflict resolutions (`39b034e1`)
+
+| File | Resolution rationale |
+|------|---------------------|
+| `supabase/migrations/20261215120000_messaging_social_security_phase4a.sql` | Keep **helper-before-RPC** order (matches prod apply per `AUD-SEC-002`) |
+| `lib/storagePhase4bMigration.contract.test.ts` | Keep **B1** contract assertions (Release B in RC1) |
+| `app/api/integrations/rithmic/connect/route.ts` | Keep **staging guard** + existing rate limits |
+| `app/api/integrations/tradovate/authorize/route.ts` | Keep **staging guard** + `consumeBrokerApiRateLimit` from Release A |
+| `docs/security/RELEASE_A_READINESS_REPORT.md` | Union: main readiness + §12 iOS compatibility from integration line |
+
+### Files added from `main` (no conflict)
+
+- `supabase/migrations/20261217120001_messaging_social_p4_11_rooms_select_invite.sql`
+- `supabase/migrations/rollbacks/20261217120001_messaging_social_p4_11_rooms_select_invite_rollback.sql`
+- `package.json` script deltas (Release A regression npm scripts)
+
+### Not changed in Phase 1
+
+- Application code beyond conflict hunks
+- Dependencies
+- `20261217120000_messaging_social_p4_11_17.sql` (still present — **decision deferred** to Phase 2)
+- B1/B2 migration bodies
