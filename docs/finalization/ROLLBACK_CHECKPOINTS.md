@@ -17,6 +17,7 @@
 | **RC1-UNIFIED-AUDIT-DOCS** | `71c4f72bcb3746a45e81ef8033ca83b16bad153b` | `release/finalization-rc1` | Unified compatibility audit pack committed |
 | **RC1-PHASE3-MERGE** | `4c6027ed7b1f34c96cabbcf8b246408640dea7dc` | `release/finalization-rc1` | Phase 3A data parity merged |
 | **RC1-INTEGRATED-TIP** | `aa21e14996da4a99ac7c222bcd57fb9c00ce75ce` | `release/finalization-rc1` | Post-merge validation + tsc fix |
+| **RC1-RELEASE-READY-DOCS** | `b77fe57a40165e05ff4e785da1b45514d8a59ddf` | `release/finalization-rc1` | `FINAL_RELEASE_READINESS.md` + rollback row |
 
 ## Rollback procedures
 
