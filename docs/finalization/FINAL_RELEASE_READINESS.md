@@ -1,6 +1,6 @@
 # Final Release Readiness
 
-**Branch:** `release/finalization-rc1` @ `b77fe57a40165e05ff4e785da1b45514d8a59ddf`  
+**Branch:** `release/finalization-rc1` @ `72e8b02140165e05ff4e785da1b45514d8a59ddf`  
 **Production Supabase:** `fobudrkniacatvilbofw` (read-only metadata, 2026-12-16)  
 **`origin/main` included:** yes — merge-base `8a680853` = `main` tip; **0** commits on `main` not in RC1.
 
@@ -90,7 +90,7 @@ No code blockers found in `tsc`, release-a contracts, analytics, parity, or prod
 
 ```bash
 git checkout main
-git merge --ff-only release/finalization-rc1   # expect tip b77fe57a
+git merge --ff-only release/finalization-rc1   # expect tip 72e8b021
 # push origin main  — ONLY WITH EXPLICIT APPROVAL
 ```
 
