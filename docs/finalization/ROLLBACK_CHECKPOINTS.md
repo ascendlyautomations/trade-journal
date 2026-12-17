@@ -9,6 +9,9 @@
 | **RC1-POST-MERGE** | `39b034e1f5f874a4c5143fe60a1410620edf7d29` | `release/finalization-rc1` | After `origin/main` merge + conflict resolution |
 | **RC1-PHASE-1-COMPLETE** | `2e5d9593` | `release/finalization-rc1` | Phase 1 complete checkpoint |
 | **RC1-PHASE-2-DOCS** | `212370ae` | `release/finalization-rc1` | Phase 2 investigation docs committed |
+| **RC1-EXEC-01-MIGRATION** | `3be21444` | `release/finalization-rc1` | P4-17 `20261217120002` + tests |
+| **RC1-PHASE-2B-TYPES** | `52c13288` | `release/finalization-rc1` | Surgical staging type sync |
+| **RC1-PHASE-2B-DOCS** | *(see git log)* | `release/finalization-rc1` | Phase 2B report + EXEC-03 plan |
 | **PROD-MAIN-REFERENCE** | `8a6808539b422e21bfd7b87cc5ec38127308a683` | `origin/main` | Documented production web SHA (unchanged) |
 
 ## Rollback procedures

@@ -14,10 +14,12 @@
 | 2 | Staging read-only inventory | `BL-P1-01`, DEC-02 | Done | `PHASE_2_REPORT.md` §2 |
 | 2 | Security / deps / env matrices | `AUD-SEC-*`, `BL-P1-05` | Done | `PHASE_2_REPORT.md` §3–6 |
 | 2 | Release A contract unit tests | `VALIDATION_EVIDENCE` | Done | `npm run test:release-a-units` exit 0 |
-| 2 | Commit `17120002` / no-op `17120000` | EXEC-01, EXEC-02 | **Pending approval** | — |
+| 2B | Commit `17120002` helpers (local) | EXEC-01 | Done | `3be21444` |
+| 2 | No-op / reconcile `17120000` | EXEC-02 | **Investigation done — pending approval** | `PHASE_2B_REPORT.md` §3 |
 | 2 | Manual P4-17 on staging | EXEC-03 | **Pending approval** | 0 `realtime.messages` policies |
 | 2 | Hosted migration apply | EXEC-04 | **Blocked** | — |
-| 2 | `supabase gen types` (staging) | `BL-P1-03`, `AUD-MIG-001` | Pending approval | types drift documented |
+| 2B | Staging types partial sync | `BL-P1-03` | Done (surgical) | `PHASE_2B_REPORT.md` §5 |
+| 2 | Full `supabase gen types` replace | `BL-P1-03` | Deferred | 12 tsc errors on full regen |
 | 3 | Staging HTTP regressions | `BL-P1-02` | Not started | After EXEC-03 + flags |
 
 **Legend:** Done · Pending approval · Not started · Blocked
