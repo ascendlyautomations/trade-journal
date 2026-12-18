@@ -23,6 +23,7 @@ const PROFILE_EQUITY_Y_AXIS_TICK_FILL: Record<WebAppearance, string> = {
   light: "#64748b",
   dark: "var(--tt-chart-tick, #b8c4d2)",
   og: "#cbd5e1",
+  custom: "var(--tt-chart-tick, #b8c4d2)",
 }
 
 function readProfileEquityAppearance(): WebAppearance {
