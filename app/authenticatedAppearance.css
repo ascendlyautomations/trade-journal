@@ -730,9 +730,11 @@ html[data-tt-appearance="light"] .z-\[10070\]:not([data-tt-contextual-tour-popov
   color: var(--tt-text);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] .recharts-cartesian-grid line,
-html[data-tt-appearance="dark"] [data-tt-app] .recharts-cartesian-axis-line,
-html[data-tt-appearance="dark"] [data-tt-app] .recharts-cartesian-axis-tick-line {
+html[data-tt-appearance] [data-tt-app] :is(
+  .recharts-cartesian-grid line,
+  .recharts-cartesian-axis-line,
+  .recharts-cartesian-axis-tick-line
+) {
   stroke: var(--tt-chart-grid);
 }
 
@@ -749,7 +751,11 @@ html[data-tt-appearance="light"] :is(
   opacity: 1;
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] .recharts-cartesian-axis-tick text {
+html[data-tt-appearance]:not([data-tt-appearance="light"]) [data-tt-app] :is(
+  .recharts-cartesian-axis-tick text,
+  .recharts-polar-angle-axis-tick text,
+  .recharts-polar-radius-axis-tick text
+) {
   fill: var(--tt-chart-tick);
 }
 
@@ -791,40 +797,29 @@ html[data-tt-appearance] [data-tt-app] .recharts-tooltip-item {
   color: var(--tt-tooltip-text) !important;
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#22c55e"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#22c55e"],
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#4ade80"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#4ade80"] {
+html[data-tt-appearance] [data-tt-app] [stroke="#22c55e"],
+html[data-tt-appearance] [data-tt-app] [stroke="#4ade80"] {
   stroke: var(--tt-positive);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#f87171"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#f87171"],
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#ef4444"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#ef4444"] {
+html[data-tt-appearance] [data-tt-app] [stroke="#f87171"],
+html[data-tt-appearance] [data-tt-app] [stroke="#ef4444"] {
   stroke: var(--tt-negative);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#38bdf8"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#38bdf8"],
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#3b82f6"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#3b82f6"],
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#60a5fa"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#60a5fa"] {
+html[data-tt-appearance] [data-tt-app] [stroke="#38bdf8"],
+html[data-tt-appearance] [data-tt-app] [stroke="#3b82f6"],
+html[data-tt-appearance] [data-tt-app] [stroke="#60a5fa"] {
   stroke: var(--tt-accent);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [fill="#38bdf8"],
-html[data-tt-appearance="light"] [data-tt-app] [fill="#38bdf8"],
-html[data-tt-appearance="dark"] [data-tt-app] [fill="#60a5fa"],
-html[data-tt-appearance="light"] [data-tt-app] [fill="#60a5fa"] {
+html[data-tt-appearance] [data-tt-app] [fill="#38bdf8"],
+html[data-tt-appearance] [data-tt-app] [fill="#60a5fa"] {
   fill: var(--tt-accent);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [fill="#22c55e"],
-html[data-tt-appearance="light"] [data-tt-app] [fill="#22c55e"],
-html[data-tt-appearance="dark"] [data-tt-app] [fill="#34d399"],
-html[data-tt-appearance="light"] [data-tt-app] [fill="#34d399"] {
+html[data-tt-appearance] [data-tt-app] [fill="#22c55e"],
+html[data-tt-appearance] [data-tt-app] [fill="#34d399"] {
   fill: var(--tt-positive);
 }
 
@@ -832,10 +827,8 @@ html[data-tt-appearance] [data-tt-app] [fill="#f87171"] {
   fill: var(--tt-negative);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#334155"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#334155"],
-html[data-tt-appearance="dark"] [data-tt-app] [stroke="#1e293b"],
-html[data-tt-appearance="light"] [data-tt-app] [stroke="#1e293b"] {
+html[data-tt-appearance] [data-tt-app] [stroke="#334155"],
+html[data-tt-appearance] [data-tt-app] [stroke="#1e293b"] {
   stroke: var(--tt-chart-grid);
 }
 
@@ -1068,11 +1061,7 @@ html[data-tt-appearance="light"] [data-tt-app] .tt-leaderboard-chart-tooltip-met
   color: var(--tt-text-muted);
 }
 
-html[data-tt-appearance="light"] [data-tt-app] .tt-leaderboard-chart-legend {
-  color: var(--tt-text-muted);
-}
-
-html[data-tt-appearance="dark"] [data-tt-app] .tt-leaderboard-chart-legend {
+html[data-tt-appearance] [data-tt-app] .tt-leaderboard-chart-legend {
   color: var(--tt-text-muted);
 }
 

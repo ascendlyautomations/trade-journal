@@ -16,6 +16,11 @@ import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidge
 import {
   chartAxisTick,
   chartCartesianGridProps,
+  chartReferenceNegativeLabelFill,
+  chartStrokeAccent,
+  chartStrokeEquity,
+  chartStrokeNegative,
+  chartStrokePositive,
   chartTooltipStyles,
 } from "@/lib/chartTheme"
 import { READABLE_SECONDARY_CLASS } from "@/lib/readableTextStyles"
@@ -81,14 +86,14 @@ function DrawdownLimitReferenceLine({ y }: { y: number }) {
   return (
     <ReferenceLine
       y={y}
-      stroke="#ef4444"
+      stroke={chartStrokeNegative}
       strokeDasharray="6 4"
       strokeWidth={1.5}
       ifOverflow="extendDomain"
       label={{
         value: DRAWDOWN_LIMIT_LINE_LABEL,
         position: "insideTopRight",
-        fill: "#f87171",
+        fill: chartReferenceNegativeLabelFill,
         fontSize: 10,
       }}
     />
@@ -255,7 +260,7 @@ export default function DashboardEquityCurve({
                 type="monotone"
                 dataKey="equity"
                 name="equity"
-                stroke="#22c55e"
+                stroke={chartStrokePositive}
                 strokeWidth={2}
                 dot={false}
               />
@@ -264,7 +269,7 @@ export default function DashboardEquityCurve({
                   type="monotone"
                   dataKey="drawdownFloor"
                   name="drawdownFloor"
-                  stroke="#ef4444"
+                  stroke={chartStrokeNegative}
                   strokeDasharray="6 4"
                   strokeWidth={1.5}
                   dot={false}
@@ -296,7 +301,7 @@ export default function DashboardEquityCurve({
               : { top: 16, right: 12, left: 4, bottom: 8 }
           }
         >
-          <CartesianGrid stroke="rgba(125,133,144,0.18)" vertical={false} />
+          <CartesianGrid {...chartCartesianGridProps} vertical={false} />
           <XAxis
             dataKey="date"
             {...chartAxisTick(heroAxisTick)}
@@ -343,7 +348,7 @@ export default function DashboardEquityCurve({
             type="monotone"
             dataKey="equity"
             name="equity"
-            stroke="#38bdf8"
+            stroke={chartStrokeEquity}
             strokeWidth={2.5}
             dot={false}
             activeDot={{ r: 3, strokeWidth: 0 }}
@@ -353,7 +358,7 @@ export default function DashboardEquityCurve({
               type="monotone"
               dataKey="drawdownFloor"
               name="drawdownFloor"
-              stroke="#ef4444"
+              stroke={chartStrokeNegative}
               strokeDasharray="6 4"
               strokeWidth={1.5}
               dot={false}
@@ -420,7 +425,7 @@ export default function DashboardEquityCurve({
 
   return (
     <div className="hidden md:block overflow-visible rounded-xl border border-white/10 bg-white/10 p-3 md:p-4 backdrop-blur-md">
-      <h2 className="text-sm md:text-base font-semibold mb-3 text-blue-300">
+      <h2 className="tt-dash-section-title mb-3 text-sm md:text-base">
         Equity Curve
       </h2>
 
@@ -489,7 +494,7 @@ export default function DashboardEquityCurve({
               type="monotone"
               dataKey="equity"
               name="equity"
-              stroke="#22c55e"
+              stroke={chartStrokePositive}
               strokeWidth={2}
               dot={false}
             />
@@ -498,7 +503,7 @@ export default function DashboardEquityCurve({
                 type="monotone"
                 dataKey="drawdownFloor"
                 name="drawdownFloor"
-                stroke="#ef4444"
+                stroke={chartStrokeNegative}
                 strokeDasharray="6 4"
                 strokeWidth={1.5}
                 dot={false}

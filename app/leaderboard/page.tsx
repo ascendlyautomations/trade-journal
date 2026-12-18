@@ -92,10 +92,10 @@ const LEADERBOARD_EMPTY_HINT = "Try another timeframe or account filter."
 const EMPTY_RANKED_TRADERS: LeaderboardPayload["rankedTraders"] = []
 
 const LEADERBOARD_CHART_STROKE = {
-  average: "#3b82f6",
-  best: "#22c55e",
-  worst: "#ef4444",
-  you: "var(--tt-leaderboard-you-line, #ffffff)",
+  average: "var(--tt-chart-series-secondary, var(--tt-accent, #3b82f6))",
+  best: "var(--tt-chart-positive, var(--tt-positive, #22c55e))",
+  worst: "var(--tt-chart-negative, var(--tt-negative, #ef4444))",
+  you: "var(--tt-leaderboard-you-line, var(--tt-text))",
 } as const
 
 const LEADERBOARD_CHART_SERIES: {

@@ -14,6 +14,7 @@ import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidge
 import {
   chartAxisTick,
   chartCartesianGridProps,
+  chartStrokeAccent,
   chartTooltipStyles,
 } from "@/lib/chartTheme"
 import { formatPnlCurrency } from "@/lib/formatMoney"
@@ -79,9 +80,9 @@ function WeekdayLineChart({
       <Line
         type="monotone"
         dataKey="pnl"
-        stroke="#38bdf8"
+        stroke={chartStrokeAccent}
         strokeWidth={2}
-        dot={{ r: 4, fill: "#38bdf8" }}
+        dot={{ r: 4, fill: chartStrokeAccent }}
       />
     </LineChart>
   )

@@ -49,3 +49,24 @@ export const chartTooltipStyles = {
 export const chartCartesianGridProps = {
   stroke: "var(--tt-chart-grid, #334155)",
 } as const
+
+/** Semantic series strokes — respect custom positive/negative/accent tokens. */
+export const chartStrokePositive =
+  "var(--tt-chart-positive, var(--tt-positive, #22c55e))"
+export const chartStrokeNegative =
+  "var(--tt-chart-negative, var(--tt-negative, #ef4444))"
+export const chartStrokeAccent =
+  "var(--tt-chart-series-secondary, var(--tt-accent, #38bdf8))"
+export const chartStrokeEquity =
+  "var(--chart-equity, var(--tt-chart-positive, var(--tt-positive)))"
+
+export function chartBarFillForSignedValue(value: number): string {
+  return value >= 0 ? chartStrokePositive : chartStrokeNegative
+}
+
+export function chartBarFillCategorical(): string {
+  return chartStrokeAccent
+}
+
+export const chartReferenceNegativeLabelFill =
+  "var(--tt-negative, #f87171)"

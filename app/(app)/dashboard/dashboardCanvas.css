@@ -662,55 +662,30 @@
     border-color: #4ec4e0;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-cartesian-grid line {
-    stroke: #3a4654;
+  [data-tt-dashboard-canvas] :is(
+    .recharts-cartesian-grid line,
+    .recharts-cartesian-axis-line,
+    .recharts-cartesian-axis-tick-line
+  ) {
+    stroke: var(--tt-chart-grid);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-cartesian-axis-line,
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-cartesian-axis-tick-line {
-    stroke: #3a4654;
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-cartesian-axis-tick text {
+  [data-tt-dashboard-canvas] .recharts-cartesian-axis-tick text {
     fill: var(--tt-chart-tick);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-default-tooltip {
-    background-color: #2a3440 !important;
-    border: 1px solid #3a4654 !important;
-    color: #f0f3f6;
+  [data-tt-dashboard-canvas] .recharts-default-tooltip {
+    background-color: var(--tt-chart-tooltip-bg, var(--tt-surface)) !important;
+    border: 1px solid var(--tt-chart-tooltip-border, var(--tt-border)) !important;
+    color: var(--tt-text);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-tooltip-label {
+  [data-tt-dashboard-canvas] .recharts-tooltip-label {
     color: var(--tt-text-muted) !important;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-tooltip-item {
-    color: #f0f3f6 !important;
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [stroke="#22c55e"] {
-    stroke: #3ddc97;
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [stroke="#38bdf8"] {
-    stroke: #4ec4e0;
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [fill="#38bdf8"] {
-    fill: #4ec4e0;
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [fill="#34d399"],
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [style*="#34d399"] {
-    fill: #3ddc97;
-    background-color: #3ddc97 !important;
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [fill="#60a5fa"],
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [style*="#60a5fa"] {
-    fill: #4ec4e0;
-    background-color: #4ec4e0 !important;
+  [data-tt-dashboard-canvas] .recharts-tooltip-item {
+    color: var(--tt-text) !important;
   }
 
   html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [fill="#c084fc"],
