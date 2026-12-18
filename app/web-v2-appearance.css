@@ -553,12 +553,7 @@ html[data-tt-appearance] body {
   color: var(--tt-text);
 }
 
-/* Settings appearance panel: legacy dark-glass wrapper → semantic surfaces in light */
-html[data-tt-appearance="light"] [data-tt-tour-target="settingsAppearance"] {
-  border-color: var(--tt-border) !important;
-  background: var(--tt-surface) !important;
-  backdrop-filter: none !important;
-}
+/* Settings nav items use shared card chrome in settingsV2Canvas.css (all appearances). */
 
 /* Typography (shell + future pages; scoped utilities) */
 .tt-v2-display {

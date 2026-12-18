@@ -137,7 +137,7 @@ body:has([data-tt-settings-v2]) :is(
 [data-tt-settings-v2] .tt-settings-v2-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
@@ -146,15 +146,19 @@ body:has([data-tt-settings-v2]) :is(
   width: 100%;
   text-align: left;
   border-radius: var(--tt-radius-md, 0.75rem);
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
   padding: 0.65rem 0.85rem;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
   color: var(--tt-text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
 }
 
 [data-tt-settings-v2] .tt-settings-v2-nav-item:hover {
   background-color: var(--tt-surface-hover);
+  border-color: color-mix(in srgb, var(--tt-text-muted) 22%, var(--tt-border));
   color: var(--tt-text);
 }
 
@@ -166,6 +170,12 @@ body:has([data-tt-settings-v2]) :is(
 [data-tt-settings-v2] .tt-settings-v2-nav-item--selected {
   border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
   background-color: color-mix(in srgb, var(--tt-accent) 10%, var(--tt-surface));
+  color: var(--tt-text);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-nav-item--selected:hover {
+  background-color: color-mix(in srgb, var(--tt-accent) 14%, var(--tt-surface));
+  border-color: color-mix(in srgb, var(--tt-accent) 55%, var(--tt-border));
   color: var(--tt-text);
 }
 
@@ -206,6 +216,93 @@ body:has([data-tt-settings-v2]) :is(
 
 [data-tt-settings-v2] .tt-settings-v2-sign-out:hover {
   background: color-mix(in srgb, var(--tt-negative) 14%, var(--tt-surface));
+}
+
+/* Mobile settings home — one card per row (matches desktop nav item chrome) */
+[data-tt-settings-v2] .tt-settings-mobile-nav-section {
+  margin-bottom: 1.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-row {
+  display: flex;
+  min-height: 2.75rem;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.85rem;
+  text-align: left;
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-row-icon {
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--tt-accent);
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-row-icon--destructive {
+  color: var(--tt-negative);
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-row-label {
+  min-width: 0;
+  flex: 1;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--tt-text);
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-row-label--destructive {
+  color: var(--tt-negative);
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-row-chevron {
+  height: 1.25rem;
+  width: 1.25rem;
+  flex-shrink: 0;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-confirm-card {
+  border-radius: var(--tt-radius-md, 0.75rem);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 0.85rem 1rem;
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-confirm-actions {
+  margin-top: 0.75rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-confirm-btn {
+  min-height: 2.75rem;
+  flex: 1;
+  border-radius: var(--tt-radius-md, 0.75rem);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-confirm-btn--secondary {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-hover);
+  color: var(--tt-text);
+}
+
+[data-tt-settings-v2] .tt-settings-mobile-nav-confirm-btn--destructive {
+  border: 1px solid color-mix(in srgb, var(--tt-negative) 40%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-negative) 85%, var(--tt-surface));
+  color: var(--tt-text-on-accent, #fff);
 }
 
 [data-tt-settings-v2] .tt-settings-v2-card {
