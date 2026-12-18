@@ -21,6 +21,7 @@ type AnalystMobileAnalysisSheetProps = {
   setTradePanelExpanded: (expanded: boolean | ((v: boolean) => boolean)) => void
   messages: AnalystChatMessage[]
   loading: boolean
+  historyLoading?: boolean
   analysisInProgress: boolean
   input: string
   setInput: (value: string) => void
@@ -96,11 +97,11 @@ export default function AnalystMobileAnalysisSheet({
         <ModalCloseButton onClick={onClose} />
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pb-[max(1rem,var(--safe-area-bottom))] pt-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-[max(0.5rem,var(--safe-area-bottom))] pt-2">
         <AnalystWorkspace
           {...workspace}
           selectedTrade={selectedTrade}
-          showContextCard={false}
+          showContextCard
         />
       </div>
     </div>,

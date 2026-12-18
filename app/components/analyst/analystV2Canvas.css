@@ -7,8 +7,103 @@
   background-color: var(--tt-page);
   background-image: none;
   min-height: 100%;
-  padding-bottom: max(1.5rem, var(--safe-area-bottom, 0px));
-  padding-top: 0.5rem;
+  box-sizing: border-box;
+}
+
+[data-tt-analyst-v2].tt-analyst-v2-page--workspace {
+  --tt-analyst-pad-block-end: max(0.625rem, var(--safe-area-bottom, 0px));
+  --tt-analyst-pad-block-start: 0.375rem;
+  padding-block: var(--tt-analyst-pad-block-start) var(--tt-analyst-pad-block-end);
+}
+
+@media (min-width: 1024px) {
+  [data-tt-analyst-v2].tt-analyst-v2-page--workspace {
+    --tt-analyst-pad-block-start: 0.5rem;
+    --tt-analyst-pad-block-end: max(0.75rem, var(--safe-area-bottom, 0px));
+  }
+
+  /*
+   * Desktop sidebar shell: bind shell height to the viewport so nested flex + overflow
+   * can keep the composer on-screen (min-h-dvh alone lets the page grow and scroll).
+   */
+  html[data-tt-desktop-shell-active]:has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    ) {
+    height: 100%;
+  }
+
+  html[data-tt-desktop-shell-active]:has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    )
+    body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  html[data-tt-desktop-shell-active]:has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    )
+    [data-tt-desktop-shell-root] {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-tt-desktop-shell-active]:has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    )
+    [data-tt-desktop-content-column] {
+    min-height: 0;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  html[data-tt-desktop-shell-active]:has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    )
+    [data-tt-desktop-main] {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-tt-desktop-shell-active]:has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    )
+    [data-tt-desktop-main]
+    main[data-tt-analyst-v2].tt-analyst-v2-page--workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  html:not([data-tt-desktop-shell-active]):has(
+      main[data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill
+    )
+    body {
+    overflow: hidden;
+  }
+
+  html:not([data-tt-desktop-shell-active])
+    main[data-tt-analyst-v2].tt-analyst-v2-page--workspace:has(.tt-analyst-v2-workspace--fill) {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(
+      100dvh - var(--app-header-offset, 4rem) - var(--tt-analyst-pad-block-start) -
+        var(--tt-analyst-pad-block-end)
+    );
+    overflow: hidden;
+  }
+
+  [data-tt-analyst-v2].tt-analyst-v2-page--workspace .tt-analyst-v2-workspace--fill {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
 }
 
 html[data-tt-appearance="tradetraxs-og"] [data-tt-analyst-v2].tt-analyst-v2-page {
@@ -69,13 +164,14 @@ html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-analyst-v2])
   gap: 1rem;
   align-items: stretch;
   min-width: 0;
-  min-height: min(78dvh, 900px);
 }
 
 @media (min-width: 1024px) {
   [data-tt-analyst-v2] .tt-analyst-v2-workspace {
     grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
     gap: 1.125rem;
+    min-height: 0;
+    height: 100%;
   }
 }
 
@@ -85,6 +181,7 @@ html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-analyst-v2])
   background-color: var(--tt-surface);
   box-shadow: var(--tt-shadow-card);
   min-width: 0;
+  min-height: 0;
 }
 
 html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
@@ -94,8 +191,17 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
 [data-tt-analyst-v2] .tt-analyst-v2-sidebar {
   display: flex;
   flex-direction: column;
-  max-height: min(78dvh, 900px);
-  min-height: 320px;
+  min-height: 16rem;
+  max-height: min(56dvh, 640px);
+  overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-analyst-v2] .tt-analyst-v2-sidebar {
+    min-height: 0;
+    max-height: 100%;
+    height: 100%;
+  }
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-sidebar-head {
@@ -145,6 +251,12 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
 [data-tt-analyst-v2] .tt-analyst-v2-trade-row[data-selected="true"] {
   border-color: var(--tt-accent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--tt-accent) 35%, transparent);
+  background-color: color-mix(in srgb, var(--tt-accent) 6%, var(--tt-surface));
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-trade-row:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  outline-offset: 2px;
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-trade-symbol {
@@ -183,39 +295,90 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
 [data-tt-analyst-v2] .tt-analyst-v2-main {
   display: flex;
   flex-direction: column;
-  min-height: min(78dvh, 900px);
-  max-height: min(78dvh, 900px);
+  min-height: 0;
   overflow: hidden;
 }
 
-[data-tt-analyst-v2] .tt-analyst-v2-main-inner {
+@media (min-width: 1024px) {
+  [data-tt-analyst-v2] .tt-analyst-v2-main {
+    min-height: 0;
+    max-height: 100%;
+    height: 100%;
+  }
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-main-inner,
+[data-tt-analyst-v2] .tt-analyst-v2-chat-shell {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 1rem 1.125rem;
+  overflow: hidden;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-main-inner {
+  flex: 1 1 0%;
+  min-height: 0;
+  padding: 0.5rem 0.75rem 0.625rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-chat-column {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+  align-self: stretch;
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-context-card {
-  flex-shrink: 0;
+  flex: 0 0 auto;
   border-radius: var(--tt-radius-md);
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface-raised, var(--tt-surface));
-  padding: 0.875rem 1rem;
-  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  margin-bottom: 0.375rem;
 }
 
-[data-tt-analyst-v2] .tt-analyst-v2-context-toggle {
+[data-tt-analyst-v2] .tt-analyst-v2-context-compact {
   display: flex;
-  width: 100%;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
-  text-align: left;
-  background: transparent;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-context-thumb {
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested, var(--tt-surface));
+  padding: 0.125rem;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-context-thumb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-context-expand {
+  flex-shrink: 0;
+  align-self: center;
   border: none;
-  padding: 0;
+  background: transparent;
+  padding: 0.25rem;
   color: inherit;
   cursor: pointer;
+  border-radius: var(--tt-radius-sm);
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-context-expand:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  outline-offset: 2px;
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-chevron {
@@ -230,18 +393,8 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
   transform: rotate(180deg);
 }
 
-[data-tt-analyst-v2] .tt-analyst-v2-ready {
-  flex-shrink: 0;
-  border-radius: var(--tt-radius-md);
-  border: 1px solid color-mix(in srgb, var(--tt-accent) 35%, var(--tt-border));
-  background-color: color-mix(in srgb, var(--tt-accent) 8%, var(--tt-surface));
-  padding: 1rem;
-  text-align: center;
-  margin-bottom: 0.75rem;
-}
-
-[data-tt-analyst-v2] .tt-analyst-v2-thread {
-  flex: 1;
+[data-tt-analyst-v2] .tt-analyst-v2-chat-scroll {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -249,7 +402,125 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
   flex-direction: column;
   gap: 0.75rem;
   padding-right: 0.15rem;
-  max-width: 52rem;
+  width: 100%;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-chat-scroll--welcome {
+  justify-content: center;
+  align-items: center;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-chat-scroll--welcome .tt-analyst-v2-welcome {
+  margin-block: auto;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-chat-scroll--thread {
+  justify-content: flex-start;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-thread-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.25rem 0 0.5rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-welcome-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested, var(--tt-surface));
+  color: var(--tt-accent);
+  margin-bottom: 0.5rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-welcome-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  max-width: 22rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-welcome-body {
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--tt-text-secondary);
+  max-width: 28rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-welcome-analyze {
+  margin-top: 0.75rem;
+  min-width: 10rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-starter-block {
+  margin-top: 0.75rem;
+  width: 100%;
+  max-width: 36rem;
+  text-align: left;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-starter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+@media (min-width: 720px) {
+  [data-tt-analyst-v2] .tt-analyst-v2-starter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-starter {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested, var(--tt-surface));
+  padding: 0.5rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--tt-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-starter:hover {
+  border-color: var(--tt-border-strong, var(--tt-border));
+  background-color: var(--tt-surface-hover, var(--tt-surface-nested));
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-starter:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-starter:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-bubble-user {
@@ -293,25 +564,39 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
 [data-tt-analyst-v2] .tt-analyst-v2-composer {
   flex-shrink: 0;
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 0.375rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--tt-border);
-  max-width: 52rem;
+  width: 100%;
+  background-color: var(--tt-surface);
 }
 
+[data-tt-analyst-v2] .tt-analyst-v2-textarea,
 [data-tt-analyst-v2] .tt-analyst-v2-input {
   flex: 1;
   min-width: 0;
+  min-height: 2.75rem;
+  resize: none;
   border-radius: var(--tt-radius-md);
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface);
   color: var(--tt-text);
   padding: 0.5rem 0.65rem;
   font-size: 0.875rem;
+  line-height: 1.45;
 }
 
-html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-input {
+[data-tt-analyst-v2] .tt-analyst-v2-textarea:focus-visible,
+[data-tt-analyst-v2] .tt-analyst-v2-input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--tt-accent) 40%, var(--tt-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tt-accent) 18%, transparent);
+}
+
+html[data-tt-appearance="light"]
+  :is([data-tt-analyst-v2] .tt-analyst-v2-textarea, [data-tt-analyst-v2] .tt-analyst-v2-input) {
   background-color: #ffffff;
 }
 
@@ -324,6 +609,22 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-input {
   padding: 0.5rem 1rem;
   border: none;
   cursor: pointer;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-btn-primary.tt-analyst-v2-send {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 4.75rem;
+  padding: 0 1.125rem;
+  box-sizing: border-box;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-btn-primary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 55%, var(--tt-text));
+  outline-offset: 2px;
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-btn-primary:disabled {
@@ -351,14 +652,18 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-input {
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-detail-grid {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--tt-border);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   font-size: 0.8125rem;
   color: var(--tt-text-secondary);
+  max-height: min(36vh, 14rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.15rem;
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-detail-label {
@@ -369,6 +674,11 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-input {
   background-color: var(--tt-surface);
   color: var(--tt-text);
   border-top: 1px solid var(--tt-border);
+}
+
+.tt-analyst-v2-mobile-sheet .tt-analyst-v2-main-inner {
+  min-height: 0;
+  height: 100%;
 }
 
 html[data-tt-appearance="tradetraxs-og"] [data-tt-analyst-v2] .tt-analyst-v2-mobile-sheet {

@@ -1,11 +1,13 @@
 "use client"
 
+import { ChevronRight, Sparkles } from "lucide-react"
 import { type ReactNode } from "react"
 import AnalystMessageThread, {
   type AnalystChatMessage,
 } from "./AnalystMessageThread"
 import AnalystTradeContextCard from "./AnalystTradeContextCard"
 import { type AnalystTradeRow } from "@/lib/analyst/analystDisplay"
+import { ANALYST_CONVERSATION_STARTERS } from "@/lib/analyst/analystSuggestedPrompts"
 
 type AnalystWorkspaceProps = {
   selectedTrade: AnalystTradeRow | null
@@ -13,11 +15,12 @@ type AnalystWorkspaceProps = {
   setTradePanelExpanded: (expanded: boolean | ((v: boolean) => boolean)) => void
   messages: AnalystChatMessage[]
   loading: boolean
+  historyLoading?: boolean
   analysisInProgress: boolean
   input: string
   setInput: (value: string) => void
   onRunAnalysis: () => void
-  onSendMessage: () => void
+  onSendMessage: (text?: string) => void
   screenshotUrl: string | null
   showContextCard?: boolean
   emptyState?: ReactNode
@@ -29,6 +32,7 @@ export default function AnalystWorkspace({
   setTradePanelExpanded,
   messages,
   loading,
+  historyLoading = false,
   analysisInProgress,
   input,
   setInput,
@@ -46,13 +50,20 @@ export default function AnalystWorkspace({
     )
   }
 
-  const hasSavedAnalysis = Boolean(selectedTrade.ai_feedback)
-  const showReady =
-    !hasSavedAnalysis && messages.length === 0 && !analysisInProgress
-  const showComposer = messages.length > 0
+  const hasThread = messages.length > 0
+  const showWelcome =
+    !hasThread && !loading && !historyLoading && !analysisInProgress
+  const showInitialAnalyze =
+    showWelcome && !selectedTrade.ai_feedback?.trim()
+
+  async function sendDraft() {
+    const trimmed = input.trim()
+    if (!trimmed || loading || historyLoading || analysisInProgress) return
+    onSendMessage(trimmed)
+  }
 
   return (
-    <div className="tt-analyst-v2-main-inner">
+    <div className="tt-analyst-v2-main-inner tt-analyst-v2-chat-shell">
       {showContextCard ? (
         <AnalystTradeContextCard
           trade={selectedTrade}
@@ -62,52 +73,99 @@ export default function AnalystWorkspace({
         />
       ) : null}
 
-      {showReady ? (
-        <div className="tt-analyst-v2-ready" data-tt-analyst-ready-card>
-          <p className="text-sm font-medium text-[color:var(--tt-text-secondary)]">
-            Ready for analysis
+      <div className="tt-analyst-v2-chat-column">
+      <div
+        className={`tt-analyst-v2-chat-scroll${
+          showWelcome ? " tt-analyst-v2-chat-scroll--welcome" : ""
+        }${hasThread ? " tt-analyst-v2-chat-scroll--thread" : ""}`}
+      >
+        {historyLoading ? (
+          <p className="text-sm text-[color:var(--tt-text-muted)]">
+            Loading conversation…
           </p>
-          <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
-            Uses your trade journal, screenshot when available, and usage limits.
-          </p>
-          <button
-            type="button"
-            className="tt-analyst-v2-btn-primary mt-3"
-            onClick={onRunAnalysis}
-            disabled={loading || analysisInProgress}
-          >
-            {analysisInProgress ? "Analyzing…" : "Analyze trade"}
-          </button>
-        </div>
-      ) : null}
+        ) : null}
 
-      <AnalystMessageThread messages={messages} loading={loading} />
+        {showWelcome ? (
+          <div className="tt-analyst-v2-welcome">
+            <span className="tt-analyst-v2-welcome-icon" aria-hidden>
+              <Sparkles className="h-6 w-6" strokeWidth={1.75} />
+            </span>
+            <p className="tt-analyst-v2-welcome-title">Trade AI conversation</p>
+            <p className="tt-analyst-v2-welcome-body">
+              Ask about execution, risk, psychology, or request a full trade review.
+              Your journal fields and screenshot are included in every turn.
+            </p>
 
-      {showComposer ? (
-        <div className="tt-analyst-v2-composer">
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about this trade…"
-            className="tt-analyst-v2-input"
-            disabled={loading}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault()
-                onSendMessage()
-              }
-            }}
-          />
-          <button
-            type="button"
-            className="tt-analyst-v2-btn-primary"
-            onClick={onSendMessage}
-            disabled={loading || !input.trim()}
-          >
-            Send
-          </button>
-        </div>
-      ) : null}
+            {showInitialAnalyze ? (
+              <button
+                type="button"
+                className="tt-analyst-v2-btn-primary tt-analyst-v2-welcome-analyze"
+                onClick={onRunAnalysis}
+                disabled={loading || analysisInProgress}
+              >
+                {analysisInProgress ? "Analyzing…" : "Analyze trade"}
+              </button>
+            ) : null}
+
+            <div className="tt-analyst-v2-starter-block">
+              <p className="tt-analyst-v2-sidebar-kicker">Suggested questions</p>
+              <ul className="tt-analyst-v2-starter-grid">
+                {ANALYST_CONVERSATION_STARTERS.map((starter) => (
+                  <li key={starter.id}>
+                    <button
+                      type="button"
+                      className="tt-analyst-v2-starter"
+                      disabled={loading || analysisInProgress}
+                      onClick={() => onSendMessage(starter.prompt)}
+                    >
+                      <span className="min-w-0 flex-1 text-left">
+                        {starter.title}
+                      </span>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-[color:var(--tt-text-muted)]"
+                        aria-hidden
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : null}
+
+        <AnalystMessageThread messages={messages} loading={loading} />
+      </div>
+
+      <div className="tt-analyst-v2-composer">
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about this trade…"
+          rows={2}
+          className="tt-analyst-v2-textarea"
+          disabled={loading || historyLoading || analysisInProgress}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault()
+              void sendDraft()
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="tt-analyst-v2-btn-primary tt-analyst-v2-send"
+          onClick={() => void sendDraft()}
+          disabled={
+            loading ||
+            historyLoading ||
+            analysisInProgress ||
+            !input.trim()
+          }
+        >
+          Send
+        </button>
+      </div>
+      </div>
     </div>
   )
 }
