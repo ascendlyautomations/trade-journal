@@ -58,6 +58,7 @@ import CalendarMonthlyStats from "@/app/components/CalendarMonthlyStats"
 import { computePeriodTradeStats } from "@/lib/periodTradeStats"
 import PlatformCalendarHeader from "@/app/components/platform/PlatformCalendarHeader"
 import MobileWebCalendarMonthSummary from "@/app/components/mobile/calendar/MobileWebCalendarMonthSummary"
+import MobileWebCalendarSelectedDayPanel from "@/app/components/mobile/calendar/MobileWebCalendarSelectedDayPanel"
 import CalendarV2YearView from "@/app/components/calendar/CalendarV2YearView"
 import { buildMobileWebCalendarYearOverview } from "@/lib/mobileWebCalendarYear"
 import { tradeVisibleInCalendarFilters } from "@/lib/calendarTradeVisibility"
@@ -250,6 +251,13 @@ export default function CalendarPage() {
         return
       }
       router.push(tradeAnalysisHref(trade.id))
+    },
+    [router]
+  )
+
+  const handleOpenTrade = useCallback(
+    (trade: { id: string | number }) => {
+      router.push(`/trade/${trade.id}`)
     },
     [router]
   )
@@ -567,6 +575,17 @@ export default function CalendarPage() {
     }
   }, [selectedDate, selectedTrades])
 
+  const selectedDayGross = useMemo(() => {
+    let grossProfit = 0
+    let grossLoss = 0
+    for (const t of selectedTrades) {
+      const pnl = Number(t.pnl) || 0
+      if (pnl > 0) grossProfit += pnl
+      else if (pnl < 0) grossLoss += pnl
+    }
+    return { grossProfit, grossLoss }
+  }, [selectedTrades])
+
   function compactTradeCount(count: number) {
     return count === 1 ? "1 tr" : `${count} tr`
   }
@@ -812,10 +831,35 @@ export default function CalendarPage() {
             )}
           >
 
+            {selectedDate && selectedDayStats ? (
+              <MobileWebCalendarSelectedDayPanel
+                displayDateLabel={formatEST(`${selectedDate}T12:00:00`)}
+                stats={{
+                  totalTradesForDay: selectedDayStats.totalTradesForDay,
+                  totalPnlForDay: selectedDayStats.totalPnlForDay,
+                  winRateForDay: selectedDayStats.winRateForDay,
+                  avgRRForDay: selectedDayStats.avgRRForDay,
+                  winningTrades: selectedDayStats.winningTrades,
+                  losingTrades: selectedDayStats.losingTrades,
+                }}
+                trades={selectedTrades}
+                accountById={accountById}
+                formatPnl={formatPNL}
+                grossProfit={selectedDayGross.grossProfit}
+                grossLoss={selectedDayGross.grossLoss}
+                onOpenTrade={handleOpenTrade}
+                onEditTrade={(t) => setEditingTrade({ ...t })}
+                onDeleteTrade={handleDeleteTrade}
+                onSendTrade={(t) => setSendTradeId(String(t.id))}
+                onAnalyzeTrade={handleAnalyzeTrade}
+                onImageClick={setSelectedImage}
+              />
+            ) : null}
+
             {/* STATS */}
             <div className="tt-calendar-v2-panel tt-calendar-v2-stats-panel">
               {selectedDate && selectedDayStats ? (
-                <>
+                <div className="hidden md:block">
                   <h3 className="tt-calendar-v2-panel-title mb-1">Selected Day Stats</h3>
                   <p className="tt-calendar-v2-panel-subtitle mb-3">
                     {formatEST(`${selectedDate}T12:00:00`)}
@@ -860,7 +904,7 @@ export default function CalendarPage() {
                       <p>Total Points: {formatDecimal(selectedDayStats.totalPointsForDay, 2)}</p>
                     </div>
                   )}
-                </>
+                </div>
               ) : (
                 <>
                   <h3 className="tt-calendar-v2-panel-title mb-3">
@@ -881,7 +925,7 @@ export default function CalendarPage() {
             </div>
 
             {selectedDate ? (
-              <div className="mt-4">
+              <div className="mt-4 hidden md:block">
                 <h3 className="tt-calendar-v2-panel-title mb-2 text-center text-sm md:text-lg">
                   Trades on {formatEST(`${selectedDate}T12:00:00`)}
                 </h3>

@@ -17,4 +17,8 @@
   [data-tt-calendar-v2] .tt-calendar-v2-day-cell {
     min-width: 0;
   }
+
+  [data-tt-calendar-v2] [data-tt-mobile-calendar-selected-day] {
+    min-width: 0;
+  }
 }
