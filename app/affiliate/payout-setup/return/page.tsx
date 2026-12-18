@@ -6,6 +6,8 @@ import { useEffect, useState } from "react"
 import { syncAffiliateConnectStatus } from "@/lib/affiliateConnectSyncClient"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import { submissionPageShell } from "@/lib/submissionFormStyles"
+import { AUTH_UTILITY_MUTED_TEXT_CLASS } from "@/lib/authenticatedUtilityPageShell"
 
 export default function AffiliatePayoutSetupReturnPage() {
   const router = useRouter()
@@ -47,8 +49,10 @@ export default function AffiliatePayoutSetupReturnPage() {
 
   return (
     <>
-      <div className="tt-phase4-dark flex min-h-[50vh] flex-col items-center justify-center bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] px-4 text-center text-white">
-        <p className="text-sm text-gray-300">{message}</p>
+      <div
+        className={`tt-phase4-dark ${submissionPageShell} flex min-h-[50vh] flex-col items-center justify-center text-center`}
+      >
+        <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>{message}</p>
       </div>
     </>
   )

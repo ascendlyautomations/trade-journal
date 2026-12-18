@@ -7,6 +7,17 @@ import { supabase } from "@/lib/supabaseClient"
 import { CSV_SUPPORT_BROKERS } from "@/lib/csvBrokerHint"
 import { submitCsvSupportRequest } from "@/lib/submitCsvSupportRequest"
 import { useUserProfile } from "@/lib/useUserProfile"
+import {
+  submissionFileBrowse,
+  submissionFilePicker,
+  submissionFormCard,
+  submissionInput,
+  submissionLabel,
+  submissionPageShell,
+  submissionSubmitButton,
+  submissionSubtitle,
+  submissionTextarea,
+} from "@/lib/submissionFormStyles"
 
 const SUCCESS_MESSAGE =
   "Thank you for helping improve TradeTraxs. Your CSV sample has been submitted and may be used to support additional brokers/platforms in future updates."
@@ -79,7 +90,7 @@ function CsvSupportForm() {
 
   if (success) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/10 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
+      <div className={`${submissionFormCard} p-6 md:p-8`}>
         <h1 className="text-center text-2xl font-semibold text-blue-300">
           CSV sample received
         </h1>
@@ -89,7 +100,7 @@ function CsvSupportForm() {
         <button
           type="button"
           onClick={() => router.push("/app")}
-          className="mt-8 w-full rounded-xl border border-white/15 bg-white/10 py-3 text-sm font-medium text-white transition hover:bg-white/15"
+          className={`mt-8 w-full ${submissionSubmitButton}`}
         >
           Back to Add Trade
         </button>
@@ -100,23 +111,23 @@ function CsvSupportForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="rounded-2xl border border-white/10 bg-white/10 p-5 md:p-8 shadow-2xl backdrop-blur-xl"
+      className={submissionFormCard}
     >
       <h1 className="text-center text-2xl font-semibold text-blue-300">
         CSV import support
       </h1>
-      <p className="mt-2 mb-6 text-center text-sm text-gray-300">
+      <p className={submissionSubtitle}>
         Share a sample export so we can add support for your broker or platform.
       </p>
 
-      <label className="mb-2 block text-sm text-gray-300">Broker / platform name</label>
+      <label className={submissionLabel}>Broker / platform name</label>
       <input
         type="text"
         list="csv-support-brokers"
         value={brokerName}
         onChange={(e) => setBrokerName(e.target.value)}
         placeholder="e.g. Tradovate, NinjaTrader, TopStep"
-        className="mb-4 w-full rounded-xl border border-white/10 bg-[#111827] px-4 py-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        className={submissionInput}
         required
       />
       <datalist id="csv-support-brokers">
@@ -125,19 +136,19 @@ function CsvSupportForm() {
         ))}
       </datalist>
 
-      <label className="mb-2 block text-sm text-gray-300">Notes (optional)</label>
+      <label className={submissionLabel}>Notes (optional)</label>
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder="Account type, export steps, or anything that helps."
         rows={4}
-        className="mb-4 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        className={submissionTextarea}
       />
 
-      <label className="mb-2 block text-sm text-gray-300">CSV file</label>
-      <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-gray-200 hover:bg-white/15">
+      <label className={submissionLabel}>CSV file</label>
+      <label className={submissionFilePicker}>
         <span className="truncate">{csvFile ? csvFile.name : "Choose a .csv file..."}</span>
-        <span className="shrink-0 rounded bg-white px-3 py-1 text-xs font-medium text-black">
+        <span className={submissionFileBrowse}>
           Browse
         </span>
         <input
@@ -154,7 +165,7 @@ function CsvSupportForm() {
       <button
         type="submit"
         disabled={loading || !brokerName.trim() || !csvFile}
-        className="w-full rounded-xl bg-blue-500 py-3 font-semibold text-white transition hover:bg-blue-600 hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-blue-500 disabled:hover:scale-100"
+        className={`${submissionSubmitButton} hover:scale-[1.01] disabled:hover:scale-100`}
       >
         {loading ? "Submitting..." : "Submit CSV sample"}
       </button>
@@ -165,11 +176,13 @@ function CsvSupportForm() {
 export default function CsvSupportPage() {
   return (
     <>
-      <div className="tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] px-4 py-8 md:px-6 text-white">
+      <div className={`tt-phase4-dark ${submissionPageShell}`}>
         <div className="mx-auto w-full max-w-2xl">
           <Suspense
             fallback={
-              <div className="rounded-2xl border border-white/10 bg-white/10 p-8 text-center text-sm text-gray-400">
+              <div
+                className={`${submissionFormCard} text-center text-sm text-[color:var(--tt-text-muted)]`}
+              >
                 Loading…
               </div>
             }

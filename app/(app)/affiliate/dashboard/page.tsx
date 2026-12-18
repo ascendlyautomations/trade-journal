@@ -31,6 +31,12 @@ import {
   type ReferredSubscriberStatus,
 } from "@/lib/affiliateReferredUserStatus"
 import { AFFILIATE_PRIMARY_BUTTON_CLASS } from "@/lib/affiliateUi"
+import { submissionPageShell } from "@/lib/submissionFormStyles"
+import {
+  AUTH_UTILITY_CARD_NESTED_CLASS,
+  AUTH_UTILITY_MONO_INPUT_CLASS,
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
+} from "@/lib/authenticatedUtilityPageShell"
 import {
   SkeletonAffiliateDashboardPage,
 } from "@/app/components/ui/skeletons"
@@ -279,7 +285,9 @@ export default function AffiliateDashboard() {
 
   return (
     <>
-      <div className="tt-affiliate-dashboard tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white">
+      <div
+        className={`tt-affiliate-dashboard tt-phase4-dark ${submissionPageShell}`}
+      >
         <div className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-8 sm:px-6 md:px-6 lg:p-10 xl:px-8 2xl:px-12">
           {loading ? (
             <SkeletonAffiliateDashboardPage />
@@ -361,7 +369,7 @@ export default function AffiliateDashboard() {
               ) : null}
 
               <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Total earnings</p>
                   <p className="mt-1 text-2xl font-bold text-emerald-400">
                     ${recordedEarnings.toFixed(2)}
@@ -371,11 +379,11 @@ export default function AffiliateDashboard() {
                     commissions.
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Total referrals</p>
                   <p className="mt-1 text-2xl font-bold text-white">{totalReferrals}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Referral code</p>
                   <p className="mt-1 break-all text-sm font-bold text-blue-300">
                     {referralCode || "—"}
@@ -417,7 +425,7 @@ export default function AffiliateDashboard() {
                 <AffiliatePayoutSetupCard affiliateConnect={affiliateConnect} show={showPayoutSetupSection} />
               </div>
 
-              <div className="mb-8 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
+              <div className={`mb-8 ${AUTH_UTILITY_CARD_NESTED_CLASS}`}>
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
                   Share your link
                 </h2>
@@ -429,7 +437,7 @@ export default function AffiliateDashboard() {
                     <input
                       readOnly
                       value={referralLink}
-                      className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0f172a] px-3 py-2 font-mono text-sm text-white"
+                      className={AUTH_UTILITY_MONO_INPUT_CLASS}
                     />
                     <button
                       type="button"
@@ -446,7 +454,9 @@ export default function AffiliateDashboard() {
                 <h2 className="mb-4 text-lg font-semibold text-blue-400">Referred users</h2>
 
                 {sortedReferredUsers.length === 0 ? (
-                  <p className="rounded-xl border border-white/10 bg-white/5 p-6 text-center text-sm text-gray-400">
+                  <p
+                    className={`${AUTH_UTILITY_CARD_NESTED_CLASS} text-center text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}
+                  >
                     You have no referrals yet.
                   </p>
                 ) : (
@@ -454,7 +464,7 @@ export default function AffiliateDashboard() {
                     {sortedReferredUsers.map((u) => (
                       <div
                         key={u.id}
-                        className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md"
+                        className={`${AUTH_UTILITY_CARD_NESTED_CLASS} p-4`}
                       >
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex min-w-0 items-center gap-3">
@@ -537,7 +547,7 @@ export default function AffiliateDashboard() {
                 </div>
               )}
 
-              <section className="mb-8 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-md sm:p-8">
+              <section className={`mb-8 ${AUTH_UTILITY_CARD_NESTED_CLASS} sm:p-8`}>
                 <h2 className="text-lg font-semibold text-white">TradeTraxs Affiliate Program</h2>
                 <p className="mt-3 text-sm leading-relaxed text-gray-300">
                   Share TradeTraxs with your audience and earn commissions when referred traders upgrade to
@@ -589,10 +599,10 @@ export default function AffiliateDashboard() {
                 )}
               </section>
 
-              <section className="rounded-xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-md sm:p-8">
+              <section className={`${AUTH_UTILITY_CARD_NESTED_CLASS} sm:p-8`}>
                 <div className="flex items-start gap-4">
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-400"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-muted)]"
                     aria-hidden
                   >
                     <svg
