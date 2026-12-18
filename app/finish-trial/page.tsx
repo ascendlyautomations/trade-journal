@@ -1,5 +1,6 @@
 "use client"
 
+import "../utilityDesktopTheme.css"
 import { useEffect, useState } from "react"
 import { useBillingEntitlement } from "@/app/components/monetization/BillingEntitlementProvider"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
@@ -32,6 +33,18 @@ import {
 } from "@/lib/creatorAccess"
 import { LOADING_COPY } from "@/lib/loadingCopy"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import {
+  AUTH_FLOW_PAGE_CENTER_CLASS,
+  AUTH_FLOW_PAGE_SHELL_CLASS,
+} from "@/lib/authenticatedFlowPageShell"
+import {
+  AUTH_UTILITY_CARD_CLASS,
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
+  AUTH_UTILITY_POSITIVE_CLASS,
+  AUTH_UTILITY_TITLE_CLASS,
+  AUTH_UTILITY_BODY_CLASS,
+  AUTH_UTILITY_NEGATIVE_CLASS,
+} from "@/lib/authenticatedUtilityPageShell"
 
 export default function FinishTrialPage() {
   const router = useRouter()
@@ -132,15 +145,15 @@ export default function FinishTrialPage() {
 
   if (loading || !user || !profile || !needsSubscriptionCheckout(profile)) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4 text-gray-300">
-        {LOADING_COPY.finishTrial}
+      <div className={`tt-phase4-dark ${AUTH_FLOW_PAGE_SHELL_CLASS} ${AUTH_FLOW_PAGE_CENTER_CLASS}`}>
+        <p className={AUTH_UTILITY_MUTED_TEXT_CLASS}>{LOADING_COPY.finishTrial}</p>
       </div>
     )
   }
 
   if (billing.status !== "ready" || billing.snapshot?.traxProActive) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0b1f3a] px-4">
+      <div className={`tt-phase4-dark ${AUTH_FLOW_PAGE_SHELL_CLASS} ${AUTH_FLOW_PAGE_CENTER_CLASS}`}>
         {billing.status === "error" ? (
           <EntitlementStatusNotice
             status="error"
@@ -148,28 +161,33 @@ export default function FinishTrialPage() {
             className="max-w-md"
           />
         ) : (
-          <p className="text-gray-300">{LOADING_COPY.finishTrial}</p>
+          <p className={AUTH_UTILITY_MUTED_TEXT_CLASS}>{LOADING_COPY.finishTrial}</p>
         )}
       </div>
     )
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-16 text-white">
+    <div
+      className={`tt-phase4-dark ${AUTH_FLOW_PAGE_SHELL_CLASS} relative flex min-h-[var(--app-viewport-height,100dvh)] items-center justify-center px-4 py-16`}
+    >
       <img
         src="/tradetrax-bg.webp"
         alt=""
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover opacity-40"
         aria-hidden
       />
-      <div className="absolute inset-0 bg-black/70" aria-hidden />
+      <div
+        className="absolute inset-0 bg-[color:var(--tt-page)]/85"
+        aria-hidden
+      />
 
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-white/10 bg-[#0f172a]/95 p-8 shadow-2xl backdrop-blur-md">
-        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-300">
+      <div className={`relative z-10 w-full max-w-lg ${AUTH_UTILITY_CARD_CLASS}`}>
+        <p className={`text-sm font-semibold uppercase tracking-wide ${AUTH_UTILITY_POSITIVE_CLASS}`}>
           You&apos;re all set
         </p>
-        <h1 className="mt-2 text-3xl font-bold text-blue-300">Your profile is ready</h1>
-        <p className="mt-4 text-sm leading-relaxed text-gray-300">
+        <h1 className={`mt-2 ${AUTH_UTILITY_TITLE_CLASS}`}>Your profile is ready</h1>
+        <p className={`mt-4 leading-relaxed ${AUTH_UTILITY_BODY_CLASS}`}>
           Continue on the Free plan anytime, or unlock {TRADETRAXS_PRO_PLAN.name}
           {purchase.headline ? ` with a ${purchase.offerSummary}` : ""}.{" "}
           {TRADETRAXS_PRO_PLAN.description}
@@ -188,7 +206,9 @@ export default function FinishTrialPage() {
         </div>
 
         {error ? (
-          <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+          <p
+            className={`mt-4 rounded-lg border border-[color:var(--tt-negative)]/30 bg-[color-mix(in_srgb,var(--tt-negative)_12%,transparent)] px-3 py-2 text-sm ${AUTH_UTILITY_NEGATIVE_CLASS}`}
+          >
             {error}
           </p>
         ) : null}
@@ -212,7 +232,7 @@ export default function FinishTrialPage() {
           </Button>
         </div>
 
-        <p className="mt-4 text-center text-xs text-gray-400">
+        <p className={`mt-4 text-center text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
           No pressure. Upgrade whenever you&apos;re ready.
         </p>
       </div>

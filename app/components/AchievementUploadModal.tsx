@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { supabase } from "@/lib/supabaseClient"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
@@ -1190,7 +1191,7 @@ export default function AchievementUploadModal({
       closeDisabled={busy}
       overlayClassName="z-[150] bg-black/75 backdrop-blur-md"
       backdropClassName="bg-transparent"
-      panelClassName="max-w-3xl rounded-2xl border-white/10 bg-gradient-to-br from-[#0f172a] via-[#0b1532] to-[#0a2230] shadow-2xl shadow-blue-900/20"
+      panelClassName={`max-w-3xl ${AUTH_MODAL_PANEL_BASE_CLASS} shadow-2xl`}
       headerClassName="border-white/10 px-4 pb-3 pt-4 sm:px-6"
       bodyClassName="px-4 sm:px-6"
       footerClassName="border-white/10 px-4 py-4 sm:px-6"

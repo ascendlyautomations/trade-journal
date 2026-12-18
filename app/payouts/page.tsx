@@ -34,6 +34,9 @@ import {
   AUTH_UTILITY_CARD_NESTED_CLASS,
   AUTH_UTILITY_GHOST_BUTTON_CLASS,
   AUTH_UTILITY_MUTED_TEXT_CLASS,
+  AUTH_UTILITY_SECTION_LABEL_CLASS,
+  AUTH_UTILITY_TITLE_CLASS,
+  AUTH_UTILITY_LINK_UNDERLINE_CLASS,
 } from "@/lib/authenticatedUtilityPageShell"
 
 function formatMoney(n: number): string {
@@ -279,10 +282,10 @@ export default function AffiliatePayoutsPage() {
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:p-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <Link href="/affiliate/dashboard" className="text-sm text-blue-300 hover:text-blue-200">
+              <Link href="/affiliate/dashboard" className={`text-sm ${AUTH_UTILITY_LINK_UNDERLINE_CLASS}`}>
                 ← Affiliate dashboard
               </Link>
-              <h1 className="mt-2 text-2xl font-bold text-blue-300 sm:text-3xl">
+              <h1 className={`mt-2 ${AUTH_UTILITY_TITLE_CLASS}`}>
                 Payouts
               </h1>
               <p className="mt-1 text-sm text-gray-400">
@@ -400,7 +403,7 @@ export default function AffiliatePayoutsPage() {
               {!isActiveAffiliate ? (
                 <div className="mb-8 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-4 text-sm text-amber-50">
                   You need an active affiliate referral code before you can request payouts.{" "}
-                  <Link href="/affiliate/dashboard" className="font-medium text-blue-300 underline hover:text-blue-200">
+                  <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_UNDERLINE_CLASS}>
                     Open the Affiliate Dashboard
                   </Link>{" "}
                   to apply or finish setup.
@@ -408,7 +411,7 @@ export default function AffiliatePayoutsPage() {
               ) : referralCode && !affiliateRowId ? (
                 <div className="mb-8 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-4 text-sm text-amber-50">
                   Your affiliate profile isn&apos;t fully linked yet. Contact support or visit{" "}
-                  <Link href="/affiliate/dashboard" className="font-medium text-blue-300 underline hover:text-blue-200">
+                  <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_UNDERLINE_CLASS}>
                     Affiliate Dashboard
                   </Link>
                   . Payout requests unlock once your account is connected.
@@ -419,7 +422,7 @@ export default function AffiliatePayoutsPage() {
                 <div className="mb-8 rounded-xl border border-violet-500/35 bg-violet-500/10 px-4 py-3 text-sm text-violet-100">
                   Complete <strong className="text-white">Stripe payout setup</strong> before requesting a
                   payout.{" "}
-                  <Link href="/affiliate/dashboard" className="font-medium text-blue-300 underline hover:text-blue-200">
+                  <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_UNDERLINE_CLASS}>
                     Open Affiliate Dashboard
                   </Link>{" "}
                   and use <span className="font-medium text-white">Complete payout setup</span>.
@@ -488,7 +491,7 @@ export default function AffiliatePayoutsPage() {
 
                 {pendingList.length > 0 ? (
                   <section>
-                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-blue-300">
+                    <h2 className={`mb-3 ${AUTH_UTILITY_SECTION_LABEL_CLASS}`}>
                       Pending
                     </h2>
                     <div className="space-y-2">
@@ -501,7 +504,7 @@ export default function AffiliatePayoutsPage() {
 
                 {approvedList.length > 0 ? (
                   <section>
-                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-blue-300">
+                    <h2 className={`mb-3 ${AUTH_UTILITY_SECTION_LABEL_CLASS}`}>
                       Approved (awaiting payout)
                     </h2>
                     <div className="space-y-2">

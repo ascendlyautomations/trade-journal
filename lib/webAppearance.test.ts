@@ -15,9 +15,10 @@ test("default appearance is dark", () => {
   assert.equal(appearanceForPath("/dashboard", null), "dark")
 })
 
-test("stored light and OG are preserved", () => {
+test("stored light, OG, and custom are preserved", () => {
   assert.equal(parseWebAppearance("light"), "light")
   assert.equal(parseWebAppearance("og"), "og")
+  assert.equal(parseWebAppearance("custom"), "custom")
   assert.equal(appearanceForPath("/trades", "light"), "light")
   assert.equal(appearanceForPath("/settings", "og"), "og")
 })
@@ -39,8 +40,6 @@ test("public, auth, and onboarding paths do not take an appearance", () => {
     "/login/forgot",
     "/reset-password",
     "/onboarding",
-    "/choose-plan",
-    "/finish-trial",
     "/privacy",
     "/terms",
     "/affiliate",
@@ -52,6 +51,14 @@ test("public, auth, and onboarding paths do not take an appearance", () => {
   ]) {
     assert.equal(shouldApplyWebAppearance(path), false, path)
     assert.equal(appearanceForPath(path, "light"), null, path)
+  }
+})
+
+test("standalone checkout flows keep a stored appearance", () => {
+  for (const path of ["/choose-plan", "/finish-trial", "/banned"]) {
+    assert.equal(shouldApplyWebAppearance(path), true, path)
+    assert.equal(appearanceForPath(path, "light"), "light", path)
+    assert.equal(appearanceForPath(path, "custom"), "custom", path)
   }
 })
 
@@ -131,6 +138,12 @@ test("pre-hydration boot leaves public and auth pages unthemed", () => {
   assert.equal(runBoot("/", "dark").themeColor, "#0b1f3a")
 })
 
+test("pre-hydration boot paints stored appearance on checkout and banned flows", () => {
+  assert.equal(runBoot("/finish-trial", "light").appearance, "light")
+  assert.equal(runBoot("/choose-plan", "og").appearance, "og")
+  assert.equal(runBoot("/banned", "dark").appearance, "dark")
+})
+
 test("pre-hydration boot skips the native shell", () => {
   assert.equal(runBoot("/dashboard", "light", true).appearance, null)
 })
@@ -139,5 +152,6 @@ test("appearance switching is a stored value change", () => {
   assert.equal(appearanceForPath("/settings", "dark"), "dark")
   assert.equal(appearanceForPath("/settings", "light"), "light")
   assert.equal(appearanceForPath("/settings", "og"), "og")
+  assert.equal(appearanceForPath("/settings", "custom"), "custom")
   assert.equal(appearanceForPath("/settings", "dark"), "dark")
 })

@@ -8,8 +8,8 @@ import {
   AUTH_UTILITY_MUTED_TEXT_CLASS,
   AUTH_UTILITY_PAGE_PAD_CLASS,
   AUTH_UTILITY_PAGE_SHELL_CLASS,
+  AUTH_UTILITY_TITLE_COMPACT_CLASS,
 } from "@/lib/authenticatedUtilityPageShell"
-import { PAGE_HEADING_CENTERED_CLASS } from "@/lib/pageHeadingStyles"
 
 export const submissionPageShell = `${AUTH_UTILITY_PAGE_SHELL_CLASS} ${AUTH_UTILITY_PAGE_PAD_CLASS}`
 
@@ -19,7 +19,7 @@ export const submissionFormCard = AUTH_UTILITY_CARD_CLASS
 
 export const submissionHistoryCard = AUTH_UTILITY_CARD_NESTED_CLASS
 
-export const submissionTitle = PAGE_HEADING_CENTERED_CLASS
+export const submissionTitle = `text-center ${AUTH_UTILITY_TITLE_COMPACT_CLASS} md:text-3xl`
 
 export const submissionSubtitle = `mt-2 mb-6 text-center text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`
 

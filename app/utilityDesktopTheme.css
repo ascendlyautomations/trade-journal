@@ -29,6 +29,80 @@ html[data-tt-appearance="og"] .tt-auth-utility-page {
   );
 }
 
+/* Utility typography — all breakpoints + custom appearance vars */
+html[data-tt-appearance] .tt-auth-utility-page :is(
+    .text-white,
+    .text-gray-100,
+    .text-white\/70,
+    .text-white\/80
+  ) {
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance] .tt-auth-utility-page :is(.text-gray-200, .text-gray-300) {
+  color: var(--tt-text-secondary);
+}
+
+html[data-tt-appearance] .tt-auth-utility-page .text-gray-400 {
+  color: var(--tt-text-muted);
+}
+
+html[data-tt-appearance] .tt-auth-utility-page :is(
+    .text-blue-100,
+    .text-blue-200,
+    .text-blue-300,
+    .text-blue-400,
+    .hover\:text-blue-200:hover
+  ) {
+  color: var(--tt-accent);
+}
+
+html[data-tt-appearance] .tt-auth-utility-page :is(
+    .text-green-400,
+    .text-emerald-300,
+    .text-emerald-400,
+    .text-emerald-50,
+    .text-emerald-100,
+    .text-emerald-200
+  ) {
+  color: var(--tt-positive);
+}
+
+html[data-tt-appearance] .tt-auth-utility-page :is(.text-red-300, .text-red-400) {
+  color: var(--tt-negative);
+}
+
+html[data-tt-appearance] .tt-auth-flow-page {
+  background-color: var(--tt-page);
+  background-image: none;
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="og"] .tt-auth-flow-page {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 45%,
+    #065f46 100%
+  );
+}
+
+html[data-tt-appearance] .tt-auth-modal-panel {
+  background-color: var(--tt-surface);
+  border-color: var(--tt-border);
+  color: var(--tt-text);
+  background-image: none;
+}
+
+html[data-tt-appearance="og"] .tt-auth-modal-panel:not(.tt-auth-modal-panel--flat) {
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #0b1532 48%,
+    #0a2230 100%
+  );
+}
+
 @media (min-width: 1200px) {
   html[data-tt-appearance="dark"] :is(
     .tt-phase4-dark,

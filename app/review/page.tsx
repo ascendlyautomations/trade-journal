@@ -14,6 +14,9 @@ import { submissionPageShell } from "@/lib/submissionFormStyles"
 import {
   AUTH_UTILITY_CARD_NESTED_CLASS,
   AUTH_UTILITY_GHOST_BUTTON_CLASS,
+  AUTH_UTILITY_TITLE_CLASS,
+  AUTH_UTILITY_BODY_CLASS,
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
 } from "@/lib/authenticatedUtilityPageShell"
 
 const TRADES_PER_PAGE = 50
@@ -122,7 +125,7 @@ export default function ReviewPage() {
           className={`tt-phase4-dark ${submissionPageShell} flex items-center justify-center`}
         >
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-blue-300">No trades left to review 🎉</h1>
+            <h1 className={AUTH_UTILITY_TITLE_CLASS}>No trades left to review 🎉</h1>
             <button
               type="button"
               onClick={() => router.push("/app")}
@@ -143,7 +146,7 @@ export default function ReviewPage() {
         <div className="mx-auto w-full min-w-0 max-w-[1600px] p-4 md:p-8 md:px-6 xl:px-8 2xl:px-12">
           <div className="mb-6 md:flex md:items-center md:justify-between md:gap-3">
             <div className="md:hidden">
-              <h1 className="text-2xl font-bold leading-tight text-blue-300">
+              <h1 className={`${AUTH_UTILITY_TITLE_CLASS} leading-tight`}>
                 Review CSV Import
               </h1>
               <p className="mt-1 text-sm font-medium text-gray-300">
@@ -168,7 +171,7 @@ export default function ReviewPage() {
               </div>
             </div>
 
-            <h1 className="hidden text-2xl font-bold text-blue-300 md:block">
+            <h1 className={`hidden ${AUTH_UTILITY_TITLE_CLASS} md:block`}>
               Review CSV Inputs ({trades.length} pending)
             </h1>
             <div className="hidden items-center gap-2 md:flex">

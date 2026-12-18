@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import { CHOOSE_PLAN_PAGE_METADATA } from "@/lib/seoAppPages"
+import "../utilityDesktopTheme.css"
 
 export const metadata: Metadata = CHOOSE_PLAN_PAGE_METADATA
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = CHOOSE_PLAN_PAGE_METADATA
  */
 export default function ChoosePlanLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46]">
+    <div className="tt-phase4-dark tt-auth-flow-page min-h-[var(--app-viewport-height,100dvh)] w-full">
       {children}
     </div>
   )

@@ -30,3 +30,25 @@ export const AUTH_UTILITY_GHOST_BUTTON_CLASS =
 
 export const AUTH_UTILITY_MONO_INPUT_CLASS =
   "min-w-0 flex-1 rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-2.5 font-mono text-sm text-[color:var(--tt-text-secondary)]"
+
+export const AUTH_UTILITY_TITLE_CLASS =
+  "text-2xl font-bold text-[color:var(--tt-accent)] sm:text-3xl"
+
+export const AUTH_UTILITY_TITLE_COMPACT_CLASS =
+  "text-2xl font-semibold text-[color:var(--tt-accent)]"
+
+export const AUTH_UTILITY_SECTION_LABEL_CLASS =
+  "text-sm font-semibold uppercase tracking-wide text-[color:var(--tt-accent)]"
+
+export const AUTH_UTILITY_BODY_CLASS = "text-sm text-[color:var(--tt-text-secondary)]"
+
+export const AUTH_UTILITY_EMPHASIS_CLASS = "font-semibold text-[color:var(--tt-text)]"
+
+export const AUTH_UTILITY_POSITIVE_CLASS = "text-[color:var(--tt-positive)]"
+
+export const AUTH_UTILITY_NEGATIVE_CLASS = "text-[color:var(--tt-danger)]"
+
+export const AUTH_UTILITY_PRIMARY_BUTTON_CLASS =
+  "rounded-xl bg-[color:var(--tt-accent)] px-5 py-2.5 text-sm font-semibold text-[color:var(--tt-on-accent)] transition hover:bg-[color:var(--tt-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[color:var(--tt-accent)]"
+
+export const AUTH_UTILITY_LINK_UNDERLINE_CLASS = `${AUTH_UTILITY_LINK_CLASS} underline`

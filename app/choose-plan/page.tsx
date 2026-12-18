@@ -6,6 +6,8 @@ import { useUserProfile } from "@/lib/useUserProfile"
 import { profileNeedsOnboarding } from "@/lib/profileOnboardingGate"
 import { resolvePostAuthAppPath } from "@/lib/subscriptionAccess"
 import { getPendingCreatorCode, buildCreatorSignupPath } from "@/lib/creatorAccess"
+import { AUTH_UTILITY_MUTED_TEXT_CLASS } from "@/lib/authenticatedUtilityPageShell"
+import { AUTH_FLOW_PAGE_CENTER_CLASS } from "@/lib/authenticatedFlowPageShell"
 
 /** Legacy route — standard signup no longer stops here; send users forward. */
 export default function ChoosePlanPage() {
@@ -33,8 +35,8 @@ export default function ChoosePlanPage() {
   }, [loading, user, profile, router])
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 text-gray-300">
-      Continuing…
+    <div className={`${AUTH_FLOW_PAGE_CENTER_CLASS} px-4`}>
+      <p className={AUTH_UTILITY_MUTED_TEXT_CLASS}>Continuing…</p>
     </div>
   )
 }

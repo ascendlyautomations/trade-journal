@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { supabase } from "@/lib/supabaseClient"
 import {
@@ -344,7 +345,7 @@ export default function ShareToConversationsModal({
         showCloseButton={false}
         overlayClassName="z-[9999] bg-black/50 backdrop-blur-sm"
         backdropClassName="bg-transparent"
-        panelClassName="max-w-[400px] rounded-xl border-white/10 bg-[#0f172a]"
+        panelClassName={`max-w-[400px] ${AUTH_MODAL_PANEL_BASE_CLASS}`}
         headerClassName="border-white/10 px-4 py-4"
         bodyClassName="px-4"
         footerClassName="border-white/10 px-4 py-4"

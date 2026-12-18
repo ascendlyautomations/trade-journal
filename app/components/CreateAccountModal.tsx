@@ -17,6 +17,7 @@ import {
   type AccountType,
 } from "@/lib/createAccountForm"
 import type { TradingAccountPropFirmRules } from "@/lib/tradingAccounts"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import CustomSelect from "@/app/components/CustomSelect"
 import { SELECT_MODAL_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
@@ -367,7 +368,7 @@ export default function CreateAccountModal({
       closeDisabled={isSaving}
       overlayClassName={cn("bg-black/60 backdrop-blur-sm", overlayClassName)}
       backdropClassName="bg-transparent"
-      panelClassName="max-w-lg rounded-2xl border-white/10 bg-[#152238] sm:max-w-xl"
+      panelClassName={`max-w-lg sm:max-w-xl ${AUTH_MODAL_PANEL_BASE_CLASS}`}
       headerClassName="border-white/10 px-6 pb-4 pt-6"
       bodyClassName="px-6"
       footerClassName="border-white/10 px-6 py-4"

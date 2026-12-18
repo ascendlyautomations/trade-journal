@@ -17,7 +17,9 @@ import {
   submissionSubmitButton,
   submissionSubtitle,
   submissionTextarea,
+  submissionTitle,
 } from "@/lib/submissionFormStyles"
+import { AUTH_UTILITY_POSITIVE_CLASS } from "@/lib/authenticatedUtilityPageShell"
 
 const SUCCESS_MESSAGE =
   "Thank you for helping improve TradeTraxs. Your CSV sample has been submitted and may be used to support additional brokers/platforms in future updates."
@@ -91,10 +93,10 @@ function CsvSupportForm() {
   if (success) {
     return (
       <div className={`${submissionFormCard} p-6 md:p-8`}>
-        <h1 className="text-center text-2xl font-semibold text-blue-300">
-          CSV sample received
-        </h1>
-        <p className="mt-6 text-center text-sm leading-relaxed text-emerald-100/95">
+        <h1 className={submissionTitle}>CSV sample received</h1>
+        <p
+          className={`mt-6 text-center text-sm leading-relaxed ${AUTH_UTILITY_POSITIVE_CLASS}`}
+        >
           {SUCCESS_MESSAGE}
         </p>
         <button
@@ -113,9 +115,7 @@ function CsvSupportForm() {
       onSubmit={(e) => void handleSubmit(e)}
       className={submissionFormCard}
     >
-      <h1 className="text-center text-2xl font-semibold text-blue-300">
-        CSV import support
-      </h1>
+      <h1 className={submissionTitle}>CSV import support</h1>
       <p className={submissionSubtitle}>
         Share a sample export so we can add support for your broker or platform.
       </p>
