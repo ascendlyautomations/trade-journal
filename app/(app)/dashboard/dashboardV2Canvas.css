@@ -176,7 +176,7 @@
   font-weight: var(--tt-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--tt-text-muted);
+  color: var(--tt-text);
   margin: 0 0 0.5rem;
 }
 
@@ -185,7 +185,7 @@
   font-weight: var(--tt-weight-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--tt-text-tertiary);
+  color: var(--tt-text);
   margin-bottom: 0.5rem;
 }
 

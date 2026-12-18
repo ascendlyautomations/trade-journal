@@ -364,7 +364,7 @@ body:has([data-tt-calendar-v2]) :is(
   font-weight: var(--tt-weight-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--tt-text-accent, var(--tt-text-link));
+  color: var(--tt-text);
 }
 
 [data-tt-calendar-v2] .tt-calendar-v2-stats-section--divider {
