@@ -11,7 +11,7 @@
   padding-top: 0.5rem;
 }
 
-html[data-tt-appearance="tradetraxs-og"] [data-tt-achievements-v2].tt-achievements-v2-page {
+html[data-tt-appearance="og"] [data-tt-achievements-v2].tt-achievements-v2-page {
   background-image: linear-gradient(
     135deg,
     #0f172a 0%,
@@ -29,7 +29,7 @@ body:has([data-tt-achievements-v2]) :is(
   background-image: none;
 }
 
-html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-achievements-v2])
+html[data-tt-appearance="og"] body:has([data-tt-achievements-v2])
   :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-achievements-v2])) {
   background-image: linear-gradient(
     135deg,
