@@ -107,7 +107,10 @@ import SettingsPrivacySection from "@/app/components/settings/SettingsPrivacySec
 import SettingsProfileEditor from "@/app/components/settings/SettingsProfileEditor"
 import SettingsAccountSecurity from "@/app/components/settings/SettingsAccountSecurity"
 import SettingsAppearancePanel from "@/app/components/settings/SettingsAppearancePanel"
-import { SETTINGS_V2_CARD } from "@/app/components/settings/settingsV2Chrome"
+import {
+  SETTINGS_V2_CARD,
+  SETTINGS_V2_EMBED,
+} from "@/app/components/settings/settingsV2Chrome"
 import VaultHome from "../components/vault/VaultHome"
 import StoryArchiveHome from "../components/story/StoryArchiveHome"
 import { readSettingsProfileCache } from "@/lib/settingsProfileCache"
@@ -126,7 +129,7 @@ import {
 } from "@/lib/settings/settingsHash"
 import {
   SETTINGS_V2_NAV_SECTIONS,
-  settingsMainPanelUsesWideLayout,
+  settingsMainPanelWidthClass,
   settingsSectionTitleForTab,
 } from "@/lib/settings/settingsNavConfig"
 import SettingsV2DesktopNav from "@/app/components/settings/SettingsV2DesktopNav"
@@ -1145,7 +1148,7 @@ export default function SettingsPage() {
     )
   }
 
-  const mainPanelWide = settingsMainPanelUsesWideLayout(activeTab)
+  const mainPanelWidthClass = settingsMainPanelWidthClass(activeTab)
   const recognizedPro = planGate.access === "pro"
   const planHeadline =
     planGate.access === "unknown" ? "Checking plan…" : recognizedPro ? "Pro" : "Free"
@@ -1215,9 +1218,9 @@ export default function SettingsPage() {
           </MobileWebViewport>
 
           <div
-            className={`tt-settings-v2-main${
-              mainPanelWide ? " tt-settings-v2-main--wide" : ""
-            }${isNativeIos ? "" : " max-md:px-3 max-md:pb-6"}${
+            className={`tt-settings-v2-main ${mainPanelWidthClass}${
+              isNativeIos ? "" : " max-md:px-3 max-md:pb-6"
+            }${
               !isNativeIos && !mobileSectionOpen ? " max-md:hidden" : ""
             }`}
           >
@@ -1262,13 +1265,13 @@ export default function SettingsPage() {
             ) : null}
 
             {activeTab === "vault" && (
-              <div className={SETTINGS_V2_CARD}>
+              <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--vault`}>
                 <VaultHome />
               </div>
             )}
 
             {activeTab === "story-archive" && (
-              <div className={SETTINGS_V2_CARD}>
+              <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--story-archive`}>
                 <StoryArchiveHome />
               </div>
             )}

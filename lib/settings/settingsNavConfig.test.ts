@@ -4,6 +4,7 @@ import {
   SETTINGS_V2_NAV_SECTIONS,
   getSettingsPanelMeta,
   settingsMainPanelUsesWideLayout,
+  settingsMainPanelWidthTier,
 } from "./settingsNavConfig.ts"
 
 describe("SETTINGS_V2_NAV_SECTIONS", () => {
@@ -50,6 +51,24 @@ describe("getSettingsPanelMeta", () => {
 describe("settingsMainPanelUsesWideLayout", () => {
   it("widens broker and trading account panels", () => {
     assert.equal(settingsMainPanelUsesWideLayout("broker-integrations"), true)
-    assert.equal(settingsMainPanelUsesWideLayout("profile"), false)
+    assert.equal(settingsMainPanelUsesWideLayout("profile"), true)
+    assert.equal(settingsMainPanelUsesWideLayout("account"), false)
+  })
+})
+
+describe("settingsMainPanelWidthTier", () => {
+  it("assigns full width to broker and trading accounts", () => {
+    assert.equal(settingsMainPanelWidthTier("broker-integrations"), "full")
+    assert.equal(settingsMainPanelWidthTier("trading-accounts"), "full")
+  })
+
+  it("assigns wide to profile and privacy", () => {
+    assert.equal(settingsMainPanelWidthTier("profile"), "wide")
+    assert.equal(settingsMainPanelWidthTier("privacy"), "wide")
+  })
+
+  it("keeps account and appearance comfortable", () => {
+    assert.equal(settingsMainPanelWidthTier("account"), "comfortable")
+    assert.equal(settingsMainPanelWidthTier("appearance"), "comfortable")
   })
 })
