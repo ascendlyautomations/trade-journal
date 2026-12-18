@@ -256,6 +256,8 @@ export default function NotificationPreferencesSettingsSection({
 
   if (!preferences) return null
 
+  const prefs = preferences
+
   const masterToggle =
     layout === "sidebar" ? (
       <SettingsToggle
@@ -291,7 +293,7 @@ export default function NotificationPreferencesSettingsSection({
             key={item.key}
             label={item.label}
             description={item.description}
-            checked={Boolean(preferences[item.key])}
+            checked={Boolean(prefs[item.key])}
             disabled={controlsDisabled || savingKey === item.key}
             onChange={(next) => void handleToggle(item.key, next)}
           />
@@ -348,7 +350,7 @@ export default function NotificationPreferencesSettingsSection({
               key={item.key}
               label={item.label}
               description={item.description}
-              checked={Boolean(preferences[item.key])}
+              checked={Boolean(prefs[item.key])}
               disabled={controlsDisabled || savingKey === item.key}
               onChange={(next) => void handleToggle(item.key, next)}
             />
