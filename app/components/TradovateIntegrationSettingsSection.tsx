@@ -271,6 +271,7 @@ export default function TradovateIntegrationSettingsSection({
   }
 
   function connectionIsExpanded(connectionId: string): boolean {
+    if (useV2) return expandedConnections[connectionId] !== false
     return expandedConnections[connectionId] === true
   }
 
@@ -509,7 +510,7 @@ export default function TradovateIntegrationSettingsSection({
     ? "Connect Another Login"
     : "Connect Tradovate"
   const connectButtonClass = useV2
-    ? SETTINGS_V2_BTN_SECONDARY
+    ? `${SETTINGS_V2_BTN_SECONDARY} px-3 py-2 text-sm`
     : "rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
 
   const Root = useV2 ? "div" : "section"
@@ -559,14 +560,16 @@ export default function TradovateIntegrationSettingsSection({
             const isConnected = connection.connected
             const expanded = useV2 ? connectionIsExpanded(connection.id) : true
             const accountRowClass = useV2
-              ? "tt-settings-v2-account-row"
+              ? "tt-settings-v2-broker-account-row"
               : "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2"
-            const refreshClass = useV2 ? SETTINGS_V2_BTN_SECONDARY : "rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
+            const refreshClass = useV2
+              ? `${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`
+              : "rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
             const importClass = useV2
-              ? `w-full sm:w-auto ${SETTINGS_V2_BTN_PRIMARY}`
+              ? `${SETTINGS_V2_BTN_PRIMARY} px-2.5 py-1.5 text-xs`
               : "rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200"
             const manageClass = useV2
-              ? SETTINGS_V2_BTN_SECONDARY
+              ? `${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`
               : "rounded-lg border border-blue-400/40 bg-blue-500/10 px-3 py-1.5 text-xs text-blue-200"
 
             return (
@@ -574,26 +577,38 @@ export default function TradovateIntegrationSettingsSection({
                 key={connection.id}
                 className={useV2 ? "tt-settings-v2-broker-login-card" : "rounded-xl border border-white/10 bg-black/20 p-4"}
               >
-                <button
-                  type="button"
-                  className={useV2 ? "tt-settings-v2-broker-card-trigger" : "hidden"}
-                  aria-expanded={expanded}
-                  onClick={() => toggleConnectionExpanded(connection.id)}
-                >
-                  <span className="min-w-0 flex-1 text-left">
-                    <span className="tt-settings-v2-list-row-title block">
-                      {connection.label}
-                    </span>
-                    <span className="tt-settings-v2-list-row-sub block">
-                      {isConnected
-                        ? `${brokerAccounts.length} broker account${brokerAccounts.length === 1 ? "" : "s"}`
-                        : connection.status}
-                    </span>
-                  </span>
-                  <span className="tt-settings-v2-broker-chevron" aria-hidden>
-                    {expanded ? "▴" : "▾"}
-                  </span>
-                </button>
+                {useV2 ? (
+                  <div className="tt-settings-v2-broker-login-header">
+                    <div className="min-w-0">
+                      <p className="tt-settings-v2-list-row-title">{connection.label}</p>
+                      <p className="tt-settings-v2-list-row-sub">
+                        {isConnected ? (
+                          <span className="tt-settings-v2-broker-status tt-settings-v2-broker-status--connected">
+                            Connected
+                          </span>
+                        ) : (
+                          <span className="tt-settings-v2-broker-status">{connection.status}</span>
+                        )}
+                        {isConnected ? (
+                          <span>
+                            {" "}
+                            · {brokerAccounts.length} account
+                            {brokerAccounts.length === 1 ? "" : "s"}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="hidden"
+                    aria-expanded={expanded}
+                    onClick={() => toggleConnectionExpanded(connection.id)}
+                  >
+                    {connection.label}
+                  </button>
+                )}
 
                 {!useV2 ? (
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -635,7 +650,11 @@ export default function TradovateIntegrationSettingsSection({
                       ) : null}
                       <ActionButton
                         type="button"
-                        className={useV2 ? SETTINGS_V2_BTN_DESTRUCTIVE : "rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"}
+                        className={
+                          useV2
+                            ? `${SETTINGS_V2_BTN_DESTRUCTIVE} px-2.5 py-1.5 text-xs`
+                            : "rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white"
+                        }
                         disabled={busy}
                         onClick={() => setDisconnectTargetId(connection.id)}
                       >
@@ -685,7 +704,7 @@ export default function TradovateIntegrationSettingsSection({
                                       <p className="tt-settings-v2-list-row-sub">Not linked</p>
                                     )}
                                   </div>
-                                  <div className="mt-2 flex w-full flex-col gap-2 sm:mt-0 sm:w-auto sm:flex-row">
+                                  <div className="tt-settings-v2-broker-account-row__actions">
                                     {linked ? (
                                       <ActionButton
                                         type="button"

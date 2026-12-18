@@ -1,14 +1,17 @@
 "use client"
 
-import { useMemo } from "react"
 import TradovateIntegrationSettingsSection from "@/app/components/TradovateIntegrationSettingsSection"
 import RithmicIntegrationSettingsSection from "@/app/components/RithmicIntegrationSettingsSection"
 import BrokerIntegrationsDisclaimer from "@/app/components/settings/broker/BrokerIntegrationsDisclaimer"
 import BrokerIntegrationsComingSoon from "@/app/components/settings/broker/BrokerIntegrationsComingSoon"
-import BrokerIntegrationCollapsibleCard from "@/app/components/settings/broker/BrokerIntegrationCollapsibleCard"
+import BrokerIntegrationProviderSection from "@/app/components/settings/broker/BrokerIntegrationProviderSection"
 import {
+  SETTINGS_V2_CALLOUT,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_PAGE_STACK,
+  SETTINGS_V2_CARD_PAD_COMPACT,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_PANEL_SECTION,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
@@ -16,42 +19,38 @@ type Props = {
 }
 
 export default function SettingsBrokerIntegrationsWorkspace({ userId }: Props) {
-  const tradovateSummary = useMemo(
-    () => "Connect Tradovate logins, link accounts, and import trades on demand.",
-    []
-  )
-  const rithmicSummary = useMemo(
-    () =>
-      "Available when enabled for your environment. Uses the same link and import contracts as Tradovate.",
-    []
-  )
-
   return (
-    <div
-      className={SETTINGS_V2_PAGE_STACK}
+    <article
+      className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`}
       data-testid="settings.broker-integrations"
     >
-      <section className={SETTINGS_V2_CARD}>
+      <div className={SETTINGS_V2_CALLOUT}>
         <BrokerIntegrationsDisclaimer />
-      </section>
+      </div>
 
-      <BrokerIntegrationCollapsibleCard
-        testId="brokerIntegrations.section.tradovate"
-        title="Tradovate"
-        summary={tradovateSummary}
-      >
-        <TradovateIntegrationSettingsSection userId={userId} presentation="settings-v2" />
-      </BrokerIntegrationCollapsibleCard>
+      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+        <BrokerIntegrationProviderSection
+          brand="tradovate"
+          title="Tradovate"
+          testId="brokerIntegrations.section.tradovate"
+        >
+          <TradovateIntegrationSettingsSection userId={userId} presentation="settings-v2" />
+        </BrokerIntegrationProviderSection>
+      </div>
 
-      <BrokerIntegrationCollapsibleCard
-        testId="brokerIntegrations.section.rithmic"
-        title="Rithmic"
-        summary={rithmicSummary}
-      >
-        <RithmicIntegrationSettingsSection userId={userId} presentation="settings-v2" />
-      </BrokerIntegrationCollapsibleCard>
+      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+        <BrokerIntegrationProviderSection
+          brand="rithmic"
+          title="Rithmic"
+          testId="brokerIntegrations.section.rithmic"
+        >
+          <RithmicIntegrationSettingsSection userId={userId} presentation="settings-v2" />
+        </BrokerIntegrationProviderSection>
+      </div>
 
-      <BrokerIntegrationsComingSoon />
-    </div>
+      <div className={`${SETTINGS_V2_PROFILE_PANEL_SECTION} border-t-0 pt-2`}>
+        <BrokerIntegrationsComingSoon />
+      </div>
+    </article>
   )
 }
