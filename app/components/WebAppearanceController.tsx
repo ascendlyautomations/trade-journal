@@ -2,7 +2,10 @@
 
 import { useLayoutEffect } from "react"
 import { usePathname } from "next/navigation"
-import { applyWebAppearanceForPath } from "@/lib/webAppearance"
+import {
+  WEB_APPEARANCE_CHANGE_EVENT,
+  applyWebAppearanceForPath,
+} from "@/lib/webAppearance"
 
 /** Re-applies appearance on client navigations, before the browser paints. */
 export default function WebAppearanceController() {
@@ -10,6 +13,10 @@ export default function WebAppearanceController() {
 
   useLayoutEffect(() => {
     applyWebAppearanceForPath(pathname)
+    const onAppearanceChange = () => applyWebAppearanceForPath(pathname)
+    window.addEventListener(WEB_APPEARANCE_CHANGE_EVENT, onAppearanceChange)
+    return () =>
+      window.removeEventListener(WEB_APPEARANCE_CHANGE_EVENT, onAppearanceChange)
   }, [pathname])
 
   return null
