@@ -485,6 +485,12 @@ export async function POST(req: Request) {
     devLog("📩 Event received:", event.type)
     devLog("📩 Stripe event:", event.type)
 
+    const webhookRetries = { needed: false }
+    const noteWebhookRetry = (context: string, detail?: unknown) => {
+      webhookRetries.needed = true
+      console.error(`[stripe/webhook] retryable failure (${context}):`, detail)
+    }
+
     switch (event.type) {
       case "checkout.session.completed":
       case "invoice.payment_succeeded":
@@ -533,6 +539,10 @@ export async function POST(req: Request) {
           devLog(
             "❌ checkout.session.completed: could not resolve user (no metadata user id, no stripe_customer_id match)"
           )
+          noteWebhookRetry("checkout.session.completed missing userId", {
+            customerId,
+            sessionId: session.id,
+          })
         } else {
           devLog("🔥 Activating subscription for:", userId)
 
@@ -571,6 +581,7 @@ export async function POST(req: Request) {
 
             if (upErr) {
               console.error("ERROR:", JSON.stringify(upErr, null, 2))
+              noteWebhookRetry("checkout.session.completed profile update", upErr)
             } else {
               devLog("✅ checkout.session.completed: profile updated to active")
               if (subscriptionPayload.is_pro === true) {
@@ -593,6 +604,7 @@ export async function POST(req: Request) {
             }
           } catch (e) {
             console.error("❌ checkout profile update crash:", e)
+            noteWebhookRetry("checkout.session.completed profile update crash", e)
           }
         }
 
@@ -1189,13 +1201,17 @@ export async function POST(req: Request) {
     ) {
       try {
         const subscription = event.data.object as Stripe.Subscription
-        await syncSubscriptionToProfile({
+        const synced = await syncSubscriptionToProfile({
           supabase,
           subscription,
           logContext: event.type,
         })
+        if (!synced) {
+          noteWebhookRetry(event.type, { subscriptionId: subscription.id })
+        }
       } catch (err) {
         console.error("❌ subscription sync handler error:", err)
+        noteWebhookRetry(`${event.type} handler error`, err)
       }
     }
 
@@ -1237,6 +1253,7 @@ export async function POST(req: Request) {
 
               if (upErr) {
                 console.error("ERROR:", JSON.stringify(upErr, null, 2))
+                noteWebhookRetry("customer.subscription.deleted profile update", upErr)
               } else {
                 devLog("✅ Pro revoked (customer.subscription.deleted)")
               }
@@ -1248,6 +1265,10 @@ export async function POST(req: Request) {
       } catch (err) {
         console.error("❌ cancel error:", err)
       }
+    }
+
+    if (webhookRetries.needed) {
+      return new Response("Webhook handler failed", { status: 500 })
     }
 
     return new Response("OK", { status: 200 })

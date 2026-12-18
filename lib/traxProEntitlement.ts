@@ -106,12 +106,13 @@ export function resolveTraxProEntitlementSource(
   if (!profile && !appleSubscription) return "none"
 
   if (profile?.creator_access === true) return "creator"
-  if (profile?.is_pro === true) return "manual"
 
   if (resolveEarlyAccessSource(profile ?? {})) return "early_access"
 
   const stripeLike = profile ? resolveStripeLikeSource(profile) : null
   if (stripeLike) return stripeLike
+
+  if (profile?.is_pro === true) return "manual"
 
   if (isAppleSubscriptionActive(appleSubscription)) return "apple"
 
