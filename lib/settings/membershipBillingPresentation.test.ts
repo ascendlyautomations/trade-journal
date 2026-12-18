@@ -9,7 +9,7 @@ describe("membership plan headline", () => {
   it("does not label unknown entitlement as Free", () => {
     assert.equal(membershipPlanHeadline("unknown"), "Checking plan…")
     assert.equal(membershipPlanHeadline("free"), "Free")
-    assert.equal(membershipPlanHeadline("pro"), "Pro")
+    assert.equal(membershipPlanHeadline("pro"), "TraxPro")
   })
 })
 

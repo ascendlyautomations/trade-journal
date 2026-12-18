@@ -17,6 +17,11 @@ import {
   shouldShowTrialInfo,
 } from "@/lib/getMembershipStatus"
 import {
+  membershipLifecycleDetail,
+  membershipLifecycleLabel,
+  resolveMembershipLifecycleState,
+} from "@/lib/membershipLifecycle"
+import {
   membershipManagementVisibility,
   membershipPlanHeadline,
   shouldShowRenewsOn,
@@ -81,6 +86,11 @@ export default function SettingsMembershipWorkspace({
 }: Props) {
   const recognizedPro = planAccess === "pro"
   const planHeadline = membershipPlanHeadline(planAccess)
+  const lifecycle = resolveMembershipLifecycleState({
+    planAccess,
+    profile: profile as Record<string, unknown> | null,
+  })
+  const lifecycleDetail = membershipLifecycleDetail(lifecycle)
   const management = membershipManagementVisibility({
     recognizedPro,
     billingProvider: recognizedPro ? billingProvider : "unknown",
@@ -129,9 +139,17 @@ export default function SettingsMembershipWorkspace({
             Plan: {planHeadline}
             {billingLabel && recognizedPro ? ` · ${billingLabel}` : ""}
           </p>
+          <p className="mt-1 text-sm text-gray-300">
+            Status: {membershipLifecycleLabel(lifecycle)}
+          </p>
+          {lifecycleDetail ? (
+            <p className="mt-2 text-sm leading-relaxed text-amber-100/90">
+              {lifecycleDetail}
+            </p>
+          ) : null}
           {profile ? (
             <p className="mt-1 text-sm text-gray-300">
-              Membership:{" "}
+              Stripe:{" "}
               {formatMembershipStatusLabel(getMembershipStatus(profile))}
             </p>
           ) : (
@@ -251,10 +269,14 @@ export default function SettingsMembershipWorkspace({
             disabled={manageLoading}
             className={`${SETTINGS_V2_BTN_SECONDARY} w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            {manageLoading ? "Opening…" : "Manage subscription"}
+            {manageLoading
+              ? "Opening…"
+              : lifecycle === "payment_problem"
+                ? "Fix payment in Stripe"
+                : "Manage TraxPro billing"}
           </button>
           <p className="text-center text-xs text-gray-400">
-            Stripe subscription changes and cancellation are handled in the Stripe Customer Portal.
+            Plan changes, payment methods, and cancellation are handled in the Stripe Customer Portal.
           </p>
         </section>
       ) : null}
