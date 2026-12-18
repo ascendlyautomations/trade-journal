@@ -918,9 +918,33 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-textarea 
   text-decoration: underline;
 }
 
+[data-tt-settings-v2] .tt-settings-v2-card-pad--compact {
+  padding: 0.95rem 1.15rem;
+}
+
+@media (min-width: 768px) {
+  [data-tt-settings-v2] .tt-settings-v2-card-pad--compact {
+    padding: 1rem 1.25rem;
+  }
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-form .tt-settings-v2-group {
+  gap: 0.35rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-form .tt-settings-v2-label {
+  margin-bottom: 0.1rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+}
+
 [data-tt-settings-v2] .tt-settings-v2-avatar-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 1rem;
 }

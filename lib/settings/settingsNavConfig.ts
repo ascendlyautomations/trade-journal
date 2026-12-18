@@ -157,6 +157,11 @@ export function getSettingsPanelMeta(tab: SettingsTabId): SettingsNavPanelItem {
   return panel(tab)
 }
 
+/** Desktop / mobile app chrome: `Settings - Profile`, etc. */
+export function settingsGlobalHeaderTitleForTab(tab: SettingsTabId): string {
+  return `Settings - ${settingsSectionTitleForTab(tab)}`
+}
+
 export function settingsSectionTitleForTab(tab: SettingsTabId): string {
   if (tab === "notifications") {
     return (

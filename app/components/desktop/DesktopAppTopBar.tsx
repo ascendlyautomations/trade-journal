@@ -1,7 +1,12 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { resolveDesktopShellPageTitle } from "@/lib/desktopShellPageTitle"
+import {
+  getSettingsShellTitle,
+  subscribeSettingsShellTitle,
+} from "@/lib/settings/settingsShellTitle"
 import { useAppNavBadges } from "@/lib/useAppNavBadges"
 import { useUserProfile } from "@/lib/useUserProfile"
 import GettingStartedMobileEntry from "@/app/components/GettingStartedMobileEntry"
@@ -13,7 +18,12 @@ export default function DesktopAppTopBar() {
   const router = useRouter()
   const { user } = useUserProfile()
   const { unreadNotificationsCount } = useAppNavBadges(user?.id)
-  const title = resolveDesktopShellPageTitle(pathname)
+  useSyncExternalStore(subscribeSettingsShellTitle, getSettingsShellTitle, () => null)
+  const settingsChromeTitle =
+    pathname === "/settings" || pathname.startsWith("/settings/")
+      ? getSettingsShellTitle()
+      : null
+  const title = settingsChromeTitle ?? resolveDesktopShellPageTitle(pathname)
 
   return (
     <header className="tt-desktop-topbar sticky top-0 z-[8000] flex shrink-0 items-center gap-3 px-4 md:px-6">

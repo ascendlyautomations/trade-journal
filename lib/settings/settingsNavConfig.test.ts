@@ -6,6 +6,7 @@ import {
   settingsMainPanelUsesWideLayout,
   settingsMainPanelWidthClass,
   settingsMainPanelWidthTier,
+  settingsGlobalHeaderTitleForTab,
 } from "./settingsNavConfig.ts"
 
 describe("SETTINGS_V2_NAV_SECTIONS", () => {
@@ -71,6 +72,20 @@ describe("settingsMainPanelWidthTier", () => {
   it("keeps account and appearance comfortable", () => {
     assert.equal(settingsMainPanelWidthTier("account"), "comfortable")
     assert.equal(settingsMainPanelWidthTier("appearance"), "comfortable")
+  })
+})
+
+describe("settingsGlobalHeaderTitleForTab", () => {
+  it("prefixes section titles with Settings", () => {
+    assert.equal(settingsGlobalHeaderTitleForTab("profile"), "Settings - Profile")
+    assert.equal(
+      settingsGlobalHeaderTitleForTab("account"),
+      "Settings - Account & Security"
+    )
+    assert.equal(
+      settingsGlobalHeaderTitleForTab("appearance"),
+      "Settings - Appearance"
+    )
   })
 })
 

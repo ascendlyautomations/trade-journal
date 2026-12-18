@@ -2,6 +2,7 @@ import { CREATE_ROUTE, isCreateHubPath } from "./createRoutes.ts"
 import { isAppAddTradePath } from "./addTradePath.ts"
 import { resolveMobileWebCreateChrome } from "./mobileWebCreateChrome.ts"
 import { getMobileWebTradeTitle } from "./mobileWebTradeTitle.ts"
+import { getSettingsShellTitle } from "./settings/settingsShellTitle.ts"
 
 export type MobileWebTabId = "home" | "feed" | "create" | "messages" | "profile"
 
@@ -293,6 +294,12 @@ export function resolveMobileWebPageHeader(
     const query = search.startsWith("?") ? search.slice(1) : search
     if (new URLSearchParams(query).get("room")?.trim()) {
       return { title: "Trade Room", backHref: "/community" }
+    }
+  }
+  if (pathname === "/settings") {
+    return {
+      title: getSettingsShellTitle() ?? MOBILE_WEB_PAGE_HEADERS["/settings"].title,
+      backHref: MOBILE_WEB_PAGE_HEADERS["/settings"].backHref,
     }
   }
   if (MOBILE_WEB_PAGE_HEADERS[pathname]) {

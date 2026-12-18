@@ -133,8 +133,8 @@ import {
   settingsSectionTitleForTab,
 } from "@/lib/settings/settingsNavConfig"
 import SettingsV2DesktopNav from "@/app/components/settings/SettingsV2DesktopNav"
-import SettingsV2SectionHeader from "@/app/components/settings/SettingsV2SectionHeader"
 import "@/app/components/settings/settingsV2Canvas.css"
+import { setSettingsShellTitleFromTab } from "@/lib/settings/settingsShellTitle"
 
 type TabId = SettingsTabId
 
@@ -496,6 +496,11 @@ export default function SettingsPage() {
       window.removeEventListener("popstate", onPopState)
     }
   }, [applyCloseMobileSettingsSection, applySelectSettingsPanel])
+
+  useLayoutEffect(() => {
+    setSettingsShellTitleFromTab(activeTab)
+    return () => setSettingsShellTitleFromTab(null)
+  }, [activeTab])
 
   useEffect(() => {
     if (skipScrollOnInitialTab.current) {
@@ -1232,8 +1237,6 @@ export default function SettingsPage() {
                 />
               </MobileWebViewport>
             ) : null}
-            <SettingsV2SectionHeader tab={activeTab} className="mb-6" />
-
             <div className="tt-settings-v2-section-stack">
 
             {activeTab === "appearance" && <SettingsAppearancePanel />}

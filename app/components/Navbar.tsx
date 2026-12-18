@@ -76,6 +76,10 @@ import {
   subscribeMobileWebTradeTitle,
 } from "@/lib/mobileWebTradeTitle"
 import {
+  getSettingsShellTitle,
+  subscribeSettingsShellTitle,
+} from "@/lib/settings/settingsShellTitle"
+import {
   isMobileWebClipsImmersive,
   subscribeMobileWebClipsImmersive,
 } from "@/lib/mobileWebClips"
@@ -246,6 +250,11 @@ export default function Navbar() {
   useSyncExternalStore(
     subscribeMobileWebTradeTitle,
     getMobileWebTradeTitle,
+    () => null
+  )
+  useSyncExternalStore(
+    subscribeSettingsShellTitle,
+    getSettingsShellTitle,
     () => null
   )
   const phoneClipsImmersive = useSyncExternalStore(
