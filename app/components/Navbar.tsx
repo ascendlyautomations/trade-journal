@@ -270,6 +270,8 @@ export default function Navbar() {
           dashboardCompactToolbar:
             Boolean(user) &&
             (pathname === "/dashboard" || pathname.startsWith("/dashboard/")),
+          tradesCompactToolbar: Boolean(user) && pathname === "/trades",
+          calendarCompactToolbar: Boolean(user) && pathname === "/calendar",
         })
       : null
   const showPhoneWebHamburger =

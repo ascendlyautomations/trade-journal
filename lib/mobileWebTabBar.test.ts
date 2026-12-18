@@ -207,6 +207,30 @@ describe("resolveMobileWebNavChrome", () => {
   })
 
   it("uses back chrome on secondary pages without a duplicate Activity bell", () => {
+    assert.deepEqual(
+      resolveMobileWebNavChrome("/trades", "", { tradesCompactToolbar: true }),
+      {
+        title: "Trades",
+        backHref: "/dashboard",
+        leading: "back",
+        suppressCenterTitle: true,
+        showBell: false,
+        showCompose: false,
+        showExplore: false,
+      }
+    )
+    assert.deepEqual(
+      resolveMobileWebNavChrome("/calendar", "", { calendarCompactToolbar: true }),
+      {
+        title: "Calendar",
+        backHref: "/dashboard",
+        leading: "back",
+        suppressCenterTitle: true,
+        showBell: false,
+        showCompose: false,
+        showExplore: false,
+      }
+    )
     assert.equal(resolveMobileWebNavChrome("/calendar")?.leading, "back")
     assert.equal(resolveMobileWebNavChrome("/calendar")?.showBell, false)
     assert.equal(resolveMobileWebNavChrome("/analytics/propfirm")?.showBell, false)

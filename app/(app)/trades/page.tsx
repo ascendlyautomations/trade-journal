@@ -2,6 +2,7 @@
 
 import "./tradesNativeTheme.css"
 import "./tradesV2Canvas.css"
+import "./tradesMobileWeb.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { dedupeCopyTradedTradesForMetrics } from "@/lib/copyTradePresentation"
 import { filterTradesForPerformanceSharePool } from "@/lib/performanceShare"
@@ -842,6 +843,9 @@ export default function TradesPage() {
           onOpenPerformanceShare={handleOpenPerformanceShare}
           sortBy={sortBy}
           onSortByChange={setSortBy}
+          advancedFilters={advancedFilters}
+          onAdvancedFiltersChange={setAdvancedFilters}
+          searchQuery={searchQuery}
           onAccountPickerOpen={requestCopyGroups}
         />
 

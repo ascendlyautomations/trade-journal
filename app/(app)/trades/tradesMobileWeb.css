@@ -1,0 +1,20 @@
+@media (max-width: 767px) {
+  [data-tt-trades-v2] [data-tt-mobile-trades-toolbar],
+  [data-tt-trades-v2] .tt-mobile-web-trades-list {
+    min-width: 0;
+  }
+
+  [data-tt-trades-v2] .tt-trades-v2-search-wrap,
+  [data-tt-trades-v2] .tt-mobile-web-hscroll {
+    max-width: 100%;
+  }
+
+  [data-tt-trades-mobile-filter-sheet] .text-white {
+    color: var(--tt-text);
+  }
+
+  [data-tt-trades-mobile-filter-sheet] .text-gray-400,
+  [data-tt-trades-mobile-filter-sheet] .text-gray-300 {
+    color: var(--tt-text-muted);
+  }
+}

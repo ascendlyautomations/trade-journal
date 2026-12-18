@@ -122,7 +122,8 @@ export default function MobileWebTradesFilterSheet({
         aria-modal="true"
         aria-labelledby="mobile-web-trades-filter-title"
         ref={dialogRef}
-        className="relative z-10 flex max-h-[min(88svh,640px)] w-full flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b1f3a] text-white shadow-xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        data-tt-trades-mobile-filter-sheet=""
+        className="relative z-10 flex max-h-[min(88svh,640px)] w-full min-w-0 flex-col overflow-hidden rounded-t-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)] shadow-xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="shrink-0" {...sheetDismiss}>

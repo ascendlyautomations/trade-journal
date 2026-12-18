@@ -47,6 +47,10 @@ export type MobileWebNavChrome = {
 export type ResolveMobileWebNavChromeOptions = {
   /** Signed-in dashboard: calendar/trades/filter live on the page toolbar. */
   dashboardCompactToolbar?: boolean
+  /** Signed-in trades: account/filter toolbar replaces the navbar title. */
+  tradesCompactToolbar?: boolean
+  /** Signed-in calendar: account/mode toolbar replaces duplicate chrome. */
+  calendarCompactToolbar?: boolean
 }
 
 export { shouldUseMobileWebHistoryBack } from "./mobileWebInAppHistory.ts"
@@ -75,10 +79,17 @@ export function resolveMobileWebNavChrome(
   }
   const secondary = resolveMobileWebPageHeader(pathname, search)
   if (secondary) {
+    const tradesCompact =
+      options.tradesCompactToolbar === true && pathname === "/trades"
+    const calendarCompact =
+      options.calendarCompactToolbar === true && pathname === "/calendar"
     return {
       title: secondary.title,
       backHref: secondary.backHref,
       leading: "back",
+      ...(tradesCompact || calendarCompact
+        ? { suppressCenterTitle: true as const }
+        : {}),
       showBell: false,
       showCompose: false,
       showExplore: false,

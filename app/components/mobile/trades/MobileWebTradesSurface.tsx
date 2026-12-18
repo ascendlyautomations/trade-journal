@@ -1,8 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react"
-import TradeAccountPicker from "@/app/components/TradeAccountPicker"
+import { useMemo, type Dispatch, type SetStateAction } from "react"
 import EmptyState from "@/app/components/ui/EmptyState"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import type { TradesPageListItem } from "@/lib/copyTradePresentation"
@@ -16,10 +15,9 @@ import type {
   TradesPageAdvancedFilters,
   TradesResultFilter,
 } from "@/lib/tradesPageFilters"
-import { Search, SlidersHorizontal } from "lucide-react"
+import { Search } from "lucide-react"
 import MobileWebNetworkNotice from "@/app/components/mobile/MobileWebNetworkNotice"
 import MobileWebTradeJournalCard from "./MobileWebTradeJournalCard"
-import MobileWebTradesFilterSheet from "./MobileWebTradesFilterSheet"
 
 type MobileWebTradesSurfaceProps = {
   loading: boolean
@@ -116,8 +114,6 @@ export default function MobileWebTradesSurface({
   onRetryLoad,
   retryingLoad = false,
 }: MobileWebTradesSurfaceProps) {
-  const [filterOpen, setFilterOpen] = useState(false)
-
   const accountLabel = accounts.find((account) => account.value === accountFilter)
     ?.label
 
@@ -218,7 +214,7 @@ export default function MobileWebTradesSurface({
   }
 
   return (
-    <div className="md:hidden mt-1 space-y-2.5">
+    <div className="mt-1 flex min-w-0 flex-col space-y-2 md:hidden">
       <label className="tt-trades-v2-search-wrap block">
         <span className="sr-only">Search trades</span>
         <Search
@@ -240,38 +236,6 @@ export default function MobileWebTradesSurface({
         />
       </label>
 
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <TradeAccountPicker
-            accounts={[]}
-            isPro={isPro}
-            copyGroups={copyGroups}
-            onPickerOpen={onAccountPickerOpen}
-            filterValue={accountFilter}
-            filterOptions={accounts}
-            onFilterChange={onAccountChange}
-            filterPlaceholder="All Accounts"
-            showExternalCreateButton={false}
-            triggerClassName="inline-flex min-h-11 w-full max-w-full items-center justify-between rounded-full bg-white/10 px-3 text-[15px] font-medium text-[color:var(--tt-text,#f0f3f6)]"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => setFilterOpen(true)}
-          className="relative inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-white/10 px-3.5 text-[15px] font-medium text-[color:var(--tt-text,#f0f3f6)]"
-          aria-label="Filters"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden />
-          Filters
-          {chips.length > 0 ? (
-            <span
-              className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-[#4EC4E0]"
-              aria-hidden
-            />
-          ) : null}
-        </button>
-      </div>
-
       {chips.length > 0 ? (
         <div className="tt-mobile-web-hscroll flex gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((chip) => (
@@ -279,7 +243,7 @@ export default function MobileWebTradesSurface({
               key={chip.id}
               type="button"
               onClick={() => removeChip(chip.id)}
-              className="tt-mobile-web-hit-y inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1.5 text-[12px] text-white"
+              className="tt-mobile-web-hit-y inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-2.5 py-1.5 text-[12px] text-[color:var(--tt-text)]"
             >
               {chip.title}
               <span aria-hidden className="text-[color:var(--tt-text-tertiary,#a8b3c2)]">
@@ -377,7 +341,7 @@ export default function MobileWebTradesSurface({
           className="py-10"
         />
       ) : (
-        <div className="space-y-2">
+        <div className="tt-mobile-web-trades-list space-y-2">
           <p className="px-0.5 text-[13px] text-[color:var(--tt-text-muted,#c0cad6)]">
             {items.length.toLocaleString()}{" "}
             {items.length === 1 ? "trade" : "trades"}
@@ -429,34 +393,6 @@ export default function MobileWebTradesSurface({
         </div>
       ) : null}
 
-      <MobileWebTradesFilterSheet
-        open={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        accounts={accounts}
-        accountFilter={accountFilter}
-        onAccountChange={onAccountChange}
-        isPro={isPro}
-        copyGroups={copyGroups}
-        onAccountPickerOpen={onAccountPickerOpen}
-        accountTypeFilter={accountTypeFilter}
-        onAccountTypeChange={onAccountTypeChange}
-        timeframe={timeframe}
-        onTimeframeChange={onTimeframeChange}
-        customRangeStart={customRangeStart}
-        customRangeEnd={customRangeEnd}
-        onCustomRangeApply={onCustomRangeApply}
-        selectedDate={selectedDate}
-        onSelectedDateChange={onSelectedDateChange}
-        resultFilter={resultFilter}
-        onResultFilterChange={onResultFilterChange}
-        showPublicOnly={showPublicOnly}
-        onTogglePublicOnly={onTogglePublicOnly}
-        onOpenPerformanceShare={onOpenPerformanceShare}
-        sortBy={sortBy}
-        onSortByChange={onSortByChange}
-        advancedFilters={advancedFilters}
-        onAdvancedFiltersChange={onAdvancedFiltersChange}
-      />
     </div>
   )
 }
