@@ -238,7 +238,7 @@ html[data-tt-appearance="light"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble
 }
 
 html[data-tt-appearance="dark"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing,
-html[data-tt-appearance="tradetraxs-og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing {
+html[data-tt-appearance="og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing {
   background-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
 }
 
@@ -309,8 +309,12 @@ html[data-tt-appearance="tradetraxs-og"] [data-tt-trade-rooms-v2] .tt-messages-v
   background-color: var(--tt-surface-nested) !important;
 }
 
-[data-tt-trade-rooms-v2] :is(.text-gray-200, .text-gray-300, .text-gray-400, .text-white) {
-  color: inherit;
+[data-tt-trade-rooms-v2] :is(.text-gray-200, .text-gray-300) {
+  color: var(--tt-text-secondary) !important;
+}
+
+[data-tt-trade-rooms-v2] .text-white {
+  color: var(--tt-text) !important;
 }
 
 [data-tt-trade-rooms-v2] .text-gray-400 {
@@ -319,6 +323,28 @@ html[data-tt-appearance="tradetraxs-og"] [data-tt-trade-rooms-v2] .tt-messages-v
 
 [data-tt-trade-rooms-v2] .text-gray-500 {
   color: var(--tt-text-muted) !important;
+}
+
+/* Legacy community page utilities outside strict V2 rows */
+.tt-community :is(.border-white\/10, .border-white\/15, .border-white\/20) {
+  border-color: var(--tt-border) !important;
+}
+
+.tt-community :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.04\], .bg-black\/30) {
+  background-color: var(--tt-surface-nested) !important;
+}
+
+.tt-community :is(.text-gray-200, .text-gray-300, .text-gray-400) {
+  color: var(--tt-text-secondary) !important;
+}
+
+.tt-community .text-white:not([data-preserve-color]) {
+  color: var(--tt-text) !important;
+}
+
+.tt-community .text-blue-300,
+.tt-community .text-blue-400 {
+  color: var(--tt-text-link, var(--tt-accent)) !important;
 }
 
 [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-primary-pane {

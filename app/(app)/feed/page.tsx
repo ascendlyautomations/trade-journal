@@ -2,6 +2,7 @@
 
 import "./../../socialDesktopTheme.css"
 import "@/app/components/feed/feedV2Canvas.css"
+import "@/app/components/feed/feedV2AppearanceLegacy.css"
 import type { ChangeEvent } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"

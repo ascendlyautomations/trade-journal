@@ -544,11 +544,7 @@ html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-filter-btn 
 }
 
 [data-tt-explore-v2] .tt-explore-v2-metric-positive {
-  color: var(--tt-success, #10b981);
-}
-
-html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-metric-positive {
-  color: var(--tt-success-strong, #047857);
+  color: var(--tt-positive);
 }
 
 [data-tt-explore-v2] .tt-explore-v2-trader-card .tt-explore-v2-follow-btn {
@@ -573,4 +569,13 @@ html[data-tt-appearance="light"] [data-tt-explore-v2] .tt-explore-v2-metric-posi
 [data-tt-explore-v2] .tt-v2-btn-secondary.tt-explore-v2-action-btn {
   font-size: var(--tt-font-caption);
   padding: 0.375rem 0.75rem;
+}
+
+/* Legacy search result rows (Phase 3) */
+[data-tt-explore-v2] .tt-explore-v2-search-results :is(.text-white, .font-semibold.text-white) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-explore-v2] .tt-explore-v2-search-results :is(.text-gray-300, .text-gray-400) {
+  color: var(--tt-text-secondary) !important;
 }

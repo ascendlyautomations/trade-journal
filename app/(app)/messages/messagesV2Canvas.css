@@ -325,8 +325,9 @@ html[data-tt-appearance="light"] [data-tt-messages-v2] .tt-messages-v2-bubble-in
   color: var(--tt-text);
 }
 
-html[data-tt-appearance="dark"] [data-tt-messages-v2] .tt-messages-v2-bubble-outgoing,
-html[data-tt-appearance="tradetraxs-og"] [data-tt-messages-v2] .tt-messages-v2-bubble-outgoing {
+html[data-tt-appearance]:not([data-tt-appearance="light"])
+  [data-tt-messages-v2]
+  .tt-messages-v2-bubble-outgoing {
   background-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
 }
 
