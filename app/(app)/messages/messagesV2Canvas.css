@@ -5,6 +5,16 @@
 
 [data-tt-messages-v2].tt-messages {
   color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+body:has([data-tt-messages-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-messages-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
 }
 
 /* Unified desktop workspace — inbox + thread in one surface */

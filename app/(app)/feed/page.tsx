@@ -47,6 +47,7 @@ import {
 } from "@/lib/profilePostEngagement"
 import FeedLoadMoreFooter from "../../components/feed/FeedLoadMoreFooter"
 import FeedV2Workspace from "@/app/components/feed/FeedV2Workspace"
+import FeedV2LoadingShell from "@/app/components/feed/FeedV2LoadingShell"
 import { useFeedDiscoveryRailEligible } from "@/lib/useFeedDiscoveryRailEligible"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import FeedContentFilterSwipeSurface from "@/app/components/feed/FeedContentFilterSwipeSurface"
@@ -254,7 +255,7 @@ function guardDemoFeedWrite(reason: DemoSignupReason): boolean {
 
 export default function FeedPage() {
   return (
-    <Suspense fallback={<SkeletonFeedPage />}>
+    <Suspense fallback={<FeedV2LoadingShell />}>
       <FeedPageContent />
     </Suspense>
   )
