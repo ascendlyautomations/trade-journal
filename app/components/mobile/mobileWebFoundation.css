@@ -1,0 +1,44 @@
+/*
+ * Phase 1 mobile web layout foundation (≤767px, not native iOS).
+ * Semantic colors come from html[data-theme] / web appearance — not overridden here.
+ */
+
+@media (max-width: 767px) {
+  html:not(.tt-native-ios) [data-tt-app] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  html:not(.tt-native-ios) .tt-mobile-web-page-shell {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  html:not(.tt-native-ios) .tt-mobile-web-page-inset {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  /* Nested V2 workspace shells must shrink inside the phone viewport. */
+  html:not(.tt-native-ios) :is(
+      [data-tt-messages-v2],
+      [data-tt-trade-rooms-v2],
+      [data-tt-trade-rooms-discover],
+      [data-tt-trade-rooms-discover-inner]
+    ) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  html:not(.tt-native-ios) [role="dialog"] {
+    max-width: 100vw;
+  }
+}
