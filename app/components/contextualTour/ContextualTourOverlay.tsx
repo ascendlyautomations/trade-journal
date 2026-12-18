@@ -7,45 +7,54 @@ import {
   computeTourHighlightRect,
   computeTourPopoverPlacement,
 } from "@/lib/contextualTour/popoverLayout"
+import { findTourTargetElement } from "@/lib/contextualTour/geometry"
 import { stepRole } from "@/lib/contextualTour/types"
 import ContextualTourHighlightRing from "./ContextualTourHighlightRing"
+import ContextualTourScrim from "./ContextualTourScrim"
 import "./contextualTour.css"
 
 function TourStepCard({
   step,
   tour,
-  isSectionContinue,
   isFinish,
   primaryLabel,
 }: {
   step: NonNullable<ReturnType<typeof useContextualTour>["visibleStep"]>
   tour: ReturnType<typeof useContextualTour>
-  isSectionContinue: boolean
   isFinish: boolean
   primaryLabel: string
 }) {
   return (
     <div data-tt-contextual-tour-card className="rounded-2xl p-4 sm:p-5">
-      {!isSectionContinue ? (
-        <p data-tt-tour-muted className="mb-1 text-xs font-medium uppercase tracking-wide">
-          {tour.progressLabel}
-        </p>
-      ) : null}
-      <h2 data-tt-tour-title id="tt-contextual-tour-title" className="text-base font-semibold leading-snug sm:text-lg">
+      <p
+        data-tt-tour-muted
+        className="mb-1 text-xs font-medium uppercase tracking-wide"
+      >
+        {tour.progressLabel}
+      </p>
+      <h2
+        data-tt-tour-title
+        id="tt-contextual-tour-title"
+        className="text-base font-semibold leading-snug sm:text-lg"
+      >
         {step.title}
       </h2>
       {step.message ? (
-        <p data-tt-tour-body id="tt-contextual-tour-body" className="mt-1.5 text-sm leading-relaxed">
+        <p
+          data-tt-tour-body
+          id="tt-contextual-tour-body"
+          className="mt-1.5 text-sm leading-relaxed"
+        >
           {step.message}
         </p>
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {!isSectionContinue && !isFinish && tour.stepIndex > 0 ? (
+        {!isFinish && tour.stepIndex > 0 ? (
           <button
             type="button"
             data-tt-tour-secondary
-            className="rounded-xl border px-3 py-1.5 text-sm font-medium transition hover:bg-white/10"
+            className="rounded-xl border px-3 py-1.5 text-sm font-medium transition hover:bg-[var(--tt-surface-hover)]"
             onClick={tour.back}
           >
             Back
@@ -53,7 +62,8 @@ function TourStepCard({
         ) : null}
         <button
           type="button"
-          className="ml-auto rounded-xl bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+          data-tt-tour-primary
+          className="ml-auto rounded-xl px-3 py-1.5 text-sm font-semibold transition"
           onClick={() => {
             if (isFinish) tour.finish()
             else tour.next()
@@ -65,7 +75,7 @@ function TourStepCard({
           <button
             type="button"
             data-tt-tour-secondary
-            className="rounded-xl px-2 py-1.5 text-sm font-medium transition hover:text-white"
+            className="rounded-xl px-2 py-1.5 text-sm font-medium transition hover:text-[var(--tt-text)]"
             onClick={tour.skip}
           >
             Skip
@@ -112,26 +122,32 @@ export default function ContextualTourOverlay() {
     return computeTourPopoverPlacement(tour.spotlightRect, viewport)
   }, [tour.spotlightRect, viewport])
 
+  useEffect(() => {
+    if (!tour.showsOverlay || !step?.target || !tour.spotlightRect) return
+    const el = findTourTargetElement(step.target)
+    if (!el) return
+    el.setAttribute("data-tt-tour-spotlight-active", "")
+    return () => {
+      el.removeAttribute("data-tt-tour-spotlight-active")
+    }
+  }, [step?.target, tour.showsOverlay, tour.spotlightRect])
+
   if (!mounted || !tour.showsOverlay || !step || !popover) return null
 
-  const isSectionContinue = role === "sectionContinue"
   const isFinish = role === "finish"
   const showCard =
-    tour.showsExplanationCard || isSectionContinue || isFinish
+    tour.showsExplanationCard || isFinish || role === "narration"
 
-  const primaryLabel = isFinish
-    ? "Got it"
-    : isSectionContinue
-      ? step.title.includes("Feed")
-        ? "Continue to Feed"
-        : step.title.includes("Profile")
-          ? "Continue to Profile"
-          : "Continue"
-      : "Next"
+  const primaryLabel = isFinish ? "Got it" : "Next"
+
+  const scrimHole = highlightRect
 
   return createPortal(
     <>
-      <ContextualTourHighlightRing rect={highlightRect} />
+      <ContextualTourScrim hole={scrimHole} viewport={viewport} />
+      {highlightRect ? (
+        <ContextualTourHighlightRing rect={highlightRect} />
+      ) : null}
       {showCard ? (
         <div
           data-tt-contextual-tour-popover
@@ -149,7 +165,6 @@ export default function ContextualTourOverlay() {
           <TourStepCard
             step={step}
             tour={tour}
-            isSectionContinue={isSectionContinue}
             isFinish={isFinish}
             primaryLabel={primaryLabel}
           />

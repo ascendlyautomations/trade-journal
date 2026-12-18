@@ -30,6 +30,12 @@ export function dispatchContextualTourNavMenu(
 
 export function prepareTourNavForTarget(target: ContextualTourTargetId): void {
   switch (target) {
+    case "dashboardGettingStarted":
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "auto" })
+      }
+      break
+    case "feedContentFilters":
     case "feedTradeRooms":
     case "feedExplore":
       dispatchContextualTourNavMenu({ menu: "community", openMobileNav: true })

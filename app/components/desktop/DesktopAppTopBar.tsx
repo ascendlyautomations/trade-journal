@@ -25,7 +25,13 @@ export default function DesktopAppTopBar() {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <GettingStartedMobileEntry placement="desktop-nav" />
+        <div
+          data-tt-tour-target="dashboardGettingStarted"
+          data-tt-tour-prefer="compact"
+          className="inline-flex shrink-0"
+        >
+          <GettingStartedMobileEntry placement="desktop-nav" />
+        </div>
         <button
           type="button"
           className="tt-desktop-icon-btn relative"

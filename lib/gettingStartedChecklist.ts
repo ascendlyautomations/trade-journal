@@ -37,7 +37,7 @@ export const GETTING_STARTED_ITEM_HELP: Record<
 > = {
   profile: {
     body:
-      "Add a bio and avatar in Settings so other traders can discover you.",
+      "Finish the guided profile onboarding after sign-up. This task completes when that flow is done—not from adding an avatar or bio alone.",
   },
   trade: {
     body:

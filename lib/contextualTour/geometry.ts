@@ -6,10 +6,16 @@ const CHART_LIKE_TARGETS: ReadonlySet<ContextualTourTargetId> = new Set([
   "dashboardPerformance",
 ])
 
+const NAV_CHIP_TARGETS: ReadonlySet<ContextualTourTargetId> = new Set([
+  "dashboardGettingStarted",
+])
+
 export function resolveTimeoutMsForTarget(
   targetId: ContextualTourTargetId
 ): number {
-  return CHART_LIKE_TARGETS.has(targetId) ? 1200 : CONTEXTUAL_TOUR_RESOLVE_TIMEOUT_MS
+  if (CHART_LIKE_TARGETS.has(targetId)) return 1200
+  if (NAV_CHIP_TARGETS.has(targetId)) return 900
+  return CONTEXTUAL_TOUR_RESOLVE_TIMEOUT_MS
 }
 
 export type TourRect = {
@@ -81,7 +87,9 @@ export function isRenderableSpotlight(
 ): boolean {
   if (!isUsableRect(frame) || !isUsableRect(viewport)) return false
   if (!isMeasurableTarget(frame, viewport)) return false
-  return intersectionArea(frame, viewport) > 64
+  const area = frame.width * frame.height
+  const minIntersection = area > 0 && area < 12_000 ? 36 : 64
+  return intersectionArea(frame, viewport) > minIntersection
 }
 
 export function skipsTourAutoscroll(target: ContextualTourTargetId): boolean {
@@ -90,6 +98,7 @@ export function skipsTourAutoscroll(target: ContextualTourTargetId): boolean {
     case "profileTradeRoom":
     case "dashboardTrades":
     case "dashboardNotifications":
+    case "dashboardGettingStarted":
     case "dashboardReports":
     case "dashboardWithdrawals":
     case "dashboardCalendar":

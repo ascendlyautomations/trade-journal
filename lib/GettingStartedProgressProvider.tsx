@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import { FeedbackModal, useFeedbackPopup, useToast } from "@/app/components/ui"
 import type { FeedbackPopupInput } from "@/app/components/ui/feedback-popup-types"
 import {
   computeGettingStartedProgress,
@@ -48,7 +48,19 @@ import {
   ONBOARDING_COMPLETE_POPUP_TITLE,
   markOnboardingCompletePopupSeen,
 } from "@/lib/gettingStartedOnboardingComplete"
-import { feedbackPresets } from "@/lib/feedbackPresets"
+import {
+  feedbackPresets,
+  GETTING_STARTED_PROGRESS_POPUP_TITLE,
+} from "@/lib/feedbackPresets"
+import {
+  isGettingStartedStepProgressPopup,
+  toastMessageForGettingStartedProgress,
+} from "@/lib/gettingStartedProgressToast"
+import {
+  shouldSuppressGettingStartedProgressUi,
+  subscribeTourOnboardingGate,
+  TOUR_ONBOARDING_ENDED_EVENT,
+} from "@/lib/contextualTour/tourOnboardingGate"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { supabase } from "@/lib/supabaseClient"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags.ts"
@@ -122,6 +134,9 @@ export function GettingStartedProgressProvider({
   const { user, profile, loading: profileLoading, membershipReconciling } =
     useUserProfile()
   const { showPopup, closePopup, feedbackModalProps } = useFeedbackPopup()
+  const toast = useToast()
+  const toastRef = useRef(toast)
+  toastRef.current = toast
   const [signals, setSignals] =
     useState<GettingStartedChecklistSignals>(EMPTY_SIGNALS)
   const [signalsReady, setSignalsReady] = useState(false)
@@ -143,6 +158,7 @@ export function GettingStartedProgressProvider({
   const closePopupRef = useRef(closePopup)
   const prevMountedUserIdRef = useRef<string | null>(null)
   const mountCountRef = useRef(0)
+  const pendingCompletionPopupRef = useRef<FeedbackPopupInput | null>(null)
 
   userIdRef.current = user?.id ?? null
   showPopupRef.current = showPopup
@@ -183,23 +199,96 @@ export function GettingStartedProgressProvider({
     showPopupRef.current(next)
   }, [])
 
+  const stripQueuedStepProgressPopups = useCallback(() => {
+    popupQueueRef.current = popupQueueRef.current.filter(
+      (p) => !isGettingStartedStepProgressPopup(p)
+    )
+  }, [])
+
   const enqueuePopups = useCallback(
     (popups: FeedbackPopupInput[]) => {
       if (popups.length === 0) {
         gsDebug("enqueue skipped: no popups")
         return
       }
+
+      const suppressed = shouldSuppressGettingStartedProgressUi()
+      const toQueue: FeedbackPopupInput[] = []
+
+      for (const popup of popups) {
+        if (isGettingStartedStepProgressPopup(popup)) {
+          if (suppressed) {
+            toastRef.current.success(
+              toastMessageForGettingStartedProgress(popup)
+            )
+            continue
+          }
+          toQueue.push(popup)
+          continue
+        }
+
+        if (popup.title === ONBOARDING_COMPLETE_POPUP_TITLE && suppressed) {
+          pendingCompletionPopupRef.current = popup
+          completionPopupActiveRef.current = true
+          gsDebug("deferred onboarding completion popup (tour active)")
+          continue
+        }
+
+        toQueue.push(popup)
+      }
+
+      if (toQueue.length === 0) {
+        gsDebug("enqueue skipped: all popups handled (toast/deferred)")
+        return
+      }
+
       gsDebug("enqueue popups", {
-        count: popups.length,
-        titles: popups.map((p) => p.title),
+        count: toQueue.length,
+        titles: toQueue.map((p) => p.title),
         queueBefore: popupQueueRef.current.length,
+        suppressed,
       })
-      popupQueueRef.current.push(...popups)
+      popupQueueRef.current.push(...toQueue)
       gsDebug("queue length:", popupQueueRef.current.length)
       drainPopupQueue()
     },
     [drainPopupQueue]
   )
+
+  const flushPendingCompletionAfterTour = useCallback(() => {
+    if (shouldSuppressGettingStartedProgressUi()) return
+    stripQueuedStepProgressPopups()
+    const pending = pendingCompletionPopupRef.current
+    if (!pending) return
+    pendingCompletionPopupRef.current = null
+    gsDebug("flushing deferred onboarding completion popup")
+    enqueuePopups([pending])
+  }, [enqueuePopups, stripQueuedStepProgressPopups])
+
+  useEffect(() => {
+    return subscribeTourOnboardingGate((gate) => {
+      if (gate.inviteOpen || gate.tourActive) {
+        stripQueuedStepProgressPopups()
+        if (
+          popupOpenRef.current &&
+          activePopupTitleRef.current === GETTING_STARTED_PROGRESS_POPUP_TITLE
+        ) {
+          closePopupRef.current()
+          popupOpenRef.current = false
+          activePopupTitleRef.current = undefined
+          requestAnimationFrame(() => drainPopupQueue())
+        }
+      }
+    })
+  }, [drainPopupQueue, stripQueuedStepProgressPopups])
+
+  useEffect(() => {
+    const onTourEnded = () => {
+      flushPendingCompletionAfterTour()
+    }
+    window.addEventListener(TOUR_ONBOARDING_ENDED_EVENT, onTourEnded)
+    return () => window.removeEventListener(TOUR_ONBOARDING_ENDED_EVENT, onTourEnded)
+  }, [flushPendingCompletionAfterTour])
 
   const handlePopupClose = useCallback(() => {
     const closedTitle = activePopupTitleRef.current
