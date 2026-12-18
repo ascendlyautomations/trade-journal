@@ -179,6 +179,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href="/dashboard"
+              data-tt-tour-target="mainTabHome"
+              data-tt-tour-prefer="compact"
               className={tabClass("home")}
               aria-current={active === "home" ? "page" : undefined}
             >
@@ -189,6 +191,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href="/feed"
+              data-tt-tour-target="mainTabFeed"
+              data-tt-tour-prefer="compact"
               className={tabClass("feed")}
               aria-current={active === "feed" ? "page" : undefined}
             >
@@ -199,6 +203,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <button
               type="button"
+              data-tt-tour-target="mainTabCreate"
+              data-tt-tour-prefer="compact"
               className={tabClass("create")}
               aria-label="Create"
               aria-expanded={createOpen}
@@ -220,6 +226,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href="/messages"
+              data-tt-tour-target="mainTabMessages"
+              data-tt-tour-prefer="compact"
               className={tabClass("messages")}
               aria-current={active === "messages" ? "page" : undefined}
               aria-label={
@@ -249,6 +257,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href={profileHref}
+              data-tt-tour-target="mainTabProfile"
+              data-tt-tour-prefer="compact"
               className={tabClass("profile")}
               aria-current={active === "profile" ? "page" : undefined}
             >

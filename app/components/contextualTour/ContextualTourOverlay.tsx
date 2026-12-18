@@ -13,16 +13,88 @@ import ContextualTourHighlightRing from "./ContextualTourHighlightRing"
 import ContextualTourScrim from "./ContextualTourScrim"
 import "./contextualTour.css"
 
-function TourStepCard({
+function TourStepActions({
   step,
   tour,
-  isFinish,
-  primaryLabel,
 }: {
   step: NonNullable<ReturnType<typeof useContextualTour>["visibleStep"]>
   tour: ReturnType<typeof useContextualTour>
-  isFinish: boolean
-  primaryLabel: string
+}) {
+  const role = stepRole(step)
+  const isTradingRulesPrompt = role === "tradingRulesPrompt"
+  const isClassicFinish = role === "finish"
+  const showBack = !isTradingRulesPrompt && !isClassicFinish && tour.stepIndex > 0
+
+  if (isTradingRulesPrompt) {
+    return (
+      <div className="mt-4 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          data-tt-tour-secondary
+          className="rounded-xl border px-3 py-1.5 text-sm font-medium transition hover:bg-[var(--tt-surface-hover)]"
+          onClick={() => tour.completeTradingRulesPrompt(false)}
+        >
+          Maybe Later
+        </button>
+        <button
+          type="button"
+          data-tt-tour-primary
+          className="rounded-xl px-3 py-1.5 text-sm font-semibold transition"
+          onClick={() => tour.completeTradingRulesPrompt(true)}
+        >
+          Configure Now
+        </button>
+      </div>
+    )
+  }
+
+  const primaryLabel = isClassicFinish ? "Finish" : "Next"
+
+  return (
+    <div className="mt-4 flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {showBack ? (
+          <button
+            type="button"
+            data-tt-tour-secondary
+            className="rounded-xl border px-3 py-1.5 text-sm font-medium transition hover:bg-[var(--tt-surface-hover)]"
+            onClick={tour.back}
+          >
+            Back
+          </button>
+        ) : null}
+        {!isClassicFinish ? (
+          <button
+            type="button"
+            data-tt-tour-secondary
+            className="rounded-xl px-2 py-1.5 text-sm font-medium transition hover:text-[var(--tt-text)]"
+            onClick={tour.skip}
+          >
+            Skip tour
+          </button>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        data-tt-tour-primary
+        className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-semibold transition"
+        onClick={() => {
+          if (isClassicFinish) tour.finish()
+          else tour.next()
+        }}
+      >
+        {primaryLabel}
+      </button>
+    </div>
+  )
+}
+
+function TourStepCard({
+  step,
+  tour,
+}: {
+  step: NonNullable<ReturnType<typeof useContextualTour>["visibleStep"]>
+  tour: ReturnType<typeof useContextualTour>
 }) {
   return (
     <div data-tt-contextual-tour-card className="rounded-2xl p-4 sm:p-5">
@@ -48,40 +120,7 @@ function TourStepCard({
           {step.message}
         </p>
       ) : null}
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {!isFinish && tour.stepIndex > 0 ? (
-          <button
-            type="button"
-            data-tt-tour-secondary
-            className="rounded-xl border px-3 py-1.5 text-sm font-medium transition hover:bg-[var(--tt-surface-hover)]"
-            onClick={tour.back}
-          >
-            Back
-          </button>
-        ) : null}
-        <button
-          type="button"
-          data-tt-tour-primary
-          className="ml-auto rounded-xl px-3 py-1.5 text-sm font-semibold transition"
-          onClick={() => {
-            if (isFinish) tour.finish()
-            else tour.next()
-          }}
-        >
-          {primaryLabel}
-        </button>
-        {!isFinish ? (
-          <button
-            type="button"
-            data-tt-tour-secondary
-            className="rounded-xl px-2 py-1.5 text-sm font-medium transition hover:text-[var(--tt-text)]"
-            onClick={tour.skip}
-          >
-            Skip
-          </button>
-        ) : null}
-      </div>
+      <TourStepActions step={step} tour={tour} />
     </div>
   )
 }
@@ -119,8 +158,10 @@ export default function ContextualTourOverlay() {
 
   const popover = useMemo(() => {
     if (viewport.width <= 0) return null
-    return computeTourPopoverPlacement(tour.spotlightRect, viewport)
-  }, [tour.spotlightRect, viewport])
+    return computeTourPopoverPlacement(tour.spotlightRect, viewport, {
+      targetId: step?.target ?? null,
+    })
+  }, [step?.target, tour.spotlightRect, viewport])
 
   useEffect(() => {
     if (!tour.showsOverlay || !step?.target || !tour.spotlightRect) return
@@ -134,11 +175,12 @@ export default function ContextualTourOverlay() {
 
   if (!mounted || !tour.showsOverlay || !step || !popover) return null
 
-  const isFinish = role === "finish"
   const showCard =
-    tour.showsExplanationCard || isFinish || role === "narration"
-
-  const primaryLabel = isFinish ? "Got it" : "Next"
+    tour.showsExplanationCard ||
+    role === "finish" ||
+    role === "tradingRulesPrompt" ||
+    role === "narration" ||
+    (step.presentsIfUnmeasured === true && tour.phase === "presenting")
 
   const scrimHole = highlightRect
 
@@ -162,12 +204,7 @@ export default function ContextualTourOverlay() {
             width: popover.width,
           }}
         >
-          <TourStepCard
-            step={step}
-            tour={tour}
-            isFinish={isFinish}
-            primaryLabel={primaryLabel}
-          />
+          <TourStepCard step={step} tour={tour} />
         </div>
       ) : null}
     </>,

@@ -331,6 +331,8 @@ export default function CreateHubMenu({
     variant === "navbar" ? (
       <button
         type="button"
+        data-tt-tour-target="mainTabCreate"
+        data-tt-tour-prefer="compact"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"

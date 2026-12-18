@@ -150,6 +150,8 @@ export default function MobileWebProfileHeader({
             <Link
               href="/profile/insights"
               prefetch={false}
+              data-tt-tour-target="profileInsights"
+              data-tt-tour-prefer="compact"
               className="tt-mobile-web-hit flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--tt-text,#1f2328)] active:bg-black/5"
               aria-label="Insights"
             >
@@ -163,6 +165,8 @@ export default function MobileWebProfileHeader({
           <Link
             href="/settings"
             prefetch={false}
+            data-tt-tour-target="profileSettings"
+            data-tt-tour-prefer="compact"
             className="tt-mobile-web-hit flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--tt-text,#1f2328)] active:bg-black/5"
             aria-label="Settings"
           >

@@ -22,6 +22,7 @@ import { getAdminCheckResultForUser } from "@/lib/adminUsers"
 import { getSessionIsAdmin } from "@/lib/backendV2/sessionBootstrapCache.ts"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags.ts"
 import { useAppNavBadges } from "@/lib/useAppNavBadges"
+import { mainTabTourTargetForNavItem } from "@/lib/contextualTour/mainTabTourTargets"
 
 type Props = {
   collapsed: boolean
@@ -45,9 +46,16 @@ function NavLink({
 }) {
   const Icon = item.icon
   const label = collapsed ? item.label : item.label
+  const tourTarget = mainTabTourTargetForNavItem(item.id)
   return (
     <IntentPrefetchLink
       href={href}
+      {...(tourTarget
+        ? {
+            "data-tt-tour-target": tourTarget,
+            "data-tt-tour-prefer": "compact",
+          }
+        : {})}
       data-active={active ? "true" : "false"}
       className={`tt-desktop-sidebar__link relative${
         collapsed ? " tt-desktop-sidebar__link--collapsed" : ""

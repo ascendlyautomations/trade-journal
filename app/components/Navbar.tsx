@@ -1061,6 +1061,8 @@ export default function Navbar() {
               <span ref={setPinnedRef("dashboard")} className="shrink-0">
                 <IntentPrefetchLink
                   href="/dashboard"
+                  data-tt-tour-target="mainTabHome"
+                  data-tt-tour-prefer="compact"
                   className={navTriggerClass(isActive("/dashboard"))}
                 >
                   Dashboard
@@ -1081,6 +1083,8 @@ export default function Navbar() {
               <span ref={setPinnedRef("feed")} className="shrink-0">
                 <IntentPrefetchLink
                   href="/feed"
+                  data-tt-tour-target="mainTabFeed"
+                  data-tt-tour-prefer="compact"
                   className={navTriggerClass(isActive("/feed"))}
                 >
                   Feed
@@ -1090,6 +1094,8 @@ export default function Navbar() {
                 {profileHref ? (
                   <IntentPrefetchLink
                     href={profileHref}
+                    data-tt-tour-target="mainTabProfile"
+                    data-tt-tour-prefer="compact"
                     className={navTriggerClass(isGroupActive(["/profile"]))}
                   >
                     Profile
@@ -1104,6 +1110,8 @@ export default function Navbar() {
               {!isOverflowing("messages") ? (
                 <IntentPrefetchLink
                   href="/messages"
+                  data-tt-tour-target="mainTabMessages"
+                  data-tt-tour-prefer="compact"
                   className={`inline-flex shrink-0 items-center gap-2 rounded px-2 py-1 transition ${
                     isMessagesSectionActive
                       ? NAV_ITEM_ACTIVE
