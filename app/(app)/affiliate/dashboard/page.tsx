@@ -34,6 +34,7 @@ import { AFFILIATE_PRIMARY_BUTTON_CLASS } from "@/lib/affiliateUi"
 import { submissionPageShell } from "@/lib/submissionFormStyles"
 import {
   AUTH_UTILITY_CARD_NESTED_CLASS,
+  AUTH_UTILITY_GHOST_BUTTON_CLASS,
   AUTH_UTILITY_MONO_INPUT_CLASS,
   AUTH_UTILITY_MUTED_TEXT_CLASS,
 } from "@/lib/authenticatedUtilityPageShell"
@@ -280,7 +281,7 @@ export default function AffiliateDashboard() {
       : "Become an Affiliate"
 
   const applyButtonClassName = applicationLocked
-    ? "rounded-lg bg-white/10 px-5 py-2.5 text-sm font-semibold text-white/60 hover:bg-white/15"
+    ? `${AUTH_UTILITY_GHOST_BUTTON_CLASS} px-5 py-2.5 font-semibold opacity-60`
     : `${AFFILIATE_PRIMARY_BUTTON_CLASS} px-5 py-2.5`
 
   return (
