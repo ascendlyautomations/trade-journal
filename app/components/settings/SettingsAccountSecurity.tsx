@@ -7,19 +7,21 @@ import {
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_CARD_PAD,
-  SETTINGS_V2_CONTROL_WIDTH,
-  SETTINGS_V2_DANGER_CARD,
-  SETTINGS_V2_GROUP_DESC,
-  SETTINGS_V2_GROUP_TITLE,
+  SETTINGS_V2_CARD_PAD_COMPACT,
+  SETTINGS_V2_GROUP,
+  SETTINGS_V2_HELP,
   SETTINGS_V2_INPUT,
   SETTINGS_V2_LABEL,
-  SETTINGS_V2_PAGE_GRID,
-  SETTINGS_V2_PAGE_GRID_2,
-  SETTINGS_V2_PAGE_GRID_2_1,
-  SETTINGS_V2_PAGE_STACK,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_COLUMNS,
+  SETTINGS_V2_PROFILE_COLUMNS_FLUSH,
+  SETTINGS_V2_PROFILE_FIELD_STACK,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_INLINE_ACTIONS,
+  SETTINGS_V2_PROFILE_INPUT,
+  SETTINGS_V2_PROFILE_PANEL_SECTION,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
   SETTINGS_V2_READONLY,
-  SETTINGS_V2_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 export type SettingsAccountSecurityProps = {
@@ -37,6 +39,21 @@ export type SettingsAccountSecurityProps = {
   onExportData: () => void
   exportingData?: boolean
   onDeleteAccountClick: () => void
+}
+
+const passwordInputClass = `${SETTINGS_V2_INPUT} ${SETTINGS_V2_PROFILE_INPUT}`
+
+function signInMethodCopy(
+  isGoogleCreateFlow: boolean,
+  isGoogleUpdateFlow: boolean
+): string {
+  if (isGoogleCreateFlow) {
+    return "You sign in with Google. Add a password to also use email and password."
+  }
+  if (isGoogleUpdateFlow) {
+    return "You can sign in with Google or email and password."
+  }
+  return "You sign in with email and password."
 }
 
 export default function SettingsAccountSecurity({
@@ -62,54 +79,56 @@ export default function SettingsAccountSecurity({
       : "Change password"
 
   return (
-    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.account">
+    <article
+      className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`}
+      data-testid="settings.account"
+    >
       <div
-        className={`${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2} ${SETTINGS_V2_PAGE_GRID_2_1}`}
+        className={`${SETTINGS_V2_PROFILE_COLUMNS} ${SETTINGS_V2_PROFILE_COLUMNS_FLUSH}`}
       >
-        <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-4`}>
-          <div>
-            <h3 className={SETTINGS_V2_GROUP_TITLE}>Account information</h3>
-            <p className={SETTINGS_V2_GROUP_DESC}>
-              Sign-in email for this TradeTraxs account.
-            </p>
-          </div>
-          <div>
-            <label htmlFor="settings-email" className={SETTINGS_V2_LABEL}>
-              Email
-            </label>
-            <p
-              id="settings-email"
-              className={`${SETTINGS_V2_READONLY} ${SETTINGS_V2_CONTROL_WIDTH} break-all`}
-            >
-              {email ?? "—"}
-            </p>
-          </div>
-        </section>
-
-        <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-4`}>
-          <div>
-            <h3 className={SETTINGS_V2_GROUP_TITLE}>{passwordHeading}</h3>
-            {isGoogleCreateFlow ? (
-              <p className={SETTINGS_V2_GROUP_DESC}>
-                Create a password so you can sign in with Google or email and password.
+        <div className="min-w-0">
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Account information</h3>
+          <div className={SETTINGS_V2_PROFILE_FIELD_STACK}>
+            <section className={SETTINGS_V2_GROUP}>
+              <label htmlFor="settings-email" className={SETTINGS_V2_LABEL}>
+                Email
+              </label>
+              <p
+                id="settings-email"
+                className={`${SETTINGS_V2_READONLY} ${SETTINGS_V2_PROFILE_INPUT} break-all`}
+              >
+                {email ?? "—"}
               </p>
-            ) : (
-              <p className={SETTINGS_V2_GROUP_DESC}>
+            </section>
+            <section className={SETTINGS_V2_GROUP}>
+              <span className={SETTINGS_V2_LABEL}>Sign-in</span>
+              <p className={`${SETTINGS_V2_HELP} text-xs leading-snug`}>
+                {signInMethodCopy(isGoogleCreateFlow, isGoogleUpdateFlow)}
+              </p>
+            </section>
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>{passwordHeading}</h3>
+          {isGoogleCreateFlow ? (
+            <>
+              <p className={`${SETTINGS_V2_HELP} mb-3 text-xs leading-snug`}>
                 Choose a strong password you have not used elsewhere.
               </p>
-            )}
-          </div>
-          {isGoogleCreateFlow ? (
-            <button
-              type="button"
-              onClick={onCreatePasswordClick}
-              className={SETTINGS_V2_BTN_PRIMARY}
-            >
-              Create password
-            </button>
+              <div className={SETTINGS_V2_PROFILE_INLINE_ACTIONS}>
+                <button
+                  type="button"
+                  onClick={onCreatePasswordClick}
+                  className={SETTINGS_V2_BTN_PRIMARY}
+                >
+                  Create password
+                </button>
+              </div>
+            </>
           ) : (
-            <div className={`${SETTINGS_V2_STACK} max-w-md`}>
-              <div>
+            <div className={SETTINGS_V2_PROFILE_FIELD_STACK}>
+              <section className={SETTINGS_V2_GROUP}>
                 <label htmlFor="settings-new-password" className={SETTINGS_V2_LABEL}>
                   New password
                 </label>
@@ -119,10 +138,10 @@ export default function SettingsAccountSecurity({
                   value={newPassword}
                   onChange={(e) => onNewPasswordChange(e.target.value)}
                   placeholder="Enter new password"
-                  className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_CONTROL_WIDTH}`}
+                  className={passwordInputClass}
                 />
-              </div>
-              <div>
+              </section>
+              <section className={SETTINGS_V2_GROUP}>
                 <label htmlFor="settings-confirm-password" className={SETTINGS_V2_LABEL}>
                   Confirm password
                 </label>
@@ -132,27 +151,25 @@ export default function SettingsAccountSecurity({
                   value={confirmPassword}
                   onChange={(e) => onConfirmPasswordChange(e.target.value)}
                   placeholder="Confirm new password"
-                  className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_CONTROL_WIDTH}`}
+                  className={passwordInputClass}
                 />
+              </section>
+              <div className={SETTINGS_V2_PROFILE_INLINE_ACTIONS}>
+                <button
+                  type="button"
+                  onClick={() => void onUpdatePassword()}
+                  disabled={savingPassword}
+                  className={SETTINGS_V2_BTN_PRIMARY}
+                >
+                  {savingPassword ? "Updating…" : "Update password"}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => void onUpdatePassword()}
-                disabled={savingPassword}
-                className={SETTINGS_V2_BTN_PRIMARY}
-              >
-                {savingPassword ? "Updating…" : "Update password"}
-              </button>
             </div>
           )}
-        </section>
+        </div>
       </div>
 
-      <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Account management</h3>
-        <p className={`${SETTINGS_V2_GROUP_DESC} mb-2`}>
-          Export a copy of your data or sign out on this browser.
-        </p>
+      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
         <SettingsV2SettingRow
           title="Export my data"
           description="Download your TradeTraxs data as CSV files."
@@ -168,7 +185,7 @@ export default function SettingsAccountSecurity({
         </SettingsV2SettingRow>
         <SettingsV2SettingRow
           title="Sign out"
-          description="End your session in this browser. Your data stays on your account."
+          description="End your session in this browser. Your account data is unchanged."
         >
           <button
             type="button"
@@ -178,24 +195,22 @@ export default function SettingsAccountSecurity({
             Sign out
           </button>
         </SettingsV2SettingRow>
-      </section>
+      </div>
 
-      <section
-        className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} ${SETTINGS_V2_DANGER_CARD} space-y-3`}
-      >
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Danger zone</h3>
-        <p className={SETTINGS_V2_GROUP_DESC}>
-          Permanently delete your user account and associated data. This does not remove individual
-          trading accounts from your journal history until deletion completes.
-        </p>
-        <button
-          type="button"
-          onClick={onDeleteAccountClick}
-          className={SETTINGS_V2_BTN_DESTRUCTIVE}
+      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+        <SettingsV2SettingRow
+          title="Delete account"
+          description="Permanently remove your user account and associated data."
         >
-          Delete account
-        </button>
-      </section>
-    </div>
+          <button
+            type="button"
+            onClick={onDeleteAccountClick}
+            className={SETTINGS_V2_BTN_DESTRUCTIVE}
+          >
+            Delete account
+          </button>
+        </SettingsV2SettingRow>
+      </div>
+    </article>
   )
 }

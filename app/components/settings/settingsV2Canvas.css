@@ -957,6 +957,10 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-textarea 
   }
 }
 
+[data-tt-settings-v2] .tt-settings-v2-profile-columns--flush {
+  padding-top: 0;
+}
+
 [data-tt-settings-v2] .tt-settings-v2-profile-section-heading {
   margin: 0 0 0.75rem;
   font-size: 0.9375rem;
@@ -1010,6 +1014,35 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-textarea 
   min-width: 7.5rem;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-panel-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tt-border);
+  min-width: 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.35rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-inline-actions .tt-settings-v2-btn-primary {
+  width: auto;
+  min-width: 0;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-profile-form .tt-settings-v2-readonly.tt-settings-v2-profile-input {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 
 [data-tt-settings-v2] .tt-settings-v2-profile-date {
