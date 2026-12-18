@@ -13,8 +13,14 @@ export type ContextualTourStepRole =
   | "narration"
   | "sectionContinue"
   | "finish"
+  | "tradingRulesPrompt"
 
 export type ContextualTourTargetId =
+  | "mainTabHome"
+  | "mainTabFeed"
+  | "mainTabCreate"
+  | "mainTabMessages"
+  | "mainTabProfile"
   | "dashboardAccountAndDates"
   | "dashboardGettingStarted"
   | "dashboardPerformance"
@@ -28,8 +34,11 @@ export type ContextualTourTargetId =
   | "feedExplore"
   | "profileIdentity"
   | "profileTradeRoom"
+  | "profileInsights"
+  | "profileSettings"
   | "settingsBroker"
   | "settingsAppearance"
+  | "settingsTradingRules"
   | "payoutsHistory"
   | "expenseTrackerAdd"
   | "expenseTrackerIncome"
@@ -62,6 +71,7 @@ export function countsTowardProgress(role: ContextualTourStepRole): boolean {
     case "spotlight":
     case "narration":
     case "finish":
+    case "tradingRulesPrompt":
       return true
     case "sectionContinue":
       return false

@@ -30,6 +30,11 @@ export function dispatchContextualTourNavMenu(
 
 export function prepareTourNavForTarget(target: ContextualTourTargetId): void {
   switch (target) {
+    case "mainTabHome":
+    case "mainTabFeed":
+    case "mainTabCreate":
+    case "mainTabMessages":
+    case "mainTabProfile":
     case "dashboardGettingStarted":
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "auto" })

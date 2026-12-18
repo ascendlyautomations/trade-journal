@@ -3,6 +3,7 @@ import type { ContextualTourTargetId } from "./types"
 export type ContextualTourSettingsTabId =
   | "appearance"
   | "broker-integrations"
+  | "trading-analytics"
 
 export const CONTEXTUAL_TOUR_SETTINGS_TAB_EVENT = "tt-contextual-tour-settings-tab"
 
@@ -14,6 +15,8 @@ export function settingsTabForTourTarget(
       return "appearance"
     case "settingsBroker":
       return "broker-integrations"
+    case "settingsTradingRules":
+      return "trading-analytics"
     default:
       return null
   }
