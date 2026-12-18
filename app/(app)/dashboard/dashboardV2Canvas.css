@@ -459,3 +459,47 @@ html[data-tt-appearance="og"]
   border-color: color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border-subtle));
   background-color: var(--tt-positive-soft);
 }
+
+/* —— Insight / lower-dashboard legacy class stacks (Phase 3) —— */
+[data-tt-dashboard-v2] :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10),
+[data-tt-dashboard-canvas] :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10) {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+}
+
+[data-tt-dashboard-v2] .tt-dash-insight-shell :is(h2, h3, .tt-dash-insight-title),
+[data-tt-dashboard-canvas] .tt-dash-insight-shell :is(h2, h3, .tt-dash-insight-title),
+[data-tt-dashboard-v2] :is(.rounded-xl.border.border-white\/10.bg-white\/10) > h3,
+[data-tt-dashboard-canvas] :is(.rounded-xl.border.border-white\/10.bg-white\/10) > h3 {
+  color: var(--tt-text);
+}
+
+[data-tt-dashboard-v2] :is(.text-white, .text-gray-100):not(:where(.tt-v2-btn-primary, .tt-v2-btn-primary *, [data-preserve-color], [data-preserve-color] *)),
+[data-tt-dashboard-canvas] :is(.text-white, .text-gray-100):not(:where(.tt-v2-btn-primary, .tt-v2-btn-primary *, [data-preserve-color], [data-preserve-color] *)) {
+  color: var(--tt-text);
+}
+
+[data-tt-dashboard-v2] :is(.text-gray-200, .text-gray-300),
+[data-tt-dashboard-canvas] :is(.text-gray-200, .text-gray-300) {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-dashboard-v2] :is(.text-gray-400, .text-gray-500),
+[data-tt-dashboard-canvas] :is(.text-gray-400, .text-gray-500) {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-dashboard-v2] :is(.border-white\/10, .border-white\/5, .md\:border-white\/10),
+[data-tt-dashboard-canvas] :is(.border-white\/10, .border-white\/5, .md\:border-white\/10) {
+  border-color: var(--tt-border-subtle);
+}
+
+[data-tt-dashboard-v2] :is(.bg-white\/5, .bg-white\/10, .hover\:bg-white\/5:hover),
+[data-tt-dashboard-canvas] :is(.bg-white\/5, .bg-white\/10, .hover\:bg-white\/5:hover) {
+  background-color: color-mix(in srgb, var(--tt-surface-nested) 85%, transparent);
+}
+
+[data-tt-dashboard-v2] .text-blue-300:not([data-preserve-color]),
+[data-tt-dashboard-canvas] .text-blue-300:not([data-preserve-color]) {
+  color: var(--tt-text-link, var(--tt-accent));
+}

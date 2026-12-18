@@ -87,7 +87,7 @@ export type DashboardDesktopLowerProps = {
 function pnlClass(value: number) {
   if (value > 0) return "text-[color:var(--tt-positive)]"
   if (value < 0) return "text-[color:var(--tt-negative)]"
-  return "text-white"
+  return "text-[color:var(--tt-text)]"
 }
 
 function Panel({
