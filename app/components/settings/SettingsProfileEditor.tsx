@@ -97,7 +97,7 @@ export default function SettingsProfileEditor({
 
   return (
     <article
-      className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`}
+      className={`tt-mobile-web-form ${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`}
       data-testid="settings.profile"
     >
       <div className={SETTINGS_V2_PROFILE_PHOTO_ROW}>
