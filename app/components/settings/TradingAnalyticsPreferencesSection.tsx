@@ -69,6 +69,17 @@ type Props = {
   presentation?: TradingRulesPresentation
 }
 
+function TradingRulesRuleCluster({
+  presentation,
+  children,
+}: {
+  presentation: TradingRulesPresentation
+  children: ReactNode
+}) {
+  const chrome = tradingRulesChrome(presentation)
+  return <div className={chrome.ruleCluster}>{children}</div>
+}
+
 function TradingRulesSection({
   presentation,
   title,
@@ -122,12 +133,14 @@ function RulesField({
   label,
   description,
   infoKey,
+  spanFull,
   children,
 }: {
   presentation: TradingRulesPresentation
   label: string
   description: string
   infoKey?: TradingRulesFieldInfoKey
+  spanFull?: boolean
   children: ReactNode
 }) {
   if (presentation === "settings-v2") {
@@ -136,6 +149,7 @@ function RulesField({
         label={label}
         description={description}
         infoKey={infoKey}
+        spanFull={spanFull}
       >
         {children}
       </SettingsTradingRulesField>
@@ -552,17 +566,18 @@ export default function TradingAnalyticsPreferencesSection({
 
       {saveBar}
 
-      <div className={presentation === "settings-v2" ? chrome.columns : "space-y-5"}>
-        <TradingRulesSection
-          presentation={presentation}
-          title="Trading preferences"
-          first
-        >
+      <TradingRulesSection
+        presentation={presentation}
+        title="Trading preferences"
+        first
+      >
+        <div className={presentation === "settings-v2" ? chrome.numGrid : undefined}>
         <RulesField
           presentation={presentation}
           label="Trading style"
           description="How you usually trade. Leave this unset if you do not want a style on file."
           infoKey="tradingStyle"
+          spanFull
         >
           <div className="flex flex-wrap gap-2">
             {TRADING_STYLE_OPTIONS.map((option) => {
@@ -593,6 +608,7 @@ export default function TradingAnalyticsPreferencesSection({
           label="Preferred trading sessions"
           description="Sessions you plan to trade. None selected means this rule stays off."
           infoKey="preferredSessions"
+          spanFull
         >
           <div className="flex flex-wrap gap-2">
             {TRADING_PREFERENCE_SESSIONS.map((session) => {
@@ -626,6 +642,7 @@ export default function TradingAnalyticsPreferencesSection({
           label="Primary trading instruments"
           description="Symbols you want analytics to recognize, such as ES or NQ. Leave this empty to skip it."
           infoKey="primaryInstruments"
+          spanFull
         >
           <div className="flex gap-2">
             <input
@@ -691,6 +708,7 @@ export default function TradingAnalyticsPreferencesSection({
             ))}
           </div>
         </RulesField>
+        </div>
       </TradingRulesSection>
 
       <TradingRulesSection presentation={presentation} title="Risk management">
@@ -744,146 +762,172 @@ export default function TradingAnalyticsPreferencesSection({
           onSave={(value) => updateGlobal({ maxContractsPerTrade: value })}
         />
         </div>
-        <NumberRule
-          presentation={presentation}
-          infoKey="dailyLossLimit"
-          label="Daily loss limit"
-          description="The loss amount that counts as your daily limit. Stored as a positive dollar amount."
-          unit="USD"
-          value={prefs.dailyLossLimit}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) => updateGlobal({ dailyLossLimit: value })}
-        />
-        {prefs.dailyLossLimit != null ? (
-          <TradingRuleScopeField
-            presentation={presentation}
-            value={prefs.dailyLossLimitScope}
-            disabled={saving}
-            onChange={(scope) => updateGlobal({ dailyLossLimitScope: scope })}
-          />
-        ) : null}
-        <NumberRule
-          presentation={presentation}
-          infoKey="dailyProfitTarget"
-          label="Daily profit target"
-          description="A dollar goal for the day. Leave blank to leave the target off."
-          unit="USD"
-          value={prefs.dailyProfitTarget}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) =>
-            updateGlobal({
-              dailyProfitTarget: value,
-              stopAfterDailyProfitTarget:
-                value == null ? false : prefs.stopAfterDailyProfitTarget,
-            })
-          }
-        />
-        {prefs.dailyProfitTarget != null ? (
-          <>
-            <TradingRuleScopeField
+        <div className={chrome.pairGrid}>
+          <TradingRulesRuleCluster presentation={presentation}>
+            <NumberRule
               presentation={presentation}
-              value={prefs.dailyProfitRulesScope}
+              infoKey="dailyLossLimit"
+              label="Daily loss limit"
+              description="The loss amount that counts as your daily limit. Stored as a positive dollar amount."
+              unit="USD"
+              value={prefs.dailyLossLimit}
               disabled={saving}
-              onChange={(scope) => updateGlobal({ dailyProfitRulesScope: scope })}
+              parse={(raw) => parseOptionalPositive(raw)}
+              invalid="Enter a dollar amount above 0, or leave it blank."
+              onSave={(value) => updateGlobal({ dailyLossLimit: value })}
             />
-            {presentation === "settings-v2" ? (
-              <SettingsV2Toggle
-                label="Stop after daily profit target"
-                description="Flags trades entered after the day's profit tally reaches your target."
-                checked={prefs.stopAfterDailyProfitTarget}
-                disabled={saving}
-                onChange={(next) =>
-                  updateGlobal({ stopAfterDailyProfitTarget: next })
-                }
-              />
-            ) : (
-              <RulesField
+            {prefs.dailyLossLimit != null ? (
+              <TradingRuleScopeField
                 presentation={presentation}
-                label="Stop trading after daily profit target"
-                description="Flags trades entered after the day's profit tally reaches your target (not the trade that crosses it)."
-                infoKey="stopAfterDailyProfitTarget"
-              >
-                <label className={chrome.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    disabled={saving}
+                value={prefs.dailyLossLimitScope}
+                disabled={saving}
+                onChange={(scope) => updateGlobal({ dailyLossLimitScope: scope })}
+              />
+            ) : null}
+          </TradingRulesRuleCluster>
+          <TradingRulesRuleCluster presentation={presentation}>
+            <NumberRule
+              presentation={presentation}
+              infoKey="dailyProfitTarget"
+              label="Daily profit target"
+              description="A dollar goal for the day. Leave blank to leave the target off."
+              unit="USD"
+              value={prefs.dailyProfitTarget}
+              disabled={saving}
+              parse={(raw) => parseOptionalPositive(raw)}
+              invalid="Enter a dollar amount above 0, or leave it blank."
+              onSave={(value) =>
+                updateGlobal({
+                  dailyProfitTarget: value,
+                  stopAfterDailyProfitTarget:
+                    value == null ? false : prefs.stopAfterDailyProfitTarget,
+                })
+              }
+            />
+            {prefs.dailyProfitTarget != null ? (
+              <>
+                <TradingRuleScopeField
+                  presentation={presentation}
+                  value={prefs.dailyProfitRulesScope}
+                  disabled={saving}
+                  onChange={(scope) => updateGlobal({ dailyProfitRulesScope: scope })}
+                />
+                {presentation === "settings-v2" ? (
+                  <SettingsV2Toggle
+                    label="Stop after daily profit target"
+                    description="Flags trades entered after the day's profit tally reaches your target."
                     checked={prefs.stopAfterDailyProfitTarget}
-                    onChange={(event) =>
-                      updateGlobal({ stopAfterDailyProfitTarget: event.target.checked })
+                    disabled={saving}
+                    onChange={(next) =>
+                      updateGlobal({ stopAfterDailyProfitTarget: next })
                     }
                   />
-                  Enable stop-after-target rule
-                </label>
-              </RulesField>
-            )}
-          </>
-        ) : null}
-        <NumberRule
-          presentation={presentation}
-          infoKey="maxWeeklyLoss"
-          label="Maximum weekly loss"
-          description="Weekly loss total in Eastern time, evaluated in trade order. Leave blank to leave this off."
-          unit="USD"
-          value={prefs.maxWeeklyLoss}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) => updateGlobal({ maxWeeklyLoss: value })}
-        />
-        {prefs.maxWeeklyLoss != null ? (
-          <TradingRuleScopeField
-            presentation={presentation}
-            value={prefs.maxWeeklyLossScope}
-            disabled={saving}
-            onChange={(scope) => updateGlobal({ maxWeeklyLossScope: scope })}
-          />
-        ) : null}
-        <NumberRule
-          presentation={presentation}
-          infoKey="maxDrawdownGoal"
-          label="Maximum drawdown goal"
-          description="Your personal drawdown goal in dollars. This is separate from a prop account’s max loss."
-          unit="USD"
-          value={prefs.maxDrawdownGoal}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) => updateGlobal({ maxDrawdownGoal: value })}
-        />
+                ) : (
+                  <RulesField
+                    presentation={presentation}
+                    label="Stop trading after daily profit target"
+                    description="Flags trades entered after the day's profit tally reaches your target (not the trade that crosses it)."
+                    infoKey="stopAfterDailyProfitTarget"
+                  >
+                    <label className={chrome.checkboxRow}>
+                      <input
+                        type="checkbox"
+                        disabled={saving}
+                        checked={prefs.stopAfterDailyProfitTarget}
+                        onChange={(event) =>
+                          updateGlobal({ stopAfterDailyProfitTarget: event.target.checked })
+                        }
+                      />
+                      Enable stop-after-target rule
+                    </label>
+                  </RulesField>
+                )}
+              </>
+            ) : null}
+          </TradingRulesRuleCluster>
+        </div>
+        <div className={`${chrome.numGrid} tt-settings-v2-trading-rules-num-grid--tight-top`}>
+          <TradingRulesRuleCluster presentation={presentation}>
+            <NumberRule
+              presentation={presentation}
+              infoKey="maxWeeklyLoss"
+              label="Maximum weekly loss"
+              description="Weekly loss total in Eastern time, evaluated in trade order. Leave blank to leave this off."
+              unit="USD"
+              value={prefs.maxWeeklyLoss}
+              disabled={saving}
+              parse={(raw) => parseOptionalPositive(raw)}
+              invalid="Enter a dollar amount above 0, or leave it blank."
+              onSave={(value) => updateGlobal({ maxWeeklyLoss: value })}
+            />
+            {prefs.maxWeeklyLoss != null ? (
+              <TradingRuleScopeField
+                presentation={presentation}
+                value={prefs.maxWeeklyLossScope}
+                disabled={saving}
+                onChange={(scope) => updateGlobal({ maxWeeklyLossScope: scope })}
+              />
+            ) : null}
+          </TradingRulesRuleCluster>
+          <TradingRulesRuleCluster presentation={presentation}>
+            <NumberRule
+              presentation={presentation}
+              infoKey="maxDrawdownGoal"
+              label="Maximum drawdown goal"
+              description="Your personal drawdown goal in dollars. This is separate from a prop account’s max loss."
+              unit="USD"
+              value={prefs.maxDrawdownGoal}
+              disabled={saving}
+              parse={(raw) => parseOptionalPositive(raw)}
+              invalid="Enter a dollar amount above 0, or leave it blank."
+              onSave={(value) => updateGlobal({ maxDrawdownGoal: value })}
+            />
+          </TradingRulesRuleCluster>
+        </div>
       </TradingRulesSection>
-      </div>
 
       <TradingRulesSection presentation={presentation} title="Trading discipline">
         <div className={chrome.numGrid}>
+        <TradingRulesRuleCluster presentation={presentation}>
+          <NumberRule
+            presentation={presentation}
+            infoKey="maxTradesPerDay"
+            label="Maximum trades per day"
+            description="The daily count you want treated as your cap. Leave blank to leave this off."
+            unit="trades"
+            value={prefs.maxTradesPerDay}
+            disabled={saving}
+            parse={(raw) => parseOptionalInteger(raw, 1, 100)}
+            invalid="Enter a whole number from 1 to 100, or leave it blank."
+            onSave={(value) => updateGlobal({ maxTradesPerDay: value })}
+          />
+          {prefs.maxTradesPerDay != null ? (
+            <TradingRuleScopeField
+              presentation={presentation}
+              value={prefs.maxTradesPerDayScope}
+              disabled={saving}
+              onChange={(scope) => updateGlobal({ maxTradesPerDayScope: scope })}
+            />
+          ) : null}
+        </TradingRulesRuleCluster>
         <NumberRule
           presentation={presentation}
-          infoKey="maxTradesPerDay"
-          label="Maximum trades per day"
-          description="The daily count you want treated as your cap. Leave blank to leave this off."
-          unit="trades"
-          value={prefs.maxTradesPerDay}
+          infoKey="consecutiveLossPause"
+          label="Consecutive losses before a break"
+          description="How many losses in a row you want flagged before a pause. Leave blank to leave this off."
+          unit="losses"
+          value={prefs.consecutiveLossPause}
           disabled={saving}
-          parse={(raw) => parseOptionalInteger(raw, 1, 100)}
-          invalid="Enter a whole number from 1 to 100, or leave it blank."
-          onSave={(value) => updateGlobal({ maxTradesPerDay: value })}
+          parse={(raw) => parseOptionalInteger(raw, 1, 50)}
+          invalid="Enter a whole number from 1 to 50, or leave it blank."
+          onSave={(value) => updateGlobal({ consecutiveLossPause: value })}
         />
-        {prefs.maxTradesPerDay != null ? (
-          <TradingRuleScopeField
-            presentation={presentation}
-            value={prefs.maxTradesPerDayScope}
-            disabled={saving}
-            onChange={(scope) => updateGlobal({ maxTradesPerDayScope: scope })}
-          />
-        ) : null}
         <RulesField
           presentation={presentation}
           label="Allowed trading days"
           description="Eastern entry-day weekdays. None selected means this rule is off."
           infoKey="allowedTradingDays"
+          spanFull
         >
           <div className="flex flex-wrap gap-2">
             {TRADING_RULE_WEEKDAYS.map((day) => {
@@ -914,18 +958,6 @@ export default function TradingAnalyticsPreferencesSection({
         </RulesField>
         <NumberRule
           presentation={presentation}
-          infoKey="consecutiveLossPause"
-          label="Consecutive losses before a break"
-          description="How many losses in a row you want flagged before a pause. Leave blank to leave this off."
-          unit="losses"
-          value={prefs.consecutiveLossPause}
-          disabled={saving}
-          parse={(raw) => parseOptionalInteger(raw, 1, 50)}
-          invalid="Enter a whole number from 1 to 50, or leave it blank."
-          onSave={(value) => updateGlobal({ consecutiveLossPause: value })}
-        />
-        <NumberRule
-          presentation={presentation}
           infoKey="breakevenTolerance"
           label="Breakeven tolerance"
           description="Dollar distance from zero that still counts as breakeven. Blank keeps exact $0."
@@ -935,6 +967,18 @@ export default function TradingAnalyticsPreferencesSection({
           parse={(raw) => parseOptionalNonNegative(raw)}
           invalid="Enter 0 or a dollar amount, or leave it blank for exact $0."
           onSave={(value) => updateGlobal({ breakevenTolerance: value })}
+        />
+        <NumberRule
+          presentation={presentation}
+          infoKey="waitAfterLossMinutes"
+          label="Waiting time after a loss"
+          description="Minutes you want to wait after a losing trade. Leave blank to leave this off."
+          unit="minutes"
+          value={prefs.waitAfterLossMinutes}
+          disabled={saving}
+          parse={(raw) => parseOptionalInteger(raw, 0, 1440)}
+          invalid="Enter whole minutes from 0 to 1440, or leave it blank."
+          onSave={(value) => updateGlobal({ waitAfterLossMinutes: value })}
         />
         </div>
         <RulesField
@@ -946,6 +990,7 @@ export default function TradingAnalyticsPreferencesSection({
               : "Eastern time. Set both a start and an end, or leave both blank. The window can cross midnight."
           }
           infoKey="plannedStart"
+          spanFull
         >
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -1003,18 +1048,6 @@ export default function TradingAnalyticsPreferencesSection({
             </button>
           </div>
         </RulesField>
-        <NumberRule
-          presentation={presentation}
-          infoKey="waitAfterLossMinutes"
-          label="Waiting time after a loss"
-          description="Minutes you want to wait after a losing trade. Leave blank to leave this off."
-          unit="minutes"
-          value={prefs.waitAfterLossMinutes}
-          disabled={saving}
-          parse={(raw) => parseOptionalInteger(raw, 0, 1440)}
-          invalid="Enter whole minutes from 0 to 1440, or leave it blank."
-          onSave={(value) => updateGlobal({ waitAfterLossMinutes: value })}
-        />
       </TradingRulesSection>
 
       <TradingRulesSection presentation={presentation} title="Account-specific rules">

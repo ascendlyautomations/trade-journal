@@ -17,8 +17,6 @@ import {
   SETTINGS_V2_INPUT,
   SETTINGS_V2_LIST_ROW_SUB,
   SETTINGS_V2_PROFILE_CARD,
-  SETTINGS_V2_PROFILE_COLUMNS,
-  SETTINGS_V2_PROFILE_COLUMNS_FLUSH,
   SETTINGS_V2_PROFILE_FOOTER,
   SETTINGS_V2_PROFILE_FORM,
   SETTINGS_V2_PROFILE_INLINE_ACTIONS,
@@ -58,10 +56,9 @@ export function tradingRulesChrome(presentation: TradingRulesPresentation) {
     panelSection: v2 ? SETTINGS_V2_PROFILE_PANEL_SECTION : "",
     sectionTitle: v2 ? SETTINGS_V2_PROFILE_SECTION_HEADING : LEGACY_SECTION_TITLE,
     sectionFields: v2 ? "tt-settings-v2-trading-rules-fields" : "space-y-4",
-    columns: v2
-      ? `${SETTINGS_V2_PROFILE_COLUMNS} ${SETTINGS_V2_PROFILE_COLUMNS_FLUSH}`
-      : "",
     numGrid: v2 ? "tt-settings-v2-trading-rules-num-grid" : "",
+    pairGrid: v2 ? "tt-settings-v2-trading-rules-pair-grid" : "",
+    ruleCluster: v2 ? "tt-settings-v2-trading-rules-rule-cluster" : "space-y-4",
     saveBar: v2
       ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} flex flex-wrap items-center justify-between gap-3`
       : LEGACY_SAVE_BAR,

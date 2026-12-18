@@ -13,6 +13,8 @@ type Props = {
   label: string
   description: string
   infoKey?: TradingRulesFieldInfoKey
+  /** Wide controls (chips, multi-button rows) span both grid columns on desktop. */
+  spanFull?: boolean
   children: ReactNode
 }
 
@@ -20,6 +22,7 @@ export default function SettingsTradingRulesField({
   label,
   description,
   infoKey,
+  spanFull = false,
   children,
 }: Props) {
   const [infoOpen, setInfoOpen] = useState(false)
@@ -28,7 +31,9 @@ export default function SettingsTradingRulesField({
   const hint = infoBody ?? description
 
   return (
-    <div className={`${SETTINGS_V2_GROUP} tt-settings-v2-trading-rules-field`}>
+    <div
+      className={`${SETTINGS_V2_GROUP} tt-settings-v2-trading-rules-field${spanFull ? " tt-settings-v2-trading-rules-field--span-full" : ""}`}
+    >
       <div className="flex items-start gap-2">
         <span className={`${SETTINGS_V2_LABEL} flex-1`}>{label}</span>
         {hint ? (

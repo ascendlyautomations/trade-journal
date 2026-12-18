@@ -1619,8 +1619,33 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-profile-d
   }
 }
 
-[data-tt-settings-v2] .tt-settings-v2-trading-rules-num-grid > .tt-settings-v2-group {
+[data-tt-settings-v2] .tt-settings-v2-trading-rules-num-grid > .tt-settings-v2-trading-rules-field--span-full {
   grid-column: 1 / -1;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-trading-rules-pair-grid {
+  display: grid;
+  gap: 0.85rem 1rem;
+  grid-template-columns: 1fr;
+  margin-top: 0.85rem;
+}
+
+@container settings-main (min-width: 40rem) {
+  [data-tt-settings-v2] .tt-settings-v2-trading-rules-pair-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-tt-settings-v2] .tt-settings-v2-trading-rules-rule-cluster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  align-items: stretch;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-trading-rules-num-grid--tight-top {
+  margin-top: 0;
 }
 
 [data-tt-settings-v2] .tt-settings-v2-trading-rules-unsaved {
