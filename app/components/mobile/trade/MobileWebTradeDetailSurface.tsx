@@ -272,7 +272,7 @@ export default function MobileWebTradeDetailSurface({
           )}
         />
       </div>
-      <div className="my-2.5 h-px bg-white/10" />
+      <div className="my-2.5 h-px bg-[color:var(--tt-border)]" />
       <div className="grid grid-cols-3 gap-3">
         <StatCell
           label="Points Targeted"
@@ -286,17 +286,17 @@ export default function MobileWebTradeDetailSurface({
       </div>
       {hasStoredRr(trade.max_rr_reached) ? (
         <>
-          <div className="my-2.5 h-px bg-white/10" />
+          <div className="my-2.5 h-px bg-[color:var(--tt-border)]" />
           <StatCell label="Max R:R Reached" value={formatRR(trade.max_rr_reached)} />
         </>
       ) : null}
       {plannedRiskLabel ? (
         <>
-          <div className="my-2.5 h-px bg-white/10" />
+          <div className="my-2.5 h-px bg-[color:var(--tt-border)]" />
           <StatCell label="Planned Risk ($)" value={plannedRiskLabel} />
         </>
       ) : null}
-      <div className="my-2.5 h-px bg-white/10" />
+      <div className="my-2.5 h-px bg-[color:var(--tt-border)]" />
       <div className="grid grid-cols-3 gap-3">
         <StatCell
           label="Entry"
@@ -350,7 +350,7 @@ export default function MobileWebTradeDetailSurface({
   ) : null
 
   return (
-    <div className="flex flex-col gap-3 pb-6 text-foreground">
+    <div className="flex min-w-0 flex-col gap-3 overflow-x-hidden pb-6 text-foreground">
       {!isOwner && ownerProfile ? (
         <FeedPostHeader
           userId={String(ownerProfile.id)}

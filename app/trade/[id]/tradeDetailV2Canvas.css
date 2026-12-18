@@ -1,3 +1,10 @@
+@media (max-width: 767px) {
+  [data-tt-trade-detail-v2] {
+    min-width: 0;
+    overflow-x: hidden;
+  }
+}
+
 /**
  * Journal Trade Detail V2 ([data-tt-trade-detail-v2]).
  * Scoped canvas for authenticated owner workspace and visitor shell neutralization.
