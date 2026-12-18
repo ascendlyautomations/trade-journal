@@ -6,6 +6,15 @@
 [data-tt-trade-rooms-v2].tt-trade-rooms-v2-root {
   color: var(--tt-text);
   background-color: var(--tt-page);
+  background-image: none;
+}
+
+body:has([data-tt-trade-rooms-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-trade-rooms-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
 }
 
 [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-page {

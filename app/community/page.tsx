@@ -24,9 +24,8 @@ import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import { discoverableFromBroadcastStatusPayload } from "@/lib/livekit/tradeRoomBroadcastDiscoverable.ts"
 import { openTradeRoomBroadcastViewerStudio } from "@/lib/livekit/client/tradeRoomBroadcastStudioNavigation.ts"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
+import TradeRoomsV2LoadingShell from "@/app/components/tradeRooms/TradeRoomsV2LoadingShell"
 import {
-  SkeletonCommunityPage,
   SkeletonLeaderboardRow,
   SkeletonMessage,
 } from "../components/ui/skeletons"
@@ -5775,7 +5774,10 @@ function CommunityContent() {
               {loadingManageMembers ? (
                 <div className="space-y-2">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <SkeletonLeaderboardRow key={i} className="rounded-lg bg-white/5 px-2" />
+                    <SkeletonLeaderboardRow
+                      key={i}
+                      className="rounded-lg bg-[color:var(--tt-surface-nested)] px-2"
+                    />
                   ))}
                 </div>
               ) : (
@@ -6453,11 +6455,7 @@ export default function CommunityPage() {
   return (
     <Suspense
       fallback={
-        <>
-          <div className={`tt-community min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-4 text-white md:p-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
-            <SkeletonCommunityPage />
-          </div>
-        </>
+        <TradeRoomsV2LoadingShell className="tt-community py-2 max-md:py-0" />
       }
     >
       <CommunityContent />
