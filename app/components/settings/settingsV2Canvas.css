@@ -789,6 +789,39 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-textarea 
   border-bottom: none;
 }
 
+[data-tt-settings-v2] .tt-settings-v2-toggle-stack .tt-settings-v2-toggle-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-notification-category + .tt-settings-v2-notification-category {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--tt-border-subtle, var(--tt-border));
+}
+
+[data-tt-settings-v2] .tt-settings-v2-privacy-mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-privacy-mini-list .tt-settings-v2-list-row {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background: transparent;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-privacy-mini-list .tt-settings-v2-list-row:last-child {
+  border-bottom: none;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-privacy-mini-list--reports .tt-settings-v2-list-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
 [data-tt-settings-v2] .tt-settings-v2-toggle-label {
   font-size: 0.9375rem;
   font-weight: 600;
