@@ -163,7 +163,7 @@ function TradesPageTradeCard({
                   >
                     {side === "Unknown" ? "—" : side}
                   </span>
-                  {modeBadgeLabel && !isCopyGroup ? (
+                  {modeBadgeLabel && !isCopyGroup && !isCopyTradedTrade(trade) ? (
                     <span
                       className="tt-trades-v2-mode-badge"
                       data-tone={modeTone ?? "default"}
@@ -171,7 +171,15 @@ function TradesPageTradeCard({
                       {modeBadgeLabel}
                     </span>
                   ) : null}
-                  {!isCopyTradedTrade(trade) && !isCopyGroup ? (
+                  {isCopyGroup || isCopyTradedTrade(trade) ? (
+                    <CopyTradedBadge
+                      className="tt-trades-v2-copy-badge"
+                      trade={isCopyGroup ? undefined : trade}
+                      count={
+                        isCopyGroup ? copyGroupMembers?.length : undefined
+                      }
+                    />
+                  ) : (
                     <span
                       className="tt-trades-v2-visibility inline-flex items-center gap-1 text-[11px] md:text-xs"
                       title={journalVisibilityTitle(visibility)}
@@ -179,9 +187,7 @@ function TradesPageTradeCard({
                       {visibilityIcon}
                       {journalVisibilityTitle(visibility)}
                     </span>
-                  ) : isCopyTradedTrade(trade) ? (
-                    <CopyTradedBadge trade={trade} />
-                  ) : null}
+                  )}
                 </div>
               </div>
               <div
@@ -230,9 +236,6 @@ function TradesPageTradeCard({
 
             {isCopyGroup ? (
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-[color:var(--tt-text-secondary)] md:text-sm">
-                  Copy Traded
-                </p>
                 {copyModeSummary ? (
                   <p className="text-xs text-[color:var(--tt-text-muted)] md:text-sm">
                     {copyModeSummary}
@@ -242,11 +245,11 @@ function TradesPageTradeCard({
                   <CopyTradeTradesPageAccounts
                     members={copyGroupMembers}
                     accounts={accounts}
-                    className="!text-[color:var(--tt-text-secondary)]"
+                    className="text-[color:var(--tt-text-secondary)]"
                   />
                 ) : null}
               </div>
-            ) : hasAccountLine ? (
+            ) : hasAccountLine && !isCopyTradedTrade(trade) ? (
               <p className="text-xs text-[color:var(--tt-text-secondary)] md:text-sm">
                 <span className="break-words">{accountNameSizeLine}</span>
                 {accountNumberDisplay ? (

@@ -217,6 +217,54 @@ body:has([data-tt-trades-v2]) :is(
   background-color: color-mix(in srgb, var(--tt-negative) 14%, transparent) !important;
 }
 
+/* Masonry journal — flex columns; at most two on wide content areas. */
+[data-tt-trades-v2] .tt-trades-v2-masonry {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-masonry--single {
+  flex-direction: column;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-masonry-column {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-masonry--single .tt-trades-v2-masonry-column {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-masonry-item {
+  width: 100%;
+  min-width: 0;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-masonry-item--selected {
+  border-radius: var(--tt-radius-lg);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tt-accent) 65%, transparent);
+}
+
+[data-tt-trades-v2] .tt-trades-v2-card-screenshot {
+  min-height: 9.5rem;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-card-screenshot > :is(.flex, div) {
+  min-height: 9.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-md);
+  background-color: var(--tt-surface-nested);
+}
+
 /* Trade cards */
 [data-tt-trades-v2] .tt-trades-v2-trade-card {
   border-color: var(--tt-border);
