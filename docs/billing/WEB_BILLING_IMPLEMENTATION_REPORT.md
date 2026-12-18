@@ -74,6 +74,6 @@ Regenerate: `node scripts/billing-ux-screenshots.mjs` (optional `BILLING_SCREENS
 | `27ef1676` | fix(billing): checkout guard, webhook retries, and entitlement source |
 | `b85509a9` | feat(billing): dedicated checkout success and cancel return flows |
 | `9c9422cd` | feat(billing): TraxPro membership lifecycle in settings |
-| `c5c28ffc` | chore(billing): validation artifacts and implementation report |
+| `f158e90a` | chore(billing): validation artifacts and implementation report |
 
 **Coordination:** Onboarding remains on `main` @ `038e5cc7` (deploy worktree `trade-journal-main-deploy`). Billing work is isolated on `work/web-billing-improvements-20261217` (not pushed per assignment).
