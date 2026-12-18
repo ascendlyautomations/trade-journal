@@ -42,6 +42,44 @@ describe("SETTINGS_V2_NAV_SECTIONS", () => {
     )
     assert.equal(rules && rules.kind === "panel" ? rules.label : null, "Trading Rules")
   })
+
+  it("places Plan and Billing directly below Privacy", () => {
+    const account = SETTINGS_V2_NAV_SECTIONS.find((s) => s.id === "account")
+    const ids =
+      account?.items
+        .filter((i) => i.kind === "panel")
+        .map((i) => (i.kind === "panel" ? i.id : "")) ?? []
+    assert.deepEqual(ids.slice(0, 5), [
+      "profile",
+      "account",
+      "privacy",
+      "subscription",
+      "notifications",
+    ])
+  })
+
+  it("places Affiliate Dashboard below Story Archive in Personal", () => {
+    const personal = SETTINGS_V2_NAV_SECTIONS.find((s) => s.id === "personal")
+    const ids =
+      personal?.items
+        .filter((i) => i.kind === "panel")
+        .map((i) => (i.kind === "panel" ? i.id : "")) ?? []
+    assert.deepEqual(ids, ["vault", "story-archive", "affiliate"])
+    const affiliate = personal?.items.find(
+      (i) => i.kind === "panel" && i.id === "affiliate"
+    )
+    assert.equal(
+      affiliate && affiliate.kind === "panel" ? affiliate.label : null,
+      "Affiliate Dashboard"
+    )
+  })
+
+  it("omits the legacy Membership nav category", () => {
+    assert.equal(
+      SETTINGS_V2_NAV_SECTIONS.some((s) => s.id === "membership"),
+      false
+    )
+  })
 })
 
 describe("getSettingsPanelMeta", () => {
@@ -85,6 +123,10 @@ describe("settingsGlobalHeaderTitleForTab", () => {
     assert.equal(
       settingsGlobalHeaderTitleForTab("appearance"),
       "Settings - Appearance"
+    )
+    assert.equal(
+      settingsGlobalHeaderTitleForTab("affiliate"),
+      "Settings - Affiliate Dashboard"
     )
   })
 })

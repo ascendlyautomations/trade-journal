@@ -11,9 +11,15 @@ import {
 import { STRIPE_CONNECT_PRIMARY_BUTTON_CLASS } from "@/lib/affiliateUi"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import {
+  SETTINGS_V2_BODY,
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_CARD,
   SETTINGS_V2_ERROR,
+  SETTINGS_V2_PROFILE_INLINE_ACTIONS,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
+  SETTINGS_V2_STATUS_POSITIVE,
+  SETTINGS_V2_STATUS_WARNING,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
@@ -21,7 +27,7 @@ type Props = {
   affiliateConnect: AffiliateConnectRow | null
   /** Show this section (e.g. approved affiliate). */
   show: boolean
-  presentation?: "legacy" | "settings-v2"
+  presentation?: "legacy" | "settings-v2" | "settings-v2-embedded"
 }
 
 export default function AffiliatePayoutSetupCard({
@@ -70,14 +76,62 @@ export default function AffiliatePayoutSetupCard({
     }
   }
 
-  const shell =
-    presentation === "settings-v2"
+  const embedded = presentation === "settings-v2-embedded"
+  const shell = embedded
+    ? "tt-settings-v2-affiliate-payout-embed min-w-0"
+    : presentation === "settings-v2"
       ? `${SETTINGS_V2_CARD} p-4`
       : "rounded-xl border border-white/10 bg-black/20 p-4"
-  const primaryBtn =
-    presentation === "settings-v2"
+  const primaryBtn = embedded
+    ? SETTINGS_V2_BTN_PRIMARY
+    : presentation === "settings-v2"
       ? `${SETTINGS_V2_BTN_PRIMARY} w-full sm:w-auto`
       : STRIPE_CONNECT_PRIMARY_BUTTON_CLASS
+
+  const statusExtra = setupComplete ? (
+    <span className={`ml-2 ${SETTINGS_V2_STATUS_POSITIVE}`}>· Payouts enabled</span>
+  ) : affiliateConnect?.stripe_payouts_enabled === false &&
+      affiliateConnect?.stripe_details_submitted ? (
+    <span className={`ml-2 ${SETTINGS_V2_STATUS_WARNING}`}>· Stripe may still be verifying</span>
+  ) : null
+
+  if (embedded) {
+    return (
+      <div className={shell}>
+        <h4 className={`${SETTINGS_V2_PROFILE_SECTION_HEADING} mt-3`}>Stripe payout setup</h4>
+        <p className={`${SETTINGS_V2_BODY} mt-2 text-sm`}>
+          <span className={SETTINGS_V2_BODY_MUTED}>Status: </span>
+          <span className="font-semibold">{phaseLabel}</span>
+          {statusExtra}
+        </p>
+        {!hasAffiliateRow ? (
+          <p className={`${SETTINGS_V2_BODY_MUTED} mt-2 text-xs`}>
+            Complete this after your affiliate record is ready.
+          </p>
+        ) : setupComplete ? (
+          <p className={`${SETTINGS_V2_STATUS_POSITIVE} mt-2 text-sm`}>
+            Setup complete. Request payouts when you have a balance.
+          </p>
+        ) : (
+          <>
+            <div className={SETTINGS_V2_PROFILE_INLINE_ACTIONS}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleCompleteSetup()}
+                className={primaryBtn}
+              >
+                {busy ? "Opening…" : "Complete payout setup"}
+              </button>
+            </div>
+            {error ? (
+              <p className={`${SETTINGS_V2_ERROR} mt-2 text-xs`}>{error}</p>
+            ) : null}
+          </>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className={shell}>

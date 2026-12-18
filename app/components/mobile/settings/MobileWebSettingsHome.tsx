@@ -200,7 +200,7 @@ export default function MobileWebSettingsHome({
               <SettingsRow
                 key={item.id}
                 id={item.id}
-                label={item.id === "affiliate" ? "Affiliate" : item.label}
+                label={item.label}
                 onClick={() => onSelectPanel(item.id)}
               />
             ) : item.kind === "review" ? (

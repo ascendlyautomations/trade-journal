@@ -75,8 +75,8 @@ const PANEL_META: Record<
     description: "Plan, billing, and Pro access",
   },
   affiliate: {
-    label: "Affiliate Program",
-    description: "Referrals, links, and earnings",
+    label: "Affiliate Dashboard",
+    description: "Referrals, earnings, and payout setup",
   },
   vault: {
     label: "Vault",
@@ -108,6 +108,7 @@ export const SETTINGS_V2_NAV_SECTIONS: SettingsNavSection[] = [
       panel("profile"),
       panel("account"),
       panel("privacy"),
+      panel("subscription"),
       panel("notifications"),
       panel("appearance"),
     ],
@@ -122,14 +123,9 @@ export const SETTINGS_V2_NAV_SECTIONS: SettingsNavSection[] = [
     ],
   },
   {
-    id: "membership",
-    title: "Membership",
-    items: [panel("subscription"), panel("affiliate")],
-  },
-  {
     id: "personal",
     title: "Personal",
-    items: [panel("vault"), panel("story-archive")],
+    items: [panel("vault"), panel("story-archive"), panel("affiliate")],
   },
   {
     id: "support",

@@ -584,6 +584,92 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-card {
   }
 }
 
+[data-tt-settings-v2] .tt-settings-v2-membership-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-membership-features {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-membership-upgrade {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-metrics {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.25rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-metric {
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-md, 0.75rem);
+  background: var(--tt-surface-nested, var(--tt-surface-raised));
+  padding: 0.65rem 0.85rem;
+  min-width: 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-metric p {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-metric__value {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-share-stack .tt-settings-v2-setting-row:first-child {
+  padding-top: 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-copy-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: min(100%, 26rem);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-copy-row__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container settings-main (min-width: 36rem) {
+  [data-tt-settings-v2] .tt-settings-v2-affiliate-share-stack .tt-settings-v2-setting-row__action {
+    flex: 1 1 auto;
+    max-width: 26rem;
+    width: 100%;
+  }
+}
+
+[data-tt-settings-v2] .tt-settings-v2-affiliate-activity-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+}
+
 [data-tt-settings-v2] .tt-settings-v2-membership-layout {
   display: flex;
   flex-direction: column;
