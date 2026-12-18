@@ -2,10 +2,13 @@
 
 import HoldToPermanentlyDeleteButton from "@/app/components/HoldToPermanentlyDeleteButton"
 import {
+  SETTINGS_V2_BODY,
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_BTN_DESTRUCTIVE,
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_CARD,
+  SETTINGS_V2_STATUS_NEGATIVE,
 } from "@/app/components/settings/settingsV2Chrome"
 
 const DELETE_ACCOUNT_FINAL_TITLE = "Are you absolutely sure?"
@@ -40,11 +43,11 @@ export function SettingsAccountDeleteExplainer({
       >
         <h2
           id="delete-account-explainer-title"
-          className="mb-2 text-lg font-semibold text-red-400"
+          className={`mb-2 text-lg font-semibold ${SETTINGS_V2_STATUS_NEGATIVE}`}
         >
           Delete your account?
         </h2>
-        <p className="mb-6 text-sm text-gray-400">
+        <p className={`mb-6 text-sm ${SETTINGS_V2_BODY_MUTED}`}>
           Deleting your TradeTraxs account permanently deletes your account and associated data.
           This cannot be undone.
         </p>
@@ -95,10 +98,10 @@ export function SettingsAccountDeleteFinalConfirm({
         onClick={(event) => event.stopPropagation()}
         data-testid="settings.delete-account.final"
       >
-        <h2 id="delete-account-final-title" className="mb-2 text-lg font-semibold text-white">
+        <h2 id="delete-account-final-title" className={`mb-2 text-lg font-semibold ${SETTINGS_V2_BODY}`}>
           {DELETE_ACCOUNT_FINAL_TITLE}
         </h2>
-        <p className="mb-6 text-sm text-gray-400">{DELETE_ACCOUNT_FINAL_MESSAGE}</p>
+        <p className={`mb-6 text-sm ${SETTINGS_V2_BODY_MUTED}`}>{DELETE_ACCOUNT_FINAL_MESSAGE}</p>
         <div className="flex flex-col gap-3">
           <button
             type="button"

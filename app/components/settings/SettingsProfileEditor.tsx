@@ -11,8 +11,14 @@ import { sanitizeUsernameInputForTyping } from "@/lib/profileUsername"
 import {
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_CARD,
+  SETTINGS_V2_CARD_PAD,
+  SETTINGS_V2_FORM_GRID,
+  SETTINGS_V2_FORM_GRID_2,
+  SETTINGS_V2_FORM_GRID_SPAN2,
+  SETTINGS_V2_FORM_STACK_WIDE,
   SETTINGS_V2_STACK,
   SETTINGS_V2_GROUP,
+  SETTINGS_V2_STICKY_FOOTER,
   SETTINGS_V2_GROUP_DESC,
   SETTINGS_V2_GROUP_TITLE,
   SETTINGS_V2_HELP,
@@ -78,9 +84,12 @@ export default function SettingsProfileEditor({
   onSave,
 }: SettingsProfileEditorProps) {
   return (
-    <article className={SETTINGS_V2_CARD} data-testid="settings.profile">
-      <div className={SETTINGS_V2_STACK}>
-        <section className={SETTINGS_V2_GROUP}>
+    <article
+      className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}
+      data-testid="settings.profile"
+    >
+      <div className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}>
+        <section className={`${SETTINGS_V2_GROUP} ${SETTINGS_V2_FORM_GRID_SPAN2}`}>
           <h3 className={SETTINGS_V2_GROUP_TITLE}>Profile picture</h3>
           <p className={SETTINGS_V2_GROUP_DESC}>
             Shown on your public profile, feed posts, and messages.
@@ -104,54 +113,55 @@ export default function SettingsProfileEditor({
           </span>
         </section>
 
-        <section className={SETTINGS_V2_GROUP}>
-          <label htmlFor="settings-display-name" className={SETTINGS_V2_LABEL}>
-            Display name
-          </label>
-          <input
-            id="settings-display-name"
-            value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            placeholder="How your name appears on TradeTraxs"
-            className={SETTINGS_V2_INPUT}
-            autoComplete="name"
-          />
-        </section>
-
-        <section className={SETTINGS_V2_GROUP}>
-          <label htmlFor="settings-username" className={SETTINGS_V2_LABEL}>
-            Username
-          </label>
-          <input
-            id="settings-username"
-            value={username}
-            onChange={(e) =>
-              onUsernameChange(sanitizeUsernameInputForTyping(e.target.value))
-            }
-            placeholder="username"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="text"
-            disabled={atUsernameChangeLimit}
-            className={SETTINGS_V2_INPUT}
-          />
-          <p className={SETTINGS_V2_HELP}>
-            You may change your username up to 2 times on your account.
-          </p>
-          {atUsernameChangeLimit ? (
-            <p className={`${SETTINGS_V2_HELP} tt-settings-v2-help--warn`}>
-              Maximum username changes reached.
-            </p>
-          ) : (
+        <div className={`${SETTINGS_V2_FORM_GRID} ${SETTINGS_V2_FORM_GRID_2}`}>
+          <section className={SETTINGS_V2_GROUP}>
+            <label htmlFor="settings-display-name" className={SETTINGS_V2_LABEL}>
+              Display name
+            </label>
+            <input
+              id="settings-display-name"
+              value={name}
+              onChange={(e) => onNameChange(e.target.value)}
+              placeholder="How your name appears on TradeTraxs"
+              className={SETTINGS_V2_INPUT}
+              autoComplete="name"
+            />
+          </section>
+          <section className={SETTINGS_V2_GROUP}>
+            <label htmlFor="settings-username" className={SETTINGS_V2_LABEL}>
+              Username
+            </label>
+            <input
+              id="settings-username"
+              value={username}
+              onChange={(e) =>
+                onUsernameChange(sanitizeUsernameInputForTyping(e.target.value))
+              }
+              placeholder="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="text"
+              disabled={atUsernameChangeLimit}
+              className={SETTINGS_V2_INPUT}
+            />
             <p className={SETTINGS_V2_HELP}>
-              Remaining changes: {remainingUsernameChanges}
+              You may change your username up to 2 times on your account.
             </p>
-          )}
-        </section>
+            {atUsernameChangeLimit ? (
+              <p className={`${SETTINGS_V2_HELP} tt-settings-v2-help--warn`}>
+                Maximum username changes reached.
+              </p>
+            ) : (
+              <p className={SETTINGS_V2_HELP}>
+                Remaining changes: {remainingUsernameChanges}
+              </p>
+            )}
+          </section>
+        </div>
 
-        <section className={SETTINGS_V2_GROUP}>
+        <section className={`${SETTINGS_V2_GROUP} ${SETTINGS_V2_FORM_GRID_SPAN2}`}>
           <label htmlFor="settings-bio" className={SETTINGS_V2_LABEL}>
             Bio
           </label>
@@ -166,72 +176,84 @@ export default function SettingsProfileEditor({
           />
         </section>
 
-        <section className={SETTINGS_V2_GROUP}>
-          <h3 className={SETTINGS_V2_GROUP_TITLE}>Trading identity</h3>
+        <section className={`${SETTINGS_V2_GROUP} ${SETTINGS_V2_FORM_GRID_SPAN2}`}>
+          <h3 className={SETTINGS_V2_GROUP_TITLE}>Trading preferences</h3>
           <p className={SETTINGS_V2_GROUP_DESC}>
             Optional details shown on your public profile.
           </p>
-          <label htmlFor="settings-trading-style" className={SETTINGS_V2_LABEL}>
-            Trading style
-          </label>
-          <input
-            id="settings-trading-style"
-            value={tradingModel}
-            onChange={(e) => onTradingModelChange(e.target.value)}
-            placeholder="e.g. ICT, scalping, swing"
-            className={SETTINGS_V2_INPUT}
-          />
-          <label htmlFor="settings-trader-type" className={SETTINGS_V2_LABEL}>
-            Trader type
-          </label>
-          <CustomSelect
-            id="settings-trader-type"
-            value={traderType}
-            onChange={(val) => onTraderTypeChange(normalizeTraderType(val))}
-            placeholder="Select trader type (optional)"
-            triggerClassName={SETTINGS_V2_SELECT_TRIGGER}
-            options={TRADER_TYPE_OPTIONS.map((option) => ({
-              label: option,
-              value: option,
-            }))}
-          />
-          <label htmlFor="settings-primary-market" className={SETTINGS_V2_LABEL}>
-            Primary market
-          </label>
-          <input
-            id="settings-primary-market"
-            value={primaryMarket}
-            onChange={(e) => onPrimaryMarketChange(e.target.value)}
-            placeholder="e.g. NQ, ES, Gold, BTC, EUR/USD"
-            className={SETTINGS_V2_INPUT}
-          />
-          <label htmlFor="settings-started-trading" className={SETTINGS_V2_LABEL}>
-            Started trading date
-          </label>
-          <NativeDateInput
-            id="settings-started-trading"
-            max={localTodayDate}
-            value={startedTrading}
-            onChange={(e) => onStartedTradingChange(e.target.value)}
-            className={SETTINGS_V2_INPUT}
-          />
+          <div className={`${SETTINGS_V2_FORM_GRID} ${SETTINGS_V2_FORM_GRID_2}`}>
+            <div className={SETTINGS_V2_FORM_GRID_SPAN2}>
+              <label htmlFor="settings-trading-style" className={SETTINGS_V2_LABEL}>
+                Trading style
+              </label>
+              <input
+                id="settings-trading-style"
+                value={tradingModel}
+                onChange={(e) => onTradingModelChange(e.target.value)}
+                placeholder="e.g. ICT, scalping, swing"
+                className={SETTINGS_V2_INPUT}
+              />
+            </div>
+            <section className={SETTINGS_V2_GROUP}>
+              <label htmlFor="settings-trader-type" className={SETTINGS_V2_LABEL}>
+                Trader type
+              </label>
+              <CustomSelect
+                id="settings-trader-type"
+                value={traderType}
+                onChange={(val) => onTraderTypeChange(normalizeTraderType(val))}
+                placeholder="Select trader type (optional)"
+                triggerClassName={SETTINGS_V2_SELECT_TRIGGER}
+                options={TRADER_TYPE_OPTIONS.map((option) => ({
+                  label: option,
+                  value: option,
+                }))}
+              />
+            </section>
+            <section className={SETTINGS_V2_GROUP}>
+              <label htmlFor="settings-primary-market" className={SETTINGS_V2_LABEL}>
+                Primary market
+              </label>
+              <input
+                id="settings-primary-market"
+                value={primaryMarket}
+                onChange={(e) => onPrimaryMarketChange(e.target.value)}
+                placeholder="e.g. NQ, ES, Gold, BTC, EUR/USD"
+                className={SETTINGS_V2_INPUT}
+              />
+            </section>
+            <section className={SETTINGS_V2_GROUP}>
+              <label htmlFor="settings-started-trading" className={SETTINGS_V2_LABEL}>
+                Started trading date
+              </label>
+              <NativeDateInput
+                id="settings-started-trading"
+                max={localTodayDate}
+                value={startedTrading}
+                onChange={(e) => onStartedTradingChange(e.target.value)}
+                className={SETTINGS_V2_INPUT}
+              />
+            </section>
+          </div>
         </section>
 
         <p className={SETTINGS_V2_HELP}>
-          Private profile visibility is managed under Privacy. Changes here do
-          not affect your sign-in email or password.
+          Private profile visibility is managed under Privacy. Changes here do not affect your
+          sign-in email or password.
         </p>
 
-        <ActionButton
-          type="button"
-          onClick={() => void onSave()}
-          disabled={invalidStartedTradingDate}
-          syncing={savingProfile}
-          syncingLabel="Saving…"
-          className={`tt-mobile-web-form-submit ${SETTINGS_V2_BTN_PRIMARY}`}
-        >
-          Save Profile
-        </ActionButton>
+        <div className={SETTINGS_V2_STICKY_FOOTER}>
+          <ActionButton
+            type="button"
+            onClick={() => void onSave()}
+            disabled={invalidStartedTradingDate}
+            syncing={savingProfile}
+            syncingLabel="Saving…"
+            className={`${SETTINGS_V2_BTN_PRIMARY} min-w-[9.5rem]`}
+          >
+            Save profile
+          </ActionButton>
+        </div>
       </div>
     </article>
   )

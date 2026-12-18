@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import {
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_LIST_ROW,
   SETTINGS_V2_LIST_ROW_TITLE,
   SETTINGS_V2_LIST_ROW_SUB,
@@ -33,7 +34,10 @@ export default function SettingsSupportActionRow({
         <p className={SETTINGS_V2_LIST_ROW_TITLE}>{title}</p>
         <p className={SETTINGS_V2_LIST_ROW_SUB}>{description}</p>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+      <ChevronRight
+        className={`h-4 w-4 shrink-0 ${SETTINGS_V2_BODY_MUTED}`}
+        aria-hidden
+      />
     </>
   )
 

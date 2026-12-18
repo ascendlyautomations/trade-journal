@@ -2,20 +2,23 @@
 
 import SettingsSupportActionRow from "@/app/components/settings/SettingsSupportActionRow"
 import {
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_GROUP_DESC,
-  SETTINGS_V2_GROUP_TITLE,
+  SETTINGS_V2_CARD_PAD,
   SETTINGS_V2_LIST,
   SETTINGS_V2_STACK,
+  SETTINGS_V2_FORM_STACK_COMFORTABLE,
 } from "@/app/components/settings/settingsV2Chrome"
 import { SETTINGS_LEGAL_DESTINATIONS } from "@/lib/settings/settingsSupportLegalDestinations"
 
 export default function SettingsLegalWorkspace() {
   return (
-    <div className={SETTINGS_V2_STACK} data-testid="settings.legal">
-      <section className={`${SETTINGS_V2_CARD} space-y-4 p-5`}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Legal</h3>
-        <p className={SETTINGS_V2_GROUP_DESC}>
+    <div
+      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_COMFORTABLE}`}
+      data-testid="settings.legal"
+    >
+      <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
+        <p className={`${SETTINGS_V2_BODY_MUTED} mb-4`}>
           Review our policies and terms. TradeTraxs does not execute trades or provide personalized
           financial advice.
         </p>

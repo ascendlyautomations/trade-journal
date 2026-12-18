@@ -35,13 +35,16 @@ import type { ContentReportRow } from "@/lib/contentReports"
 import SettingsV2Toggle from "@/app/components/settings/SettingsV2Toggle"
 import {
   SETTINGS_V2_CARD,
+  SETTINGS_V2_CARD_PAD,
   SETTINGS_V2_EMPTY,
   SETTINGS_V2_ERROR,
   SETTINGS_V2_GROUP_DESC,
   SETTINGS_V2_GROUP_TITLE,
   SETTINGS_V2_LIST,
   SETTINGS_V2_LIST_ROW,
+  SETTINGS_V2_FORM_STACK_WIDE,
   SETTINGS_V2_STACK,
+  SETTINGS_V2_SUBDIVIDER,
 } from "@/app/components/settings/settingsV2Chrome"
 
 function formatReportDate(iso: string): string {
@@ -180,231 +183,237 @@ export default function SettingsPrivacySection({
   }
 
   return (
-    <div className={SETTINGS_V2_STACK} data-testid="settings.privacy">
-      <section className={SETTINGS_V2_CARD}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Profile visibility</h3>
-        <SettingsV2Toggle
-          variant="button"
-          label="Private profile"
-          description="Only approved followers can see your full profile. Others must request to follow you."
-          checked={isPrivate}
-          disabled={privateBusy}
-          buttonBusyLabel="Saving…"
-          onChange={() => void handleTogglePrivate()}
-        />
+    <div
+      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
+      data-testid="settings.privacy"
+    >
+      <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-4`}>
+        <div>
+          <h3 className={SETTINGS_V2_GROUP_TITLE}>Profile visibility</h3>
+          <SettingsV2Toggle
+            variant="button"
+            label="Private profile"
+            description="Only approved followers can see your full profile. Others must request to follow you."
+            checked={isPrivate}
+            disabled={privateBusy}
+            buttonBusyLabel="Saving…"
+            onChange={() => void handleTogglePrivate()}
+          />
+        </div>
+        <div className={SETTINGS_V2_SUBDIVIDER}>
+          <h3 className={SETTINGS_V2_GROUP_TITLE}>Who can message me</h3>
+          <p className={SETTINGS_V2_GROUP_DESC}>
+            This applies to new direct messages. Existing conversations are not
+            affected.
+          </p>
+          <ul className={SETTINGS_V2_LIST}>
+            {DM_PRIVACY_OPTIONS.map((option) => {
+              const selected = dmPrivacy === option.value
+              return (
+                <li key={option.value}>
+                  <button
+                    type="button"
+                    disabled={dmPrivacyBusy}
+                    onClick={() => void handleDmPrivacyChange(option.value)}
+                    className="tt-settings-v2-list-button"
+                    data-testid={`settings.privacy.dm.${option.value}`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="tt-settings-v2-list-row-title">
+                        {option.title}
+                      </p>
+                      <p className="tt-settings-v2-list-row-sub">
+                        {option.subtitle}
+                      </p>
+                    </div>
+                    {selected ? (
+                      <span className="tt-settings-v2-list-check" aria-hidden>
+                        ✓
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </section>
 
-      <section className={SETTINGS_V2_CARD}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Who can message me</h3>
-        <p className={SETTINGS_V2_GROUP_DESC}>
-          This applies to new direct messages. Existing conversations are not
-          affected.
-        </p>
-        <ul className={SETTINGS_V2_LIST}>
-          {DM_PRIVACY_OPTIONS.map((option) => {
-            const selected = dmPrivacy === option.value
-            return (
-              <li key={option.value}>
-                <button
-                  type="button"
-                  disabled={dmPrivacyBusy}
-                  onClick={() => void handleDmPrivacyChange(option.value)}
-                  className="tt-settings-v2-list-button"
-                  data-testid={`settings.privacy.dm.${option.value}`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="tt-settings-v2-list-row-title">
-                      {option.title}
-                    </p>
-                    <p className="tt-settings-v2-list-row-sub">
-                      {option.subtitle}
-                    </p>
-                  </div>
-                  {selected ? (
-                    <span className="tt-settings-v2-list-check" aria-hidden>
-                      ✓
+      <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-6`}>
+        <div>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={SETTINGS_V2_GROUP_TITLE}>Blocked accounts</h3>
+            <span className="tt-settings-v2-list-count">
+              {listsLoading ? "…" : blocked.length === 0 ? "None" : blocked.length}
+            </span>
+          </div>
+          <p className={SETTINGS_V2_GROUP_DESC}>
+            Blocked users cannot message you and their content is hidden where
+            applicable.
+          </p>
+          {listsError ? (
+            <p className={SETTINGS_V2_ERROR}>
+              {listsError}{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void refreshLists()}
+              >
+                Retry
+              </button>
+            </p>
+          ) : null}
+          {listsLoading && blocked.length === 0 ? (
+            <p className={SETTINGS_V2_EMPTY}>Loading…</p>
+          ) : blocked.length === 0 ? (
+            <p className={SETTINGS_V2_EMPTY}>You haven&apos;t blocked anyone.</p>
+          ) : (
+            <ul className={SETTINGS_V2_LIST}>
+              {blocked.map((row) => {
+                const label =
+                  row.username?.trim() ||
+                  row.name?.trim() ||
+                  "Blocked user"
+                return (
+                  <li key={row.blocked_id} className={SETTINGS_V2_LIST_ROW}>
+                    <Link
+                      href={profilePath({
+                        id: row.blocked_id,
+                        username: row.username ?? undefined,
+                      })}
+                      className="flex min-w-0 flex-1 items-center gap-3"
+                    >
+                      <ProfileAvatarImg
+                        src={row.avatar_url}
+                        className="h-10 w-10 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="tt-settings-v2-list-row-title truncate">
+                          {label}
+                        </p>
+                        {row.name && row.username ? (
+                          <p className="tt-settings-v2-list-row-sub truncate">
+                            @{row.username.replace(/^@/, "")}
+                          </p>
+                        ) : null}
+                      </div>
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={unblockBusyId === row.blocked_id}
+                      onClick={() => void handleUnblock(row.blocked_id)}
+                      className="tt-settings-v2-link-action shrink-0 disabled:opacity-50"
+                    >
+                      Unblock
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className={SETTINGS_V2_SUBDIVIDER}>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={SETTINGS_V2_GROUP_TITLE}>Muted accounts</h3>
+            <span className="tt-settings-v2-list-count">
+              {listsLoading ? "…" : muted.length === 0 ? "None" : muted.length}
+            </span>
+          </div>
+          <p className={SETTINGS_V2_GROUP_DESC}>
+            Muting turns off notifications for a direct message conversation. You
+            can still read messages when you open the chat. This is separate from
+            muting notifications inside a community room.
+          </p>
+          {listsLoading && muted.length === 0 ? (
+            <p className={SETTINGS_V2_EMPTY}>Loading…</p>
+          ) : muted.length === 0 ? (
+            <p className={SETTINGS_V2_EMPTY}>
+              Muted conversations will appear here.
+            </p>
+          ) : (
+            <ul className={SETTINGS_V2_LIST} data-testid="settings.privacy.muted">
+              {muted.map((row) => {
+                const label =
+                  row.username?.trim() ||
+                  row.name?.trim() ||
+                  "Muted account"
+                return (
+                  <li key={row.peer_id} className={SETTINGS_V2_LIST_ROW}>
+                    <Link
+                      href={profilePath({
+                        id: row.peer_id,
+                        username: row.username ?? undefined,
+                      })}
+                      className="flex min-w-0 flex-1 items-center gap-3"
+                    >
+                      <ProfileAvatarImg
+                        src={row.avatar_url}
+                        className="h-10 w-10 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="tt-settings-v2-list-row-title truncate">
+                          {label}
+                        </p>
+                        {row.name && row.username ? (
+                          <p className="tt-settings-v2-list-row-sub truncate">
+                            @{row.username.replace(/^@/, "")}
+                          </p>
+                        ) : null}
+                      </div>
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={unmuteBusyId === row.peer_id}
+                      onClick={() => void handleUnmute(row)}
+                      className="tt-settings-v2-link-action shrink-0 disabled:opacity-50"
+                    >
+                      Unmute
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className={SETTINGS_V2_SUBDIVIDER}>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={SETTINGS_V2_GROUP_TITLE}>Your reports</h3>
+            <span className="tt-settings-v2-list-count">
+              {listsLoading ? "…" : reports.length === 0 ? "None" : reports.length}
+            </span>
+          </div>
+          <p className={SETTINGS_V2_GROUP_DESC}>
+            Content you reported for review under the Community Guidelines.
+          </p>
+          {listsLoading && reports.length === 0 ? (
+            <p className={SETTINGS_V2_EMPTY}>Loading…</p>
+          ) : reports.length === 0 ? (
+            <p className={SETTINGS_V2_EMPTY}>
+              You haven&apos;t submitted any reports yet.
+            </p>
+          ) : (
+            <ul className={SETTINGS_V2_LIST}>
+              {reports.map((row) => (
+                <li key={row.id} className={SETTINGS_V2_LIST_ROW}>
+                  <p className="tt-settings-v2-list-row-title">
+                    {contentReportTargetLabel(row.target_type)}
+                    <span className="tt-settings-v2-list-row-sub font-normal">
+                      {" · "}
+                      {contentReportReasonLabel(row.reason)}
                     </span>
-                  ) : null}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section className={SETTINGS_V2_CARD}>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className={SETTINGS_V2_GROUP_TITLE}>Blocked accounts</h3>
-          <span className="tt-settings-v2-list-count">
-            {listsLoading ? "…" : blocked.length === 0 ? "None" : blocked.length}
-          </span>
-        </div>
-        <p className={SETTINGS_V2_GROUP_DESC}>
-          Blocked users cannot message you and their content is hidden where
-          applicable.
-        </p>
-        {listsError ? (
-          <p className={SETTINGS_V2_ERROR}>
-            {listsError}{" "}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => void refreshLists()}
-            >
-              Retry
-            </button>
-          </p>
-        ) : null}
-        {listsLoading && blocked.length === 0 ? (
-          <p className={SETTINGS_V2_EMPTY}>Loading…</p>
-        ) : blocked.length === 0 ? (
-          <p className={SETTINGS_V2_EMPTY}>You haven&apos;t blocked anyone.</p>
-        ) : (
-          <ul className={SETTINGS_V2_LIST}>
-            {blocked.map((row) => {
-              const label =
-                row.username?.trim() ||
-                row.name?.trim() ||
-                "Blocked user"
-              return (
-                <li key={row.blocked_id} className={SETTINGS_V2_LIST_ROW}>
-                  <Link
-                    href={profilePath({
-                      id: row.blocked_id,
-                      username: row.username ?? undefined,
-                    })}
-                    className="flex min-w-0 flex-1 items-center gap-3"
-                  >
-                    <ProfileAvatarImg
-                      src={row.avatar_url}
-                      className="h-10 w-10 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="tt-settings-v2-list-row-title truncate">
-                        {label}
-                      </p>
-                      {row.name && row.username ? (
-                        <p className="tt-settings-v2-list-row-sub truncate">
-                          @{row.username.replace(/^@/, "")}
-                        </p>
-                      ) : null}
-                    </div>
-                  </Link>
-                  <button
-                    type="button"
-                    disabled={unblockBusyId === row.blocked_id}
-                    onClick={() => void handleUnblock(row.blocked_id)}
-                    className="tt-settings-v2-link-action shrink-0 disabled:opacity-50"
-                  >
-                    Unblock
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className={SETTINGS_V2_CARD}>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className={SETTINGS_V2_GROUP_TITLE}>Muted accounts</h3>
-          <span className="tt-settings-v2-list-count">
-            {listsLoading ? "…" : muted.length === 0 ? "None" : muted.length}
-          </span>
-        </div>
-        <p className={SETTINGS_V2_GROUP_DESC}>
-          Muting turns off notifications for a direct message conversation. You
-          can still read messages when you open the chat. This is separate from
-          muting notifications inside a community room.
-        </p>
-        {listsLoading && muted.length === 0 ? (
-          <p className={SETTINGS_V2_EMPTY}>Loading…</p>
-        ) : muted.length === 0 ? (
-          <p className={SETTINGS_V2_EMPTY}>
-            Muted conversations will appear here.
-          </p>
-        ) : (
-          <ul className={SETTINGS_V2_LIST} data-testid="settings.privacy.muted">
-            {muted.map((row) => {
-              const label =
-                row.username?.trim() ||
-                row.name?.trim() ||
-                "Muted account"
-              return (
-                <li key={row.peer_id} className={SETTINGS_V2_LIST_ROW}>
-                  <Link
-                    href={profilePath({
-                      id: row.peer_id,
-                      username: row.username ?? undefined,
-                    })}
-                    className="flex min-w-0 flex-1 items-center gap-3"
-                  >
-                    <ProfileAvatarImg
-                      src={row.avatar_url}
-                      className="h-10 w-10 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="tt-settings-v2-list-row-title truncate">
-                        {label}
-                      </p>
-                      {row.name && row.username ? (
-                        <p className="tt-settings-v2-list-row-sub truncate">
-                          @{row.username.replace(/^@/, "")}
-                        </p>
-                      ) : null}
-                    </div>
-                  </Link>
-                  <button
-                    type="button"
-                    disabled={unmuteBusyId === row.peer_id}
-                    onClick={() => void handleUnmute(row)}
-                    className="tt-settings-v2-link-action shrink-0 disabled:opacity-50"
-                  >
-                    Unmute
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className={SETTINGS_V2_CARD}>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className={SETTINGS_V2_GROUP_TITLE}>Your reports</h3>
-          <span className="tt-settings-v2-list-count">
-            {listsLoading ? "…" : reports.length === 0 ? "None" : reports.length}
-          </span>
-        </div>
-        <p className={SETTINGS_V2_GROUP_DESC}>
-          Content you reported for review under the Community Guidelines.
-        </p>
-        {listsLoading && reports.length === 0 ? (
-          <p className={SETTINGS_V2_EMPTY}>Loading…</p>
-        ) : reports.length === 0 ? (
-          <p className={SETTINGS_V2_EMPTY}>
-            You haven&apos;t submitted any reports yet.
-          </p>
-        ) : (
-          <ul className={SETTINGS_V2_LIST}>
-            {reports.map((row) => (
-              <li key={row.id} className={SETTINGS_V2_LIST_ROW}>
-                <p className="tt-settings-v2-list-row-title">
-                  {contentReportTargetLabel(row.target_type)}
-                  <span className="tt-settings-v2-list-row-sub font-normal">
+                  </p>
+                  <p className="tt-settings-v2-list-row-sub">
+                    {formatReportDate(row.created_at)}
                     {" · "}
-                    {contentReportReasonLabel(row.reason)}
-                  </span>
-                </p>
-                <p className="tt-settings-v2-list-row-sub">
-                  {formatReportDate(row.created_at)}
-                  {" · "}
-                  {contentReportStatusLabel(row.status)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+                    {contentReportStatusLabel(row.status)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </div>
   )
