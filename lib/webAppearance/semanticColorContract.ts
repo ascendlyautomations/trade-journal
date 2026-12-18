@@ -27,3 +27,10 @@ export const TT_TEXT_SECONDARY_CLASS = "text-[color:var(--tt-text-secondary)]"
 export const TT_TEXT_MUTED_CLASS = "text-[color:var(--tt-text-muted)]"
 export const TT_FINANCIAL_POSITIVE_CLASS = "text-[color:var(--tt-positive)]"
 export const TT_FINANCIAL_NEGATIVE_CLASS = "text-[color:var(--tt-negative)]"
+
+/** Compact P/L chip (dashboard equity badges, calendar day pills). */
+export const TT_FINANCIAL_POSITIVE_PILL_CLASS =
+  "text-[color:var(--tt-positive)] bg-[color:var(--tt-positive-soft)] border border-[color:color-mix(in_srgb,var(--tt-positive)_35%,transparent)]"
+
+export const TT_FINANCIAL_NEGATIVE_PILL_CLASS =
+  "text-[color:var(--tt-negative)] bg-[color:var(--tt-negative-soft)] border border-[color:color-mix(in_srgb,var(--tt-negative)_35%,transparent)]"

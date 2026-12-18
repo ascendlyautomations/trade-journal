@@ -12,7 +12,7 @@
     "test:propfirm": "node --experimental-strip-types --test lib/propfirmMetrics.test.ts",
     "test:achievements": "node --experimental-strip-types --test lib/achievements.test.ts",
     "test:user-facing-error": "node --experimental-strip-types --test lib/userFacingError.test.ts",
-    "test:web-appearance": "node --experimental-strip-types --test lib/webAppearance.test.ts lib/webAppearance/validate.test.ts lib/webAppearance/savedCustomPresets.test.ts lib/webAppearance/preferences.test.ts lib/webAppearance/semanticColorContract.test.ts",
+    "test:web-appearance": "node --experimental-strip-types --test lib/webAppearance.test.ts lib/webAppearance/validate.test.ts lib/webAppearance/savedCustomPresets.test.ts lib/webAppearance/preferences.test.ts lib/webAppearance/semanticColorContract.test.ts lib/financialPresentation.test.ts",
     "test:thread-scroll": "node --experimental-strip-types --test lib/conversationThreadScroll.test.ts",
     "test:phase-h1": "node --experimental-strip-types --test lib/phaseH1.routeOwnership.test.ts lib/backendV2/propFirmBootstrap.phaseH1.test.ts lib/backendV2/propFirmRpcCompat.test.ts lib/backendV2/financialCacheInvalidation.test.ts",
     "test:phase-h2": "node --experimental-strip-types --test lib/phaseH2.requestOwnership.test.ts",

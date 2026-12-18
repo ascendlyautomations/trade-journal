@@ -652,6 +652,18 @@ html[data-tt-appearance] body {
   font-variant-numeric: tabular-nums;
 }
 
+.tt-v2-fin-pill--pos {
+  color: var(--tt-positive);
+  background-color: var(--tt-positive-soft);
+  border: 1px solid color-mix(in srgb, var(--tt-positive) 35%, transparent);
+}
+
+.tt-v2-fin-pill--neg {
+  color: var(--tt-negative);
+  background-color: var(--tt-negative-soft);
+  border: 1px solid color-mix(in srgb, var(--tt-negative) 35%, transparent);
+}
+
 /* Shared V2 control chrome (preview + incremental adoption) */
 .tt-v2-card {
   border-radius: var(--tt-radius-lg);
