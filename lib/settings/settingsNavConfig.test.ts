@@ -4,6 +4,7 @@ import {
   SETTINGS_V2_NAV_SECTIONS,
   getSettingsPanelMeta,
   settingsMainPanelUsesWideLayout,
+  settingsMainPanelWidthClass,
   settingsMainPanelWidthTier,
 } from "./settingsNavConfig.ts"
 
@@ -70,5 +71,13 @@ describe("settingsMainPanelWidthTier", () => {
   it("keeps account and appearance comfortable", () => {
     assert.equal(settingsMainPanelWidthTier("account"), "comfortable")
     assert.equal(settingsMainPanelWidthTier("appearance"), "comfortable")
+  })
+})
+
+describe("settingsMainPanelWidthClass", () => {
+  it("uses fluid main column for every tab", () => {
+    assert.equal(settingsMainPanelWidthClass("account"), "tt-settings-v2-main--fluid")
+    assert.equal(settingsMainPanelWidthClass("profile"), "tt-settings-v2-main--fluid")
+    assert.equal(settingsMainPanelWidthClass("broker-integrations"), "tt-settings-v2-main--fluid")
   })
 })

@@ -203,13 +203,6 @@ export function settingsMainPanelUsesWideLayout(tab: SettingsTabId): boolean {
   return settingsMainPanelWidthTier(tab) !== "comfortable"
 }
 
-export function settingsMainPanelWidthClass(tab: SettingsTabId): string {
-  switch (settingsMainPanelWidthTier(tab)) {
-    case "full":
-      return "tt-settings-v2-main--full"
-    case "wide":
-      return "tt-settings-v2-main--wide"
-    default:
-      return "tt-settings-v2-main--comfortable"
-  }
+export function settingsMainPanelWidthClass(_tab: SettingsTabId): string {
+  return "tt-settings-v2-main--fluid"
 }
