@@ -1283,6 +1283,233 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-profile-d
   margin-top: 0.85rem;
 }
 
+[data-tt-settings-v2] .tt-settings-v2-account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-list__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--tt-radius-md, 0.75rem);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background: transparent;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row--compact.tt-settings-v2-account-row--nested {
+  margin-left: 0.65rem;
+  padding-left: 0.65rem;
+  border-left-width: 2px;
+  border-left-style: dashed;
+  border-radius: 0 var(--tt-radius-md, 0.75rem) var(--tt-radius-md, 0.75rem) 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row-compact__main {
+  flex: 1;
+  min-width: min(100%, 14rem);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row-compact__title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row-compact__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row-compact__dot {
+  opacity: 0.65;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-row-compact__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-mode-badge {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--tt-border);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-mode-badge--live {
+  color: var(--tt-info, #7dd3fc);
+  border-color: color-mix(in srgb, var(--tt-info, #7dd3fc) 40%, var(--tt-border));
+  background: color-mix(in srgb, var(--tt-info, #7dd3fc) 12%, transparent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-mode-badge--funded {
+  color: var(--tt-positive, #34d399);
+  border-color: color-mix(in srgb, var(--tt-positive, #34d399) 40%, var(--tt-border));
+  background: color-mix(in srgb, var(--tt-positive, #34d399) 12%, transparent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-mode-badge--evaluation {
+  color: var(--tt-warning, #e3b341);
+  border-color: color-mix(in srgb, var(--tt-warning, #e3b341) 40%, var(--tt-border));
+  background: color-mix(in srgb, var(--tt-warning, #e3b341) 12%, transparent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-account-status-pill {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-actions-menu__trigger {
+  min-width: 2rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-actions-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 30;
+  min-width: 11rem;
+  margin: 0;
+  padding: 0.35rem 0;
+  list-style: none;
+  border-radius: var(--tt-radius-md, 0.75rem);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-raised, var(--tt-surface));
+  box-shadow: var(--tt-shadow-elevated, 0 8px 24px rgb(0 0 0 / 0.35));
+}
+
+[data-tt-settings-v2] .tt-settings-v2-actions-menu__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tt-text);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-actions-menu__item:hover:not(:disabled) {
+  background: var(--tt-surface-hover);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-actions-menu__item--destructive {
+  color: var(--tt-negative);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-actions-menu__item--success {
+  color: var(--tt-positive);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-copy-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-copy-group-row {
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--tt-radius-md, 0.75rem);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background: transparent;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-brand--tradovate {
+  color: var(--tt-accent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-login-card {
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--tt-border-subtle, var(--tt-border));
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-login-card:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-login-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-status--connected {
+  color: var(--tt-positive, #34d399);
+  font-weight: 600;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--tt-border-subtle, var(--tt-border));
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-account-row:last-child {
+  border-bottom: none;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-broker-account-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
 [data-tt-settings-v2] .tt-settings-v2-chip {
   border-radius: 999px;
   border: 1px solid var(--tt-border);
@@ -1397,4 +1624,257 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-profile-d
 
 [data-tt-settings-v2] .tt-settings-v2-embed--story-archive .tt-settings-v2-story-thumb:hover {
   border-color: color-mix(in srgb, var(--tt-accent) 35%, var(--tt-border));
+}
+
+/* Appearance — theme selector cards */
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  width: 100%;
+}
+
+@container settings-main (min-width: 48rem) {
+  [data-tt-settings-v2] .tt-settings-v2-appearance-theme-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.55rem;
+  text-align: left;
+  border-radius: var(--tt-radius-md, 0.75rem);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-nested);
+  color: var(--tt-text);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card:hover {
+  border-color: color-mix(in srgb, var(--tt-accent) 35%, var(--tt-border));
+  background: var(--tt-surface-hover);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card:focus-visible {
+  outline: 2px solid var(--tt-ring, var(--tt-accent));
+  outline-offset: 2px;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card--selected {
+  border-color: color-mix(in srgb, var(--tt-accent) 55%, var(--tt-border));
+  background: var(--tt-selected);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tt-accent) 40%, transparent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0 0.15rem 0.1rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card__badge {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--tt-text-tertiary);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  border-radius: 999px;
+  padding: 0.1rem 0.4rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-card__check {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--tt-accent);
+  color: var(--tt-on-accent, #041018);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 4.25rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: calc(var(--tt-radius-md, 0.75rem) - 3px);
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 0.12);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__topbar {
+  height: 18%;
+  min-height: 0.65rem;
+  opacity: 0.95;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__body {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.35rem 0.4rem 0.45rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.28rem 0.32rem;
+  border-radius: 0.25rem;
+  border: 1px solid;
+  border-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__line {
+  display: block;
+  height: 0.18rem;
+  border-radius: 999px;
+  width: 72%;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__line--short {
+  width: 46%;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__pill {
+  display: block;
+  margin-top: 0.12rem;
+  height: 0.26rem;
+  width: 38%;
+  border-radius: 999px;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-theme-preview__stat {
+  flex-shrink: 0;
+  font-size: 0.55rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__hint {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-unsaved-badge {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tt-warning, #e3b341);
+  border: 1px solid color-mix(in srgb, var(--tt-warning, #e3b341) 45%, var(--tt-border));
+  border-radius: 999px;
+  padding: 0.15rem 0.45rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__empty {
+  font-size: 0.875rem;
+  color: var(--tt-text-tertiary);
+  padding: 0.35rem 0;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--tt-radius-md, 0.75rem);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background: var(--tt-surface-nested);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__row--active {
+  border-color: color-mix(in srgb, var(--tt-accent) 40%, var(--tt-border));
+  background: var(--tt-selected);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tt-text);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__active-pill {
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tt-accent);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__swatches {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 0.2rem;
+  border: 1px solid rgb(0 0 0 / 0.15);
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+[data-tt-settings-v2] .tt-settings-v2-appearance-saved-presets__new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }

@@ -46,12 +46,14 @@ import {
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_CARD,
+  SETTINGS_V2_CARD_PAD_COMPACT,
   SETTINGS_V2_EMPTY,
   SETTINGS_V2_ERROR,
-  SETTINGS_V2_GROUP_DESC,
-  SETTINGS_V2_GROUP_TITLE,
   SETTINGS_V2_HELP,
   SETTINGS_V2_INPUT,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_INLINE_ACTIONS,
 } from "@/app/components/settings/settingsV2Chrome"
 
 const ACCOUNTS_PAGE_SIZE = 5
@@ -482,50 +484,65 @@ export default function TradingAccountsSettingsSection({
   }
 
   const shellClass = useV2
-    ? SETTINGS_V2_CARD
+    ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`
     : "rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
-  const titleClass = useV2 ? SETTINGS_V2_GROUP_TITLE : "text-sm font-semibold uppercase tracking-wide text-blue-300"
-  const descClass = useV2 ? SETTINGS_V2_GROUP_DESC : "mt-1 text-sm text-gray-400"
-  const searchClass = useV2 ? SETTINGS_V2_INPUT : "w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white placeholder:text-gray-400"
+  const searchClass = useV2
+    ? `${SETTINGS_V2_INPUT} max-w-md`
+    : "w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white placeholder:text-gray-400"
   const paginationBtnClass = useV2
     ? SETTINGS_V2_BTN_SECONDARY
     : "rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
 
   return (
     <>
-      <section className={shellClass}>
-        <h3 className={titleClass}>Trading Accounts</h3>
-        <p className={descClass}>
-          Choose up to 3 active accounts for new trades on Free. An evaluation
-          plus its funded successor share one account slot. View-only accounts
-          keep full history; show/hide per account controls filter visibility —
-          not account deletion. Web does not offer trading-account delete;
-          history is preserved when hidden.
-        </p>
-        {!isPro && enforceFreeLimits && accounts.length > 0 ? (
-          <p className={useV2 ? SETTINGS_V2_HELP : "mt-2 text-sm text-gray-300"}>
-            Account slots used:{" "}
-            <span className="font-medium">
-              {logicalSlotCount}/{FREE_PLAN_ACCOUNT_LIMIT}
-            </span>
-            {accounts.length > logicalSlotCount ? (
-              <span>
-                {" "}
-                ({accounts.length} records including completed evaluations)
-              </span>
+      <section className={shellClass} data-testid="settings.trading-accounts.panel">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 space-y-1">
+            {!isPro && enforceFreeLimits && accounts.length > 0 ? (
+              <p className={useV2 ? SETTINGS_V2_HELP : "text-sm text-gray-300"}>
+                Slots{" "}
+                <span className="font-medium text-foreground">
+                  {logicalSlotCount}/{FREE_PLAN_ACCOUNT_LIMIT}
+                </span>
+                {accounts.length > logicalSlotCount ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {accounts.length} records incl. archived evals
+                  </span>
+                ) : null}
+              </p>
             ) : null}
-          </p>
-        ) : null}
-
-        {freePlanSlots?.canReconfigureActiveAccounts ? (
-          <button
-            type="button"
-            className="tt-settings-v2-link-action mt-3"
-            onClick={() => freePlanSlots.openSelection()}
-          >
-            Choose accounts for new trades (up to {FREE_PLAN_ACCOUNT_LIMIT})
-          </button>
-        ) : null}
+            {freePlanSlots?.canReconfigureActiveAccounts ? (
+              <button
+                type="button"
+                className="tt-settings-v2-link-action"
+                onClick={() => freePlanSlots.openSelection()}
+              >
+                Choose accounts for new trades
+              </button>
+            ) : null}
+          </div>
+          <div className={useV2 ? SETTINGS_V2_PROFILE_INLINE_ACTIONS : ""}>
+            {canCreateMore ? (
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                disabled={creating || !userId}
+                className={
+                  useV2
+                    ? `${SETTINGS_V2_BTN_PRIMARY} px-3 py-2 text-sm`
+                    : "rounded-xl border border-blue-500/40 bg-blue-500/15 px-4 py-2.5 text-sm font-medium text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"
+                }
+              >
+                Add Account
+              </button>
+            ) : !isPro && enforceFreeLimits ? (
+              <p className={useV2 ? SETTINGS_V2_HELP : "text-sm text-amber-200/90"}>
+                {FREE_PLAN_ACCOUNT_LIMIT_MESSAGE}
+              </p>
+            ) : null}
+          </div>
+        </div>
 
         {loadError ? (
           <p className={`mt-4 ${useV2 ? SETTINGS_V2_ERROR : "text-sm text-red-300"}`}>
@@ -550,7 +567,7 @@ export default function TradingAccountsSettingsSection({
           </p>
         ) : accounts.length > 0 ? (
           <>
-            <label className="mt-4 block">
+            <label className="mt-2 block">
               <span className="sr-only">Search accounts</span>
               <input
                 type="search"
@@ -567,21 +584,23 @@ export default function TradingAccountsSettingsSection({
               </p>
             ) : (
               <>
-                <div className="mt-4 space-y-3">
+                <ul className="tt-settings-v2-account-list mt-3">
                   {paginatedRows.map((row) => {
                     if (row.kind === "standalone") {
-                      return renderAccountCard(row.account)
+                      return (
+                        <li key={row.account.id}>{renderAccountCard(row.account)}</li>
+                      )
                     }
                     return (
-                      <div key={row.funded.id} className="space-y-2">
+                      <li key={row.funded.id} className="tt-settings-v2-account-list__group">
                         {renderAccountCard(row.funded)}
                         {row.evaluation
                           ? renderAccountCard(row.evaluation, { nested: true })
                           : null}
-                      </div>
+                      </li>
                     )
                   })}
-                </div>
+                </ul>
 
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className={useV2 ? SETTINGS_V2_HELP : "text-sm text-gray-400"}>
@@ -613,23 +632,6 @@ export default function TradingAccountsSettingsSection({
             )}
           </>
         ) : null}
-
-        <div className="mt-4">
-          {canCreateMore ? (
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              disabled={creating || !userId}
-              className={useV2 ? SETTINGS_V2_BTN_PRIMARY : "rounded-xl border border-blue-500/40 bg-blue-500/15 px-4 py-2.5 text-sm font-medium text-blue-200 transition hover:bg-blue-500/25 disabled:opacity-50"}
-            >
-              + Add Account
-            </button>
-          ) : (
-            <p className={useV2 ? SETTINGS_V2_HELP : "text-sm text-amber-200/90"}>
-              {FREE_PLAN_ACCOUNT_LIMIT_MESSAGE}
-            </p>
-          )}
-        </div>
       </section>
 
       <CreateAccountModal

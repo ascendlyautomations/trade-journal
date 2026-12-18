@@ -34,11 +34,14 @@ import {
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_CARD,
+  SETTINGS_V2_CARD_PAD_COMPACT,
   SETTINGS_V2_EMPTY,
   SETTINGS_V2_ERROR,
-  SETTINGS_V2_GROUP_DESC,
-  SETTINGS_V2_GROUP_TITLE,
   SETTINGS_V2_HELP,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_INLINE_ACTIONS,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type CopyTradingGroupsSectionProps = {
@@ -75,11 +78,6 @@ export default function CopyTradingGroupsSection({
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { showPopup, feedbackModalProps } = useFeedbackPopup({ autoDismissMs: 2500 })
-
-  const description =
-    variant === "settings"
-      ? COPY_TRADING_GROUPS_SETTINGS_DESCRIPTION
-      : COPY_TRADING_GROUPS_DESCRIPTION
 
   const refresh = useCallback(async () => {
     if (!userId) {
@@ -204,35 +202,40 @@ export default function CopyTradingGroupsSection({
   }
 
   const shellClass = useV2
-    ? SETTINGS_V2_CARD
+    ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`
     : "rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm"
+
+  const description =
+    variant === "settings"
+      ? COPY_TRADING_GROUPS_SETTINGS_DESCRIPTION
+      : COPY_TRADING_GROUPS_DESCRIPTION
 
   return (
     <>
       <section id="copy-trading-groups" className={shellClass}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h3 className={useV2 ? SETTINGS_V2_GROUP_TITLE : "text-sm font-semibold uppercase tracking-wide text-blue-300"}>
-              Copy Trading Groups
-            </h3>
-            <p className={useV2 ? SETTINGS_V2_GROUP_DESC : "mt-1 max-w-2xl text-sm text-gray-400"}>
-              {description}
-            </p>
-          </div>
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <h3 className={useV2 ? SETTINGS_V2_PROFILE_SECTION_HEADING : "text-sm font-semibold uppercase tracking-wide text-blue-300"}>
+            Copy trading
+          </h3>
           {copyTradingEnabled ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className={`shrink-0 ${
-                useV2
-                  ? SETTINGS_V2_BTN_PRIMARY
-                  : "rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
-              }`}
-            >
-              + Create Copy Trading Group
-            </button>
+            <div className={useV2 ? SETTINGS_V2_PROFILE_INLINE_ACTIONS : "shrink-0"}>
+              <button
+                type="button"
+                onClick={openCreate}
+                className={
+                  useV2
+                    ? `${SETTINGS_V2_BTN_PRIMARY} px-3 py-2 text-sm`
+                    : "rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-600"
+                }
+              >
+                New group
+              </button>
+            </div>
           ) : null}
         </div>
+        {!useV2 ? (
+          <p className="mt-1 max-w-2xl text-sm text-gray-400">{description}</p>
+        ) : null}
 
         {!copyTradingEnabled ? (
           <div className="mt-4">
@@ -269,60 +272,54 @@ export default function CopyTradingGroupsSection({
             />
           )
         ) : (
-          <div className="mt-4 space-y-3">
+          <ul className="tt-settings-v2-copy-group-list mt-2">
             {groups.map((group) => {
               const linkedAccounts = resolveCopyGroupAccounts(group, accounts)
               return (
-                <article
+                <li
                   key={group.id}
                   className={
                     useV2
-                      ? "tt-settings-v2-copy-group-card"
+                      ? "tt-settings-v2-copy-group-row"
                       : "rounded-xl border border-white/10 bg-black/20 p-4"
                   }
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <h4 className="tt-settings-v2-list-row-title">{group.name}</h4>
                       <p className="tt-settings-v2-list-row-sub">
-                        {linkedAccounts.length} linked account
-                        {linkedAccounts.length === 1 ? "" : "s"}
+                        {linkedAccounts.length === 0
+                          ? "No linked accounts"
+                          : linkedAccounts
+                              .map((account) => tradingAccountDisplayTitle(account))
+                              .join(" · ")}
                       </p>
-                      {linkedAccounts.length > 0 ? (
-                        <ul className="mt-2 space-y-1 text-sm">
-                          {linkedAccounts.map((account) => (
-                            <li key={account.id} className="truncate">
-                              {tradingAccountDisplayTitle(account)}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className={`mt-2 ${useV2 ? SETTINGS_V2_HELP : "text-sm text-amber-200/90"}`}>
-                          No linked accounts. Edit this group to add accounts.
-                        </p>
-                      )}
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => openEdit(group)}
-                        className={useV2 ? SETTINGS_V2_BTN_SECONDARY : "rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/10"}
+                        className={
+                          useV2
+                            ? `${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`
+                            : "rounded-md border border-white/20 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/10"
+                        }
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(group)}
-                        className="tt-settings-v2-btn-destructive px-3 py-1.5 text-xs"
+                        className="tt-settings-v2-btn-destructive px-2.5 py-1.5 text-xs"
                       >
                         Delete
                       </button>
                     </div>
                   </div>
-                </article>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
       </section>
 
