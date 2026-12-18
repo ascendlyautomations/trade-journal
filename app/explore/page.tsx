@@ -5,15 +5,14 @@ import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import ExploreDiscoverBar from "../components/explore/ExploreDiscoverBar"
 import ExploreSearchResultsPanel from "../components/explore/ExploreSearchResultsPanel"
 import ExploreSuggestedRoomsSection from "../components/explore/ExploreSuggestedRoomsSection"
-import ExploreTopPerformersSection from "../components/explore/ExploreTopPerformersSection"
-import ExploreLiveTradersNowSection from "../components/explore/ExploreLiveTradersNowSection"
-import ExploreTraderCard from "../components/explore/ExploreTraderCard"
+import ExploreDiscoveryTabs from "../components/explore/ExploreDiscoveryTabs"
+import ExploreDiscoverPanel from "../components/explore/ExploreDiscoverPanel"
+import ExploreSuggestedTradersSection from "../components/explore/ExploreSuggestedTradersSection"
 import MobileWebExploreHome from "../components/mobile/explore/MobileWebExploreHome"
 import {
   isExploreSearchGenerationStale,
   nextExploreSearchGeneration,
 } from "@/lib/exploreSearchGeneration"
-import { countNoun } from "@/lib/countNoun"
 import EmptyState from "../components/ui/EmptyState"
 import { SkeletonExplorePage, SkeletonTraderCard } from "../components/ui/skeletons"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -44,6 +43,10 @@ import {
   type ExploreDiscoverFilters,
 } from "@/lib/exploreFilters"
 import { readExploreSession, writeExploreSession } from "@/lib/exploreSessionCache"
+import {
+  DEFAULT_EXPLORE_DISCOVERY_TAB,
+  type ExploreDiscoveryTab,
+} from "@/lib/exploreDiscoveryTabs"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import {
   getDemoExploreFollowingIds,
@@ -136,9 +139,8 @@ export default function ExplorePage() {
   const [weeklyTopPayload, setWeeklyTopPayload] = useState<WeeklyTopPerformersPayload>(
     {
       performers: [],
-      periodTitle: "Top Performers This Week",
-      periodSubtitle:
-        "Calendar week rankings from public trades (all accounts)",
+      periodTitle: "Top Traders This Week",
+      periodSubtitle: "Public trades · all accounts",
       isHistoricalPeriod: false,
       period: null,
     }
@@ -151,6 +153,9 @@ export default function ExplorePage() {
   const liveTradersVisitFetchedRef = useRef(false)
   const liveTradersInFlightRef = useRef(false)
   const [memberRoomIds, setMemberRoomIds] = useState<Set<string>>(new Set())
+  const [discoveryTab, setDiscoveryTab] = useState<ExploreDiscoveryTab>(
+    DEFAULT_EXPLORE_DISCOVERY_TAB,
+  )
   const [bootstrapSuggestedRooms, setBootstrapSuggestedRooms] = useState<
     PopularTradeRoom[] | null
   >(null)
@@ -356,12 +361,7 @@ export default function ExplorePage() {
     void loadMemberRoomIds(cached.currentUserId)
     scheduleDeferredWork(() => {
       void loadTradeMetaRows()
-      if (
-        typeof window !== "undefined" &&
-        window.matchMedia("(min-width: 768px)").matches
-      ) {
-        void loadWeeklyTopPerformers()
-      }
+      void loadWeeklyTopPerformers()
     }, 1000)
   }
 
@@ -500,12 +500,7 @@ export default function ExplorePage() {
       setLoading(false)
       void loadMemberRoomIds(uid)
       scheduleDeferredWork(() => {
-        if (
-          typeof window !== "undefined" &&
-          window.matchMedia("(min-width: 768px)").matches
-        ) {
-          void loadWeeklyTopPerformers()
-        }
+        void loadWeeklyTopPerformers()
       }, 400)
       return
     }
@@ -544,12 +539,7 @@ export default function ExplorePage() {
         setLoading(false)
         void loadMemberRoomIds(user?.id ?? null)
         scheduleDeferredWork(() => {
-          if (
-            typeof window !== "undefined" &&
-            window.matchMedia("(min-width: 768px)").matches
-          ) {
-            void loadWeeklyTopPerformers()
-          }
+          void loadWeeklyTopPerformers()
         }, 400)
         return
       } catch (err) {
@@ -631,12 +621,7 @@ export default function ExplorePage() {
     void loadMemberRoomIds(user?.id ?? null)
     scheduleDeferredWork(() => {
       void loadTradeMetaRows()
-      if (
-        typeof window !== "undefined" &&
-        window.matchMedia("(min-width: 768px)").matches
-      ) {
-        void loadWeeklyTopPerformers()
-      }
+      void loadWeeklyTopPerformers()
     }, 1000)
   }
 
@@ -810,7 +795,7 @@ export default function ExplorePage() {
     filtersOpen && !loading ? (
       <div
         id="explore-filters-panel-mobile"
-        className="border-b border-white/10 bg-[color:var(--tt-surface,#0d1117)] px-3 py-3 md:hidden"
+        className="border-b border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] px-3 py-3 md:hidden"
       >
         <ExploreDiscoverBar
           filters={draftFilters}
@@ -870,6 +855,17 @@ export default function ExplorePage() {
       onToggleFilters={toggleFiltersPanel}
       filtersOpen={filtersOpen}
       filtersSlot={mobileFiltersSlot}
+      weeklyTopPerformers={weeklyTopPayload.performers}
+      weeklyTopTitle={weeklyTopPayload.periodTitle}
+      weeklyTopSubtitle={weeklyTopPayload.periodSubtitle}
+      weeklyTopHasPeriod={weeklyTopPayload.period != null}
+      weeklyTopLoading={weeklyTopLoading}
+      weeklyTopError={weeklyTopError}
+      onRetryWeeklyTop={() => void loadWeeklyTopPerformers()}
+      displayedTradersTotal={displayedTraders.length}
+      hasMoreProfiles={hasMoreProfiles}
+      tradeMetaByUserId={tradeMetaByUserId}
+      displayedTraders={displayedTraders}
     />
     <div className="hidden w-full min-w-0 pb-8 pt-1 md:block">
       <div className="tt-explore-v2-desktop-inner tt-explore-v2-stack">
@@ -948,7 +944,7 @@ export default function ExplorePage() {
           </div>
 
           {search.length > 0 && !isSearching ? (
-            <p className="mt-2 text-xs text-gray-400">
+            <p className="mt-2 text-xs text-[color:var(--tt-text-muted)]">
               Type at least {SEARCH_MIN_CHARS} characters to search.
             </p>
           ) : null}
@@ -1019,7 +1015,7 @@ export default function ExplorePage() {
               }
               availability={filterAvailability}
             />
-            <div className="mt-3.5 flex justify-end border-t border-white/10 pt-3">
+            <div className="mt-3.5 flex justify-end border-t border-[color:var(--tt-border)] pt-3">
               <button
                 type="button"
                 onClick={applyDiscoverFilters}
@@ -1054,79 +1050,73 @@ export default function ExplorePage() {
 
         {showDiscovery && !loading && !exploreLoadError ? (
           <>
-            <div className="tt-explore-v2-discovery-grid tt-explore-v2-discovery-grid--split">
-              <ExploreTopPerformersSection
-                performers={weeklyTopPayload.performers}
-                periodTitle={weeklyTopPayload.periodTitle}
-                periodSubtitle={weeklyTopPayload.periodSubtitle}
-                hasLeaderboardPeriod={weeklyTopPayload.period != null}
-                loading={weeklyTopLoading}
-                error={weeklyTopError}
-                onRetry={() => void loadWeeklyTopPerformers()}
-              />
-              <ExploreLiveTradersNowSection
-                items={liveTraders}
-                loading={liveTradersLoading}
-                error={liveTradersError}
-                onRetry={() => void loadLiveTradersNow(true)}
-              />
-            </div>
+            <ExploreDiscoveryTabs value={discoveryTab} onChange={setDiscoveryTab} />
 
-            {displayedTraders.length === 0 ? (
-              <EmptyState
-                title="No traders match these filters"
-                description="Try a broader category or clear your filters."
-                className="py-12"
+            {discoveryTab === "discover" ? (
+              <div
+                id="explore-panel-discover"
+                role="tabpanel"
+                aria-labelledby="explore-tab-discover"
+              >
+                <ExploreDiscoverPanel
+                  weeklyTopPerformers={weeklyTopPayload.performers}
+                  weeklyTopTitle={weeklyTopPayload.periodTitle}
+                  weeklyTopSubtitle={weeklyTopPayload.periodSubtitle}
+                  weeklyTopHasPeriod={weeklyTopPayload.period != null}
+                  weeklyTopLoading={weeklyTopLoading}
+                  weeklyTopError={weeklyTopError}
+                  onRetryWeeklyTop={() => void loadWeeklyTopPerformers()}
+                  liveTraders={liveTraders}
+                  liveTradersLoading={liveTradersLoading}
+                  liveTradersError={liveTradersError}
+                  onRetryLiveTraders={() => void loadLiveTradersNow(true)}
+                  currentUserId={currentUserId}
+                  suggestedTraders={displayedTraders}
+                  tradeMetaByUserId={tradeMetaByUserId}
+                  followingIds={followingIds}
+                  requestedIds={requestedIds}
+                  followsYouIds={followsYouIds}
+                  onFollowingChange={handleFollowingChange}
+                  onRequestedChange={handleRequestedChange}
+                  seedRooms={bootstrapSuggestedRooms}
+                  memberRoomIds={memberRoomIds}
+                  onViewAllTraders={() => setDiscoveryTab("traders")}
+                  onViewAllRooms={() => setDiscoveryTab("rooms")}
+                />
+              </div>
+            ) : null}
+
+            {discoveryTab === "traders" ? (
+              <ExploreSuggestedTradersSection
+                displayedCount={visibleTraders.length}
+                totalCount={displayedTraders.length}
+                hasMoreProfiles={hasMoreProfiles}
+                visibleTraders={visibleTraders}
+                tradeMetaByUserId={tradeMetaByUserId}
+                currentUserId={currentUserId}
+                followingIds={followingIds}
+                requestedIds={requestedIds}
+                followsYouIds={followsYouIds}
+                onFollowingChange={handleFollowingChange}
+                onRequestedChange={handleRequestedChange}
+                showLoadMore={showLoadMore}
+                loadingMore={loadingMore}
+                onLoadMore={() => void handleLoadMore()}
               />
-            ) : (
-              <section className="tt-explore-v2-panel">
-                <div className="tt-explore-v2-section-head">
-                  <h2 className="tt-explore-v2-section-title">
-                    Suggested Traders
-                  </h2>
-                  <p className="tt-explore-v2-section-sub">
-                    Active public profiles worth following
-                  </p>
-                </div>
-                <p className="mb-3 text-xs text-[color:var(--tt-text-muted)]">
-                  Showing {visibleTraders.length.toLocaleString()} of{" "}
-                  {countNoun(displayedTraders.length, "trader")}
-                  {hasMoreProfiles ? "+" : ""}
-                </p>
-                <div className="tt-explore-v2-trader-grid">
-                  {visibleTraders.map((profile, index) => (
-                    <ExploreTraderCard
-                      key={profile.id}
-                      profile={profile}
-                      tradeMeta={tradeMetaByUserId[profile.id]}
-                      currentUserId={currentUserId}
-                      followingIds={followingIds}
-                      requestedIds={requestedIds}
-                      followsYouIds={followsYouIds}
-                      onFollowingChange={handleFollowingChange}
-                      onRequestedChange={handleRequestedChange}
-                      eagerAvatar={index < 8}
-                    />
-                  ))}
-                </div>
-                {showLoadMore ? (
-                  <div className="mt-4 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() => void handleLoadMore()}
-                      disabled={loadingMore}
-                      className="tt-explore-v2-primary-btn disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {loadingMore ? "Loading…" : "Load More"}
-                    </button>
-                  </div>
-                ) : null}
-              </section>
-            )}
-            <ExploreSuggestedRoomsSection
-              memberRoomIds={memberRoomIds}
-              seedRooms={bootstrapSuggestedRooms}
-            />
+            ) : null}
+
+            {discoveryTab === "rooms" ? (
+              <div
+                id="explore-panel-rooms"
+                role="tabpanel"
+                aria-labelledby="explore-tab-rooms"
+              >
+                <ExploreSuggestedRoomsSection
+                  memberRoomIds={memberRoomIds}
+                  seedRooms={bootstrapSuggestedRooms}
+                />
+              </div>
+            ) : null}
           </>
         ) : null}
       </div>

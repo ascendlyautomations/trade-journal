@@ -22,7 +22,7 @@ import { countNoun } from "@/lib/countNoun"
 import { tradeRoomSharePath } from "@/lib/tradeRoomShareUrl"
 import {
   EXPLORE_V2_DISCOVERY_CARD_CLASS,
-  EXPLORE_V2_PANEL_CLASS_MOBILE_FLAT,
+  EXPLORE_V2_PANEL_CLASS,
   EXPLORE_V2_SECTION_SUB_CLASS,
   EXPLORE_V2_SECTION_TITLE_CLASS,
 } from "@/lib/exploreUi"
@@ -144,14 +144,16 @@ export default function ExploreSuggestedRoomsSection({
 
   return (
     <section
-      className={EXPLORE_V2_PANEL_CLASS_MOBILE_FLAT}
+      className={EXPLORE_V2_PANEL_CLASS}
       aria-labelledby="explore-suggested-rooms-heading"
     >
       <div className="tt-explore-v2-section-head mb-3">
         <h2 id="explore-suggested-rooms-heading" className={EXPLORE_V2_SECTION_TITLE_CLASS}>
-          Suggested Trade Rooms
+          Trade Rooms
         </h2>
-        <p className={EXPLORE_V2_SECTION_SUB_CLASS}>Public rooms to explore</p>
+        <p className={EXPLORE_V2_SECTION_SUB_CLASS}>
+          Public rooms you can join · member-only rooms stay hidden
+        </p>
       </div>
 
       {loading ? (
@@ -204,10 +206,10 @@ export default function ExploreSuggestedRoomsSection({
               >
                 <Link href={roomHref(room)} className="min-w-0">
                   <RoomAvatar room={room} />
-                  <p className="mt-2 line-clamp-2 text-[13px] font-semibold text-white">
+                  <p className="mt-2 line-clamp-2 text-[13px] font-semibold text-[color:var(--tt-text)]">
                     {room.name}
                   </p>
-                  <p className="mt-1 truncate text-[11px] text-gray-400">
+                  <p className="mt-1 truncate text-[11px] text-[color:var(--tt-text-muted)]">
                     {countNoun(room.memberCount, "member")}
                   </p>
                 </Link>
@@ -222,28 +224,28 @@ export default function ExploreSuggestedRoomsSection({
               </article>
             ))}
           </div>
-          <div className="hidden grid-cols-1 gap-2 sm:grid-cols-2 md:grid lg:grid-cols-3">
+          <div className="tt-explore-v2-room-grid hidden md:grid">
             {visibleRooms.map((room) => (
               <article
                 key={room.id}
-                className={`flex h-full flex-col p-3 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
+                className={`flex h-full flex-col p-4 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
               >
                 <div className="flex gap-3">
                   <RoomAvatar room={room} />
                   <div className="min-w-0 flex-1">
                     <Link
                       href={roomHref(room)}
-                      className="line-clamp-2 font-semibold text-white hover:text-blue-200"
+                      className="line-clamp-2 text-base font-semibold text-[color:var(--tt-text)] hover:text-[color:var(--tt-accent)]"
                     >
                       {room.name}
                     </Link>
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
                       {countNoun(room.memberCount, "active member")}
                     </p>
                   </div>
                 </div>
                 {room.description ? (
-                  <p className="mt-2 line-clamp-2 flex-1 text-sm text-gray-300">
+                  <p className="mt-3 line-clamp-3 flex-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
                     {room.description}
                   </p>
                 ) : (
