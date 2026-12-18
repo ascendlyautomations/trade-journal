@@ -49,6 +49,7 @@ export default function TradingRuleScopeField({
         label={label}
         description={description ?? ""}
         infoKey="tradingRuleScope"
+        nested
       >
         {select}
       </SettingsTradingRulesField>

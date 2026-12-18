@@ -42,6 +42,8 @@ import TradingRuleTemplatesField from "@/app/components/settings/TradingRuleTemp
 import type { TradingRuleTemplateSuggestion } from "@/lib/analytics/tradingRuleTemplates"
 import type { TradingRulesDraftApi } from "@/app/components/settings/tradingRulesDraft"
 import SettingsTradingRulesField from "@/app/components/settings/SettingsTradingRulesField"
+import TradingRulesNumericControl from "@/app/components/settings/TradingRulesNumericControl"
+import { RotateCcw } from "lucide-react"
 import type { TradingRulesFieldInfoKey } from "@/lib/analytics/tradingRulesFieldInfo"
 import {
   tradingRulesChrome,
@@ -813,15 +815,25 @@ export default function TradingAnalyticsPreferencesSection({
                   onChange={(scope) => updateGlobal({ dailyProfitRulesScope: scope })}
                 />
                 {presentation === "settings-v2" ? (
-                  <SettingsV2Toggle
+                  <SettingsTradingRulesField
                     label="Stop after daily profit target"
                     description="Flags trades entered after the day's profit tally reaches your target."
-                    checked={prefs.stopAfterDailyProfitTarget}
-                    disabled={saving}
-                    onChange={(next) =>
-                      updateGlobal({ stopAfterDailyProfitTarget: next })
-                    }
-                  />
+                    infoKey="stopAfterDailyProfitTarget"
+                    nested
+                  >
+                    <div className="tt-settings-v2-trading-rules-switch-wrap">
+                      <SettingsV2Toggle
+                        label="Stop after daily profit target"
+                        checked={prefs.stopAfterDailyProfitTarget}
+                        disabled={saving}
+                        compact
+                        hideLabel
+                        onChange={(next) =>
+                          updateGlobal({ stopAfterDailyProfitTarget: next })
+                        }
+                      />
+                    </div>
+                  </SettingsTradingRulesField>
                 ) : (
                   <RulesField
                     presentation={presentation}
@@ -1036,16 +1048,37 @@ export default function TradingAnalyticsPreferencesSection({
                 })
               }}
             />
-            <button
-              type="button"
-              className={chrome.buttonSecondary}
-              disabled={saving || (prefs.plannedStartMinute == null && prefs.plannedEndMinute == null)}
-              onClick={() =>
-                updateGlobal({ plannedStartMinute: null, plannedEndMinute: null })
-              }
-            >
-              Reset
-            </button>
+            {presentation === "settings-v2" ? (
+              <button
+                type="button"
+                className="tt-settings-v2-icon-btn"
+                disabled={
+                  saving ||
+                  (prefs.plannedStartMinute == null && prefs.plannedEndMinute == null)
+                }
+                title="Reset planned hours"
+                aria-label="Reset planned hours"
+                onClick={() =>
+                  updateGlobal({ plannedStartMinute: null, plannedEndMinute: null })
+                }
+              >
+                <RotateCcw className="size-4" strokeWidth={2} aria-hidden />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={chrome.buttonSecondary}
+                disabled={
+                  saving ||
+                  (prefs.plannedStartMinute == null && prefs.plannedEndMinute == null)
+                }
+                onClick={() =>
+                  updateGlobal({ plannedStartMinute: null, plannedEndMinute: null })
+                }
+              >
+                Reset
+              </button>
+            )}
           </div>
         </RulesField>
       </TradingRulesSection>
@@ -1173,6 +1206,8 @@ function NumberRule({
     setDraft(value == null ? "" : String(value))
   }, [value])
 
+  const resetLabel = `Reset ${label}`
+
   return (
     <RulesField
       presentation={presentation}
@@ -1180,39 +1215,30 @@ function NumberRule({
       description={description}
       infoKey={infoKey}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          className={chrome.input}
-          style={{ maxWidth: 180 }}
-          inputMode="decimal"
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => {
-            const parsed = parse(draft)
-            if (parsed === "invalid") {
-              if (draft.trim() !== "") setLocalError(invalid)
-              return
-            }
-            setLocalError(null)
-            if (parsed !== value) onSave(parsed)
-          }}
-        />
-        <span className={chrome.unitLabel}>{unit}</span>
-        <button
-          type="button"
-          className={chrome.buttonSecondary}
-          disabled={disabled || value == null}
-          onClick={() => {
-            setDraft("")
-            setLocalError(null)
-            onSave(null)
-          }}
-        >
-          Reset
-        </button>
-      </div>
-      {localError ? <span className={chrome.inlineError}>{localError}</span> : null}
+      <TradingRulesNumericControl
+        presentation={presentation}
+        unit={unit}
+        value={draft}
+        disabled={disabled}
+        resetDisabled={disabled || value == null}
+        resetLabel={resetLabel}
+        error={localError}
+        onValueChange={setDraft}
+        onBlur={() => {
+          const parsed = parse(draft)
+          if (parsed === "invalid") {
+            if (draft.trim() !== "") setLocalError(invalid)
+            return
+          }
+          setLocalError(null)
+          if (parsed !== value) onSave(parsed)
+        }}
+        onReset={() => {
+          setDraft("")
+          setLocalError(null)
+          onSave(null)
+        }}
+      />
     </RulesField>
   )
 }
@@ -1257,28 +1283,34 @@ function OverrideRule({
       }
       infoKey={infoKey}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          className={chrome.input}
-          style={{ maxWidth: 180 }}
-          inputMode="decimal"
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => {
-            const parsed = parseOptionalPositive(draft)
-            if (parsed === "invalid") {
-              if (draft.trim() !== "") setLocalError("Enter a dollar amount above 0.")
-              return
-            }
-            setLocalError(null)
-            const nextEnabled = parsed != null
-            if (nextEnabled !== enabled || parsed !== value) {
-              onDraftChange(nextEnabled, parsed)
-            }
-          }}
-        />
-        <span className={chrome.unitLabel}>{unit}</span>
+      <TradingRulesNumericControl
+        presentation={presentation}
+        unit={unit}
+        value={draft}
+        disabled={disabled}
+        resetDisabled={disabled || !enabled}
+        resetLabel={`Reset ${label} to global limit`}
+        error={localError}
+        onValueChange={setDraft}
+        onBlur={() => {
+          const parsed = parseOptionalPositive(draft)
+          if (parsed === "invalid") {
+            if (draft.trim() !== "") setLocalError("Enter a dollar amount above 0.")
+            return
+          }
+          setLocalError(null)
+          const nextEnabled = parsed != null
+          if (nextEnabled !== enabled || parsed !== value) {
+            onDraftChange(nextEnabled, parsed)
+          }
+        }}
+        onReset={() => {
+          setDraft("")
+          setLocalError(null)
+          onDraftChange(false, null)
+        }}
+      />
+      <div className="tt-settings-v2-trading-rules-override-apply">
         <button
           type="button"
           className={chrome.buttonSecondary}
@@ -1295,20 +1327,7 @@ function OverrideRule({
         >
           Use custom amount
         </button>
-        <button
-          type="button"
-          className={chrome.buttonSecondary}
-          disabled={disabled || !enabled}
-          onClick={() => {
-            setDraft("")
-            setLocalError(null)
-            onDraftChange(false, null)
-          }}
-        >
-          Reset
-        </button>
       </div>
-      {localError ? <span className={chrome.inlineError}>{localError}</span> : null}
     </RulesField>
   )
 }

@@ -12,6 +12,7 @@ import {
   type TradingRuleWeekday,
 } from "@/lib/analytics/tradingRuleScope"
 import SettingsTradingRulesField from "@/app/components/settings/SettingsTradingRulesField"
+import TradingRulesNumericControl from "@/app/components/settings/TradingRulesNumericControl"
 import TradingRuleScopeField from "@/app/components/settings/TradingRuleScopeField"
 import type { TradingRulesPresentation } from "@/lib/settings/tradingRulesSettingsChrome"
 import { tradingRulesChrome } from "@/lib/settings/tradingRulesSettingsChrome"
@@ -295,33 +296,24 @@ function NumberRule({
 
   return (
     <RulesField presentation={presentation} label={label} infoKey={infoKey}>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          className={chrome.input}
-          style={{ maxWidth: 180 }}
-          inputMode="decimal"
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => {
-            const parsed = parse(draft)
-            if (parsed === "invalid") return
-            if (parsed !== value) onSave(parsed)
-          }}
-        />
-        <span className={chrome.unitLabel}>{unit}</span>
-        <button
-          type="button"
-          className={chrome.buttonSecondary}
-          disabled={disabled || value == null}
-          onClick={() => {
-            setDraft("")
-            onSave(null)
-          }}
-        >
-          Reset
-        </button>
-      </div>
+      <TradingRulesNumericControl
+        presentation={presentation}
+        unit={unit}
+        value={draft}
+        disabled={disabled}
+        resetDisabled={disabled || value == null}
+        resetLabel={`Reset ${label}`}
+        onValueChange={setDraft}
+        onBlur={() => {
+          const parsed = parse(draft)
+          if (parsed === "invalid") return
+          if (parsed !== value) onSave(parsed)
+        }}
+        onReset={() => {
+          setDraft("")
+          onSave(null)
+        }}
+      />
     </RulesField>
   )
 }
