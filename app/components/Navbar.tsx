@@ -4,6 +4,7 @@ import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
   useRef,
   useSyncExternalStore,
@@ -64,6 +65,16 @@ import MobileWebHamburgerMenu, {
   MobileWebHamburgerHeader,
 } from "@/app/components/mobile/MobileWebHamburgerMenu"
 import { resolveMobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
+import {
+  buildMobileWebNavSections,
+  buildMobileWebQuickAccess,
+} from "@/lib/mobileWebNavConfig"
+import { isMobileWebCompactToolbarRoute } from "@/lib/mobileWebCompactToolbar"
+import { MOBILE_WEB_OPEN_HAMBURGER_EVENT } from "@/lib/mobileWebShellEvents"
+import {
+  backMobileWebHamburgerHistoryState,
+  pushMobileWebHamburgerHistoryState,
+} from "@/lib/mobileWebHamburgerHistory"
 import {
   isMobileWebMessageThreadPath,
   MOBILE_WEB_HIDE_NAVBAR_CLASS,
@@ -279,7 +290,9 @@ export default function Navbar() {
     (!phoneWebNavChrome || phoneWebNavChrome.leading === "back")
   const hidePhoneWebNavbar =
     !isNativeIos() &&
-    (isMobileWebMessageThreadPath(pathname) || phoneClipsImmersive)
+    (isMobileWebMessageThreadPath(pathname) ||
+      phoneClipsImmersive ||
+      isMobileWebCompactToolbarRoute(pathname, Boolean(user) || demoActive))
 
   useModalScrollLock(mobileMenuOpen)
 
@@ -310,6 +323,26 @@ export default function Navbar() {
       document.documentElement.classList.remove(MOBILE_WEB_HIDE_NAVBAR_CLASS)
     }
   }, [hidePhoneWebNavbar])
+
+  useEffect(() => {
+    if (isNativeIos()) return
+    const onOpenHamburger = () => setIsOpen(true)
+    window.addEventListener(MOBILE_WEB_OPEN_HAMBURGER_EVENT, onOpenHamburger)
+    return () => {
+      window.removeEventListener(MOBILE_WEB_OPEN_HAMBURGER_EVENT, onOpenHamburger)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isNativeIos() || !showMobileNav || !isOpen) return
+    pushMobileWebHamburgerHistoryState()
+    const onPopState = () => {
+      setIsOpen(false)
+      setOpenSection(null)
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [isOpen, showMobileNav])
 
   // CLOSE ON OUTSIDE CLICK (nav + slide menu + desktop dropdowns)
   useEffect(() => {
@@ -611,6 +644,9 @@ export default function Navbar() {
   )
 
   const closeMobile = () => {
+    if (!isNativeIos() && isOpen) {
+      backMobileWebHamburgerHistoryState()
+    }
     setIsOpen(false)
     setOpenSection(null)
   }
@@ -711,6 +747,26 @@ export default function Navbar() {
   const affiliateMenuItem = hasAffiliateAccess
     ? { label: "Affiliate Dashboard", href: "/affiliate/dashboard" }
     : { label: "Become an Affiliate", href: "/affiliate" }
+
+  const mobileNavBuildContext = useMemo(
+    () => ({
+      pathname,
+      ownProfileHref: profileHref,
+      isAdmin,
+      affiliateMenuItem,
+    }),
+    [pathname, profileHref, isAdmin, affiliateMenuItem]
+  )
+
+  const mobileWebNavSections = useMemo(
+    () => buildMobileWebNavSections(mobileNavBuildContext),
+    [mobileNavBuildContext]
+  )
+
+  const mobileWebQuickAccess = useMemo(
+    () => buildMobileWebQuickAccess(mobileNavBuildContext, unreadCount),
+    [mobileNavBuildContext, unreadCount]
+  )
 
   const notificationBellControl = (
     iconClassName: string,
@@ -928,9 +984,9 @@ export default function Navbar() {
     <div
       ref={navRef}
       className={`tt-app-navbar ${NAV_CHROME_FIXED_ROOT} transition-transform duration-200 ease-out will-change-transform ${
-        hidePhoneWebNavbar ? "max-md:hidden" : ""
+        hidePhoneWebNavbar ? "max-lg:hidden" : ""
       } ${
-        mobileNavbarHidden ? "max-md:-translate-y-full md:translate-y-0" : "translate-y-0"
+        mobileNavbarHidden ? "max-lg:-translate-y-full lg:translate-y-0" : "translate-y-0"
       } ${
         mobileMenuOpen
           ? "flex max-h-[100dvh] flex-col overflow-hidden md:block md:max-h-none md:overflow-visible"
@@ -938,11 +994,11 @@ export default function Navbar() {
       }`}
     >
       <div className={NAV_CHROME_BAR}>
-        <div className="flex h-full w-full items-center gap-2 px-4 max-md:px-1 md:gap-3 md:px-6">
+        <div className="flex h-full w-full items-center gap-2 px-4 max-lg:px-1 lg:gap-3 lg:px-6">
         {/* LEFT */}
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {phoneWebNavChrome ? (
-            <div className="flex min-w-0 flex-1 items-center gap-0.5 md:hidden">
+            <div className="flex min-w-0 flex-1 items-center gap-0.5 lg:hidden">
               {phoneWebNavChrome.leading === "back" ? (
                 <button
                   type="button"
@@ -1002,7 +1058,7 @@ export default function Navbar() {
             href="/"
             onClick={handleLogoClick}
             className={`${NAVBAR_BRAND_LINK_CLASS}${
-              phoneWebNavChrome ? " hidden md:inline" : ""
+              phoneWebNavChrome ? " hidden lg:inline" : ""
             }`}
           >
             TradeTraxs
@@ -1015,7 +1071,7 @@ export default function Navbar() {
           ) : null}
 
           {isHomePage && user ? (
-            <div className="hidden min-w-0 items-center gap-3 text-sm md:flex">
+            <div className="hidden min-w-0 items-center gap-3 text-sm lg:flex">
               <IntentPrefetchLink
                 href="/faq"
                 className={`shrink-0 rounded px-2 py-1 transition ${
@@ -1044,7 +1100,7 @@ export default function Navbar() {
           {!isHomePage && user ? (
             <div
               ref={desktopNavContainerRef}
-              className="relative hidden min-w-0 flex-1 items-center gap-3 text-sm md:flex"
+              className="relative hidden min-w-0 flex-1 items-center gap-3 text-sm lg:flex"
             >
               {/* Off-screen measurers — keep widths in sync without affecting layout */}
               <div
@@ -1274,7 +1330,7 @@ export default function Navbar() {
             {user && isAdmin ? (
               <IntentPrefetchLink
                 href="/admin"
-                className={`md:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                className={`lg:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                   isGroupActive(["/admin"])
                     ? NAV_ITEM_ACTIVE
                     : `${NAV_LINK_SECONDARY_HOVER_ACCENT}`
@@ -1284,7 +1340,7 @@ export default function Navbar() {
               </IntentPrefetchLink>
             ) : null}
 
-            <div className="flex shrink-0 items-center gap-0.5 md:hidden">
+            <div className="flex shrink-0 items-center gap-0.5 lg:hidden">
               {phoneWebNavChrome?.showCompose ? (
                 <button
                   type="button"
@@ -1342,7 +1398,7 @@ export default function Navbar() {
             </div>
 
             {!isHomePage && user ? (
-              <div className="hidden items-center gap-3 md:flex">
+              <div className="hidden items-center gap-3 lg:flex">
                 {isAdmin ? (
                   <IntentPrefetchLink href="/admin" className="text-sm hover:text-nav-link-hover">
                     Admin
@@ -1768,19 +1824,16 @@ export default function Navbar() {
                   }
                 />
               }
-              pathname={pathname}
+              navSections={mobileWebNavSections}
+              quickAccess={mobileWebQuickAccess}
               openSection={openSection}
               onToggleSection={toggleSection}
               onNavigate={() => {
                 queueMicrotask(closeMobile)
               }}
-              unreadCount={unreadCount}
               badgeText={badgeText}
               isActive={isActive}
               isGroupActive={isGroupActive}
-              analyticsItems={renderAnalyticsDropdown("phone")}
-              communityLinks={communityLinks}
-              affiliateMenuItem={affiliateMenuItem}
               isAdmin={isAdmin}
               onOpenNotifications={() => {
                 void handleToggleNotifications()
