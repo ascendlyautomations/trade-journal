@@ -119,7 +119,7 @@ function RulesField({
   }
   return (
     <label className="block space-y-2">
-      <span className="block text-sm font-medium text-white">{label}</span>
+      <span className="tt-settings-v2-label block">{label}</span>
       {children}
     </label>
   )

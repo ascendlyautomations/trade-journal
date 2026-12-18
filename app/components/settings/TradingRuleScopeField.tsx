@@ -58,7 +58,7 @@ export default function TradingRuleScopeField({
 
   return (
     <label className="block space-y-2">
-      <span className="block text-xs font-medium text-gray-300">{label}</span>
+      <span className="tt-settings-v2-label block text-xs">{label}</span>
       {description ? (
         <span className="block text-xs leading-5 text-gray-500">{description}</span>
       ) : null}

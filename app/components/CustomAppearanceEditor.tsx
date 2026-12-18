@@ -117,6 +117,10 @@ export default function CustomAppearanceEditor({ draft, onDraftChange, onClose }
             <span className="tt-settings-v2-appearance-unsaved-badge">Unsaved</span>
           ) : null}
         </div>
+        <p className="tt-settings-v2-body-muted mt-1 max-w-prose">
+          Text colors you pick may be adjusted automatically so they stay readable on your page
+          and card surfaces. The live preview shows the colors actually used in the app.
+        </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {PRESET_OPTIONS.map((p) => (
             <button
