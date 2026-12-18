@@ -15,6 +15,7 @@ import type { PsychologyAnalyticsReport } from "@/lib/psychology/reports/types"
 import type { PsychologyCoachSummary } from "@/lib/psychology/reports/coach"
 import type { TraderDailyCheckIn } from "@/lib/dailyCheckIn/types"
 import type { PsychologyReportTrade } from "@/lib/psychology/reports/types"
+import type { PsychologyInsightsUnlockProgress } from "@/lib/psychology/unlockProgress"
 
 type PsychologyAnalyticsDetailProps = {
   report: PsychologyAnalyticsReport
@@ -24,6 +25,8 @@ type PsychologyAnalyticsDetailProps = {
   checkIns?: readonly TraderDailyCheckIn[]
   scopeLabel?: string | null
   filterRow?: React.ReactNode
+  statusRow?: React.ReactNode
+  unlock?: PsychologyInsightsUnlockProgress
   behavioralPatternCards?: readonly PsychologyInsightCard[]
   scopePsychologyMetrics: ScopePsychologyTradeMetrics
   variant?: "legacy" | "v2"
@@ -64,6 +67,8 @@ export default function PsychologyAnalyticsDetail({
   checkIns = [],
   scopeLabel,
   filterRow,
+  statusRow,
+  unlock,
   behavioralPatternCards = [],
   scopePsychologyMetrics,
   variant = "legacy",
@@ -99,6 +104,7 @@ export default function PsychologyAnalyticsDetail({
             journalTrades={journalTrades}
             checkIns={checkIns}
             filterRow={filterRow}
+            statusRow={statusRow}
             scopePsychologyMetrics={scopePsychologyMetrics}
             variant="v2"
           />
@@ -109,6 +115,9 @@ export default function PsychologyAnalyticsDetail({
             insightCards={insightCards}
             behavioralPatternCards={behavioralPatternCards}
             comparisonSections={advancedSections}
+            unlock={unlock}
+            report={report}
+            journalTrades={journalTrades}
           />
 
           {summary ? (

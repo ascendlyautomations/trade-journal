@@ -5,11 +5,8 @@ import { useSearchParams } from "next/navigation"
 import "@/app/components/psychology/psychologyV2Canvas.css"
 import "../../trades/tradesV2Canvas.css"
 import PsychologyAnalyticsDetail from "@/app/components/psychology/PsychologyAnalyticsDetail"
-import {
-  displayCheckInDayCountForGate,
-  displayTradeCountForGate,
-  PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT,
-} from "@/lib/psychology/unlockProgress"
+import PsychologyAnalyticsStatusRow from "@/app/components/psychology/PsychologyAnalyticsStatusRow"
+import { computePsychologyInsightsUnlockProgress } from "@/lib/psychology/unlockProgress"
 import PsychologyAnalyticsEntitlementGate from "@/app/components/psychology/PsychologyAnalyticsEntitlementGate"
 import {
   focusPsychologySection,
@@ -17,7 +14,6 @@ import {
 } from "@/lib/psychology/psychologySessionStore"
 import { usePsychologyAnalyticsScopeHydration } from "@/lib/psychology/usePsychologyAnalyticsScopeHydration"
 import PsychologyAnalyticsV2ScopeToolbar from "@/app/components/psychology/PsychologyAnalyticsV2ScopeToolbar"
-import { showsPsychologyInsightsRequirement } from "@/lib/psychology/unlockProgress"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { useEffect } from "react"
 import TradingPreferenceDiscovery from "@/app/components/analytics/TradingPreferenceDiscovery"
@@ -101,7 +97,9 @@ function PsychologyAnalyticsPageContent() {
 
   const sectionFocus =
     highlight ?? getPsychologySession().highlightedSectionID ?? null
-  const showsRequirement = unlock ? showsPsychologyInsightsRequirement(unlock) : false
+  const unlockProgress =
+    unlock ??
+    computePsychologyInsightsUnlockProgress(journalTrades, checkIns)
 
   return (
   <div className="tt-psych-v2-page-stack">
@@ -111,17 +109,6 @@ function PsychologyAnalyticsPageContent() {
         tradesReady={ready}
         surface="analytics"
       />
-      {showsRequirement && unlock ? (
-        <p
-          className="text-xs tabular-nums text-[color:var(--tt-text-muted)]"
-          data-testid="psychologyAnalytics.progress"
-        >
-          Deeper comparisons: journal check-in days{" "}
-          {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-          {" · "}
-          scoped trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-        </p>
-      ) : null}
       <PsychologyAnalyticsDetail
         variant="v2"
         report={report}
@@ -129,9 +116,9 @@ function PsychologyAnalyticsPageContent() {
         highlightedSectionID={sectionFocus}
         journalTrades={journalTrades}
         checkIns={checkIns}
-        scopeLabel={scopeLabel ?? scope?.label ?? null}
         behavioralPatternCards={behavioralPatternCards}
         scopePsychologyMetrics={scopePsychologyMetrics}
+        unlock={unlockProgress}
         filterRow={
           <PsychologyAnalyticsV2ScopeToolbar
             prefs={prefs}
@@ -139,11 +126,16 @@ function PsychologyAnalyticsPageContent() {
             accounts={accounts}
             isPro={isPro}
             copyGroups={copyGroups}
-            scopeLabel={scopeLabel ?? scope?.label ?? null}
             onRequestCopyGroups={() => {
               /* copy groups load when account picker opens */
             }}
             showCoachNav
+          />
+        }
+        statusRow={
+          <PsychologyAnalyticsStatusRow
+            scopeLabel={scopeLabel ?? scope?.label ?? null}
+            unlock={unlockProgress}
           />
         }
       />

@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react"
 import { Sparkles } from "lucide-react"
 import TradeAccountPicker from "@/app/components/TradeAccountPicker"
 import CustomSelect from "@/app/components/CustomSelect"
-import HelpHint from "@/app/components/ui/HelpHint"
 import DashboardTimeframePicker, {
   syncTimeframeDisplayLabel,
 } from "@/app/components/dashboard/DashboardTimeframePicker"
@@ -14,8 +13,6 @@ import { psychologyScopeAccountPickerProps } from "@/lib/psychology/psychologySc
 import type { PsychologyAnalyticsScopePrefs } from "@/lib/psychology/psychologyAnalyticsScopePrefs"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
-import { PSYCHOLOGY_SCOPE_HELP } from "@/lib/psychology/psychologyV2HelpCopy"
-
 const MODE_OPTIONS = [
   { label: "All modes", value: "all" },
   { label: "Live", value: "live" },
@@ -41,7 +38,6 @@ type Props = {
   isPro: boolean
   copyGroups: readonly CopyTradingGroup[]
   onRequestCopyGroups?: () => void
-  scopeLabel?: string | null
   /** Analytics toolbar: compact link to Psychology Coach. */
   showCoachNav?: boolean
 }
@@ -53,7 +49,6 @@ export default function PsychologyAnalyticsV2ScopeToolbar({
   isPro,
   copyGroups,
   onRequestCopyGroups,
-  scopeLabel,
   showCoachNav = false,
 }: Props) {
   const accountOptions = useMemo(
@@ -120,20 +115,13 @@ export default function PsychologyAnalyticsV2ScopeToolbar({
         >
           Check-in history
         </Link>
-        {scopeLabel ? (
-          <p className="tt-psych-v2-scope-caption tt-psych-v2-scope-caption--inline shrink-0">
-            <span className="text-[color:var(--tt-text-muted)]">Scope:</span>{" "}
-            <span className="font-medium text-[color:var(--tt-text-secondary)]">{scopeLabel}</span>
-            <HelpHint body={PSYCHOLOGY_SCOPE_HELP} className="ml-1.5 align-middle" />
-          </p>
-        ) : null}
         {showCoachNav ? (
           <Link
             href="/psychology/coach"
-            className="tt-psych-v2-coach-btn tt-psych-v2-coach-btn--toolbar shrink-0"
+            className={`${TOOLBAR_GHOST} text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)]`}
             data-testid="psychologyCoach.open"
           >
-            <Sparkles className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+            <Sparkles className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden />
             Psychology Coach
           </Link>
         ) : null}

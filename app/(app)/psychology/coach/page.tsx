@@ -23,8 +23,6 @@ function PsychologyCoachPageContent() {
     accounts,
     copyGroups,
     isPro,
-    scopeLabel,
-    scope,
   } = usePsychologyAnalyticsScopeHydration()
   const coachRecovery = usePsychologyCoachRecovery(facts?.factsHash)
 
@@ -60,7 +58,6 @@ function PsychologyCoachPageContent() {
           accounts={accounts}
           isPro={isPro}
           copyGroups={copyGroups}
-          scopeLabel={scopeLabel ?? scope?.label ?? null}
         />
         <section className="tt-psych-coach-v2-card text-center" data-testid="psychologyCoach.unavailable">
           <p className="font-medium text-[color:var(--tt-text)]">Coach unavailable</p>
@@ -80,7 +77,6 @@ function PsychologyCoachPageContent() {
         accounts={accounts}
         isPro={isPro}
         copyGroups={copyGroups}
-        scopeLabel={scopeLabel ?? scope?.label ?? null}
       />
       <div className="tt-psych-coach-v2-workspace">
         <div className="tt-psych-coach-v2-workspace-main">
