@@ -2,18 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 import {
-  COMPARATIVE_MIN_PER_SIDE,
-  knownPnl,
-  qualifiedExtreme,
-} from "@/lib/analytics/knownPnl"
+  buildDashboardClientInsights,
+  type DashboardClientInsightsResult,
+} from "@/lib/analytics/dashboardClientInsights"
+import { COMPARATIVE_MIN_PER_SIDE, knownPnl, qualifiedExtreme } from "@/lib/analytics/knownPnl"
 import { supabase } from "@/lib/supabaseClient"
-import {
-  complianceTradeFromRow,
-  currentPsychologyRules,
-  evaluatePreferenceCompliance,
-  preferenceComplianceLines,
-  type PreferenceRuleContext,
-} from "@/lib/analytics/preferenceCompliance"
+import type { PreferenceRuleContext } from "@/lib/analytics/preferenceCompliance"
 import {
   loadTradingPreferenceBundle,
 } from "@/lib/analytics/tradingPreferencesStore"
@@ -32,7 +26,7 @@ import {
   computeDashboardRrTargetAnalysis,
   type DashboardRrTargetAnalysis,
 } from "@/lib/dashboardRrTargetAnalysis"
-import { averageMaxRrReachedFromTrades, hasStoredRr } from "@/lib/tradeRr"
+import { averageMaxRrReachedFromTrades } from "@/lib/tradeRr"
 import {
   averageRealizedRrFromTrades,
   averageTargetedRrFromTrades,
@@ -69,258 +63,6 @@ import type {
   DashboardAccountRow,
   DashboardTradeRow,
 } from "@/app/components/dashboard/dashboardTypes"
-
-type SetupGroupResult = {
-  type: string
-  value: string
-  totalPnL: number
-  trades: number
-  wins: number
-  avgPnL: number
-  winRate: number
-}
-
-function analyzeBestSetups(trades: DashboardTradeRow[]): SetupGroupResult[] {
-  const groupStats: Record<
-    string,
-    { type: string; value: string; totalPnL: number; trades: number; wins: number }
-  > = {}
-
-  trades.forEach((trade) => {
-    const { session, ticker, direction } = trade
-    const pnl = knownPnl(trade.pnl)
-    if (pnl == null) return
-
-    const groups = [
-      { type: "session", value: session ?? "—" },
-      { type: "ticker", value: ticker ?? "—" },
-      { type: "direction", value: direction ?? "—" },
-    ]
-
-    groups.forEach(({ type, value }) => {
-      const key = `${type}:${value}`
-
-      if (!groupStats[key]) {
-        groupStats[key] = {
-          type,
-          value: String(value),
-          totalPnL: 0,
-          trades: 0,
-          wins: 0,
-        }
-      }
-
-      groupStats[key].totalPnL += pnl
-      groupStats[key].trades += 1
-      if (pnl > 0) groupStats[key].wins += 1
-    })
-  })
-
-  return Object.values(groupStats)
-    .map((g) => ({
-      ...g,
-      avgPnL: g.trades ? g.totalPnL / g.trades : 0,
-      winRate: g.trades ? g.wins / g.trades : 0,
-    }))
-    .sort((a, b) => b.avgPnL - a.avgPnL)
-}
-
-function formatPerformanceInsightMoney(v: number) {
-  const abs = Math.abs(v)
-  const formatted = abs.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-  return v < 0 ? `-$${formatted}` : `$${formatted}`
-}
-
-function generateInsights(results: SetupGroupResult[]): string[] {
-  if (!results.length) return []
-
-  const insights: string[] = []
-  const formatPct = (v: number) => `${(v * 100).toFixed(0)}%`
-  const ofType = (type: string) =>
-    results.filter((row) => row.type === type && row.value !== "—")
-
-  const bestSession = qualifiedExtreme(ofType("session"), "best")
-  const bestTicker = qualifiedExtreme(ofType("ticker"), "best")
-  const bestDirection = qualifiedExtreme(ofType("direction"), "best")
-
-  if (bestSession) {
-    insights.push(
-      `You perform best trading ${bestSession.value} session (${formatPerformanceInsightMoney(
-        bestSession.avgPnL
-      )} avg, ${formatPct(bestSession.winRate)} win rate)`
-    )
-  }
-
-  if (bestTicker) {
-    insights.push(
-      `${bestTicker.value} is your most profitable market (${formatPerformanceInsightMoney(
-        bestTicker.avgPnL
-      )} avg per trade)`
-    )
-  }
-
-  if (bestDirection) {
-    insights.push(
-      `You are more profitable going ${bestDirection.value} (${formatPerformanceInsightMoney(
-        bestDirection.avgPnL
-      )} avg)`
-    )
-  }
-
-  return insights
-}
-
-type CombinedSetupResult = {
-  key: string
-  totalPnL: number
-  trades: number
-  wins: number
-  avgPnL: number
-  winRate: number
-}
-
-function analyzeCombinedSetups(trades: DashboardTradeRow[]): CombinedSetupResult[] {
-  const stats: Record<
-    string,
-    { key: string; totalPnL: number; trades: number; wins: number }
-  > = {}
-
-  trades.forEach((trade) => {
-    const { session, ticker, direction } = trade
-    const pnl = knownPnl(trade.pnl)
-    if (pnl == null) return
-
-    const s = session ?? "—"
-    const t = ticker ?? "—"
-    const d = direction ?? "—"
-
-    const combos = [
-      `session:${s}|ticker:${t}`,
-      `session:${s}|direction:${d}`,
-      `ticker:${t}|direction:${d}`,
-      `session:${s}|ticker:${t}|direction:${d}`,
-    ]
-
-    combos.forEach((key) => {
-      if (!stats[key]) {
-        stats[key] = { key, totalPnL: 0, trades: 0, wins: 0 }
-      }
-      stats[key].totalPnL += pnl
-      stats[key].trades += 1
-      if (pnl > 0) stats[key].wins += 1
-    })
-  })
-
-  return Object.values(stats)
-    .map((row) => ({
-      ...row,
-      avgPnL: row.trades ? row.totalPnL / row.trades : 0,
-      winRate: row.trades ? row.wins / row.trades : 0,
-    }))
-    .sort((a, b) => b.avgPnL - a.avgPnL)
-}
-
-function formatCombo(key: string): string {
-  const parts = key.split("|").map((p) => {
-    const idx = p.indexOf(":")
-    return idx >= 0 ? p.slice(idx + 1) : p
-  })
-
-  if (parts.length === 2) {
-    return `${parts[1]} during ${parts[0]}`
-  }
-
-  if (parts.length === 3) {
-    return `${parts[1]} during ${parts[0]} going ${parts[2]}`
-  }
-
-  return parts.filter(Boolean).join(" ")
-}
-
-function generateCombinedInsights(results: CombinedSetupResult[]): string[] {
-  const meaningful = results.filter(
-    (row) => !row.key.includes("—") && !row.key.includes("undefined")
-  )
-  const best = qualifiedExtreme(meaningful, "best")
-  if (!best) return []
-
-  const formatPct = (v: number) => `${(v * 100).toFixed(0)}%`
-  return [
-    `Your strongest setup is trading ${formatCombo(
-      best.key
-    )} (${formatPerformanceInsightMoney(best.avgPnL)} avg, ${formatPct(
-      best.winRate
-    )} win rate over ${best.trades} trades)`,
-  ]
-}
-
-function generateWorstInsight(results: CombinedSetupResult[]): string | null {
-  const meaningful = results.filter(
-    (row) => !row.key.includes("—") && !row.key.includes("undefined")
-  )
-  const worst = qualifiedExtreme(meaningful, "worst")
-  if (!worst) return null
-
-  const formatPct = (v: number) => `${(v * 100).toFixed(0)}%`
-  return `You struggle most trading ${formatCombo(
-    worst.key
-  )} (${formatPerformanceInsightMoney(worst.avgPnL)} avg, ${formatPct(
-    worst.winRate
-  )} win rate over ${worst.trades} trades)`
-}
-
-function detectLossStreak(trades: DashboardTradeRow[], streakLength = 3): number | null {
-  const priced = trades.flatMap((trade) => {
-    const pnl = knownPnl(trade.pnl)
-    return pnl == null ? [] : [pnl]
-  })
-  if (priced.length < COMPARATIVE_MIN_PER_SIDE + streakLength) return null
-
-  for (let i = 0; i <= priced.length - streakLength; i++) {
-    if (!priced.slice(i, i + streakLength).every((pnl) => pnl < 0)) continue
-    const next = priced.slice(i + streakLength, i + streakLength + COMPARATIVE_MIN_PER_SIDE)
-    if (next.length < COMPARATIVE_MIN_PER_SIDE) return null
-    const nextRate = next.filter((pnl) => pnl > 0).length / next.length
-    const baseline = priced.filter((pnl) => pnl > 0).length / priced.length
-    if (nextRate <= baseline - 0.08) return nextRate
-    return null
-  }
-
-  return null
-}
-
-function detectRRThreshold(trades: DashboardTradeRow[]): string | null {
-  const priced = (rows: DashboardTradeRow[]) =>
-    rows.flatMap((trade) => {
-      const pnl = knownPnl(trade.pnl)
-      return pnl == null ? [] : [pnl]
-    })
-  const lowRR = priced(
-    trades.filter((t) => hasStoredRr(t.rr) && Number(t.rr) < 1)
-  )
-  const highRR = priced(
-    trades.filter((t) => hasStoredRr(t.rr) && Number(t.rr) >= 1)
-  )
-
-  if (
-    lowRR.length < COMPARATIVE_MIN_PER_SIDE ||
-    highRR.length < COMPARATIVE_MIN_PER_SIDE
-  ) {
-    return null
-  }
-
-  const lowWin = lowRR.filter((pnl) => pnl > 0).length / lowRR.length
-  const highWin = highRR.filter((pnl) => pnl > 0).length / highRR.length
-
-  if (highWin > lowWin + 0.2 && highWin > lowWin) {
-    return "Win rate is higher on trades with R at least 1 than on trades below 1"
-  }
-
-  return null
-}
 
 function calculateExpectancy(trades: DashboardTradeRow[]) {
   const priced = trades.flatMap((trade) => {
@@ -490,6 +232,7 @@ export type DashboardAnalyticsResult = {
   insightBestWeekday: string | null
   insightBestWeekdayAvg: number
   hasTradingDayTimeSource: boolean
+  clientInsights: DashboardClientInsightsResult
 }
 
 export function useDashboardAnalytics({
@@ -762,27 +505,21 @@ export function useDashboardAnalytics({
     const insightBestWeekday = weekdayLead?.day ?? null
     const insightBestWeekdayAvg = weekdayLead?.avgPnL ?? 0
 
-    const qualifiedStrategies = strategyPerformanceRows.filter(
-      (row) => row.totalTrades >= COMPARATIVE_MIN_PER_SIDE && row.totalPnL > 0
-    )
-    const bestStrategyRow =
-      qualifiedStrategies.length >= 2 ? qualifiedStrategies[0] : null
-    const bestSetup = bestStrategyRow
-      ? {
-          strategy: bestStrategyRow.strategy,
-          trades: bestStrategyRow.totalTrades,
-          winRate: bestStrategyRow.winRate,
-          totalPnL: bestStrategyRow.totalPnL,
-        }
-      : null
-
-    const setupResults = analyzeBestSetups(filteredTrades)
-    const insights = generateInsights(setupResults)
-
-    const combinedResults = analyzeCombinedSetups(filteredTrades)
-    const combinedInsights = generateCombinedInsights(combinedResults)
-
-    const worstInsight = generateWorstInsight(combinedResults)
+    const clientInsights = buildDashboardClientInsights({
+      trades: filteredTrades,
+      preferences,
+      insightBestSymbol,
+      insightBestSymbolAvg,
+      insightBestWeekday,
+      insightBestWeekdayAvg,
+    })
+    const {
+      insights,
+      combinedInsights,
+      worstInsight,
+      warnings,
+      bestSetup,
+    } = clientInsights
 
     const chronologicalTrades = [...filteredTrades].sort(
       compareDashboardTradesChronological
@@ -816,30 +553,6 @@ export function useDashboardAnalytics({
       })
       return points
     }, [])
-    const pause = currentPsychologyRules(preferences).consecutiveLossPause
-    const lossStreakRate = detectLossStreak(chronologicalTrades, pause ?? 3)
-    const rrInsight = detectRRThreshold(filteredTrades)
-
-    const warnings: string[] = []
-    if (lossStreakRate !== null && Number.isFinite(lossStreakRate)) {
-      const rate = `${(lossStreakRate * 100).toFixed(0)}%`
-      warnings.push(
-        pause != null
-          ? `After your pause of ${pause} consecutive losses, win rate on the next priced trades was ${rate}, below the rest of this sample.`
-          : `After 3 consecutive losses, your win rate drops to ${rate} in the next few trades`
-      )
-    }
-    if (rrInsight) {
-      warnings.push(rrInsight)
-    }
-    const preferenceRows = filteredTrades.flatMap((trade) => {
-      const row = complianceTradeFromRow(trade)
-      return row ? [row] : []
-    })
-    warnings.push(
-      ...preferenceComplianceLines(evaluatePreferenceCompliance(preferenceRows, preferences))
-    )
-
     const dailyMap: Record<string, number> = {}
 
     filteredTrades.forEach((t) => {
@@ -924,6 +637,7 @@ export function useDashboardAnalytics({
       insightBestWeekday,
       insightBestWeekdayAvg,
       hasTradingDayTimeSource,
+      clientInsights,
     }
 
   }, [

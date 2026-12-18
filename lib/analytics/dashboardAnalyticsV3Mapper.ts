@@ -382,5 +382,6 @@ export function mergeDashboardAnalyticsWithV3Overlay(
     bestSetup: legacy.bestSetup,
     expectancyData: legacy.expectancyData,
     hasTradingDayTimeSource: legacy.hasTradingDayTimeSource,
+    clientInsights: legacy.clientInsights,
   }
 }

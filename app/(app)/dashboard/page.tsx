@@ -153,13 +153,16 @@ import "../trades/tradesV2Canvas.css"
 
 function DashboardPremiumPreviewSkeleton() {
   return (
-    <div className="border-t border-white/10 pt-6 md:pt-8" aria-hidden>
-      <div className="mb-4 h-6 w-64 animate-pulse rounded-md bg-white/10 md:mb-6" />
+    <div
+      className="border-t border-[color:var(--tt-border)] pt-6 md:pt-8"
+      aria-hidden
+    >
+      <div className="mb-4 h-6 w-64 animate-pulse rounded-md bg-[color:var(--tt-surface-nested)] md:mb-6" />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <div
             key={index}
-            className="min-h-[220px] animate-pulse rounded-xl border border-white/10 bg-white/5 md:min-h-[260px]"
+            className="min-h-[220px] animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] md:min-h-[260px]"
           />
         ))}
       </div>
@@ -174,10 +177,10 @@ const DashboardPremiumPreviewSection = dynamic(
 function DashboardDeferredSectionsSkeleton() {
   return (
     <div className="space-y-3" aria-hidden>
-      <div className="h-72 animate-pulse rounded-xl border border-white/10 bg-white/5" />
+      <div className="h-72 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="h-48 animate-pulse rounded-xl border border-white/10 bg-white/5" />
-        <div className="h-48 animate-pulse rounded-xl border border-white/10 bg-white/5" />
+        <div className="h-48 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
+        <div className="h-48 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
       </div>
     </div>
   )
@@ -899,6 +902,7 @@ export default function Dashboard() {
     insightBestWeekday,
     insightBestWeekdayAvg,
     hasTradingDayTimeSource,
+    clientInsights,
     legacyAnalyticsHistoryPending,
     analyticsV3Loading,
   } = useDashboardAnalyticsSource({
@@ -1624,6 +1628,7 @@ export default function Dashboard() {
         showWarnings={showWarnings}
         totalTrades={totalTrades}
         hasTradingDayTimeSource={hasTradingDayTimeSource}
+        clientInsights={clientInsights}
         insights={insights}
         combinedInsights={combinedInsights}
         worstInsight={worstInsight}
@@ -1867,6 +1872,7 @@ export default function Dashboard() {
         showWarnings,
         totalTrades,
         hasTradingDayTimeSource,
+        clientInsights,
         insights,
         combinedInsights,
         worstInsight,

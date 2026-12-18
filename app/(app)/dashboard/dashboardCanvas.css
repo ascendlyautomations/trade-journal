@@ -68,23 +68,23 @@
   background: rgb(255 255 255 / 0.05);
 }
 
-[data-tt-dashboard-canvas] .tt-dash-checkin {
+html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin {
   border: 1px solid rgb(255 255 255 / 0.1);
   background: rgb(255 255 255 / 0.05);
 }
 
-[data-tt-dashboard-canvas] .tt-dash-checkin-chip,
-[data-tt-dashboard-canvas] .tt-dash-psych-metric {
+html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin-chip,
+html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-psych-metric {
   border-color: rgb(255 255 255 / 0.1);
   background: rgb(255 255 255 / 0.05);
 }
 
-[data-tt-dashboard-canvas] .tt-dash-checkin h2,
-[data-tt-dashboard-canvas] .tt-dash-checkin h3 {
+html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin h2,
+html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin h3 {
   color: #ffffff;
 }
 
-[data-tt-dashboard-canvas] .tt-dash-checkin-chip .tt-dash-checkin-chip-value {
+html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin-chip .tt-dash-checkin-chip-value {
   color: #ffffff;
 }
 
@@ -107,6 +107,162 @@ html[data-tt-appearance="og"] [data-tt-dashboard-canvas] .tt-dash-section-subtit
 
 html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-section-subtitle {
   color: var(--tt-text-label);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insights-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insights-primary-grid,
+[data-tt-dashboard-canvas] .tt-dash-insights-secondary-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  [data-tt-dashboard-canvas] .tt-dash-insights-primary-grid,
+  [data-tt-dashboard-canvas] .tt-dash-insights-secondary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-span {
+  grid-column: 1 / -1;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-panel {
+  border-radius: var(--tt-radius-lg, 0.75rem);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 0.75rem 0.875rem;
+  min-width: 0;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-panel-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-text);
+  margin-bottom: 0.5rem;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-row {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  border-radius: var(--tt-radius-md, 0.5rem);
+  padding: 0.5rem 0.625rem;
+  background-color: color-mix(in srgb, var(--tt-text) 5%, var(--tt-surface));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--tt-dash-insight-accent, var(--tt-border)) 24%, transparent);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-row-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  color: var(--tt-dash-insight-accent, var(--tt-accent));
+  background-color: color-mix(
+    in srgb,
+    var(--tt-dash-insight-accent, var(--tt-accent)) 14%,
+    transparent
+  );
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-row-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--tt-text);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-row-body {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-row-metric {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tt-dash-insight-accent, var(--tt-text));
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-empty {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--tt-text-muted);
+  padding: 0.35rem 0;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-empty--compact {
+  padding: 0.15rem 0;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-strategy {
+  border-radius: var(--tt-radius-md, 0.5rem);
+  padding: 0.625rem 0.75rem;
+  background-color: color-mix(in srgb, var(--tt-positive) 8%, var(--tt-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-positive) 28%, transparent);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-strategy[data-tone="negative"] {
+  background-color: color-mix(in srgb, var(--tt-negative) 8%, var(--tt-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-negative) 28%, transparent);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-strategy-kicker {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-strategy-name {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tt-text);
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-strategy-metrics {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+[data-tt-dashboard-canvas] .tt-dash-insight-strategy-meta {
+  color: var(--tt-text-muted);
 }
 
 @media (min-width: 1200px) {

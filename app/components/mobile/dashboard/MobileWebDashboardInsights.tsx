@@ -260,7 +260,7 @@ export default function MobileWebDashboardInsights({
             </>
           ) : (
             <p className={`mt-1 text-[13px] ${mwDashText.muted}`}>
-              Need at least 3 trades with the same strategy to rank setups.
+              Need at least 5 priced trades on two strategies with positive net P&amp;L.
             </p>
           )}
         </div>
@@ -313,7 +313,7 @@ export default function MobileWebDashboardInsights({
         ) : (
           <MobileWebDashboardEmptyCopy
             title="Not enough sample size yet"
-            body="Need at least 3 trades in a session, symbol, or direction bucket for the current filters."
+            body="Need at least 5 priced trades in two comparable session, symbol, or direction buckets."
           />
         )
       ) : null}
@@ -321,7 +321,7 @@ export default function MobileWebDashboardInsights({
       {showInsights ? (
         <Group
           title="Advanced Edge"
-          subtitle="Strongest combined setups (min. 3 trades)"
+          subtitle="Strongest combined setups (min. 5 trades per combo)"
         >
           {hasAdvanced ? (
             uniqueCombined.map((text) => (

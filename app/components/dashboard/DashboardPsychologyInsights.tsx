@@ -34,7 +34,9 @@ import {
 import type { PsychologyInsightCard } from "@/lib/psychology/reports/types"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
-import { dashboardInsightCardClass } from "./dashboardInsightStyles"
+import { insightToneCssVar } from "./DashboardInsightUi"
+import { Brain } from "lucide-react"
+import type { CSSProperties } from "react"
 import type { DashboardTradeRow } from "./dashboardTypes"
 
 const INSIGHT_PREVIEW_COUNT = 2
@@ -161,32 +163,28 @@ function PsychologyInsightCardRow({
   card: PsychologyInsightCard
   onSelect: () => void
 }) {
+  const accent = insightToneCssVar("neutral")
   return (
     <button
       type="button"
       onClick={onSelect}
-      className={`${dashboardInsightCardClass} flex w-full items-start gap-3 text-left`}
+      className="tt-dash-insight-row w-full text-left"
       data-testid={`dashboard.psychologyInsight.${card.id}`}
+      style={{ "--tt-dash-insight-accent": accent } as CSSProperties}
     >
-      <span
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-sm text-blue-300"
-        aria-hidden
-      >
-        ◎
+      <span className="tt-dash-insight-row-icon" aria-hidden>
+        <Brain className="h-4 w-4" strokeWidth={1.75} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-wide text-blue-400">
-          {card.sectionTitle}
-        </span>
-        <span className="mt-0.5 block text-sm font-semibold text-white">
+        <span className="tt-dash-insight-row-title block">
           {normalizeAIGeneratedText(card.headline)}
         </span>
-        <span className="mt-0.5 block text-xs text-gray-400">
+        <span className="tt-dash-insight-row-body mt-0.5 block">
           {normalizeAIGeneratedText(card.detail)}
         </span>
-      </span>
-      <span className="shrink-0 text-xs text-gray-500" aria-hidden>
-        ›
+        <span className="tt-dash-insight-row-metric mt-1 block">
+          {card.sectionTitle}
+        </span>
       </span>
     </button>
   )
@@ -339,16 +337,16 @@ export default function DashboardPsychologyInsights({
         <DashboardPsychologyInsightsSkeleton />
       ) : displayCards.length === 0 ? (
         <div
-          className="rounded-xl border border-white/10 bg-white/5 p-4"
+          className="tt-dash-insight-panel"
           data-testid="dashboard.psychologyInsights.empty"
         >
-          <p className="text-sm font-medium text-white">No matched days yet</p>
-          <p className="mt-1 text-xs text-gray-400">
-            Log a daily check-in on the same Eastern calendar day as a trade in this
-            filter scope to see sleep, mood, and performance relationships.
+          <p className="tt-dash-insight-row-title">No matched days yet</p>
+          <p className="tt-dash-insight-empty tt-dash-insight-empty--compact">
+            Log a daily check-in on the same Eastern trading day as a journal trade in
+            this filter to unlock sleep, mood, and performance comparisons.
           </p>
           {!hasMatched && trades.length > 0 && checkIns.length > 0 ? (
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="tt-dash-insight-empty tt-dash-insight-empty--compact">
               You have trades and check-ins, but none share the same trading day yet.
             </p>
           ) : null}
