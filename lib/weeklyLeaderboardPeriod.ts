@@ -147,7 +147,7 @@ export function resolveWeeklyLeaderboardPeriod(
   return null
 }
 
-function formatWeekHeadingRange(start: Date, end: Date): string {
+export function formatLeaderboardPeriodRange(start: Date, end: Date): string {
   const startYear = start.getFullYear()
   const endYear = end.getFullYear()
   const startLabel = start.toLocaleDateString("en-US", {
@@ -160,7 +160,12 @@ function formatWeekHeadingRange(start: Date, end: Date): string {
     day: "numeric",
     year: "numeric",
   })
-  return `${startLabel}, ${endLabel}`
+  return `${startLabel} – ${endLabel}`
+}
+
+function leaderboardPeriodSubtitle(period: WeeklyLeaderboardPeriod): string {
+  const range = formatLeaderboardPeriodRange(period.start, period.end)
+  return `Public trades · all accounts · ${range}`
 }
 
 export function weeklyLeaderboardDisplayCopy(period: WeeklyLeaderboardPeriod): {
@@ -168,26 +173,24 @@ export function weeklyLeaderboardDisplayCopy(period: WeeklyLeaderboardPeriod): {
   subtitle: string
   isHistoricalPeriod: boolean
 } {
+  const subtitle = leaderboardPeriodSubtitle(period)
   switch (period.kind) {
     case "current_week":
       return {
-        title: "Top Performers This Week",
-        subtitle:
-          "Calendar week rankings from public trades (all accounts)",
+        title: "Top Traders This Week",
+        subtitle,
         isHistoricalPeriod: false,
       }
     case "previous_week":
       return {
-        title: "Last Week's Top Traders",
-        subtitle:
-          "Public leaderboard metrics from the prior calendar week (all accounts)",
+        title: "Top Traders Last Week",
+        subtitle,
         isHistoricalPeriod: true,
       }
     case "earlier_week":
       return {
-        title: `Top Traders, Week of ${formatWeekHeadingRange(period.start, period.end)}`,
-        subtitle:
-          "Most recent calendar week with qualifying public trades (all accounts)",
+        title: `Top Traders · ${formatLeaderboardPeriodRange(period.start, period.end)}`,
+        subtitle,
         isHistoricalPeriod: true,
       }
     case "monthly": {
@@ -198,21 +201,19 @@ export function weeklyLeaderboardDisplayCopy(period: WeeklyLeaderboardPeriod): {
       const currentYear = new Date().getFullYear()
       const title =
         year === currentYear
-          ? `${monthName}'s Top Traders`
-          : `${monthName} ${year}'s Top Traders`
+          ? `Top Traders · ${monthName}`
+          : `Top Traders · ${monthName} ${year}`
       return {
         title,
-        subtitle:
-          "Monthly public leaderboard rankings when the calendar week is empty or too thin.",
+        subtitle,
         isHistoricalPeriod: true,
       }
     }
     case "yearly": {
       const year = period.start.getFullYear()
       return {
-        title: `${year}'s Top Traders`,
-        subtitle:
-          "Yearly public leaderboard highlights when shorter windows lack enough distinct traders.",
+        title: `Top Traders · ${year}`,
+        subtitle,
         isHistoricalPeriod: true,
       }
     }

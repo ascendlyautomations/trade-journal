@@ -50,9 +50,8 @@ export function buildWeeklyTopPerformersPayload(
   if (!period) {
     return {
       performers: [],
-      periodTitle: "Top Performers This Week",
-      periodSubtitle:
-        "Calendar week rankings from public trades (all accounts)",
+      periodTitle: "Top Traders This Week",
+      periodSubtitle: "Public trades · all accounts",
       isHistoricalPeriod: false,
       period: null,
     }

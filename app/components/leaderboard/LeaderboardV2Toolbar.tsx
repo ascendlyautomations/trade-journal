@@ -1,17 +1,24 @@
 "use client"
 
+import type { ReactNode } from "react"
 import CustomSelect from "@/app/components/CustomSelect"
 import NativeDateInput from "@/app/components/ui/NativeDateInput"
 import type { LeaderboardAccountTypeFilter } from "@/lib/leaderboardChart"
 import {
-  LEADERBOARD_AUDIENCE_OPTIONS,
-  LEADERBOARD_BOOTSTRAP_TIMEFRAME_OPTIONS,
-  LEADERBOARD_CATEGORY_OPTIONS,
   leaderboardTimeframeSelectValue,
   type LeaderboardBootstrapAudience,
   type LeaderboardBootstrapCategory,
   type LeaderboardPageTimeframe,
 } from "@/lib/leaderboardBootstrap"
+import {
+  LEADERBOARD_ACCOUNT_FILTER_OPTIONS,
+  LEADERBOARD_AUDIENCE_SELECT_OPTIONS,
+  LEADERBOARD_METRIC_SELECT_OPTIONS,
+  LEADERBOARD_TIMEFRAME_SELECT_OPTIONS,
+  leaderboardCategoryFromSelect,
+  leaderboardAudienceFromSelect,
+  onLeaderboardTimeframeSelect,
+} from "@/app/components/leaderboard/leaderboardFilterOptions"
 
 type LeaderboardV2ToolbarProps = {
   pageTimeframe: LeaderboardPageTimeframe
@@ -29,12 +36,31 @@ type LeaderboardV2ToolbarProps = {
   onCustomRangeEndChange: (value: string) => void
 }
 
-const ACCOUNT_OPTIONS = [
-  { label: "All Accounts", value: "all" },
-  { label: "Live", value: "live" },
-  { label: "Funded", value: "funded" },
-  { label: "Eval", value: "eval" },
-] as const
+const SELECT_WRAP = "w-full min-w-0"
+const TRIGGER = "tt-leaderboard-v2-select-trigger"
+
+function LeaderboardFilterField({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string
+  htmlFor?: string
+  children: ReactNode
+}) {
+  return (
+    <div className="tt-leaderboard-v2-filter-field">
+      {htmlFor ? (
+        <label className="tt-leaderboard-v2-filter-label" htmlFor={htmlFor}>
+          {label}
+        </label>
+      ) : (
+        <span className="tt-leaderboard-v2-filter-label">{label}</span>
+      )}
+      {children}
+    </div>
+  )
+}
 
 export default function LeaderboardV2Toolbar({
   pageTimeframe,
@@ -52,95 +78,85 @@ export default function LeaderboardV2Toolbar({
   onCustomRangeEndChange,
 }: LeaderboardV2ToolbarProps) {
   const selectedTimeframe = leaderboardTimeframeSelectValue(pageTimeframe)
+  const showCustomRange =
+    pageTimeframe.kind === "legacy" && pageTimeframe.value === "Custom"
 
   return (
     <div className="tt-leaderboard-v2-toolbar">
-      <div
-        className="tt-leaderboard-v2-timeframe-row"
-        role="group"
-        aria-label="Timeframe"
-      >
-        {LEADERBOARD_BOOTSTRAP_TIMEFRAME_OPTIONS.map((option) => {
-          const value = leaderboardTimeframeSelectValue(option.timeframe)
-          const active = selectedTimeframe === value
-          return (
-            <button
-              key={value}
-              type="button"
-              className={`tt-leaderboard-v2-chip${active ? " tt-leaderboard-v2-chip--active" : ""}`}
-              onClick={() => onPageTimeframeChange(option.timeframe)}
-            >
-              {option.label}
-            </button>
-          )
-        })}
+      <div className="tt-leaderboard-v2-filter-bar">
+        <LeaderboardFilterField label="Timeframe" htmlFor="leaderboard-filter-timeframe">
+          <CustomSelect
+            id="leaderboard-filter-timeframe"
+            value={selectedTimeframe}
+            onChange={(val) => onPageTimeframeChange(onLeaderboardTimeframeSelect(val))}
+            className={SELECT_WRAP}
+            triggerClassName={TRIGGER}
+            options={LEADERBOARD_TIMEFRAME_SELECT_OPTIONS}
+            aria-label="Timeframe"
+          />
+        </LeaderboardFilterField>
+
+        <LeaderboardFilterField label="Metric" htmlFor="leaderboard-filter-metric">
+          <CustomSelect
+            id="leaderboard-filter-metric"
+            value={category}
+            onChange={(val) => onCategoryChange(leaderboardCategoryFromSelect(val))}
+            disabled={!usesRpcRankings}
+            className={SELECT_WRAP}
+            triggerClassName={TRIGGER}
+            options={LEADERBOARD_METRIC_SELECT_OPTIONS}
+            aria-label="Metric"
+          />
+        </LeaderboardFilterField>
+
+        <LeaderboardFilterField label="Accounts" htmlFor="leaderboard-filter-accounts">
+          <CustomSelect
+            id="leaderboard-filter-accounts"
+            value={accountTypeFilter}
+            onChange={(val) =>
+              onAccountTypeFilterChange(val as LeaderboardAccountTypeFilter)
+            }
+            className={SELECT_WRAP}
+            triggerClassName={TRIGGER}
+            options={LEADERBOARD_ACCOUNT_FILTER_OPTIONS.map((option) => ({
+              label: option.label,
+              value: option.value,
+            }))}
+            aria-label="Accounts"
+          />
+        </LeaderboardFilterField>
+
+        <LeaderboardFilterField label="Audience" htmlFor="leaderboard-filter-audience">
+          <CustomSelect
+            id="leaderboard-filter-audience"
+            value={audience}
+            onChange={(val) => onAudienceChange(leaderboardAudienceFromSelect(val))}
+            disabled={!usesRpcRankings}
+            className={SELECT_WRAP}
+            triggerClassName={TRIGGER}
+            options={LEADERBOARD_AUDIENCE_SELECT_OPTIONS}
+            aria-label="Audience"
+          />
+        </LeaderboardFilterField>
       </div>
 
-      <div className="tt-leaderboard-v2-select-row">
-        <CustomSelect
-          value={category}
-          onChange={(val) => onCategoryChange(val as LeaderboardBootstrapCategory)}
-          disabled={!usesRpcRankings}
-          className="w-full min-w-0"
-          triggerClassName="tt-leaderboard-v2-select-trigger"
-          options={LEADERBOARD_CATEGORY_OPTIONS.map((option) => ({
-            label: option.label,
-            value: option.value,
-          }))}
-        />
-        <CustomSelect
-          value={accountTypeFilter}
-          onChange={(val) =>
-            onAccountTypeFilterChange(val as LeaderboardAccountTypeFilter)
-          }
-          className="w-full min-w-0"
-          triggerClassName="tt-leaderboard-v2-select-trigger"
-          options={ACCOUNT_OPTIONS.map((option) => ({
-            label: option.label,
-            value: option.value,
-          }))}
-        />
-      </div>
-
-      <div
-        className="tt-leaderboard-v2-audience-row"
-        role="group"
-        aria-label="Audience"
-      >
-        {LEADERBOARD_AUDIENCE_OPTIONS.map((option) => {
-          const selected = audience === option.value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              disabled={!usesRpcRankings}
-              data-selected={selected ? "true" : "false"}
-              onClick={() => onAudienceChange(option.value)}
-              className="tt-leaderboard-v2-audience-pill"
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-
-      {pageTimeframe.kind === "legacy" && pageTimeframe.value === "Custom" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="tt-leaderboard-v2-section-sub">Start date</span>
+      {showCustomRange ? (
+        <div className="tt-leaderboard-v2-custom-range">
+          <label className="tt-leaderboard-v2-filter-field">
+            <span className="tt-leaderboard-v2-filter-label">Start date</span>
             <NativeDateInput
               value={customRangeStart}
               onChange={(e) => onCustomRangeStartChange(e.target.value)}
-              className="tt-leaderboard-v2-select-trigger"
+              className={TRIGGER}
               aria-label="Start date"
             />
           </label>
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="tt-leaderboard-v2-section-sub">End date</span>
+          <label className="tt-leaderboard-v2-filter-field">
+            <span className="tt-leaderboard-v2-filter-label">End date</span>
             <NativeDateInput
               value={customRangeEnd}
               onChange={(e) => onCustomRangeEndChange(e.target.value)}
-              className="tt-leaderboard-v2-select-trigger"
+              className={TRIGGER}
               aria-label="End date"
             />
           </label>
