@@ -106,7 +106,7 @@
   }
 }
 
-html[data-tt-appearance="tradetraxs-og"] [data-tt-analyst-v2].tt-analyst-v2-page {
+html[data-tt-appearance="og"] [data-tt-analyst-v2].tt-analyst-v2-page {
   background-image: linear-gradient(
     135deg,
     #0f172a 0%,
@@ -124,7 +124,7 @@ body:has([data-tt-analyst-v2]) :is(
   background-image: none;
 }
 
-html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-analyst-v2])
+html[data-tt-appearance="og"] body:has([data-tt-analyst-v2])
   :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-analyst-v2])) {
   background-image: linear-gradient(
     135deg,
@@ -681,7 +681,7 @@ html[data-tt-appearance="light"]
   height: 100%;
 }
 
-html[data-tt-appearance="tradetraxs-og"] [data-tt-analyst-v2] .tt-analyst-v2-mobile-sheet {
+html[data-tt-appearance="og"] [data-tt-analyst-v2] .tt-analyst-v2-mobile-sheet {
   background-color: #0f172a;
   color: #f3f4f6;
 }
