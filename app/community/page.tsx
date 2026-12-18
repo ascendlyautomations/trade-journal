@@ -224,6 +224,7 @@ import {
 } from "@/lib/roomMessageReconciliation"
 import { pickInitialTradeRoomId } from "@/lib/tradeRoomsEntry"
 import { trackMobileWebAppStoreClick } from "@/lib/mobileWebAppInstallAnalytics"
+import { shouldShowTradeRoomsDiscoverView } from "@/lib/communityTradeRoomsDiscover"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
 import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import { useSupabaseApiAccessToken } from "@/lib/useSupabaseApiAccessToken"
@@ -961,13 +962,25 @@ function CommunityContent() {
     )
   }, [user?.id, selectedRoomId, selectedRoom?.slug, needsJoin])
 
-  const showCreateDiscoverView = useMemo(() => {
-    if (loadingRooms) return false
-    if (needsJoin) return false
-    if (roomParam?.trim()) return false
-    if (createMode) return true
-    return rooms.length === 0
-  }, [loadingRooms, needsJoin, roomParam, createMode, rooms.length])
+  const showCreateDiscoverView = useMemo(
+    () =>
+      shouldShowTradeRoomsDiscoverView({
+        loadingRooms,
+        needsJoin,
+        roomParam,
+        createMode,
+        mobileWebTradeRooms,
+        memberRoomCount: rooms.length,
+      }),
+    [
+      loadingRooms,
+      needsJoin,
+      roomParam,
+      createMode,
+      mobileWebTradeRooms,
+      rooms.length,
+    ]
+  )
 
   const memberRoomIds = useMemo(
     () => new Set(rooms.map((room) => room.id)),

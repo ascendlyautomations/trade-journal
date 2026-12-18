@@ -1204,7 +1204,7 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
   return (
     <>
       <div
-        className="tt-messages mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 py-2 md:px-6 lg:h-[var(--app-viewport-height)] lg:px-6 lg:py-3 xl:px-8 2xl:px-10"
+        className="tt-messages tt-mobile-web-page-shell mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 py-2 max-md:px-0 max-md:py-0 md:px-6 lg:h-[var(--app-viewport-height)] lg:px-6 lg:py-3 xl:px-8 2xl:px-10"
         data-tt-messages-v2
       >
       <div className="tt-messages-v2-workspace flex min-h-0 w-full flex-1 flex-col lg:flex-row">

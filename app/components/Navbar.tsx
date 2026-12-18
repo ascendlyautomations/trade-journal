@@ -76,6 +76,7 @@ import {
   subscribeMobileWebTradeTitle,
 } from "@/lib/mobileWebTradeTitle"
 import {
+  emitMobileWebSettingsSectionBack,
   getSettingsShellTitle,
   subscribeSettingsShellTitle,
 } from "@/lib/settings/settingsShellTitle"
@@ -941,6 +942,13 @@ export default function Navbar() {
                   aria-label="Back"
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-chrome-foreground"
                   onClick={() => {
+                    if (
+                      (pathname === "/settings" ||
+                        pathname.startsWith("/settings/")) &&
+                      emitMobileWebSettingsSectionBack()
+                    ) {
+                      return
+                    }
                     const fallback = phoneWebNavChrome.backHref
                     if (!fallback) return
                     followMobileWebBack(fallback, router)

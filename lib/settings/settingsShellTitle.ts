@@ -21,3 +21,14 @@ export function subscribeSettingsShellTitle(listener: () => void): () => void {
     listeners.delete(listener)
   }
 }
+
+export const MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT =
+  "tt-mobile-web-settings-section-back"
+
+/** Phone web: close the settings drill-in panel (navbar back). Returns true if handled. */
+export function emitMobileWebSettingsSectionBack(): boolean {
+  if (typeof window === "undefined") return false
+  if (!getSettingsShellTitle()) return false
+  window.dispatchEvent(new Event(MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT))
+  return true
+}

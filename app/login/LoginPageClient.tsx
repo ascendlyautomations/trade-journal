@@ -493,7 +493,7 @@ export default function LoginPageClient({
       className={
         nativeIos
           ? "relative z-10 my-auto flex w-full max-w-6xl flex-col items-center justify-center gap-6 px-4"
-          : "relative z-10 flex w-full max-w-6xl flex-col items-center justify-between px-6 pb-[var(--safe-area-bottom)] md:flex-row"
+          : "relative z-10 flex w-full min-w-0 max-w-6xl flex-col items-center gap-8 px-4 pb-[var(--safe-area-bottom)] max-md:justify-start max-md:pt-[max(3rem,calc(var(--safe-area-top)+2.5rem))] md:flex-row md:justify-between md:gap-6 md:px-6"
       }
       style={
         nativeIos
@@ -514,7 +514,7 @@ export default function LoginPageClient({
         className={
           nativeIos
             ? "max-w-md text-center"
-            : "mb-10 max-w-lg text-center max-md:pt-3 md:mb-0 md:text-left"
+            : "mb-0 w-full min-w-0 max-w-lg text-center md:mb-0 md:text-left"
         }
       >
         <p
@@ -552,7 +552,7 @@ export default function LoginPageClient({
         className={
           nativeIos
             ? "w-full max-w-md rounded-2xl border border-white/10 bg-white/10 p-5 shadow-2xl backdrop-blur-xl"
-            : "w-full max-w-md rounded-2xl border border-white/10 bg-white/10 p-8 shadow-2xl backdrop-blur-xl md:px-8 md:py-6"
+            : "mx-auto w-full min-w-0 max-w-md rounded-2xl border border-white/10 bg-white/10 p-6 shadow-2xl backdrop-blur-xl md:p-8 md:py-6"
         }
       >
 

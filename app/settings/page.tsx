@@ -100,7 +100,6 @@ import {
   MobileWebViewport,
 } from "@/app/components/mobile/MobileWebViewport"
 import MobileWebSettingsHome from "@/app/components/mobile/settings/MobileWebSettingsHome"
-import MobileWebSettingsSectionHeader from "@/app/components/mobile/settings/MobileWebSettingsSectionHeader"
 import { useContextualTourOptional } from "@/lib/contextualTour/ContextualTourProvider"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import SettingsPrivacySection from "@/app/components/settings/SettingsPrivacySection"
@@ -134,7 +133,10 @@ import {
 } from "@/lib/settings/settingsNavConfig"
 import SettingsV2DesktopNav from "@/app/components/settings/SettingsV2DesktopNav"
 import "@/app/components/settings/settingsV2Canvas.css"
-import { setSettingsShellTitleFromTab } from "@/lib/settings/settingsShellTitle"
+import {
+  MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT,
+  setSettingsShellTitleFromTab,
+} from "@/lib/settings/settingsShellTitle"
 
 type TabId = SettingsTabId
 
@@ -498,9 +500,13 @@ export default function SettingsPage() {
   }, [applyCloseMobileSettingsSection, applySelectSettingsPanel])
 
   useLayoutEffect(() => {
-    setSettingsShellTitleFromTab(activeTab)
+    if (isNativeIos) {
+      setSettingsShellTitleFromTab(activeTab)
+    } else {
+      setSettingsShellTitleFromTab(mobileSectionOpen ? activeTab : null)
+    }
     return () => setSettingsShellTitleFromTab(null)
-  }, [activeTab])
+  }, [activeTab, isNativeIos, mobileSectionOpen])
 
   useEffect(() => {
     if (skipScrollOnInitialTab.current) {
@@ -546,6 +552,18 @@ export default function SettingsPage() {
   function closeMobileSettingsSection() {
     runAfterTradingRulesGuard(() => applyCloseMobileSettingsSection())
   }
+
+  useEffect(() => {
+    if (isNativeIos) return
+    const onSectionBack = () => {
+      if (!mobileSectionOpen) return
+      closeMobileSettingsSection()
+    }
+    window.addEventListener(MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT, onSectionBack)
+    return () => {
+      window.removeEventListener(MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT, onSectionBack)
+    }
+  }, [isNativeIos, mobileSectionOpen])
 
   function clearTradingRulesUnsavedDialog() {
     pendingTradingRulesNavRef.current = null
@@ -1229,14 +1247,6 @@ export default function SettingsPage() {
               !isNativeIos && !mobileSectionOpen ? " max-md:hidden" : ""
             }`}
           >
-            {mobileSectionOpen ? (
-              <MobileWebViewport>
-                <MobileWebSettingsSectionHeader
-                  title={settingsSectionTitleForTab(activeTab)}
-                  onBack={closeMobileSettingsSection}
-                />
-              </MobileWebViewport>
-            ) : null}
             <div className="tt-settings-v2-section-stack">
 
             {activeTab === "appearance" && <SettingsAppearancePanel />}

@@ -57,6 +57,15 @@ body:has([data-tt-messages-v2]) :is(
   }
 }
 
+@media (max-width: 767px) {
+  [data-tt-messages-v2] .tt-messages-v2-row-time {
+    flex-shrink: 0;
+    min-width: 3.25rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 [data-tt-messages-v2] .tt-messages-v2-thread-header {
   border-color: var(--tt-border) !important;
   color: var(--tt-text);

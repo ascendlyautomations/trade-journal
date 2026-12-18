@@ -126,7 +126,7 @@ export default function NativeIosLoginShell({
       className={
         nativeIos
           ? "relative flex h-[100dvh] max-h-[100dvh] flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain bg-[#0b1f3a] text-white [-webkit-overflow-scrolling:touch]"
-          : "relative flex min-h-screen items-center justify-center text-white"
+          : "relative flex min-h-screen w-full min-w-0 items-center justify-center overflow-x-clip text-white"
       }
       onPointerDown={handlePointerDown}
     >

@@ -29,11 +29,11 @@ export default function TradeRoomsDiscoverView({
     <div
       id="trade-rooms-discover"
       data-tt-trade-rooms-discover
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 md:px-8 md:py-10"
+      className="tt-mobile-web-page-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 py-4 max-md:max-w-full md:px-8 md:py-10"
     >
       <div
         data-tt-trade-rooms-discover-inner
-        className="mx-auto w-full max-w-2xl space-y-8"
+        className="mx-auto w-full min-w-0 max-w-2xl space-y-8"
       >
         {showCreateSection ? (
           <CreateTradeRoomSection

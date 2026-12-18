@@ -64,9 +64,6 @@ export default function MobileWebTradeRoomsHome({
     >
       <div className="shrink-0 border-b border-white/10 px-3 pb-2 pt-1">
         <h1 className="sr-only">Trade Rooms</h1>
-        <p className="px-1 pb-2 text-[17px] font-semibold text-[color:var(--tt-text,#f0f3f6)]">
-          Trade Rooms
-        </p>
         <input
           type="search"
           value={searchQuery}
