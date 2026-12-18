@@ -214,7 +214,7 @@ export default function MobileWebTradesSurface({
   }
 
   return (
-    <div className="mt-1 flex min-w-0 flex-col space-y-2 md:hidden">
+    <div className="mt-1 flex min-w-0 flex-col space-y-2 lg:hidden">
       <label className="tt-trades-v2-search-wrap block">
         <span className="sr-only">Search trades</span>
         <Search

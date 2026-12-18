@@ -786,13 +786,13 @@ export default function CalendarPage() {
 
                 return (
                   <div key={weekIndex} className="tt-calendar-v2-week-row">
-                    <div className="grid min-w-0 grid-cols-7 gap-1 md:hidden">
+                    <div className="grid min-w-0 grid-cols-7 gap-1 lg:hidden">
                       {week.map((day, i) =>
                         renderCalendarDay(day, weekIndex, `m-${i}`)
                       )}
                     </div>
 
-                    <div className="hidden md:grid min-w-0 grid-cols-7 gap-2">
+                    <div className="hidden lg:grid min-w-0 grid-cols-7 gap-2">
                       {week.map((day, i) =>
                         renderCalendarDay(day, weekIndex, `d-${i}`)
                       )}
@@ -815,7 +815,7 @@ export default function CalendarPage() {
             </div>
 
             {calendarScope === "month" ? (
-              <div className="tt-calendar-v2-mobile-month-summary mt-3 md:hidden">
+              <div className="tt-calendar-v2-mobile-month-summary mt-3 lg:hidden">
                 <MobileWebCalendarMonthSummary stats={monthlyStats} />
               </div>
             ) : null}
@@ -827,7 +827,7 @@ export default function CalendarPage() {
           <div
             className={cn(
               "mt-4 w-full min-w-0 max-w-none space-y-4 md:mt-2",
-              calendarScope === "month" && !selectedDate && "max-md:hidden"
+              calendarScope === "month" && !selectedDate && "max-lg:hidden"
             )}
           >
 
@@ -859,7 +859,7 @@ export default function CalendarPage() {
             {/* STATS */}
             <div className="tt-calendar-v2-panel tt-calendar-v2-stats-panel">
               {selectedDate && selectedDayStats ? (
-                <div className="hidden md:block">
+                <div className="hidden lg:block">
                   <h3 className="tt-calendar-v2-panel-title mb-1">Selected Day Stats</h3>
                   <p className="tt-calendar-v2-panel-subtitle mb-3">
                     {formatEST(`${selectedDate}T12:00:00`)}
@@ -925,7 +925,7 @@ export default function CalendarPage() {
             </div>
 
             {selectedDate ? (
-              <div className="mt-4 hidden md:block">
+              <div className="mt-4 hidden lg:block">
                 <h3 className="tt-calendar-v2-panel-title mb-2 text-center text-sm md:text-lg">
                   Trades on {formatEST(`${selectedDate}T12:00:00`)}
                 </h3>

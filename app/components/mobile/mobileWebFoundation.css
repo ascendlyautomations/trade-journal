@@ -1,9 +1,9 @@
 /*
- * Phase 1 mobile web layout foundation (≤767px, not native iOS).
+ * Mobile web layout foundation (≤1023px shell, not native iOS).
  * Semantic colors come from html[data-theme] / web appearance — not overridden here.
  */
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   html:not(.tt-native-ios) [data-tt-app] {
     box-sizing: border-box;
     width: 100%;

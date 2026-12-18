@@ -40,7 +40,7 @@ export default function MobileWebShellNavActions({
         <Menu className="h-6 w-6" strokeWidth={2} aria-hidden />
       </button>
       {showBell ? (
-        <hapticBell
+        <NotificationBellButton
           unreadCount={unreadCount}
           badgeText={badgeText}
           onOpen={() => {
@@ -57,7 +57,7 @@ export default function MobileWebShellNavActions({
   )
 }
 
-function hapticBell({
+function NotificationBellButton({
   unreadCount,
   badgeText,
   onOpen,

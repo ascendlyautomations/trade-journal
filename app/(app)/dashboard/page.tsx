@@ -1506,7 +1506,7 @@ export default function Dashboard() {
 
   const mobileTradingRulesSection =
     user?.id && totalTrades > 0 && deferredSectionsReady ? (
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <DashboardV2TradingRulesSection
           userId={user.id}
           trades={filteredTrades}
@@ -1668,7 +1668,7 @@ export default function Dashboard() {
         data-tt-native-surface="dashboard"
         data-tt-dashboard-canvas=""
         data-tt-dashboard-v2=""
-        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-md:px-2 max-md:pb-2 max-md:pt-1 md:pb-10 md:pt-0"
+        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-lg:px-2 max-lg:pb-2 max-lg:pt-1 lg:pb-10 lg:pt-0"
       >
 
         <div className="tt-dash-workspace relative z-50 mx-auto w-full min-w-0 max-w-[1600px] md:px-6 xl:px-8 2xl:px-12">
@@ -1729,7 +1729,7 @@ export default function Dashboard() {
           />
         </div>
 
-          <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-2 overflow-x-hidden max-md:gap-2 md:gap-3 md:px-6 xl:px-8 2xl:px-12">
+          <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-2 overflow-x-hidden max-lg:gap-2 lg:gap-3 lg:px-6 xl:px-8 2xl:px-12">
 
   {user?.id ? (
     <div className="tt-dash-v2-quick-actions">
@@ -1787,7 +1787,7 @@ export default function Dashboard() {
         <DashboardJournalEmptyState
           onAddTrade={handleEmptyJournalAddTrade}
           onImportCsv={handleEmptyJournalImport}
-          className="max-md:mt-0"
+          className="max-lg:mt-0"
         />
       ) : null}
       {dashboardShowsPremiumLayout ? (
@@ -1814,7 +1814,7 @@ export default function Dashboard() {
         {psychologyGuardrailsSection}
         {dashboardDesktopInsights}
       </div>
-      <div className="md:hidden">{tradingScorecardSection}</div>
+      <div className="lg:hidden">{tradingScorecardSection}</div>
       {mobileTradingRulesSection}
   <DashboardCharts
     isPro
@@ -1938,7 +1938,7 @@ export default function Dashboard() {
             {psychologyGuardrailsSection}
             {dashboardDesktopInsights}
           </div>
-          <div className="md:hidden">{tradingScorecardSection}</div>
+          <div className="lg:hidden">{tradingScorecardSection}</div>
           {mobileTradingRulesSection}
           <DashboardCharts
             isPro={false}
@@ -1982,7 +1982,7 @@ export default function Dashboard() {
             showEquityDrawdownSettings={canConfigureEquityDrawdownSettings}
             onOpenEquityDrawdownSettings={openEquityDrawdownSettings}
           />
-          <div className="tt-dash-hide-desktop-v1 md:hidden">{recentTradesSection}</div>
+          <div className="tt-dash-hide-desktop-v1 lg:hidden">{recentTradesSection}</div>
           {recentTradesJournal}
           {showsEntitlementVerification ? (
             <EntitlementStatusNotice

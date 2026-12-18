@@ -87,7 +87,7 @@ export default function PlatformTradesHeader(props: PlatformTradesHeaderProps) {
       {isNativeIos ? (
         <NativeIosTradesHeader onOpenFilters={openFilters} />
       ) : (
-        <div data-tt-mobile-trades-toolbar="" className="md:hidden">
+        <div data-tt-mobile-trades-toolbar="" className="lg:hidden">
           <MobileWebTradesActionBar
             accounts={props.accounts}
             accountFilter={props.accountFilter}

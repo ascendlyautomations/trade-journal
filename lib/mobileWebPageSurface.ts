@@ -1,14 +1,14 @@
 /** Phone-only page background: drop the marketing gradient, keep desktop identical. */
 export const MOBILE_WEB_NEUTRAL_PAGE_BG =
-  "max-md:bg-none max-md:bg-[var(--tt-surface)]"
+  "max-lg:bg-none max-lg:bg-[var(--tt-surface)]"
 
 /** Phase-1 social pages (feed, notifications): neutral phone shell, desktop gradient unchanged. */
 export const MOBILE_WEB_SOCIAL_PAGE_SHELL =
-  "max-md:bg-[var(--tt-surface)] max-md:text-[color:var(--tt-text)]"
+  "max-lg:bg-[var(--tt-surface)] max-lg:text-[color:var(--tt-text)]"
 
 /** Full-bleed Experience screen shell (native Explore parity). */
 export const MOBILE_WEB_EXPERIENCE_PAGE =
-  "tt-mobile-web-page-shell flex min-h-[var(--app-viewport-height)] flex-col bg-[color:var(--tt-surface)] text-[color:var(--tt-text)] md:hidden"
+  "tt-mobile-web-page-shell flex min-h-[var(--app-viewport-height)] flex-col bg-[color:var(--tt-surface)] text-[color:var(--tt-text)] lg:hidden"
 
 /** iOS-style rounded search field under the navbar title. */
 export const MOBILE_WEB_EXPERIENCE_SEARCH =
@@ -19,7 +19,7 @@ export const MOBILE_WEB_PAGE_INSET = "tt-mobile-web-page-inset"
 
 /** Compact in-flow padding under the Phase 3A Navbar. */
 export const MOBILE_WEB_PAGE_PAD =
-  "max-md:px-3 max-md:py-3"
+  "max-lg:px-3 max-lg:py-3"
 
 /** Width-safe shell for authenticated phone pages inside [data-tt-app]. */
 export const MOBILE_WEB_PAGE_SHELL = "tt-mobile-web-page-shell w-full min-w-0 max-w-full"
@@ -29,4 +29,4 @@ export const MOBILE_WEB_CARD_CLASS =
 
 /** Edge-to-edge feed cards on phone web; desktop cards stay rounded. */
 export const MOBILE_WEB_FEED_CARD_FLUSH =
-  "max-md:rounded-none max-md:border-x-0 max-md:shadow-none"
+  "max-lg:rounded-none max-lg:border-x-0 max-lg:shadow-none"

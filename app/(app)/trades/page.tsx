@@ -819,7 +819,7 @@ export default function TradesPage() {
       <div
         data-tt-native-surface="trades"
         data-tt-trades-v2=""
-        className="trade-page-native-theme w-full px-2 pb-3 pt-0 max-md:px-2 md:pb-10"
+        className="trade-page-native-theme w-full px-2 pb-3 pt-0 max-lg:px-2 lg:pb-10"
       >
         <PlatformTradesHeader
           accounts={accounts}

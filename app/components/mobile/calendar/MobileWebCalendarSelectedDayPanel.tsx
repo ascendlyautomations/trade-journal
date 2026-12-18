@@ -94,7 +94,7 @@ export default function MobileWebCalendarSelectedDayPanel({
 
   return (
     <section
-      className="tt-mobile-web-calendar-selected-day space-y-3 md:hidden"
+      className="tt-mobile-web-calendar-selected-day space-y-3 lg:hidden"
       aria-label={`Trades on ${displayDateLabel}`}
       data-tt-mobile-calendar-selected-day
     >

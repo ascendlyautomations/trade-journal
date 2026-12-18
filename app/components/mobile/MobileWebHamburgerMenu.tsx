@@ -139,7 +139,6 @@ export default function MobileWebHamburgerMenu({
   openSection,
   onToggleSection,
   onNavigate,
-  unreadCount,
   badgeText,
   isActive,
   isGroupActive,

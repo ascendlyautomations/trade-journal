@@ -112,7 +112,7 @@ export default function MobileWebTradesFilterSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10050] flex items-end justify-center md:hidden"
+      className="fixed inset-0 z-[10050] flex items-end justify-center lg:hidden"
       role="presentation"
       onClick={onClose}
     >
