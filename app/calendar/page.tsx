@@ -1,5 +1,6 @@
 "use client"
 import "./calendarV2Canvas.css"
+import "./calendarMobileWeb.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { SkeletonCalendarPage } from "../components/ui/skeletons"
 import TradesPageTradeCard from "../components/TradesPageTradeCard"

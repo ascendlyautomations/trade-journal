@@ -5,6 +5,7 @@ import NativeIosCalendarHeader, {
   type NativeIosCalendarHeaderProps,
 } from "./native/NativeIosCalendarHeader"
 import { usePlatformPresentation } from "./usePlatformPresentation"
+import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 
 export type PlatformCalendarHeaderProps = NativeIosCalendarHeaderProps
 
@@ -16,8 +17,16 @@ export default function PlatformCalendarHeader(
   props: PlatformCalendarHeaderProps
 ) {
   const { isNativeIos } = usePlatformPresentation()
-  if (!isNativeIos) return null
-  return <NativeIosCalendarHeader {...props} />
+  const phoneWeb = useMaxMdViewport() && !isNativeIos
+  if (!isNativeIos && !phoneWeb) return null
+  return (
+    <div
+      data-tt-mobile-calendar-toolbar={phoneWeb ? "" : undefined}
+      className={phoneWeb ? "md:hidden" : undefined}
+    >
+      <NativeIosCalendarHeader {...props} />
+    </div>
+  )
 }
 
 /**
