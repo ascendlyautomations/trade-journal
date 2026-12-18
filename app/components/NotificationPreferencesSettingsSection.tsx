@@ -14,12 +14,15 @@ import SettingsV2Toggle from "@/app/components/settings/SettingsV2Toggle"
 import {
   SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_CARD_PAD,
-  SETTINGS_V2_GROUP_TITLE,
-  SETTINGS_V2_PAGE_GRID,
-  SETTINGS_V2_PAGE_GRID_2,
-  SETTINGS_V2_PAGE_STACK,
-  SETTINGS_V2_SUBDIVIDER,
+  SETTINGS_V2_CARD_PAD_COMPACT,
+  SETTINGS_V2_NOTIFICATION_CATEGORY,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_COLUMNS,
+  SETTINGS_V2_PROFILE_COLUMNS_FLUSH,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_PANEL_SECTION,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
+  SETTINGS_V2_TOGGLE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type ToggleItem = {
@@ -335,41 +338,47 @@ export default function NotificationPreferencesSettingsSection({
     PREFERENCE_SECTIONS.slice(notificationColumnSplit),
   ]
 
-  return (
-    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.notifications">
-      <section className={`${panelShellClass} ${SETTINGS_V2_CARD_PAD}`}>
-        {masterToggle}
-      </section>
-
-      <div className={`${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`}>
-        {notificationColumns.map((columnSections, columnIndex) => (
-          <section
-            key={columnIndex === 0 ? "notifications-col-a" : "notifications-col-b"}
-            className={`${panelShellClass} ${SETTINGS_V2_CARD_PAD}`}
-          >
-            {columnSections.map((section, index) => (
-              <div
-                key={section.title}
-                className={index === 0 ? undefined : `${SETTINGS_V2_SUBDIVIDER} mt-4`}
-              >
-                <h3 className={SETTINGS_V2_GROUP_TITLE}>{section.title}</h3>
-                <div className="tt-settings-v2-toggle-grid tt-settings-v2-toggle-grid--2">
-                  {section.items.map((item) => (
-                    <SettingsV2Toggle
-                      key={item.key}
-                      label={item.label}
-                      description={item.description}
-                      checked={Boolean(preferences[item.key])}
-                      disabled={controlsDisabled || savingKey === item.key}
-                      onChange={(next) => void handleToggle(item.key, next)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </section>
-        ))}
+  function renderSettingsCategory(section: ToggleSection) {
+    return (
+      <div key={section.title} className={SETTINGS_V2_NOTIFICATION_CATEGORY}>
+        <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>{section.title}</h3>
+        <div className={SETTINGS_V2_TOGGLE_STACK}>
+          {section.items.map((item) => (
+            <SettingsV2Toggle
+              key={item.key}
+              label={item.label}
+              description={item.description}
+              checked={Boolean(preferences[item.key])}
+              disabled={controlsDisabled || savingKey === item.key}
+              onChange={(next) => void handleToggle(item.key, next)}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    )
+  }
+
+  return (
+    <article
+      className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`}
+      data-testid="settings.notifications"
+    >
+      {masterToggle}
+
+      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+        <div
+          className={`${SETTINGS_V2_PROFILE_COLUMNS} ${SETTINGS_V2_PROFILE_COLUMNS_FLUSH}`}
+        >
+          {notificationColumns.map((columnSections, columnIndex) => (
+            <div
+              key={columnIndex === 0 ? "notifications-col-a" : "notifications-col-b"}
+              className="min-w-0"
+            >
+              {columnSections.map((section) => renderSettingsCategory(section))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </article>
   )
 }
