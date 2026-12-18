@@ -223,7 +223,7 @@ export default function MobileWebDashboardInsights({
     (showBestSetup && bestSetup)
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-3">
       <MobileWebDashboardSectionHeader
         title="Insights"
         subtitle="What your trading data is telling you"

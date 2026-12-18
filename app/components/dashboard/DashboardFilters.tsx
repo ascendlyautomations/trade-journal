@@ -11,6 +11,7 @@ import { DASHBOARD_MOBILE_FILTER_MARGIN_CLASS } from "./dashboardMobileUi"
 import type { GearDraftState } from "./dashboardGearTypes"
 import PlatformDashboardTradesButton from "@/app/components/platform/PlatformDashboardTradesButton"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
+import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import NativeIosDashboardActionBar from "@/app/components/platform/native/NativeIosDashboardActionBar"
 import NativeIosDashboardFilterSheet from "@/app/components/platform/native/NativeIosDashboardFilterSheet"
 import MobileWebDashboardTools from "@/app/components/mobile/dashboard/MobileWebDashboardTools"
@@ -99,9 +100,10 @@ export default function DashboardFilters({
   onRequestCopyGroups,
 }: DashboardFiltersProps) {
   const { isNativeIos } = usePlatformPresentation()
+  const phoneWebCompactFilters = useMaxMdViewport() && !isNativeIos
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
 
-  if (isNativeIos) {
+  if (isNativeIos || phoneWebCompactFilters) {
     /** Dismiss sheet and discard unsaved preference draft (not used after Save). */
     const dismissFilterSheet = () => {
       if (showControls) onCancelGear()

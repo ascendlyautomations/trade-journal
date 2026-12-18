@@ -1,0 +1,40 @@
+/**
+ * Phone web dashboard layout (data-tt-dashboard-v2, max-md).
+ * Desktop (≥768px) unchanged — selectors scoped under max-width media.
+ */
+
+@media (max-width: 767px) {
+  [data-tt-dashboard-v2] .tt-dash-workspace:has([data-tt-mobile-dashboard-toolbar]) {
+    padding-top: 0;
+  }
+
+  [data-tt-dashboard-v2]:has([data-testid="dashboard-mobile-one-scroll"])
+    .tt-dash-desktop-v1 {
+    display: none !important;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-stack {
+    min-width: 0;
+  }
+
+  [data-tt-dashboard-v2] [data-testid="dashboard-mobile-one-scroll"],
+  [data-tt-dashboard-v2] [data-tt-mobile-dashboard-toolbar] {
+    min-width: 0;
+  }
+
+  [data-tt-dashboard-v2] .recharts-responsive-container,
+  [data-tt-dashboard-v2] .recharts-wrapper {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  [data-tt-dashboard-mobile-filter-sheet] .text-white {
+    color: var(--tt-text);
+  }
+
+  [data-tt-dashboard-mobile-filter-sheet] .text-gray-400,
+  [data-tt-dashboard-mobile-filter-sheet] .text-gray-300,
+  [data-tt-dashboard-mobile-filter-sheet] .text-gray-500 {
+    color: var(--tt-text-muted);
+  }
+}

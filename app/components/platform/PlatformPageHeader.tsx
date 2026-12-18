@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import { usePlatformPresentation } from "./usePlatformPresentation"
 import NativeIosPageHeader, {
   type NativeIosPageHeaderProps,
@@ -27,9 +28,35 @@ export default function PlatformPageHeader({
   className,
 }: PlatformPageHeaderProps) {
   const { isNativeIos } = usePlatformPresentation()
+  const phoneWeb = useMaxMdViewport() && !isNativeIos
 
   if (!isNativeIos) {
-    return children != null ? <>{children}</> : null
+    if (children != null) return <>{children}</>
+    if (
+      phoneWeb &&
+      (leftContent != null || rightActions != null || (title != null && title !== ""))
+    ) {
+      return (
+        <header
+          data-tt-mobile-dashboard-toolbar
+          className={`flex h-11 min-w-0 items-center gap-2 md:hidden${
+            className ? ` ${className}` : ""
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 items-center">
+            {leftContent != null ? (
+              leftContent
+            ) : (
+              <h2 className="sr-only">{title}</h2>
+            )}
+          </div>
+          {rightActions ? (
+            <div className="flex shrink-0 items-center gap-1">{rightActions}</div>
+          ) : null}
+        </header>
+      )
+    }
+    return null
   }
 
   return (

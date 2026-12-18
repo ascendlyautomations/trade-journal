@@ -550,7 +550,7 @@ export default function DashboardStatsGrid({
   return (
     <div className="flex flex-col gap-2 md:block md:space-y-3">
       {/* Phone: native-style hero + equity curve + 6-chip strip. */}
-      <div className="flex flex-col gap-3 md:hidden">
+      <div className="flex min-w-0 flex-col gap-3 md:hidden">
         <MobileWebDashboardHero
           title={mobileWebDashboardHeroTitle(equityCurveUsesAccountBalance)}
           periodTitle={timeframeLabel}

@@ -244,12 +244,12 @@ function DashboardCharts({
   ) : null
 
   return (
-    <div className="flex flex-col gap-2 max-md:gap-5 md:gap-3">
+    <div className="flex flex-col gap-2 max-md:gap-3 md:gap-3">
       {desktopEquity ? (
         <div className="tt-dash-hide-desktop-v1 hidden md:block">{desktopEquity}</div>
       ) : null}
       <div
-        className={`grid gap-2 overflow-visible max-md:gap-2 md:gap-3 ${
+        className={`grid min-w-0 gap-2 overflow-hidden max-md:gap-2 md:gap-3 md:overflow-visible ${
           desktopSide ? "lg:grid-cols-3" : ""
         }`}
       >

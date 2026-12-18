@@ -37,9 +37,16 @@ export type MobileWebNavChrome = {
   title: string
   backHref: string | null
   leading: MobileWebNavLeading
+  /** In-page chrome owns the visible title (e.g. dashboard account toolbar). */
+  suppressCenterTitle?: boolean
   showBell: boolean
   showCompose: boolean
   showExplore: boolean
+}
+
+export type ResolveMobileWebNavChromeOptions = {
+  /** Signed-in dashboard: calendar/trades/filter live on the page toolbar. */
+  dashboardCompactToolbar?: boolean
 }
 
 export { shouldUseMobileWebHistoryBack } from "./mobileWebInAppHistory.ts"
@@ -51,7 +58,8 @@ export { shouldUseMobileWebHistoryBack } from "./mobileWebInAppHistory.ts"
  */
 export function resolveMobileWebNavChrome(
   pathname: string,
-  search = ""
+  search = "",
+  options: ResolveMobileWebNavChromeOptions = {}
 ): MobileWebNavChrome | null {
   if (isMobileWebMessageThreadPath(pathname)) return null
   const createChrome = resolveMobileWebCreateChrome(pathname)
@@ -77,10 +85,12 @@ export function resolveMobileWebNavChrome(
     }
   }
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+    const compact = options.dashboardCompactToolbar === true
     return {
       title: "Dashboard",
       backHref: null,
-      leading: "calendar",
+      leading: compact ? null : "calendar",
+      ...(compact ? { suppressCenterTitle: true as const } : {}),
       showBell: true,
       showCompose: false,
       showExplore: false,

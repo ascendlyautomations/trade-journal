@@ -133,7 +133,11 @@ export function DashboardPsychologyInsightsPlacement({
 
   if (!ready) return null
   if (target) return createPortal(children, target)
-  return <div className="tt-dash-psych-fallback mt-2 md:mt-3">{children}</div>
+  return (
+    <div className="tt-dash-psych-fallback mt-2 max-md:hidden md:mt-3">
+      {children}
+    </div>
+  )
 }
 
 export function DashboardPsychologyInsightsSkeleton() {

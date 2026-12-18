@@ -71,6 +71,7 @@ import {
   resolveMobileWebNavChrome,
 } from "@/lib/mobileWebTabBar"
 import { followMobileWebBack } from "@/lib/mobileWebInAppHistory"
+import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import {
   getMobileWebTradeTitle,
   subscribeMobileWebTradeTitle,
@@ -265,7 +266,11 @@ export default function Navbar() {
   )
   const phoneWebNavChrome =
     !isNativeIos()
-      ? resolveMobileWebNavChrome(pathname, searchParams.toString())
+      ? resolveMobileWebNavChrome(pathname, searchParams.toString(), {
+          dashboardCompactToolbar:
+            Boolean(user) &&
+            (pathname === "/dashboard" || pathname.startsWith("/dashboard/")),
+        })
       : null
   const showPhoneWebHamburger =
     !isNativeIos() &&
@@ -975,12 +980,20 @@ export default function Navbar() {
                   <Settings className="h-6 w-6" strokeWidth={1.9} aria-hidden />
                 </IntentPrefetchLink>
               ) : null}
-              {phoneWebNavChrome.leading == null ? (
+              {phoneWebNavChrome.leading == null &&
+              !phoneWebNavChrome.suppressCenterTitle ? (
                 <span className="inline-flex h-11 w-11 shrink-0" aria-hidden />
               ) : null}
-              <h1 className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold tracking-tight">
-                {phoneWebNavChrome.title}
-              </h1>
+              {phoneWebNavChrome.suppressCenterTitle ? (
+                <>
+                  <span className="min-w-0 flex-1" aria-hidden />
+                  <h1 className="sr-only">{phoneWebNavChrome.title}</h1>
+                </>
+              ) : (
+                <h1 className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold tracking-tight">
+                  {phoneWebNavChrome.title}
+                </h1>
+              )}
             </div>
           ) : null}
           <IntentPrefetchLink

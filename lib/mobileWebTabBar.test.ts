@@ -166,6 +166,20 @@ describe("resolveMobileWebNavChrome", () => {
       showCompose: false,
       showExplore: false,
     })
+    assert.deepEqual(
+      resolveMobileWebNavChrome("/dashboard", "", {
+        dashboardCompactToolbar: true,
+      }),
+      {
+        title: "Dashboard",
+        backHref: null,
+        leading: null,
+        suppressCenterTitle: true,
+        showBell: true,
+        showCompose: false,
+        showExplore: false,
+      }
+    )
     assert.deepEqual(resolveMobileWebNavChrome("/feed"), {
       title: "Feed",
       backHref: null,

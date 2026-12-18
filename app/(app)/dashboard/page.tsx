@@ -149,6 +149,7 @@ import {
 import { fetchProfilePayoutTotal } from "@/lib/profileOverviewExtras.ts"
 import "./dashboardCanvas.css"
 import "./dashboardV2Canvas.css"
+import "./dashboardMobileWeb.css"
 import "../trades/tradesV2Canvas.css"
 
 function DashboardPremiumPreviewSkeleton() {
@@ -1436,7 +1437,7 @@ export default function Dashboard() {
   )
 
   const recentTradesJournal = (
-    <div className="tt-dash-desktop-v1">
+    <div className="tt-dash-desktop-v1 hidden md:block">
       <DashboardRecentTrades
         presentation="journal"
         trades={recentTradesList}
@@ -1667,7 +1668,7 @@ export default function Dashboard() {
         data-tt-native-surface="dashboard"
         data-tt-dashboard-canvas=""
         data-tt-dashboard-v2=""
-        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-md:px-2 max-md:pb-2 max-md:pt-2 md:pb-10 md:pt-0"
+        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-md:px-2 max-md:pb-2 max-md:pt-1 md:pb-10 md:pt-0"
       >
 
         <div className="tt-dash-workspace relative z-50 mx-auto w-full min-w-0 max-w-[1600px] md:px-6 xl:px-8 2xl:px-12">
@@ -1981,7 +1982,7 @@ export default function Dashboard() {
             showEquityDrawdownSettings={canConfigureEquityDrawdownSettings}
             onOpenEquityDrawdownSettings={openEquityDrawdownSettings}
           />
-          <div className="tt-dash-hide-desktop-v1">{recentTradesSection}</div>
+          <div className="tt-dash-hide-desktop-v1 md:hidden">{recentTradesSection}</div>
           {recentTradesJournal}
           {showsEntitlementVerification ? (
             <EntitlementStatusNotice

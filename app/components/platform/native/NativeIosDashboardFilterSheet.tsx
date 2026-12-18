@@ -120,14 +120,18 @@ export default function NativeIosDashboardFilterSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="native-dashboard-filter-title"
-        className="relative z-10 flex max-h-[min(88svh,640px)] w-full flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b1f3a] text-white shadow-xl pb-[var(--safe-area-bottom)]"
+        data-tt-dashboard-mobile-filter-sheet=""
+        className="relative z-10 flex max-h-[min(88svh,640px)] w-full min-w-0 flex-col overflow-hidden rounded-t-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)] shadow-xl pb-[var(--safe-area-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/25" aria-hidden />
-        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
+        <div
+          className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[color:var(--tt-border-strong,var(--tt-border))]"
+          aria-hidden
+        />
+        <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--tt-border)] px-4 py-3">
           <h2
             id="native-dashboard-filter-title"
-            className="text-base font-semibold text-white"
+            className="text-base font-semibold text-[color:var(--tt-text)]"
           >
             Filters
           </h2>
@@ -136,7 +140,7 @@ export default function NativeIosDashboardFilterSheet({
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
           <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/45">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary)]">
               Mode
             </p>
             <CustomSelect
@@ -149,7 +153,7 @@ export default function NativeIosDashboardFilterSheet({
           </section>
 
           <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/45">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary)]">
               Timeframe
             </p>
             <button
@@ -158,10 +162,10 @@ export default function NativeIosDashboardFilterSheet({
                 hapticLight("timeframe")
                 setTimeframePickerOpen(true)
               }}
-              className="inline-flex h-10 w-full items-center justify-between rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-medium text-white"
+              className="inline-flex h-10 w-full items-center justify-between rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 text-sm font-medium text-[color:var(--tt-text)]"
             >
               <span className="truncate">{timeframeLabel}</span>
-              <span className="text-white/50" aria-hidden>
+              <span className="text-[color:var(--tt-text-tertiary)]" aria-hidden>
                 ›
               </span>
             </button>
@@ -169,7 +173,7 @@ export default function NativeIosDashboardFilterSheet({
 
           {showShareControls ? (
             <section className="space-y-2">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/45">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary)]">
                 Visibility
               </p>
               <button
@@ -180,8 +184,8 @@ export default function NativeIosDashboardFilterSheet({
                 }}
                 className={`flex h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-medium ${
                   showPublicOnly
-                    ? "bg-blue-500/90 text-white"
-                    : "bg-white/5 text-white/80"
+                    ? "bg-[color:var(--tt-accent)] text-[color:var(--tt-accent-contrast,#fff)]"
+                    : "bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-secondary)]"
                 }`}
               >
                 <span>Public trades only</span>
@@ -193,7 +197,7 @@ export default function NativeIosDashboardFilterSheet({
           ) : null}
 
           <section className="space-y-2">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/45">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[color:var(--tt-text-tertiary)]">
               Actions
             </p>
             {showTradingReportButton && onOpenTradingReport ? (
@@ -217,7 +221,7 @@ export default function NativeIosDashboardFilterSheet({
                   onOpenPerformanceShare()
                   onClose()
                 }}
-                className="flex h-11 w-full items-center rounded-xl bg-white/5 px-3 text-sm font-medium text-white/80 active:bg-white/10"
+                className="flex h-11 w-full items-center rounded-xl bg-[color:var(--tt-surface-nested)] px-3 text-sm font-medium text-[color:var(--tt-text-secondary)] active:opacity-90"
               >
                 Share performance
               </button>
@@ -243,7 +247,7 @@ export default function NativeIosDashboardFilterSheet({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-xl bg-white/10 py-3 text-sm font-semibold text-white"
+            className="w-full rounded-xl bg-[color:var(--tt-surface-nested)] py-3 text-sm font-semibold text-[color:var(--tt-text)]"
           >
             Done
           </button>

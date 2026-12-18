@@ -3,11 +3,13 @@
 import PlatformPageHeader, {
   NATIVE_IOS_PAGE_HEADER_ACTION_CLASS,
 } from "@/app/components/platform/PlatformPageHeader"
+import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import TradeAccountPicker from "@/app/components/TradeAccountPicker"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import PlatformDashboardCalendarButton from "@/app/components/platform/PlatformDashboardCalendarButton"
 import PlatformDashboardTradesButton from "@/app/components/platform/PlatformDashboardTradesButton"
 import { hapticLight } from "@/lib/nativeHaptics"
+import { MOBILE_WEB_DASHBOARD_TOOLBAR_ACTION_CLASS } from "@/lib/mobileWebDashboardToolbar"
 
 type NativeIosDashboardActionBarProps = {
   accounts: Array<{ value: string; label: string; accountType?: string | null }>
@@ -35,6 +37,11 @@ export default function NativeIosDashboardActionBar({
   onOpenFilters,
   onAccountPickerOpen,
 }: NativeIosDashboardActionBarProps) {
+  const { isNativeIos } = usePlatformPresentation()
+  const filterActionClass = isNativeIos
+    ? NATIVE_IOS_PAGE_HEADER_ACTION_CLASS
+    : MOBILE_WEB_DASHBOARD_TOOLBAR_ACTION_CLASS
+
   return (
     <PlatformPageHeader
       leftContent={
@@ -64,7 +71,7 @@ export default function NativeIosDashboardActionBar({
               onOpenFilters()
             }}
             aria-label="Filters"
-            className={NATIVE_IOS_PAGE_HEADER_ACTION_CLASS}
+            className={filterActionClass}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
