@@ -12,8 +12,8 @@ export default function WebV2DesignPreview() {
         <p className="tt-v2-section-label">Development only</p>
         <h1 className="tt-v2-display">Web V2 design system</h1>
         <p className="tt-v2-body mt-2 max-w-2xl">
-          Static preview for Light, Dark, and TradeTraxs OG. Switch appearance
-          below or in Settings → Appearance.
+          Static preview for Light, Dark, TradeTraxs OG, and Custom. Switch
+          appearance below or in Settings → Appearance.
         </p>
       </header>
       <div className="mx-auto max-w-5xl space-y-10">

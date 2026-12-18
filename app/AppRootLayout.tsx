@@ -41,6 +41,7 @@ import { organizationJsonLd, websiteJsonLd } from "@/lib/structuredData"
 import { DEFAULT_WEB_THEME } from "@/lib/webTheme"
 import { webAppearanceBootScript } from "@/lib/webAppearance"
 import WebAppearanceController from "./components/WebAppearanceController"
+import WebAppearancePreferencesSync from "./components/WebAppearancePreferencesSync"
 import ContextualTourRoot from "./components/contextualTour/ContextualTourRoot"
 import ProductAnalyticsBridge from "./components/ProductAnalyticsBridge"
 import { rootDocumentFonts, rootHtmlClassName } from "./rootDocument"
@@ -66,6 +67,7 @@ export default async function AppRootLayout({
       <body className={`${rootDocumentFonts.bodyClassName} flex flex-col`}>
         <MobileWebOpenAppBanner />
         <WebAppearanceController />
+        <WebAppearancePreferencesSync />
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
         <ScrollLockRouteReset />
         <MobileWebTouchRoot />

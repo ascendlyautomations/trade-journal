@@ -55,11 +55,12 @@ html[data-tt-appearance="light"] {
   --tt-surface-hover: #e2e7ec;
   --tt-border: #d0d7de;
   --tt-border-strong: #b8c0ca;
-  --tt-text: #111827;
-  --tt-text-secondary: #1f2937;
-  --tt-text-tertiary: #374151;
-  --tt-text-muted: #4b5563;
-  --tt-text-disabled: #9ca3af;
+  --tt-text: #0f172a;
+  --tt-text-secondary: #1e293b;
+  --tt-text-tertiary: #334155;
+  --tt-text-muted: #475569;
+  --tt-text-disabled: #94a3b8;
+  --tt-text-label: #334155;
   --tt-accent: #0e7490;
   --tt-accent-fill: #4ec4e0;
   --tt-on-accent: #041018;
@@ -121,12 +122,12 @@ html[data-tt-appearance="light"] :is(
   --color-chrome-border: var(--tt-border);
   --foreground: var(--tt-text);
   --color-foreground: var(--tt-text);
-  --foreground-secondary: var(--tt-text-muted);
-  --color-foreground-secondary: var(--tt-text-muted);
-  --muted-foreground: var(--tt-text-tertiary);
-  --color-muted-foreground: var(--tt-text-tertiary);
-  --placeholder: var(--tt-text-tertiary);
-  --color-placeholder: var(--tt-text-tertiary);
+  --foreground-secondary: var(--tt-text-secondary);
+  --color-foreground-secondary: var(--tt-text-secondary);
+  --muted-foreground: var(--tt-text-muted);
+  --color-muted-foreground: var(--tt-text-muted);
+  --placeholder: var(--tt-text-muted);
+  --color-placeholder: var(--tt-text-muted);
   --border: var(--tt-border);
   --color-border: var(--tt-border);
   --border-subtle: var(--tt-border);
@@ -654,6 +655,32 @@ html[data-tt-appearance="light"] :is([data-tt-app], [role="dialog"]:not([aria-la
   color: var(--tt-text-muted);
 }
 
+html[data-tt-appearance="light"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+  :is(
+    label,
+    span.text-gray-400,
+    h3.text-sm.text-gray-400,
+    .text-xs.font-semibold.text-gray-400,
+    .text-xs.font-medium.text-gray-400,
+    .text-\[10px\].text-gray-400,
+    .text-\[11px\].text-gray-400
+  ):not(
+    :where([aria-label="Stories"] *, [aria-label="Clip viewer"] *, [data-tt-share-export] *)
+  ) {
+  color: var(--tt-text-secondary);
+}
+
+html[data-tt-appearance="light"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+  :is(.text-white\/50, .text-white\/60, .text-white\/70):not(
+    :where([aria-label="Stories"] *, [aria-label="Clip viewer"] *, [data-tt-share-export] *)
+  ):not(:disabled):not([aria-disabled="true"]) {
+  color: var(--tt-text-muted);
+}
+
+html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin p {
+  color: var(--tt-text-secondary);
+}
+
 html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(
     .placeholder\:text-gray-400::placeholder,
@@ -666,8 +693,14 @@ html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-lab
 }
 
 html[data-tt-appearance="light"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
-  .placeholder\:text-gray-400::placeholder {
-  color: var(--tt-text-tertiary);
+  :is(
+    .placeholder\:text-gray-400::placeholder,
+    .placeholder\:text-gray-500::placeholder,
+    input::placeholder,
+    textarea::placeholder
+  ):not(:where([aria-label="Stories"] *, [aria-label="Clip viewer"] *, [data-tt-share-export] *)) {
+  color: var(--tt-text-muted);
+  opacity: 1;
 }
 
 html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]), .tt-app-navbar)

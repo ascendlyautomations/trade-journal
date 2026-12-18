@@ -217,11 +217,11 @@ html[data-tt-appearance="light"] {
   --tt-border: #d8dee6;
   --tt-border-subtle: #e8ecf0;
   --tt-border-strong: #c4ccd6;
-  --tt-text: #111827;
-  --tt-text-secondary: #1f2937;
-  --tt-text-tertiary: #374151;
-  --tt-text-muted: #4b5563;
-  --tt-text-disabled: #9ca3af;
+  --tt-text: #0f172a;
+  --tt-text-secondary: #1e293b;
+  --tt-text-tertiary: #334155;
+  --tt-text-muted: #475569;
+  --tt-text-disabled: #94a3b8;
   --tt-text-inverse: #ffffff;
   --tt-text-accent: #0e7490;
   --tt-text-link: #0e7490;
@@ -250,7 +250,7 @@ html[data-tt-appearance="light"] {
   --tt-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 8px rgb(15 23 42 / 0.04);
   --tt-shadow-elevated: 0 8px 24px rgb(15 23 42 / 0.1);
   --tt-chart-grid: #e8ecf0;
-  --tt-chart-axis: #4b5563;
+  --tt-chart-axis: #475569;
   --tt-chart-series: #0891b2;
   --tt-chart-series-secondary: #7c3aed;
   --tt-chart-positive: #15803d;
@@ -258,7 +258,7 @@ html[data-tt-appearance="light"] {
   --tt-chart-tooltip-bg: #ffffff;
   --tt-chart-tooltip-text: #111827;
   --tt-chart-tooltip-border: #d8dee6;
-  --tt-chart-reference: #9aa5b3;
+  --tt-chart-reference: #64748b;
   --tt-chart-tick: var(--tt-text-muted);
   --tt-navbar: #ffffff;
 
@@ -333,7 +333,7 @@ html[data-tt-appearance="light"] {
   --foreground-secondary: var(--tt-text-secondary);
   --muted: var(--tt-text-muted);
   --muted-foreground: var(--tt-text-muted);
-  --label: var(--tt-text-tertiary);
+  --label: var(--tt-text-secondary);
   --border: var(--tt-border);
   --border-subtle: var(--tt-border-subtle);
   --divider: var(--tt-border-subtle);
@@ -364,7 +364,7 @@ html[data-tt-appearance="light"] {
   --nav-link-hover: var(--tt-text-link);
   --chart-grid: var(--tt-chart-grid);
   --chart-axis: var(--tt-chart-axis);
-  --chart-axis-label: var(--tt-text-tertiary);
+  --chart-axis-label: var(--tt-text-secondary);
   --chart-tooltip-bg: var(--tt-chart-tooltip-bg);
   --chart-tooltip-border: var(--tt-chart-tooltip-border);
   --chart-tooltip-label: var(--tt-text-tertiary);
@@ -546,6 +546,47 @@ html[data-tt-appearance="og"] {
   --shadow-card: var(--tt-shadow-card);
   --shadow-elevated: var(--tt-shadow-elevated);
   --surface-blur: 8px;
+}
+
+/* —— Custom (token values on documentElement via lib/webAppearance) —— */
+html[data-tt-appearance="custom"] {
+  --tt-cat-balanced-label: var(--tt-text-secondary);
+  --tt-chart-tick: var(--tt-text-muted);
+  --tt-cat-session-ny-am-swatch-inactive: color-mix(
+    in srgb,
+    var(--tt-cat-session-ny-am) 45%,
+    var(--tt-surface-nested)
+  );
+  --tt-cat-session-ny-lunch-swatch-inactive: color-mix(
+    in srgb,
+    var(--tt-cat-session-ny-lunch) 45%,
+    var(--tt-surface-nested)
+  );
+  --tt-cat-session-ny-pm-swatch-inactive: color-mix(
+    in srgb,
+    var(--tt-cat-session-ny-pm) 45%,
+    var(--tt-surface-nested)
+  );
+  --tt-cat-session-london-swatch-inactive: color-mix(
+    in srgb,
+    var(--tt-cat-session-london) 45%,
+    var(--tt-surface-nested)
+  );
+  --tt-cat-session-asia-swatch-inactive: color-mix(
+    in srgb,
+    var(--tt-cat-session-asia) 45%,
+    var(--tt-surface-nested)
+  );
+  --tt-cat-session-after-swatch-inactive: color-mix(
+    in srgb,
+    var(--tt-cat-session-after) 45%,
+    var(--tt-surface-nested)
+  );
+  --tt-cat-heatmap-inactive-fill: color-mix(
+    in srgb,
+    var(--tt-text) 14%,
+    var(--tt-surface-nested)
+  );
 }
 
 html[data-tt-appearance] body {
