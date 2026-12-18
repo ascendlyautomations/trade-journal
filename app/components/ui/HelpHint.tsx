@@ -120,14 +120,14 @@ export default function HelpHint({ body, className }: HelpHintProps) {
           width: TOOLTIP_WIDTH_PX,
         }}
         // Above Getting Started drawers (z-[10000]) and other app chrome.
-        className="pointer-events-none fixed z-[11000] rounded-lg border border-white/15 bg-[#0f172a] px-3 py-2.5 text-left shadow-lg"
+        className="pointer-events-none fixed z-[11000] rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-3 py-2.5 text-left shadow-[var(--tt-shadow-elevated)]"
       >
-        <span className="block text-xs font-semibold text-gray-100">How?</span>
+        <span className="block text-xs font-semibold text-[color:var(--tt-text)]">How?</span>
         {bodyParagraphs.map((paragraph, index) => (
           <span
             key={index}
             className={cn(
-              "block text-xs font-normal leading-relaxed text-gray-300",
+              "block text-xs font-normal leading-relaxed text-[color:var(--tt-text-secondary)]",
               index === 0 ? "mt-1" : "mt-2"
             )}
           >
@@ -174,7 +174,7 @@ export default function HelpHint({ body, className }: HelpHintProps) {
             toggleOpen()
           }
         }}
-        className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-white/20 text-[11px] font-semibold leading-none text-gray-400 transition hover:border-white/35 hover:text-gray-200"
+        className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-[color:var(--tt-border)] text-[11px] font-semibold leading-none text-[color:var(--tt-text-muted)] transition hover:border-[color:var(--tt-border-strong)] hover:text-[color:var(--tt-text)]"
       >
         ?
       </button>
