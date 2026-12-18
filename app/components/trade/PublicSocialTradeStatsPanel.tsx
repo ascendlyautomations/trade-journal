@@ -85,7 +85,7 @@ export default function PublicSocialTradeStatsPanel({ trade }: { trade: any }) {
         <StatCell
           label="P&L"
           value={pnlLabel}
-          tone={pnlPositive ? "text-emerald-400" : "text-red-400"}
+          tone={pnlPositive ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"}
         />
         <StatCell label="Targeted R:R" value={rrLabel ?? "—"} />
         <StatCell

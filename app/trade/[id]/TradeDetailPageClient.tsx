@@ -298,7 +298,7 @@ export default function TradeDetailPageClient({
 
   const tradeCompactMeta = trade ? (
     <>
-      <span className={pnlPositive ? "text-emerald-400" : "text-red-400"}>
+      <span className={pnlPositive ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"}>
         {pnlLabel}
       </span>
       <span className="text-gray-400"> · </span>
@@ -336,7 +336,7 @@ export default function TradeDetailPageClient({
         </div>
         <span
           className={`text-sm font-semibold tabular-nums ${
-            pnlPositive ? "text-emerald-400" : "text-red-400"
+            pnlPositive ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
           }`}
         >
           {pnlLabel}

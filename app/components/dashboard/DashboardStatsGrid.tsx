@@ -178,8 +178,8 @@ function streakStatusLabel(type: StreakSummary["currentType"]) {
 function streakTypeAccentClass(
   type: StreakSummary["currentType"]
 ): string {
-  if (type === "win") return "text-green-400"
-  if (type === "loss") return "text-red-400"
+  if (type === "win") return "text-[color:var(--tt-positive)]"
+  if (type === "loss") return "text-[color:var(--tt-negative)]"
   return "text-gray-400"
 }
 
@@ -418,10 +418,10 @@ export function DashboardTradingHoursCard({
         </p>
       ) : (
         <div className="max-md:space-y-0.5">
-          <p className="text-xs text-green-400 md:text-sm">
+          <p className="text-xs text-[color:var(--tt-positive)] md:text-sm">
             {`Best Hour: ${formatHour(hourData.bestHour!)} · ${formatCurrency(hourData.hourlyMap[hourData.bestHour!])}`}
           </p>
-          <p className="text-xs text-red-400 md:text-sm">
+          <p className="text-xs text-[color:var(--tt-negative)] md:text-sm">
             {`Worst Hour: ${formatHour(hourData.worstHour!)} · ${formatCurrency(hourData.hourlyMap[hourData.worstHour!])}`}
           </p>
         </div>

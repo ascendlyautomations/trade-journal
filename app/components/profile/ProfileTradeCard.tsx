@@ -151,7 +151,7 @@ export default function ProfileTradeCard({
           Number.isFinite(pnl)
             ? pnl >= 0
               ? "text-emerald-400"
-              : "text-red-400"
+              : "text-[color:var(--tt-negative)]"
             : "text-gray-400"
         }
       >
@@ -189,7 +189,7 @@ export default function ProfileTradeCard({
             Number.isFinite(pnl)
               ? pnl >= 0
                 ? "text-emerald-400"
-                : "text-red-400"
+                : "text-[color:var(--tt-negative)]"
               : "text-gray-400"
           }`}
         >
@@ -222,7 +222,7 @@ export default function ProfileTradeCard({
                 Number.isFinite(pnl)
                   ? pnl >= 0
                     ? "text-emerald-400"
-                    : "text-red-400"
+                    : "text-[color:var(--tt-negative)]"
                   : "text-gray-400"
               }`
             }
@@ -253,7 +253,7 @@ export default function ProfileTradeCard({
           shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium md:text-xs
           ${
             accountTypeNorm === "funded"
-              ? "bg-green-500/20 text-green-400 border border-green-400/30"
+              ? "tt-v2-fin-pill--pos"
               : accountTypeNorm === "eval"
                 ? "bg-yellow-500/20 text-yellow-300 border border-yellow-400/30"
                 : accountTypeNorm === "live"

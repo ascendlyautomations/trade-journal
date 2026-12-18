@@ -108,7 +108,7 @@ function DashboardAnalytics({
                     <div className="shrink-0 text-right">
                       <p
                         className={`text-sm font-semibold tabular-nums ${
-                          row.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+                          row.totalPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                         }`}
                       >
                         {formatCurrency(row.totalPnL)}
@@ -145,7 +145,7 @@ function DashboardAnalytics({
                     </td>
                     <td
                       className={`py-1.5 text-center md:py-2 ${
-                        row.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+                        row.totalPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                       }`}
                     >
                       {formatCurrency(row.totalPnL)}

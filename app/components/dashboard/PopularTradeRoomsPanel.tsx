@@ -278,7 +278,7 @@ export default function PopularTradeRoomsPanel({
         </ul>
       )}
       {error ? (
-        <p className="mt-3 text-sm text-red-400" role="alert">
+        <p className="mt-3 text-sm text-[color:var(--tt-negative)]" role="alert">
           {error}
         </p>
       ) : null}

@@ -31,7 +31,7 @@ export default function DashboardMaxDrawdown({
           </p>
         ) : (
           <>
-            <p className="text-xs font-semibold tabular-nums text-red-400 md:text-lg">
+            <p className="text-xs font-semibold tabular-nums text-[color:var(--tt-negative)] md:text-lg">
               {formatCurrency(maxDrawdown)}
             </p>
             <p className="mt-1 text-[11px] text-gray-200 md:text-xs md:text-gray-400">
@@ -52,7 +52,7 @@ export default function DashboardMaxDrawdown({
         <DashboardWidgetEmptyState variant="no-trades" className="py-6" />
       ) : (
         <>
-          <p className="text-2xl md:text-3xl font-semibold tabular-nums text-red-400">
+          <p className="text-2xl md:text-3xl font-semibold tabular-nums text-[color:var(--tt-negative)]">
             {formatCurrency(maxDrawdown)}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-gray-400">

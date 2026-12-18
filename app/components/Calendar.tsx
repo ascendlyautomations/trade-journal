@@ -370,8 +370,8 @@ export default function Calendar({
                             dayTrades.length === 0
                               ? "border-white/15 bg-[#0b1220] text-gray-100"
                               : totalPnl >= 0
-                                ? "border-green-400/40 bg-green-500/20 text-white"
-                                : "border-red-400/40 bg-red-500/20 text-white"
+                                ? "tt-v2-fin-pill--pos text-[color:var(--tt-text)]"
+                                : "tt-v2-fin-pill--neg text-[color:var(--tt-text)]"
                           } ${active ? "ring-2 ring-blue-400" : ""}`}
                         >
                           <p className="w-full truncate text-center text-sm font-semibold leading-tight">
@@ -417,8 +417,8 @@ export default function Calendar({
                             dayTrades.length === 0
                               ? "bg-white/5 text-gray-400"
                               : totalPnl >= 0
-                                ? "bg-green-500/20 text-green-200"
-                                : "bg-red-500/20 text-red-200"
+                                ? "tt-v2-fin-pill--pos"
+                                : "tt-v2-fin-pill--neg"
                           } ${active ? "ring-1 ring-blue-400" : ""}`}
                         >
                           <p>{cell.date.getDate()}</p>
@@ -446,8 +446,8 @@ export default function Calendar({
                         )
                       : `rounded-full px-3 py-1 text-xs font-semibold ${
                           weekTotal >= 0
-                            ? "bg-green-500/20 text-green-400"
-                            : "bg-red-500/20 text-red-400"
+                            ? "tt-v2-fin-pill--pos"
+                            : "tt-v2-fin-pill--neg"
                         }`
                   }
                 >
@@ -518,7 +518,7 @@ export default function Calendar({
               ) : (
                 <span
                   className={`text-xl font-semibold ${
-                    totalPnl >= 0 ? "text-green-400" : "text-red-400"
+                    totalPnl >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                   }`}
                 >
                   {formatPnlCurrency(totalPnl)}
@@ -607,7 +607,7 @@ export default function Calendar({
                     <div className="shrink-0 text-right">
                       <p
                         className={`text-sm font-bold tabular-nums sm:text-base ${
-                          pnl >= 0 ? "text-green-400" : "text-red-400"
+                          pnl >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                         }`}
                       >
                         {formatPnlCurrency(pnl)}
@@ -707,7 +707,7 @@ export default function Calendar({
                   ) : null}
                   <p
                     className={`mt-3 text-lg font-bold tabular-nums ${
-                      pnl >= 0 ? "text-green-400" : "text-red-400"
+                      pnl >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                     }`}
                   >
                     {formatPnlCurrency(pnl)}

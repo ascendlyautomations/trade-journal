@@ -85,8 +85,8 @@ export type DashboardDesktopLowerProps = {
 }
 
 function pnlClass(value: number) {
-  if (value > 0) return "text-green-400"
-  if (value < 0) return "text-red-400"
+  if (value > 0) return "text-[color:var(--tt-positive)]"
+  if (value < 0) return "text-[color:var(--tt-negative)]"
   return "text-white"
 }
 
@@ -285,12 +285,12 @@ function DirectionPanel({ performance }: { performance: LongShortPerformance }) 
       long: sideValue(
         performance.long,
         (side) => formatDecimal(side.profitFactor),
-        (side) => (side.profitFactor >= 1 ? "text-green-400" : "text-red-400")
+        (side) => (side.profitFactor >= 1 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]")
       ),
       short: sideValue(
         performance.short,
         (side) => formatDecimal(side.profitFactor),
-        (side) => (side.profitFactor >= 1 ? "text-green-400" : "text-red-400")
+        (side) => (side.profitFactor >= 1 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]")
       ),
     },
     {
@@ -318,7 +318,7 @@ function DirectionPanel({ performance }: { performance: LongShortPerformance }) 
     <div>
       <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 border-b border-white/10 pb-2 text-[11px] uppercase tracking-wide text-gray-400">
         <span />
-        <span className="text-right text-green-400">Long</span>
+        <span className="text-right text-[color:var(--tt-positive)]">Long</span>
         <span className="text-right text-blue-300">Short</span>
       </div>
       {rows.map((row) => (
@@ -344,10 +344,10 @@ function DirectionPanel({ performance }: { performance: LongShortPerformance }) 
 
 function HoldDetail({ stats, totalTrades }: { stats: HoldTimeStats; totalTrades: number }) {
   const extremes = [
-    { label: "Fastest winner", extreme: stats.fastestWinner, tone: "text-green-400" },
-    { label: "Longest winner", extreme: stats.longestWinner, tone: "text-green-400" },
-    { label: "Fastest loser", extreme: stats.fastestLoser, tone: "text-red-400" },
-    { label: "Longest loser", extreme: stats.longestLoser, tone: "text-red-400" },
+    { label: "Fastest winner", extreme: stats.fastestWinner, tone: "text-[color:var(--tt-positive)]" },
+    { label: "Longest winner", extreme: stats.longestWinner, tone: "text-[color:var(--tt-positive)]" },
+    { label: "Fastest loser", extreme: stats.fastestLoser, tone: "text-[color:var(--tt-negative)]" },
+    { label: "Longest loser", extreme: stats.longestLoser, tone: "text-[color:var(--tt-negative)]" },
   ]
 
   if (totalTrades === 0 || !stats.hasDurationData) {
@@ -483,10 +483,10 @@ function ReportsPanel({
 
 function InsightIcon({ tone }: { tone: InsightCard["tone"] }) {
   if (tone === "negative") {
-    return <TriangleAlert className="h-3.5 w-3.5 text-red-400" aria-hidden />
+    return <TriangleAlert className="h-3.5 w-3.5 text-[color:var(--tt-negative)]" aria-hidden />
   }
   if (tone === "positive") {
-    return <Trophy className="h-3.5 w-3.5 text-green-400" aria-hidden />
+    return <Trophy className="h-3.5 w-3.5 text-[color:var(--tt-positive)]" aria-hidden />
   }
   return <Lightbulb className="h-3.5 w-3.5 text-blue-300" aria-hidden />
 }
@@ -576,9 +576,9 @@ export default function DashboardDesktopLower(
                   <p
                   className={`mt-2 text-sm font-semibold tabular-nums ${
                     card.tone === "negative"
-                      ? "text-red-400"
+                      ? "text-[color:var(--tt-negative)]"
                       : card.tone === "positive"
-                        ? "text-green-400"
+                        ? "text-[color:var(--tt-positive)]"
                         : "text-white"
                   }`}
                 >

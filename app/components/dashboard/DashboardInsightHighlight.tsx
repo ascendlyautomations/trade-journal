@@ -206,11 +206,11 @@ export function SymbolInsightLine({
 }) {
   const moneyClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
-      : "font-semibold text-red-400"
+      ? "font-semibold text-[color:var(--tt-positive)]"
+      : "font-semibold text-[color:var(--tt-negative)]"
   const nameClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
+      ? "font-semibold text-[color:var(--tt-positive)]"
       : "font-semibold text-[color:var(--tt-text)]"
 
   return (
@@ -235,11 +235,11 @@ export function WeekdayInsightLine({
 }) {
   const moneyClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
-      : "font-semibold text-red-400"
+      ? "font-semibold text-[color:var(--tt-positive)]"
+      : "font-semibold text-[color:var(--tt-negative)]"
   const dayClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
+      ? "font-semibold text-[color:var(--tt-positive)]"
       : "font-semibold text-[color:var(--tt-text)]"
 
   return (

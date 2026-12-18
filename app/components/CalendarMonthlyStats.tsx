@@ -157,7 +157,7 @@ export default function CalendarMonthlyStats({
         className={
           variant === "calendarV2"
             ? "text-sm text-[color:var(--tt-negative)]"
-            : "text-sm text-red-400"
+            : "text-sm text-[color:var(--tt-negative)]"
         }
         role="alert"
       >

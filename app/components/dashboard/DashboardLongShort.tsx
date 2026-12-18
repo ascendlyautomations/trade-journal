@@ -57,7 +57,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
           </p>
           <p
             className={`font-semibold tabular-nums ${
-              stats.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+              stats.totalPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
             }`}
           >
             <span className="font-normal text-gray-400">Total P&amp;L:</span>{" "}
@@ -67,7 +67,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
             <span className="text-gray-400">Avg P&amp;L:</span>{" "}
             <span
               className={
-                stats.avgPnL >= 0 ? "text-green-400" : "text-red-400"
+                stats.avgPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
               }
             >
               {formatCurrency(stats.avgPnL)}
@@ -76,7 +76,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
           {stats.bestTrade != null ? (
             <p>
               <span className="text-gray-400">Best trade:</span>{" "}
-              <span className="text-green-400 tabular-nums">
+              <span className="text-[color:var(--tt-positive)] tabular-nums">
                 {formatCurrency(stats.bestTrade)}
               </span>
             </p>
@@ -84,7 +84,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
           {stats.worstTrade != null ? (
             <p>
               <span className="text-gray-400">Worst trade:</span>{" "}
-              <span className="text-red-400 tabular-nums">
+              <span className="text-[color:var(--tt-negative)] tabular-nums">
                 {formatCurrency(stats.worstTrade)}
               </span>
             </p>
@@ -104,7 +104,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
             <span className="text-gray-400">Profit factor:</span>{" "}
             <span
               className={
-                stats.profitFactor >= 1 ? "text-green-400" : "text-red-400"
+                stats.profitFactor >= 1 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
               }
             >
               {formatDecimal(stats.profitFactor)}
@@ -114,7 +114,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
             <span className="text-gray-400">Expectancy:</span>{" "}
             <span
               className={
-                stats.expectancy >= 0 ? "text-green-400" : "text-red-400"
+                stats.expectancy >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
               }
             >
               {formatCurrency(stats.expectancy)}

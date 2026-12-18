@@ -55,7 +55,7 @@ function TradeMetaBlock({
         </p>
         <p
           className={`${pnlClass} ${
-            pnl >= 0 ? "text-green-400" : "text-red-400"
+            pnl >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
           }`}
         >
           {formatPnlCurrency(pnl)}

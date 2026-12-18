@@ -329,7 +329,7 @@ export default function DashboardPsychologyInsights({
       </div>
 
       {loadError && !samplePreview && checkIns.length === 0 ? (
-        <p className="text-xs text-red-400">
+        <p className="text-xs text-[color:var(--tt-negative)]">
           {loadError}{" "}
           <button type="button" className="underline" onClick={() => void refresh()}>
             Retry

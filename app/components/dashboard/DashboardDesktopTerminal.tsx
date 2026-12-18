@@ -103,9 +103,9 @@ export type DashboardDesktopTerminalProps = {
 }
 
 function pnlClass(value: number) {
-  if (value > 0) return "text-green-400"
-  if (value < 0) return "text-red-400"
-  return "text-white"
+  if (value > 0) return "text-[color:var(--tt-positive)]"
+  if (value < 0) return "text-[color:var(--tt-negative)]"
+  return "text-[color:var(--tt-text)]"
 }
 
 function barTone(value: number) {
@@ -283,11 +283,11 @@ function WinLossRing({
       <div className="min-w-0 flex-1 space-y-2">
         <p className="flex items-center justify-between text-sm">
           <span className="text-gray-300">Wins</span>
-          <span className="font-semibold tabular-nums text-green-400">{winCount}</span>
+          <span className="font-semibold tabular-nums text-[color:var(--tt-positive)]">{winCount}</span>
         </p>
         <p className="flex items-center justify-between text-sm">
           <span className="text-gray-300">Losses</span>
-          <span className="font-semibold tabular-nums text-red-400">{lossCount}</span>
+          <span className="font-semibold tabular-nums text-[color:var(--tt-negative)]">{lossCount}</span>
         </p>
       </div>
     </div>
@@ -718,9 +718,9 @@ export default function DashboardDesktopTerminal({
                 profitFactor == null
                   ? "text-white"
                   : profitFactor >= 1
-                    ? "text-green-400"
+                    ? "text-[color:var(--tt-positive)]"
                     : profitFactor > 0
-                      ? "text-red-400"
+                      ? "text-[color:var(--tt-negative)]"
                       : "text-white"
               }
             />
@@ -744,7 +744,7 @@ export default function DashboardDesktopTerminal({
                   <MetricLine
                     label="Max Drawdown"
                     value={formatCurrency(maxDrawdown)}
-                    valueClassName="text-red-400"
+                    valueClassName="text-[color:var(--tt-negative)]"
                   />
                 ) : null}
                 <MetricLine
@@ -767,12 +767,12 @@ export default function DashboardDesktopTerminal({
                 <MetricLine
                   label="Average Winning Trade"
                   value={formatCurrency(avgWin)}
-                  valueClassName={avgWin > 0 ? "text-green-400" : "text-white"}
+                  valueClassName={avgWin > 0 ? "text-[color:var(--tt-positive)]" : "text-white"}
                 />
                 <MetricLine
                   label="Average Losing Trade"
                   value={formatCurrency(avgLoss)}
-                  valueClassName={avgLoss < 0 ? "text-red-400" : "text-white"}
+                  valueClassName={avgLoss < 0 ? "text-[color:var(--tt-negative)]" : "text-white"}
                 />
                 <MetricLine
                   label="Best Trade"
@@ -794,9 +794,9 @@ export default function DashboardDesktopTerminal({
                   }
                   valueClassName={
                     streakData?.currentType === "win"
-                      ? "text-green-400"
+                      ? "text-[color:var(--tt-positive)]"
                       : streakData?.currentType === "loss"
-                        ? "text-red-400"
+                        ? "text-[color:var(--tt-negative)]"
                         : "text-white"
                   }
                 />
@@ -849,12 +849,12 @@ export default function DashboardDesktopTerminal({
           <KpiCell
             label="Avg Win"
             value={formatCurrency(avgWin)}
-            valueClassName="text-lg font-semibold tabular-nums text-green-400"
+            valueClassName="text-lg font-semibold tabular-nums text-[color:var(--tt-positive)]"
           />
           <KpiCell
             label="Avg Loss"
             value={formatCurrency(avgLoss)}
-            valueClassName="text-lg font-semibold tabular-nums text-red-400"
+            valueClassName="text-lg font-semibold tabular-nums text-[color:var(--tt-negative)]"
           />
           <KpiCell
             label="Avg Hold"
@@ -863,7 +863,7 @@ export default function DashboardDesktopTerminal({
           <KpiCell
             label="Worst Trade"
             value={formatCurrency(biggestLoss)}
-            valueClassName="text-lg font-semibold tabular-nums text-red-400"
+            valueClassName="text-lg font-semibold tabular-nums text-[color:var(--tt-negative)]"
           />
           <KpiCell
             label="Worst Day"
@@ -881,9 +881,9 @@ export default function DashboardDesktopTerminal({
               value={`${streakData.currentStreak} ${streakData.currentType ?? ""}`.trim()}
               valueClassName={
                 streakData.currentType === "win"
-                  ? "text-lg font-semibold tabular-nums text-green-400"
+                  ? "text-lg font-semibold tabular-nums text-[color:var(--tt-positive)]"
                   : streakData.currentType === "loss"
-                    ? "text-lg font-semibold tabular-nums text-red-400"
+                    ? "text-lg font-semibold tabular-nums text-[color:var(--tt-negative)]"
                     : "tt-dash-value"
               }
             />

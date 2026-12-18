@@ -65,7 +65,7 @@ function DashboardRecentTrades({
                   <span className="w-16 shrink-0 truncate text-xs text-gray-400">
                     {trade.direction || "—"}
                   </span>
-                  <span className={`w-28 shrink-0 font-semibold tabular-nums ${pnl >= 0 ? "text-green-400" : "text-red-400"}`}>
+                  <span className={`w-28 shrink-0 font-semibold tabular-nums ${pnl >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"}`}>
                     {formatCurrency(pnl)}
                   </span>
                   <span className="w-16 shrink-0 text-xs text-gray-400">
@@ -142,8 +142,8 @@ function DashboardRecentTrades({
                   <p
                     className={`font-semibold tabular-nums ${
                       (Number(trade.pnl) || 0) >= 0
-                        ? "text-green-400"
-                        : "text-red-400"
+                        ? "text-[color:var(--tt-positive)]"
+                        : "text-[color:var(--tt-negative)]"
                     }`}
                   >
                     {formatCurrency(Number(trade.pnl) || 0)}
@@ -167,7 +167,7 @@ function DashboardRecentTrades({
                     </span>
                   ) : null}
                   {trade.public_description ? (
-                    <span className="rounded-md bg-green-500/20 px-1.5 py-0.5 text-[10px] font-medium text-green-400 md:px-2 md:py-1 md:text-xs">
+                    <span className="rounded-md bg-green-500/20 px-1.5 py-0.5 text-[10px] font-medium text-[color:var(--tt-positive)] md:px-2 md:py-1 md:text-xs">
                       Posted
                     </span>
                   ) : (

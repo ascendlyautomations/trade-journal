@@ -519,8 +519,8 @@ export default function DashboardEquityCurve({
             profitFactor == null
               ? "text-white bg-white/5 border border-white/10"
               : profitFactor >= 1
-                ? "text-green-400 bg-green-500/10 border border-green-500/20"
-                : "text-red-400 bg-red-500/10 border border-red-500/20"
+                ? "tt-v2-fin-pill--pos"
+                : "tt-v2-fin-pill--neg"
           }`}
         >
           Profit Factor: {formatProfitFactor(profitFactor)}
@@ -529,8 +529,8 @@ export default function DashboardEquityCurve({
         <div
           className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
             currentStreak > 0
-              ? "text-green-400 bg-green-500/10 border border-green-500/20"
-              : "text-red-400 bg-red-500/10 border border-red-500/20"
+              ? "tt-v2-fin-pill--pos"
+              : "tt-v2-fin-pill--neg"
           }`}
         >
           Streak:{" "}
@@ -542,10 +542,10 @@ export default function DashboardEquityCurve({
         <div
           className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
             avgDay > 0
-              ? "text-green-400 bg-green-500/10 border border-green-500/20"
+              ? "tt-v2-fin-pill--pos"
               : avgDay < 0
-                ? "text-red-400 bg-red-500/10 border border-red-500/20"
-                : "text-gray-300 bg-white/10 border border-white/10"
+                ? "tt-v2-fin-pill--neg"
+                : "text-[color:var(--tt-text-secondary)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]"
           }`}
         >
           Avg Day: {formatCurrency(avgDay)}
@@ -554,10 +554,10 @@ export default function DashboardEquityCurve({
         <div
           className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
             consistency >= 60
-              ? "text-green-400 bg-green-500/10 border border-green-500/20"
+              ? "tt-v2-fin-pill--pos"
               : consistency >= 30
-                ? "text-yellow-400 bg-yellow-500/10 border border-yellow-500/20"
-                : "text-red-400 bg-red-500/10 border border-red-500/20"
+                ? "text-[color:var(--tt-warning)] bg-[color:var(--tt-warning-soft)] border border-[color:color-mix(in_srgb,var(--tt-warning)_35%,transparent)]"
+                : "tt-v2-fin-pill--neg"
           }`}
         >
           Consistency: {consistency.toFixed(0)}%

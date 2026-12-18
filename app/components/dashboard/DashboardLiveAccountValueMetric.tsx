@@ -38,7 +38,7 @@ export default function DashboardLiveAccountValueMetric({
     return null
   }
 
-  const valueClass = state.balance >= 0 ? "text-white" : "text-red-400"
+  const valueClass = state.balance >= 0 ? "text-white" : "text-[color:var(--tt-negative)]"
   const withdrawalCount = state.ledgerEntries.length
   const withdrawalTotal = sumManualWithdrawals(state.ledgerEntries)
 

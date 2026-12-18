@@ -106,22 +106,22 @@ function MobileHoldTimeCompact({ stats }: { stats: HoldTimeStats }) {
         <MobileExtremeCell
           label="Fastest Winner"
           extreme={stats.fastestWinner}
-          pnlClass="text-green-400"
+          pnlClass="text-[color:var(--tt-positive)]"
         />
         <MobileExtremeCell
           label="Longest Winner"
           extreme={stats.longestWinner}
-          pnlClass="text-green-400"
+          pnlClass="text-[color:var(--tt-positive)]"
         />
         <MobileExtremeCell
           label="Fastest Loser"
           extreme={stats.fastestLoser}
-          pnlClass="text-red-400"
+          pnlClass="text-[color:var(--tt-negative)]"
         />
         <MobileExtremeCell
           label="Longest Loser"
           extreme={stats.longestLoser}
-          pnlClass="text-red-400"
+          pnlClass="text-[color:var(--tt-negative)]"
         />
       </div>
     </div>
@@ -190,13 +190,13 @@ export default function DashboardHoldTime({
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm">
                   <p className="text-gray-400">Winning Trades Avg Hold</p>
-                  <p className="mt-1 font-semibold tabular-nums text-green-400">
+                  <p className="mt-1 font-semibold tabular-nums text-[color:var(--tt-positive)]">
                     {formatDuration(stats.winningAvgHoldSeconds)}
                   </p>
                 </div>
                 <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm">
                   <p className="text-gray-400">Losing Trades Avg Hold</p>
-                  <p className="mt-1 font-semibold tabular-nums text-red-400">
+                  <p className="mt-1 font-semibold tabular-nums text-[color:var(--tt-negative)]">
                     {formatDuration(stats.losingAvgHoldSeconds)}
                   </p>
                 </div>
@@ -211,22 +211,22 @@ export default function DashboardHoldTime({
                 <ExtremeRow
                   label="Fastest Winner"
                   extreme={stats.fastestWinner}
-                  pnlClass="text-green-400"
+                  pnlClass="text-[color:var(--tt-positive)]"
                 />
                 <ExtremeRow
                   label="Longest Winner"
                   extreme={stats.longestWinner}
-                  pnlClass="text-green-400"
+                  pnlClass="text-[color:var(--tt-positive)]"
                 />
                 <ExtremeRow
                   label="Fastest Loser"
                   extreme={stats.fastestLoser}
-                  pnlClass="text-red-400"
+                  pnlClass="text-[color:var(--tt-negative)]"
                 />
                 <ExtremeRow
                   label="Longest Loser"
                   extreme={stats.longestLoser}
-                  pnlClass="text-red-400"
+                  pnlClass="text-[color:var(--tt-negative)]"
                 />
               </div>
             </div>
