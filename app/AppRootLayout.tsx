@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import "./globals.css"
 import "./components/mobile/mobileWebTouch.css"
 import "./components/mobile/mobileWebFoundation.css"
+import "./components/mobile/mobileWebDesignStandards.css"
 import "./authenticatedAppearance.css"
 import "./web-v2-appearance.css"
 import BannedAccountShell from "./components/BannedAccountShell"
@@ -66,7 +67,6 @@ export default async function AppRootLayout({
         <script dangerouslySetInnerHTML={{ __html: webAppearanceBootScript() }} />
       </head>
       <body className={`${rootDocumentFonts.bodyClassName} flex flex-col`}>
-        <MobileWebOpenAppBanner />
         <WebAppearanceController />
         <WebAppearancePreferencesSync />
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
@@ -77,6 +77,7 @@ export default async function AppRootLayout({
           <UploadProgressProvider>
             <ReferralPersistence />
             <UserProfileProvider>
+              <MobileWebOpenAppBanner />
               <BillingEntitlementProvider>
                 <TraxProPriceCatalogProvider>
                   <ProUpgradeProvider>
