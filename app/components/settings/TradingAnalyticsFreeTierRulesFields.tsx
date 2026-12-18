@@ -309,7 +309,7 @@ function NumberRule({
             if (parsed !== value) onSave(parsed)
           }}
         />
-        <span className="text-xs text-gray-400">{unit}</span>
+        <span className={chrome.unitLabel}>{unit}</span>
         <button
           type="button"
           className={chrome.buttonSecondary}

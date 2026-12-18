@@ -389,7 +389,7 @@ export default function TradingAnalyticsPreferencesSection({
 
   const saveBar = (
     <div className={chrome.saveBar}>
-      <p className="text-sm text-gray-300">
+      <p className={chrome.saveBarMessage}>
         {rulesPreviewActive
           ? "Sample rules only — exit preview to edit your journal."
           : hasUnsavedChanges
@@ -497,7 +497,7 @@ export default function TradingAnalyticsPreferencesSection({
                   }}
                 >
                   <span className="block font-medium">{option.label}</span>
-                  <span className="block text-xs text-gray-400">{option.description}</span>
+                  <span className={chrome.chipDescription}>{option.description}</span>
                 </button>
               )
             })}
@@ -792,7 +792,7 @@ export default function TradingAnalyticsPreferencesSection({
               description="Flags trades entered after the day's profit tally reaches your target (not the trade that crosses it)."
               infoKey="stopAfterDailyProfitTarget"
             >
-              <label className="flex items-center gap-2 text-sm text-gray-200">
+              <label className={chrome.checkboxRow}>
                 <input
                   type="checkbox"
                   disabled={saving}
@@ -872,7 +872,7 @@ export default function TradingAnalyticsPreferencesSection({
                 })
               }}
             />
-            <span className="text-sm text-gray-400">to</span>
+            <span className={chrome.saveBarMessage}>to</span>
             <input
               type="time"
               className={chrome.input}
@@ -920,7 +920,7 @@ export default function TradingAnalyticsPreferencesSection({
 
       <section className={chrome.section}>
         <h3 className={chrome.sectionTitle}>Account dollar limits</h3>
-        <p className="text-xs leading-5 text-gray-400">
+        <p className={`text-xs leading-5 ${chrome.bodyMuted}`}>
           Optional. A custom amount replaces the global dollar limit for that account.
           Turning a custom limit off uses the global amount again. Style, sessions, and the other rules stay global.
         </p>
@@ -1057,7 +1057,7 @@ function NumberRule({
             if (parsed !== value) onSave(parsed)
           }}
         />
-        <span className="text-xs text-gray-400">{unit}</span>
+        <span className={chrome.unitLabel}>{unit}</span>
         <button
           type="button"
           className={chrome.buttonSecondary}
@@ -1071,7 +1071,7 @@ function NumberRule({
           Reset
         </button>
       </div>
-      {localError ? <span className="block text-xs text-red-300">{localError}</span> : null}
+      {localError ? <span className={chrome.inlineError}>{localError}</span> : null}
     </RulesField>
   )
 }
@@ -1137,7 +1137,7 @@ function OverrideRule({
             }
           }}
         />
-        <span className="text-xs text-gray-400">{unit}</span>
+        <span className={chrome.unitLabel}>{unit}</span>
         <button
           type="button"
           className={chrome.buttonSecondary}
@@ -1167,7 +1167,7 @@ function OverrideRule({
           Reset
         </button>
       </div>
-      {localError ? <span className="block text-xs text-red-300">{localError}</span> : null}
+      {localError ? <span className={chrome.inlineError}>{localError}</span> : null}
     </RulesField>
   )
 }
