@@ -42,8 +42,9 @@ import {
   SETTINGS_V2_GROUP_TITLE,
   SETTINGS_V2_LIST,
   SETTINGS_V2_LIST_ROW,
-  SETTINGS_V2_FORM_STACK_WIDE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_GRID,
+  SETTINGS_V2_PAGE_GRID_2,
+  SETTINGS_V2_PAGE_STACK,
   SETTINGS_V2_SUBDIVIDER,
 } from "@/app/components/settings/settingsV2Chrome"
 
@@ -183,10 +184,8 @@ export default function SettingsPrivacySection({
   }
 
   return (
-    <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
-      data-testid="settings.privacy"
-    >
+    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.privacy">
+      <div className={`${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`}>
       <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-4`}>
         <div>
           <h3 className={SETTINGS_V2_GROUP_TITLE}>Profile visibility</h3>
@@ -415,6 +414,7 @@ export default function SettingsPrivacySection({
           )}
         </div>
       </section>
+      </div>
     </div>
   )
 }

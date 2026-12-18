@@ -47,6 +47,10 @@ import {
   tradingRulesChrome,
   type TradingRulesPresentation,
 } from "@/lib/settings/tradingRulesSettingsChrome"
+import {
+  SETTINGS_V2_PAGE_GRID,
+  SETTINGS_V2_PAGE_GRID_2,
+} from "@/app/components/settings/settingsV2Chrome"
 import Link from "next/link"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
@@ -472,6 +476,13 @@ export default function TradingAnalyticsPreferencesSection({
         }}
       />
 
+      <div
+        className={
+          presentation === "settings-v2"
+            ? `${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`
+            : "space-y-5"
+        }
+      >
       <section className={chrome.section}>
         <h3 className={chrome.sectionTitle}>Trading profile</h3>
         <RulesField
@@ -757,7 +768,15 @@ export default function TradingAnalyticsPreferencesSection({
           onSave={(value) => updateGlobal({ breakevenTolerance: value })}
         />
       </section>
+      </div>
 
+      <div
+        className={
+          presentation === "settings-v2"
+            ? `${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`
+            : "space-y-5"
+        }
+      >
       <section className={chrome.section}>
         <h3 className={chrome.sectionTitle}>Advanced</h3>
         <NumberRule
@@ -997,6 +1016,7 @@ export default function TradingAnalyticsPreferencesSection({
           </>
         )}
       </section>
+      </div>
     </div>
   )
 }

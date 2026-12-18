@@ -36,9 +36,8 @@ import {
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_CARD,
   SETTINGS_V2_CARD_PAD,
-  SETTINGS_V2_FORM_STACK_WIDE,
   SETTINGS_V2_GROUP_TITLE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_STACK,
   SETTINGS_V2_STATUS_NEGATIVE,
   SETTINGS_V2_STATUS_POSITIVE,
   SETTINGS_V2_STATUS_WARNING,
@@ -103,7 +102,7 @@ export default function SettingsMembershipWorkspace({
 
   return (
     <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
+      className={SETTINGS_V2_PAGE_STACK}
       data-testid="settings.membership"
     >
       <div className="tt-settings-v2-membership-layout">
@@ -235,7 +234,7 @@ export default function SettingsMembershipWorkspace({
               type="button"
               onClick={() => void onStartCheckout()}
               disabled={checkoutLoading || purchase.purchaseDisabled}
-              className={`${SETTINGS_V2_BTN_PRIMARY} w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
+              className={`${SETTINGS_V2_BTN_PRIMARY} py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {checkoutLoading ? "Redirecting…" : purchase.buttonTitle}
             </button>
@@ -267,7 +266,7 @@ export default function SettingsMembershipWorkspace({
             type="button"
             onClick={() => void onOpenStripePortal()}
             disabled={manageLoading}
-            className={`${SETTINGS_V2_BTN_SECONDARY} w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
+            className={`${SETTINGS_V2_BTN_SECONDARY} py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
           >
             {manageLoading ? "Opening…" : "Manage subscription"}
           </button>

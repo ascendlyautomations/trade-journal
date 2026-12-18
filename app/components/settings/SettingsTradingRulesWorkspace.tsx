@@ -3,8 +3,7 @@
 import TradingAnalyticsPreferencesSection from "@/app/components/settings/TradingAnalyticsPreferencesSection"
 import type { TradingRulesDraftApi } from "@/app/components/settings/tradingRulesDraft"
 import {
-  SETTINGS_V2_FORM_STACK_WIDE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
@@ -18,7 +17,7 @@ export default function SettingsTradingRulesWorkspace({
 }: Props) {
   return (
     <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
+      className={SETTINGS_V2_PAGE_STACK}
       data-testid="settings.trading-rules"
     >
       <TradingAnalyticsPreferencesSection

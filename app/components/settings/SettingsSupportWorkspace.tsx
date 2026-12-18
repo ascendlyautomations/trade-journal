@@ -7,8 +7,7 @@ import {
   SETTINGS_V2_CARD,
   SETTINGS_V2_CARD_PAD,
   SETTINGS_V2_LIST,
-  SETTINGS_V2_STACK,
-  SETTINGS_V2_FORM_STACK_COMFORTABLE,
+  SETTINGS_V2_PAGE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 import { SETTINGS_SUPPORT_DESTINATIONS } from "@/lib/settings/settingsSupportLegalDestinations"
 import { useState } from "react"
@@ -21,10 +20,7 @@ export default function SettingsSupportWorkspace({ onOpenReview }: Props) {
   const [bugReportOpen, setBugReportOpen] = useState(false)
 
   return (
-    <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_COMFORTABLE}`}
-      data-testid="settings.support"
-    >
+    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.support">
       <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
         <p className={`${SETTINGS_V2_BODY_MUTED} mb-4`}>
           Get help, send feedback, or report an issue. Do not include broker credentials or payment

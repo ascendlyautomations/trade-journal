@@ -18,12 +18,13 @@ import {
   SETTINGS_V2_CALLOUT_WARNING,
   SETTINGS_V2_CARD,
   SETTINGS_V2_CARD_PAD,
-  SETTINGS_V2_FORM_STACK_WIDE,
   SETTINGS_V2_GROUP_DESC,
+  SETTINGS_V2_PAGE_GRID,
+  SETTINGS_V2_PAGE_GRID_2,
+  SETTINGS_V2_PAGE_STACK,
   SETTINGS_V2_INPUT,
   SETTINGS_V2_LINK,
   SETTINGS_V2_READONLY,
-  SETTINGS_V2_STACK,
   SETTINGS_V2_STATUS_POSITIVE,
 } from "@/app/components/settings/settingsV2Chrome"
 
@@ -64,10 +65,7 @@ export default function SettingsAffiliateWorkspace({
   const earningsLabel = formatAffiliateEarningsDisplay(referralEarnings)
 
   return (
-    <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
-      data-testid="settings.affiliate"
-    >
+    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.affiliate">
       <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-4`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -151,7 +149,7 @@ export default function SettingsAffiliateWorkspace({
         </p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={`${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`}>
             <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
               <p className={`text-xs ${SETTINGS_V2_BODY_MUTED}`}>Referral code</p>
               <p className={`mt-1 break-all text-lg font-semibold ${SETTINGS_V2_LINK}`}>
@@ -171,38 +169,40 @@ export default function SettingsAffiliateWorkspace({
             </section>
           </div>
 
-          <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
-            <p className={`text-xs ${SETTINGS_V2_BODY_MUTED}`}>Recorded earnings</p>
-            <p className={`mt-1 text-2xl font-bold ${SETTINGS_V2_STATUS_POSITIVE}`}>
-              {earningsLabel}
-            </p>
-            <p className={`mt-2 text-xs ${SETTINGS_V2_BODY_MUTED}`}>
-              Earnings reflect recorded affiliate commission in USD. Pending balance and payout
-              requests are on{" "}
-              <a href={AFFILIATE_PAYOUT_ROUTE} className={SETTINGS_V2_LINK}>
-                Affiliate payouts
-              </a>
-              .
-            </p>
-          </section>
+          <div className={`${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`}>
+            <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
+              <p className={`text-xs ${SETTINGS_V2_BODY_MUTED}`}>Recorded earnings</p>
+              <p className={`mt-1 text-2xl font-bold ${SETTINGS_V2_STATUS_POSITIVE}`}>
+                {earningsLabel}
+              </p>
+              <p className={`mt-2 text-xs ${SETTINGS_V2_BODY_MUTED}`}>
+                Earnings reflect recorded affiliate commission in USD. Pending balance and payout
+                requests are on{" "}
+                <a href={AFFILIATE_PAYOUT_ROUTE} className={SETTINGS_V2_LINK}>
+                  Affiliate payouts
+                </a>
+                .
+              </p>
+            </section>
 
-          <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-3`}>
-            <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>Referral link</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                value={referralLink}
-                readOnly
-                className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_READONLY} min-w-0 flex-1 text-sm`}
-              />
-              <button
-                type="button"
-                onClick={() => void onCopyReferralLink()}
-                className={`${SETTINGS_V2_BTN_PRIMARY} shrink-0 px-5 py-3`}
-              >
-                Copy link
-              </button>
-            </div>
-          </section>
+            <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-3`}>
+              <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>Referral link</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={referralLink}
+                  readOnly
+                  className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_READONLY} min-w-[12rem] max-w-xl flex-1 text-sm`}
+                />
+                <button
+                  type="button"
+                  onClick={() => void onCopyReferralLink()}
+                  className={`${SETTINGS_V2_BTN_PRIMARY} shrink-0 px-5 py-2.5`}
+                >
+                  Copy link
+                </button>
+              </div>
+            </section>
+          </div>
         </>
       )}
     </div>

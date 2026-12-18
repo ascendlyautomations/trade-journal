@@ -8,8 +8,7 @@ import BrokerIntegrationsComingSoon from "@/app/components/settings/broker/Broke
 import BrokerIntegrationCollapsibleCard from "@/app/components/settings/broker/BrokerIntegrationCollapsibleCard"
 import {
   SETTINGS_V2_CARD,
-  SETTINGS_V2_FORM_STACK_WIDE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
@@ -29,7 +28,7 @@ export default function SettingsBrokerIntegrationsWorkspace({ userId }: Props) {
 
   return (
     <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
+      className={SETTINGS_V2_PAGE_STACK}
       data-testid="settings.broker-integrations"
     >
       <section className={SETTINGS_V2_CARD}>

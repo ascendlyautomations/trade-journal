@@ -15,9 +15,10 @@ import {
   SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_CARD,
   SETTINGS_V2_CARD_PAD,
-  SETTINGS_V2_FORM_STACK_WIDE,
   SETTINGS_V2_GROUP_TITLE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_GRID,
+  SETTINGS_V2_PAGE_GRID_2,
+  SETTINGS_V2_PAGE_STACK,
   SETTINGS_V2_SUBDIVIDER,
 } from "@/app/components/settings/settingsV2Chrome"
 
@@ -328,35 +329,47 @@ export default function NotificationPreferencesSettingsSection({
     )
   }
 
+  const notificationColumnSplit = Math.ceil(PREFERENCE_SECTIONS.length / 2)
+  const notificationColumns = [
+    PREFERENCE_SECTIONS.slice(0, notificationColumnSplit),
+    PREFERENCE_SECTIONS.slice(notificationColumnSplit),
+  ]
+
   return (
-    <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
-      data-testid="settings.notifications"
-    >
+    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.notifications">
       <section className={`${panelShellClass} ${SETTINGS_V2_CARD_PAD}`}>
         {masterToggle}
-
-        {PREFERENCE_SECTIONS.map((section, index) => (
-          <div
-            key={section.title}
-            className={index === 0 ? SETTINGS_V2_SUBDIVIDER : `${SETTINGS_V2_SUBDIVIDER} mt-4`}
-          >
-            <h3 className={SETTINGS_V2_GROUP_TITLE}>{section.title}</h3>
-            <div className="tt-settings-v2-toggle-grid tt-settings-v2-toggle-grid--2">
-              {section.items.map((item) => (
-                <SettingsV2Toggle
-                  key={item.key}
-                  label={item.label}
-                  description={item.description}
-                  checked={Boolean(preferences[item.key])}
-                  disabled={controlsDisabled || savingKey === item.key}
-                  onChange={(next) => void handleToggle(item.key, next)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
       </section>
+
+      <div className={`${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`}>
+        {notificationColumns.map((columnSections, columnIndex) => (
+          <section
+            key={columnIndex === 0 ? "notifications-col-a" : "notifications-col-b"}
+            className={`${panelShellClass} ${SETTINGS_V2_CARD_PAD}`}
+          >
+            {columnSections.map((section, index) => (
+              <div
+                key={section.title}
+                className={index === 0 ? undefined : `${SETTINGS_V2_SUBDIVIDER} mt-4`}
+              >
+                <h3 className={SETTINGS_V2_GROUP_TITLE}>{section.title}</h3>
+                <div className="tt-settings-v2-toggle-grid tt-settings-v2-toggle-grid--2">
+                  {section.items.map((item) => (
+                    <SettingsV2Toggle
+                      key={item.key}
+                      label={item.label}
+                      description={item.description}
+                      checked={Boolean(preferences[item.key])}
+                      disabled={controlsDisabled || savingKey === item.key}
+                      onChange={(next) => void handleToggle(item.key, next)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
     </div>
   )
 }

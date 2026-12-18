@@ -4,8 +4,7 @@ import TradingAccountsSettingsSection from "@/app/components/TradingAccountsSett
 import CopyTradingGroupsSection from "@/app/components/CopyTradingGroupsSection"
 import { SETTINGS_COPY_TRADING_SECTION_ID } from "@/lib/settings/settingsHash"
 import {
-  SETTINGS_V2_FORM_STACK_WIDE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
@@ -21,7 +20,7 @@ export default function SettingsTradingAccountsWorkspace({
 }: Props) {
   return (
     <div
-      className={`${SETTINGS_V2_STACK} ${SETTINGS_V2_FORM_STACK_WIDE}`}
+      className={SETTINGS_V2_PAGE_STACK}
       data-testid="settings.trading-accounts"
     >
       <TradingAccountsSettingsSection
