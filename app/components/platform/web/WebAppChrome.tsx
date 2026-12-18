@@ -2,6 +2,11 @@
 
 import { Suspense, useEffect, type ReactNode } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
+import { useUserProfile } from "@/lib/useUserProfile"
+import {
+  isMobileWebCompactToolbarRoute,
+  MOBILE_WEB_COMPACT_TOOLBAR_CLASS,
+} from "@/lib/mobileWebCompactToolbar"
 import MobileWebOpenInAppLink from "@/app/components/mobile/MobileWebOpenInAppLink"
 import MobileWebTabBar from "@/app/components/mobile/MobileWebTabBar"
 import MobileWebQuickTradeHost from "@/app/components/mobile/MobileWebQuickTradeHost"
@@ -27,7 +32,7 @@ function MobileWebOpenInAppRoute() {
 
 /**
  * Web app chrome layout — identical to the previous AppChrome web branch
- * at 768px+. Phone adds a five-tab bar. Secondary titles live in the Navbar.
+ * at 1024px+. Below that, phone shell adds a five-tab bar. Secondary titles live in the Navbar.
  */
 export default function WebAppChrome({
   children,
@@ -36,6 +41,20 @@ export default function WebAppChrome({
   children: ReactNode
   desktopSidebarShell?: boolean
 }) {
+  const pathname = usePathname() || "/"
+  const { user } = useUserProfile()
+  const hasSession = Boolean(user) || pathname.startsWith("/demo")
+
+  useEffect(() => {
+    if (desktopSidebarShell) return
+    const root = document.documentElement
+    const compact = isMobileWebCompactToolbarRoute(pathname, hasSession)
+    root.classList.toggle(MOBILE_WEB_COMPACT_TOOLBAR_CLASS, compact)
+    return () => {
+      root.classList.remove(MOBILE_WEB_COMPACT_TOOLBAR_CLASS)
+    }
+  }, [pathname, hasSession, desktopSidebarShell])
+
   const inner = (
     <>
       <MobileWebGlobalUploadStatusBar />
@@ -60,7 +79,7 @@ export default function WebAppChrome({
       {/* Navbar mounted by PlatformChrome via PlatformNavbar */}
       <div
         data-tt-app=""
-        className="flex w-full flex-col pt-[var(--app-header-offset)] max-md:pt-[calc(var(--app-header-offset)+var(--app-global-upload-offset,0px))] max-md:pb-[calc(var(--app-tab-bar-offset)+var(--app-live-session-chrome-offset,0px))]"
+        className="flex w-full flex-col pt-[var(--app-header-offset)] max-lg:pt-[calc(var(--app-header-offset)+var(--app-global-upload-offset,0px))] max-lg:pb-[calc(var(--app-tab-bar-offset)+var(--app-live-session-chrome-offset,0px))]"
       >
         {inner}
       </div>

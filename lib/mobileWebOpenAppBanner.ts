@@ -95,9 +95,12 @@ export function shouldShowMobileWebGetAppBanner(input: {
   embeddedShell: boolean
   clipsImmersive: boolean
   fullscreenMedia: boolean
+  /** Signed-in app shell — banner stays off to preserve vertical space. */
+  authenticatedAppShell?: boolean
 }): boolean {
   if (!input.appStoreUrl) return false
   if (input.dismissed || !input.phoneWeb) return false
+  if (input.authenticatedAppShell) return false
   if (input.embeddedShell || input.clipsImmersive || input.fullscreenMedia) {
     return false
   }

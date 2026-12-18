@@ -54,12 +54,12 @@ describe("shouldMountMobileWebTabBar", () => {
     assert.equal(shouldMountMobileWebTabBar("/messages/ada", true), false)
   })
 
-  it("hides the tab bar on native-pushed rooms, payouts, and leaderboard", () => {
+  it("hides the tab bar on immersive trade room detail only", () => {
     assert.equal(shouldHideMobileWebTabBar("/community"), false)
     assert.equal(shouldHideMobileWebTabBar("/community", "?room=desk"), true)
-    assert.equal(shouldHideMobileWebTabBar("/leaderboard"), true)
-    assert.equal(shouldHideMobileWebTabBar("/withdrawals"), true)
-    assert.equal(shouldHideMobileWebTabBar("/withdrawals/abc"), true)
+    assert.equal(shouldHideMobileWebTabBar("/leaderboard"), false)
+    assert.equal(shouldHideMobileWebTabBar("/withdrawals"), false)
+    assert.equal(shouldHideMobileWebTabBar("/withdrawals/abc"), false)
   })
 
   it("hides the tab bar on native-pushed detail screens", () => {
@@ -67,12 +67,12 @@ describe("shouldMountMobileWebTabBar", () => {
     assert.equal(shouldHideMobileWebTabBar("/trades"), false)
     assert.equal(shouldHideMobileWebTabBar("/post/xyz"), true)
     assert.equal(shouldHideMobileWebTabBar("/reel/clip-1"), true)
-    assert.equal(shouldHideMobileWebTabBar("/backtest"), true)
-    assert.equal(shouldHideMobileWebTabBar("/psychology/analytics"), true)
-    assert.equal(shouldHideMobileWebTabBar("/psychology/coach"), true)
-    assert.equal(shouldHideMobileWebTabBar("/check-in-history"), true)
-    assert.equal(shouldHideMobileWebTabBar("/analytics/propfirm"), true)
-    assert.equal(shouldHideMobileWebTabBar("/suggestions"), true)
+    assert.equal(shouldHideMobileWebTabBar("/backtest"), false)
+    assert.equal(shouldHideMobileWebTabBar("/psychology/analytics"), false)
+    assert.equal(shouldHideMobileWebTabBar("/psychology/coach"), false)
+    assert.equal(shouldHideMobileWebTabBar("/check-in-history"), false)
+    assert.equal(shouldHideMobileWebTabBar("/analytics/propfirm"), false)
+    assert.equal(shouldHideMobileWebTabBar("/suggestions"), false)
     assert.equal(shouldHideMobileWebTabBar("/dashboard"), false)
     assert.equal(shouldHideMobileWebTabBar("/feed"), false)
     assert.equal(shouldHideMobileWebTabBar("/calendar"), false)

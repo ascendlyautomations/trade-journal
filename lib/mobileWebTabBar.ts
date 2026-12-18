@@ -218,12 +218,6 @@ export function shouldHideMobileWebTabBar(
 ): boolean {
   const match = pathname.match(/^\/messages\/([^/]+)\/?$/)
   if (match?.[1]?.trim()) return true
-  if (pathname === "/leaderboard" || pathname.startsWith("/leaderboard/")) {
-    return true
-  }
-  if (pathname === "/withdrawals" || pathname.startsWith("/withdrawals/")) {
-    return true
-  }
   if (pathname.startsWith("/room/")) return true
   if (pathname === "/community" || pathname.startsWith("/community/")) {
     const query = search.startsWith("?") ? search.slice(1) : search
@@ -232,31 +226,6 @@ export function shouldHideMobileWebTabBar(
   if (isSingleSegmentDetail(pathname, "trade")) return true
   if (isSingleSegmentDetail(pathname, "post")) return true
   if (isSingleSegmentDetail(pathname, "reel")) return true
-  if (pathname === "/backtest" || pathname.startsWith("/backtest/")) return true
-  if (
-    pathname === "/psychology/analytics" ||
-    pathname.startsWith("/psychology/analytics/")
-  ) {
-    return true
-  }
-  if (
-    pathname === "/psychology/coach" ||
-    pathname.startsWith("/psychology/coach/")
-  ) {
-    return true
-  }
-  if (
-    pathname === "/check-in-history" ||
-    pathname.startsWith("/check-in-history/")
-  ) {
-    return true
-  }
-  if (pathname === "/analytics/propfirm" || pathname.startsWith("/analytics/")) {
-    return true
-  }
-  if (pathname === "/suggestions" || pathname.startsWith("/suggestions/")) {
-    return true
-  }
   return false
 }
 

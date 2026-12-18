@@ -11,7 +11,9 @@ import { DASHBOARD_MOBILE_FILTER_MARGIN_CLASS } from "./dashboardMobileUi"
 import type { GearDraftState } from "./dashboardGearTypes"
 import PlatformDashboardTradesButton from "@/app/components/platform/PlatformDashboardTradesButton"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
+import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
+import { useUserProfile } from "@/lib/useUserProfile"
 import NativeIosDashboardActionBar from "@/app/components/platform/native/NativeIosDashboardActionBar"
 import NativeIosDashboardFilterSheet from "@/app/components/platform/native/NativeIosDashboardFilterSheet"
 import MobileWebDashboardTools from "@/app/components/mobile/dashboard/MobileWebDashboardTools"
@@ -100,7 +102,9 @@ export default function DashboardFilters({
   onRequestCopyGroups,
 }: DashboardFiltersProps) {
   const { isNativeIos } = usePlatformPresentation()
-  const phoneWebCompactFilters = useMaxMdViewport() && !isNativeIos
+  const phoneWebCompactFilters = useMobileWebShellViewport() && !isNativeIos
+  const { user } = useUserProfile()
+  const { count: shellNavUnreadCount } = useSocialNotificationUnreadCount(user?.id)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
 
   if (isNativeIos || phoneWebCompactFilters) {
@@ -112,7 +116,7 @@ export default function DashboardFilters({
 
     return (
       <div>
-        <div className="max-md:-mx-2 md:contents">
+        <div className="max-lg:-mx-2 lg:contents">
           <NativeIosDashboardActionBar
             accounts={accounts}
             accountFilter={accountFilter}
@@ -125,6 +129,7 @@ export default function DashboardFilters({
               setFilterSheetOpen(true)
             }}
             onAccountPickerOpen={onRequestCopyGroups}
+            shellNavUnreadCount={shellNavUnreadCount}
           />
         </div>
         <div className={DASHBOARD_MOBILE_FILTER_MARGIN_CLASS}>

@@ -36,6 +36,7 @@ export default function MobileWebTradesActionBar({
 
   return (
     <PlatformPageHeader
+      shellNavActions={!isNativeIos}
       leftContent={
         <div className="min-w-0 w-full max-w-[min(100%,19rem)]">
           <TradeAccountPicker

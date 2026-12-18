@@ -36,7 +36,7 @@ import "./mobileWebTabBar.css"
 const PROFILE_TAB_AVATAR_PX = 48
 
 /**
- * Phone-only five-tab bar for mobile web. Never mounts on Capacitor or ≥768px.
+ * Five-tab bar for mobile web shell. Never mounts on Capacitor or ≥1024px.
  */
 export default function MobileWebTabBar() {
   const isNativeIos = useIsNativeIos()
@@ -173,7 +173,7 @@ export default function MobileWebTabBar() {
       <nav
         data-tt-mobile-web-tab-bar
         aria-label="Primary"
-        className="md:hidden"
+        className="lg:hidden"
       >
         <ul data-tt-mobile-web-tab-items>
           <li className="min-w-0">
