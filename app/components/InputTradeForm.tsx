@@ -3703,9 +3703,9 @@ export default function InputTradeForm({
           showCloseButton={false}
           overlayClassName="z-[10050] bg-black/70 py-3 backdrop-blur-sm md:py-4"
           backdropClassName="bg-transparent"
-          panelClassName="tt-scroll-modal-panel tt-trade-entry-v2-modal !h-[min(92dvh,calc(100dvh-1.5rem))] !max-h-[min(92dvh,calc(100dvh-1.5rem))] !w-[min(95vw,90rem)] !max-w-[95vw] rounded-xl"
-          headerClassName="border-white/10 px-4 py-3 md:px-6 lg:px-7"
-          bodyClassName="px-4 pt-3 pb-4 md:px-6 md:pt-4 md:pb-5 lg:px-7"
+          panelClassName="tt-scroll-modal-panel tt-trade-entry-v2-modal !h-[min(92dvh,calc(100dvh-1.5rem))] !max-h-[min(92dvh,calc(100dvh-1.5rem))] !w-[min(95vw,90rem)] !max-w-[95vw] rounded-xl max-md:!h-[min(94dvh,calc(100dvh-env(safe-area-inset-top)-0.5rem))] max-md:!max-h-[min(94dvh,calc(100dvh-env(safe-area-inset-top)-0.5rem))] max-md:!w-full max-md:!max-w-full max-md:rounded-b-none max-md:rounded-t-[20px]"
+          headerClassName="border-white/10 px-4 py-3 md:px-6 lg:px-7 max-md:sticky max-md:top-0 max-md:z-10 max-md:bg-[color:var(--tt-surface-raised,#0f1419)]"
+          bodyClassName="px-4 pt-3 pb-4 md:px-6 md:pt-4 md:pb-5 lg:px-7 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:overscroll-contain"
           header={
             <div className="flex items-center justify-between gap-4">
               <h2
