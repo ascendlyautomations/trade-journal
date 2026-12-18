@@ -12,10 +12,6 @@ import {
   tradingRulesChrome,
   type TradingRulesPresentation,
 } from "@/lib/settings/tradingRulesSettingsChrome"
-import {
-  SETTINGS_V2_CARD,
-  SETTINGS_V2_CARD_PAD,
-} from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
   current: TradingPreferenceGlobal
@@ -108,7 +104,7 @@ export default function TradingRuleTemplatesField({
     <div
       className={
         presentation === "settings-v2"
-          ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-3`
+          ? "space-y-3"
           : "space-y-3 rounded-xl border border-white/10 bg-white/5 p-4"
       }
     >

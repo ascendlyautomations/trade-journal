@@ -47,10 +47,7 @@ import {
   tradingRulesChrome,
   type TradingRulesPresentation,
 } from "@/lib/settings/tradingRulesSettingsChrome"
-import {
-  SETTINGS_V2_PAGE_GRID,
-  SETTINGS_V2_PAGE_GRID_2,
-} from "@/app/components/settings/settingsV2Chrome"
+import SettingsV2Toggle from "@/app/components/settings/SettingsV2Toggle"
 import Link from "next/link"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
@@ -70,6 +67,36 @@ type Props = {
   userId: string | undefined
   onDraftApiChange?: (api: TradingRulesDraftApi | null) => void
   presentation?: TradingRulesPresentation
+}
+
+function TradingRulesSection({
+  presentation,
+  title,
+  children,
+  first,
+}: {
+  presentation: TradingRulesPresentation
+  title: string
+  children: ReactNode
+  first?: boolean
+}) {
+  const chrome = tradingRulesChrome(presentation)
+  if (presentation !== "settings-v2") {
+    return (
+      <section className={chrome.section}>
+        <h3 className={chrome.sectionTitle}>{title}</h3>
+        <div className={chrome.sectionFields}>{children}</div>
+      </section>
+    )
+  }
+  return (
+    <section
+      className={`${chrome.section}${first ? "" : ` ${chrome.panelSection}`}`}
+    >
+      <h3 className={chrome.sectionTitle}>{title}</h3>
+      <div className={chrome.sectionFields}>{children}</div>
+    </section>
+  )
 }
 
 function LegacyField({
@@ -391,50 +418,107 @@ export default function TradingAnalyticsPreferencesSection({
 
   const prefs = globalPrefs
 
-  const saveBar = (
-    <div className={chrome.saveBar}>
-      <p className={chrome.saveBarMessage}>
-        {rulesPreviewActive
-          ? "Sample rules only — exit preview to edit your journal."
-          : hasUnsavedChanges
-            ? "You have unsaved trading rules."
-            : "All trading rules are saved."}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={chrome.buttonSecondary}
-          disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
-          onClick={() => discardChanges()}
+  const saveStatusMessage = rulesPreviewActive
+    ? "Sample rules only — exit preview to edit your journal."
+    : hasUnsavedChanges
+      ? "Unsaved changes"
+      : "All changes saved"
+
+  const saveFooter =
+    presentation === "settings-v2" ? (
+      <div className={chrome.saveFooter}>
+        <p
+          className={`${chrome.saveBarMessage}${hasUnsavedChanges ? " tt-settings-v2-trading-rules-unsaved" : ""}`}
         >
-          Discard
-        </button>
-        <button
-          type="button"
-          className={chrome.buttonPrimary}
-          disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
-          onClick={() => void saveAll()}
-        >
-          {saving ? "Saving…" : "Save"}
-        </button>
+          {saveStatusMessage}
+        </p>
+        <div className={chrome.saveFooterActions}>
+          <button
+            type="button"
+            className={chrome.buttonSecondary}
+            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+            onClick={() => discardChanges()}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            className={chrome.buttonPrimary}
+            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+            onClick={() => void saveAll()}
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+        </div>
       </div>
-    </div>
-  )
+    ) : (
+      <div className={chrome.saveBar}>
+        <p className={chrome.saveBarMessage}>{saveStatusMessage}</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={chrome.buttonSecondary}
+            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+            onClick={() => discardChanges()}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            className={chrome.buttonPrimary}
+            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+            onClick={() => void saveAll()}
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </div>
+    )
+
+  const saveBar =
+    presentation === "settings-v2" ? null : (
+      <div className={chrome.saveBar}>
+        <p className={chrome.saveBarMessage}>{saveStatusMessage}</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={chrome.buttonSecondary}
+            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+            onClick={() => discardChanges()}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            className={chrome.buttonPrimary}
+            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+            onClick={() => void saveAll()}
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </div>
+    )
+
+  const FormShell = presentation === "settings-v2" ? "article" : "div"
+  const formShellClass =
+    presentation === "settings-v2" ? chrome.outerShell : chrome.stack
 
   if (restrictsPremiumRulesEditing) {
     return (
-      <div className={chrome.stack}>
+      <FormShell
+        className={formShellClass}
+        data-testid={
+          presentation === "settings-v2" ? "settings.trading-rules.panel" : undefined
+        }
+      >
         {rulesPreviewActive ? (
           <TraxProPreviewBanner feature="premium_analytics" />
         ) : null}
-        <p className={chrome.lede}>
-          Every answer is optional. A blank answer does not turn on a personal rule. Edits stay as
-          a draft until you tap Save.
-        </p>
         {error ? <p className={chrome.error}>{error}</p> : null}
         <Link
           href="/scorecard"
-          className="block rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-4 py-3 text-sm font-semibold text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-nested)]"
+          className="tt-settings-v2-link-action text-sm font-semibold"
         >
           View Trading Rules Analytics →
         </Link>
@@ -449,42 +533,31 @@ export default function TradingAnalyticsPreferencesSection({
           onPatch={updateGlobal}
         />
         {!rulesPreviewActive ? <TradingRulesPremiumSettingsLockedSection /> : null}
-      </div>
+        {saveFooter}
+      </FormShell>
     )
   }
 
   return (
-    <div className={chrome.stack}>
+    <FormShell
+      className={formShellClass}
+      data-testid={
+        presentation === "settings-v2" ? "settings.trading-rules" : undefined
+      }
+    >
       {rulesPreviewActive ? (
         <TraxProPreviewBanner feature="premium_analytics" />
       ) : null}
-      <p className={chrome.lede}>
-        Every answer is optional. A blank answer does not assume a trading style
-        or turn on a personal rule. Edits stay as a draft until you tap Save.
-      </p>
       {error ? <p className={chrome.error}>{error}</p> : null}
 
       {saveBar}
 
-      <TradingRuleTemplatesField
-        current={prefs}
-        disabled={saving || rulesPreviewActive}
-        presentation={presentation}
-        onApply={(patch: TradingRuleTemplateSuggestion) => {
-          if (rulesPreviewActive) return
-          updateGlobal(patch)
-        }}
-      />
-
-      <div
-        className={
-          presentation === "settings-v2"
-            ? `${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`
-            : "space-y-5"
-        }
-      >
-      <section className={chrome.section}>
-        <h3 className={chrome.sectionTitle}>Trading profile</h3>
+      <div className={presentation === "settings-v2" ? chrome.columns : "space-y-5"}>
+        <TradingRulesSection
+          presentation={presentation}
+          title="Trading preferences"
+          first
+        >
         <RulesField
           presentation={presentation}
           label="Trading style"
@@ -618,10 +691,10 @@ export default function TradingAnalyticsPreferencesSection({
             ))}
           </div>
         </RulesField>
-      </section>
+      </TradingRulesSection>
 
-      <section className={chrome.section}>
-        <h3 className={chrome.sectionTitle}>Rules</h3>
+      <TradingRulesSection presentation={presentation} title="Risk management">
+        <div className={chrome.numGrid}>
         <NumberRule
           presentation={presentation}
           infoKey="targetRr"
@@ -634,26 +707,6 @@ export default function TradingAnalyticsPreferencesSection({
           invalid="Enter a target above 0, or leave it blank."
           onSave={(value) => updateGlobal({ targetRr: value })}
         />
-        <NumberRule
-          presentation={presentation}
-          infoKey="maxTradesPerDay"
-          label="Maximum trades per day"
-          description="The daily count you want treated as your cap. Leave blank to leave this off."
-          unit="trades"
-          value={prefs.maxTradesPerDay}
-          disabled={saving}
-          parse={(raw) => parseOptionalInteger(raw, 1, 100)}
-          invalid="Enter a whole number from 1 to 100, or leave it blank."
-          onSave={(value) => updateGlobal({ maxTradesPerDay: value })}
-        />
-        {prefs.maxTradesPerDay != null ? (
-          <TradingRuleScopeField
-            presentation={presentation}
-            value={prefs.maxTradesPerDayScope}
-            disabled={saving}
-            onChange={(scope) => updateGlobal({ maxTradesPerDayScope: scope })}
-          />
-        ) : null}
         <NumberRule
           presentation={presentation}
           infoKey="maxRiskPerTrade"
@@ -690,6 +743,142 @@ export default function TradingAnalyticsPreferencesSection({
           invalid="Enter a whole number from 1 to 10,000, or leave it blank."
           onSave={(value) => updateGlobal({ maxContractsPerTrade: value })}
         />
+        </div>
+        <NumberRule
+          presentation={presentation}
+          infoKey="dailyLossLimit"
+          label="Daily loss limit"
+          description="The loss amount that counts as your daily limit. Stored as a positive dollar amount."
+          unit="USD"
+          value={prefs.dailyLossLimit}
+          disabled={saving}
+          parse={(raw) => parseOptionalPositive(raw)}
+          invalid="Enter a dollar amount above 0, or leave it blank."
+          onSave={(value) => updateGlobal({ dailyLossLimit: value })}
+        />
+        {prefs.dailyLossLimit != null ? (
+          <TradingRuleScopeField
+            presentation={presentation}
+            value={prefs.dailyLossLimitScope}
+            disabled={saving}
+            onChange={(scope) => updateGlobal({ dailyLossLimitScope: scope })}
+          />
+        ) : null}
+        <NumberRule
+          presentation={presentation}
+          infoKey="dailyProfitTarget"
+          label="Daily profit target"
+          description="A dollar goal for the day. Leave blank to leave the target off."
+          unit="USD"
+          value={prefs.dailyProfitTarget}
+          disabled={saving}
+          parse={(raw) => parseOptionalPositive(raw)}
+          invalid="Enter a dollar amount above 0, or leave it blank."
+          onSave={(value) =>
+            updateGlobal({
+              dailyProfitTarget: value,
+              stopAfterDailyProfitTarget:
+                value == null ? false : prefs.stopAfterDailyProfitTarget,
+            })
+          }
+        />
+        {prefs.dailyProfitTarget != null ? (
+          <>
+            <TradingRuleScopeField
+              presentation={presentation}
+              value={prefs.dailyProfitRulesScope}
+              disabled={saving}
+              onChange={(scope) => updateGlobal({ dailyProfitRulesScope: scope })}
+            />
+            {presentation === "settings-v2" ? (
+              <SettingsV2Toggle
+                label="Stop after daily profit target"
+                description="Flags trades entered after the day's profit tally reaches your target."
+                checked={prefs.stopAfterDailyProfitTarget}
+                disabled={saving}
+                onChange={(next) =>
+                  updateGlobal({ stopAfterDailyProfitTarget: next })
+                }
+              />
+            ) : (
+              <RulesField
+                presentation={presentation}
+                label="Stop trading after daily profit target"
+                description="Flags trades entered after the day's profit tally reaches your target (not the trade that crosses it)."
+                infoKey="stopAfterDailyProfitTarget"
+              >
+                <label className={chrome.checkboxRow}>
+                  <input
+                    type="checkbox"
+                    disabled={saving}
+                    checked={prefs.stopAfterDailyProfitTarget}
+                    onChange={(event) =>
+                      updateGlobal({ stopAfterDailyProfitTarget: event.target.checked })
+                    }
+                  />
+                  Enable stop-after-target rule
+                </label>
+              </RulesField>
+            )}
+          </>
+        ) : null}
+        <NumberRule
+          presentation={presentation}
+          infoKey="maxWeeklyLoss"
+          label="Maximum weekly loss"
+          description="Weekly loss total in Eastern time, evaluated in trade order. Leave blank to leave this off."
+          unit="USD"
+          value={prefs.maxWeeklyLoss}
+          disabled={saving}
+          parse={(raw) => parseOptionalPositive(raw)}
+          invalid="Enter a dollar amount above 0, or leave it blank."
+          onSave={(value) => updateGlobal({ maxWeeklyLoss: value })}
+        />
+        {prefs.maxWeeklyLoss != null ? (
+          <TradingRuleScopeField
+            presentation={presentation}
+            value={prefs.maxWeeklyLossScope}
+            disabled={saving}
+            onChange={(scope) => updateGlobal({ maxWeeklyLossScope: scope })}
+          />
+        ) : null}
+        <NumberRule
+          presentation={presentation}
+          infoKey="maxDrawdownGoal"
+          label="Maximum drawdown goal"
+          description="Your personal drawdown goal in dollars. This is separate from a prop account’s max loss."
+          unit="USD"
+          value={prefs.maxDrawdownGoal}
+          disabled={saving}
+          parse={(raw) => parseOptionalPositive(raw)}
+          invalid="Enter a dollar amount above 0, or leave it blank."
+          onSave={(value) => updateGlobal({ maxDrawdownGoal: value })}
+        />
+      </TradingRulesSection>
+      </div>
+
+      <TradingRulesSection presentation={presentation} title="Trading discipline">
+        <div className={chrome.numGrid}>
+        <NumberRule
+          presentation={presentation}
+          infoKey="maxTradesPerDay"
+          label="Maximum trades per day"
+          description="The daily count you want treated as your cap. Leave blank to leave this off."
+          unit="trades"
+          value={prefs.maxTradesPerDay}
+          disabled={saving}
+          parse={(raw) => parseOptionalInteger(raw, 1, 100)}
+          invalid="Enter a whole number from 1 to 100, or leave it blank."
+          onSave={(value) => updateGlobal({ maxTradesPerDay: value })}
+        />
+        {prefs.maxTradesPerDay != null ? (
+          <TradingRuleScopeField
+            presentation={presentation}
+            value={prefs.maxTradesPerDayScope}
+            disabled={saving}
+            onChange={(scope) => updateGlobal({ maxTradesPerDayScope: scope })}
+          />
+        ) : null}
         <RulesField
           presentation={presentation}
           label="Allowed trading days"
@@ -725,26 +914,6 @@ export default function TradingAnalyticsPreferencesSection({
         </RulesField>
         <NumberRule
           presentation={presentation}
-          infoKey="dailyLossLimit"
-          label="Daily loss limit"
-          description="The loss amount that counts as your daily limit. Stored as a positive dollar amount."
-          unit="USD"
-          value={prefs.dailyLossLimit}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) => updateGlobal({ dailyLossLimit: value })}
-        />
-        {prefs.dailyLossLimit != null ? (
-          <TradingRuleScopeField
-            presentation={presentation}
-            value={prefs.dailyLossLimitScope}
-            disabled={saving}
-            onChange={(scope) => updateGlobal({ dailyLossLimitScope: scope })}
-          />
-        ) : null}
-        <NumberRule
-          presentation={presentation}
           infoKey="consecutiveLossPause"
           label="Consecutive losses before a break"
           description="How many losses in a row you want flagged before a pause. Leave blank to leave this off."
@@ -767,96 +936,7 @@ export default function TradingAnalyticsPreferencesSection({
           invalid="Enter 0 or a dollar amount, or leave it blank for exact $0."
           onSave={(value) => updateGlobal({ breakevenTolerance: value })}
         />
-      </section>
-      </div>
-
-      <div
-        className={
-          presentation === "settings-v2"
-            ? `${SETTINGS_V2_PAGE_GRID} ${SETTINGS_V2_PAGE_GRID_2}`
-            : "space-y-5"
-        }
-      >
-      <section className={chrome.section}>
-        <h3 className={chrome.sectionTitle}>Advanced</h3>
-        <NumberRule
-          presentation={presentation}
-          infoKey="dailyProfitTarget"
-          label="Daily profit target"
-          description="A dollar goal for the day. Leave blank to leave the target off."
-          unit="USD"
-          value={prefs.dailyProfitTarget}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) =>
-            updateGlobal({
-              dailyProfitTarget: value,
-              stopAfterDailyProfitTarget:
-                value == null ? false : prefs.stopAfterDailyProfitTarget,
-            })
-          }
-        />
-        {prefs.dailyProfitTarget != null ? (
-          <>
-            <TradingRuleScopeField
-              presentation={presentation}
-              value={prefs.dailyProfitRulesScope}
-              disabled={saving}
-              onChange={(scope) => updateGlobal({ dailyProfitRulesScope: scope })}
-            />
-            <RulesField
-              presentation={presentation}
-              label="Stop trading after daily profit target"
-              description="Flags trades entered after the day's profit tally reaches your target (not the trade that crosses it)."
-              infoKey="stopAfterDailyProfitTarget"
-            >
-              <label className={chrome.checkboxRow}>
-                <input
-                  type="checkbox"
-                  disabled={saving}
-                  checked={prefs.stopAfterDailyProfitTarget}
-                  onChange={(event) =>
-                    updateGlobal({ stopAfterDailyProfitTarget: event.target.checked })
-                  }
-                />
-                Enable stop-after-target rule
-              </label>
-            </RulesField>
-          </>
-        ) : null}
-        <NumberRule
-          presentation={presentation}
-          infoKey="maxWeeklyLoss"
-          label="Maximum weekly loss"
-          description="Weekly loss total in Eastern time, evaluated in trade order. Leave blank to leave this off."
-          unit="USD"
-          value={prefs.maxWeeklyLoss}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) => updateGlobal({ maxWeeklyLoss: value })}
-        />
-        {prefs.maxWeeklyLoss != null ? (
-          <TradingRuleScopeField
-            presentation={presentation}
-            value={prefs.maxWeeklyLossScope}
-            disabled={saving}
-            onChange={(scope) => updateGlobal({ maxWeeklyLossScope: scope })}
-          />
-        ) : null}
-        <NumberRule
-          presentation={presentation}
-          infoKey="maxDrawdownGoal"
-          label="Maximum drawdown goal"
-          description="Your personal drawdown goal in dollars. This is separate from a prop account’s max loss."
-          unit="USD"
-          value={prefs.maxDrawdownGoal}
-          disabled={saving}
-          parse={(raw) => parseOptionalPositive(raw)}
-          invalid="Enter a dollar amount above 0, or leave it blank."
-          onSave={(value) => updateGlobal({ maxDrawdownGoal: value })}
-        />
+        </div>
         <RulesField
           presentation={presentation}
           label="Planned trading hours"
@@ -935,14 +1015,9 @@ export default function TradingAnalyticsPreferencesSection({
           invalid="Enter whole minutes from 0 to 1440, or leave it blank."
           onSave={(value) => updateGlobal({ waitAfterLossMinutes: value })}
         />
-      </section>
+      </TradingRulesSection>
 
-      <section className={chrome.section}>
-        <h3 className={chrome.sectionTitle}>Account dollar limits</h3>
-        <p className={`text-xs leading-5 ${chrome.bodyMuted}`}>
-          Optional. A custom amount replaces the global dollar limit for that account.
-          Turning a custom limit off uses the global amount again. Style, sessions, and the other rules stay global.
-        </p>
+      <TradingRulesSection presentation={presentation} title="Account-specific rules">
         {accounts.length === 0 || !selectedOverride ? (
           <p className={chrome.loading}>Add a trading account to set an account limit.</p>
         ) : (
@@ -1015,9 +1090,22 @@ export default function TradingAnalyticsPreferencesSection({
             />
           </>
         )}
-      </section>
-      </div>
-    </div>
+      </TradingRulesSection>
+
+      <TradingRulesSection presentation={presentation} title="Rule templates">
+        <TradingRuleTemplatesField
+          current={prefs}
+          disabled={saving || rulesPreviewActive}
+          presentation={presentation}
+          onApply={(patch: TradingRuleTemplateSuggestion) => {
+            if (rulesPreviewActive) return
+            updateGlobal(patch)
+          }}
+        />
+      </TradingRulesSection>
+
+      {saveFooter}
+    </FormShell>
   )
 }
 

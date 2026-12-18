@@ -5,7 +5,6 @@ import type { TradingRulesFieldInfoKey } from "@/lib/analytics/tradingRulesField
 import { TRADING_RULES_FIELD_INFO } from "@/lib/analytics/tradingRulesFieldInfo"
 import {
   SETTINGS_V2_GROUP,
-  SETTINGS_V2_GROUP_DESC,
   SETTINGS_V2_HELP,
   SETTINGS_V2_LABEL,
 } from "@/app/components/settings/settingsV2Chrome"
@@ -26,12 +25,13 @@ export default function SettingsTradingRulesField({
   const [infoOpen, setInfoOpen] = useState(false)
   const panelId = useId()
   const infoBody = infoKey ? TRADING_RULES_FIELD_INFO[infoKey]?.body : null
+  const hint = infoBody ?? description
 
   return (
-    <div className={SETTINGS_V2_GROUP}>
+    <div className={`${SETTINGS_V2_GROUP} tt-settings-v2-trading-rules-field`}>
       <div className="flex items-start gap-2">
         <span className={`${SETTINGS_V2_LABEL} flex-1`}>{label}</span>
-        {infoBody ? (
+        {hint ? (
           <button
             type="button"
             className="tt-settings-v2-info-btn shrink-0"
@@ -43,13 +43,12 @@ export default function SettingsTradingRulesField({
           </button>
         ) : null}
       </div>
-      <p className={SETTINGS_V2_GROUP_DESC}>{description}</p>
-      {infoOpen && infoBody ? (
-        <p id={panelId} className={`${SETTINGS_V2_HELP} mt-2`}>
-          {infoBody}
+      {infoOpen && hint ? (
+        <p id={panelId} className={`${SETTINGS_V2_HELP} mt-1.5`}>
+          {hint}
         </p>
       ) : null}
-      <div className="mt-2">{children}</div>
+      <div className="mt-1.5">{children}</div>
     </div>
   )
 }

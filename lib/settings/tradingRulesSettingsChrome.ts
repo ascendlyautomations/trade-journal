@@ -8,6 +8,7 @@ import {
   SETTINGS_V2_CALLOUT_WARNING,
   SETTINGS_V2_CARD,
   SETTINGS_V2_CARD_PAD,
+  SETTINGS_V2_CARD_PAD_COMPACT,
   SETTINGS_V2_CHIP,
   SETTINGS_V2_EMPTY,
   SETTINGS_V2_ERROR,
@@ -15,6 +16,16 @@ import {
   SETTINGS_V2_HELP,
   SETTINGS_V2_INPUT,
   SETTINGS_V2_LIST_ROW_SUB,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_COLUMNS,
+  SETTINGS_V2_PROFILE_COLUMNS_FLUSH,
+  SETTINGS_V2_PROFILE_FOOTER,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_INLINE_ACTIONS,
+  SETTINGS_V2_PROFILE_INPUT,
+  SETTINGS_V2_PROFILE_PANEL_SECTION,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
+  SETTINGS_V2_TOGGLE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 export type TradingRulesPresentation = "legacy" | "settings-v2"
@@ -37,18 +48,29 @@ const LEGACY_LOADING = "text-sm text-gray-400"
 export function tradingRulesChrome(presentation: TradingRulesPresentation) {
   const v2 = presentation === "settings-v2"
   return {
-    input: v2 ? SETTINGS_V2_INPUT : LEGACY_INPUT,
-    buttonSecondary: v2 ? SETTINGS_V2_BTN_SECONDARY : LEGACY_BUTTON,
-    buttonPrimary: v2 ? SETTINGS_V2_BTN_PRIMARY : LEGACY_PRIMARY_BTN,
-    section: v2
-      ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} space-y-4`
-      : LEGACY_SECTION,
-    sectionTitle: v2 ? SETTINGS_V2_GROUP_TITLE : LEGACY_SECTION_TITLE,
+    input: v2 ? `${SETTINGS_V2_INPUT} ${SETTINGS_V2_PROFILE_INPUT}` : LEGACY_INPUT,
+    buttonSecondary: v2 ? `${SETTINGS_V2_BTN_SECONDARY} px-3 py-1.5 text-xs` : LEGACY_BUTTON,
+    buttonPrimary: v2 ? `${SETTINGS_V2_BTN_PRIMARY} px-3 py-2 text-sm` : LEGACY_PRIMARY_BTN,
+    outerShell: v2
+      ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`
+      : "",
+    section: v2 ? "tt-settings-v2-trading-rules-section min-w-0" : LEGACY_SECTION,
+    panelSection: v2 ? SETTINGS_V2_PROFILE_PANEL_SECTION : "",
+    sectionTitle: v2 ? SETTINGS_V2_PROFILE_SECTION_HEADING : LEGACY_SECTION_TITLE,
+    sectionFields: v2 ? "tt-settings-v2-trading-rules-fields" : "space-y-4",
+    columns: v2
+      ? `${SETTINGS_V2_PROFILE_COLUMNS} ${SETTINGS_V2_PROFILE_COLUMNS_FLUSH}`
+      : "",
+    numGrid: v2 ? "tt-settings-v2-trading-rules-num-grid" : "",
     saveBar: v2
       ? `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD} flex flex-wrap items-center justify-between gap-3`
       : LEGACY_SAVE_BAR,
+    saveFooter: v2 ? SETTINGS_V2_PROFILE_FOOTER : LEGACY_SAVE_BAR,
+    saveFooterActions: v2 ? SETTINGS_V2_PROFILE_INLINE_ACTIONS : "flex flex-wrap gap-2",
     saveBarMessage: v2 ? SETTINGS_V2_BODY_MUTED : "text-sm text-gray-300",
-    lede: v2 ? "tt-settings-v2-section-lede m-0" : LEGACY_LEDE,
+    lede: v2 ? "sr-only" : LEGACY_LEDE,
+    inputCompact: v2 ? `${SETTINGS_V2_INPUT} ${SETTINGS_V2_PROFILE_INPUT}` : "",
+    toggleStack: v2 ? SETTINGS_V2_TOGGLE_STACK : "",
     error: v2 ? SETTINGS_V2_ERROR : LEGACY_ERROR,
     inlineError: v2
       ? `${SETTINGS_V2_HELP} tt-settings-v2-help--warn`
