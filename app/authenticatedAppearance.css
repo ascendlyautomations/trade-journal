@@ -872,61 +872,20 @@ html[data-tt-appearance="light"] :is([data-tt-app], [role="dialog"]:not([aria-la
   color: var(--tt-on-accent);
 }
 
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-strip,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-strip,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-chip,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-chip,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin-chip,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin-chip,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-psych-metric,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-psych-metric {
+/* Dashboard — tokenized in dashboardCanvas.css; reinforce surfaces for legacy glass class stacks. */
+html[data-tt-appearance] [data-tt-dashboard-canvas] :is(
+    .tt-dash-strip,
+    .tt-dash-chip,
+    .tt-dash-checkin,
+    .tt-dash-checkin-chip,
+    .tt-dash-psych-metric
+  ) {
   border-color: var(--tt-border);
-  background: var(--tt-surface);
+  background: var(--tt-surface-nested);
 }
 
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-strip-cell + .tt-dash-strip-cell,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-strip-cell + .tt-dash-strip-cell {
-  border-left-color: var(--tt-border);
-}
-
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] :is(.tt-dash-label, .tt-dash-section-title),
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] :is(.tt-dash-label, .tt-dash-section-title) {
-  color: var(--tt-accent);
-}
-
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-value,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-value,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin h2,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin h2,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin h3,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin h3,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin-chip .tabular-nums,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin-chip .tabular-nums,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-psych-metric .tabular-nums,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-psych-metric .tabular-nums {
-  color: var(--tt-text);
-}
-
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-value-pos,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-value-pos {
-  color: var(--tt-positive);
-}
-
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-value-neg,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-value-neg {
-  color: var(--tt-negative);
-}
-
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-section-subtitle {
-  color: var(--tt-text-label);
-}
-
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-section-subtitle,
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-checkin p,
-html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin p {
-  color: var(--tt-text-tertiary);
+html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-strip-cell + .tt-dash-strip-cell {
+  border-left-color: var(--tt-border-subtle);
 }
 
 html[data-tt-appearance="dark"] [data-tt-app] .border-emerald-400\/50.bg-emerald-500\/20,

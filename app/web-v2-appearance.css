@@ -3,6 +3,15 @@
  * Active when html[data-tt-appearance] is set (see lib/webAppearance.ts).
  * Bridges --tt-* to Tailwind semantic vars (--background, --accent, …) for shared UI primitives.
  * Legacy page-specific rules remain in authenticatedAppearance.css until per-page IMP migration.
+ *
+ * Semantic color contract (see lib/webAppearance/semanticColorContract.ts):
+ * - Page / section / card / subsection headings → --tt-text (weight/size for hierarchy)
+ * - Metric & field labels → --tt-text-secondary
+ * - Descriptions → --tt-text-secondary or --tt-text-muted
+ * - Standard metric values & neutral P/L → --tt-text
+ * - Signed P/L → --tt-positive / --tt-negative
+ * - Primary actions & selected chrome → --tt-accent (+ --tt-on-accent)
+ * - Surfaces → --tt-page / --tt-surface / --tt-surface-nested; borders → --tt-border
  */
 
 html[data-tt-appearance] {
@@ -617,7 +626,7 @@ html[data-tt-appearance] body {
   font-weight: var(--tt-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--tt-text-tertiary);
+  color: var(--tt-text);
 }
 
 .tt-v2-body {
