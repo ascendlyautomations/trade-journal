@@ -30,6 +30,11 @@ import type { Database } from "@/lib/database.types"
 import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { getStripeServer } from "@/lib/stripeServer"
 import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
+import { assertWebStripeCheckoutAllowed } from "@/lib/server/webStripeCheckoutGuard"
+import {
+  stripeCheckoutCancelUrl,
+  stripeCheckoutSuccessUrl,
+} from "@/lib/checkoutReturnUrls"
 
 export const runtime = "nodejs"
 
@@ -95,6 +100,15 @@ export async function POST(req: Request) {
       )
       return Response.json({ error: "Unauthorized" }, { status: 401 })
     }
+
+    const checkoutGuard = await assertWebStripeCheckoutAllowed(supabase, user.id)
+    if (!checkoutGuard.allowed) {
+      return Response.json(
+        { error: checkoutGuard.error, code: checkoutGuard.code },
+        { status: checkoutGuard.status }
+      )
+    }
+
     const userEmail = user.email ?? undefined
 
     let referralCodeFromBody: string | null = null
@@ -406,8 +420,8 @@ export async function POST(req: Request) {
           quantity: 1,
         },
       ],
-      success_url: `${baseUrl}/dashboard?checkout=success`,
-      cancel_url: `${baseUrl}/finish-trial`,
+      success_url: stripeCheckoutSuccessUrl(req),
+      cancel_url: stripeCheckoutCancelUrl(req),
       metadata: {
         user_id: user.id,
         userId: user.id,

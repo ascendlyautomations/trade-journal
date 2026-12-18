@@ -101,10 +101,7 @@ import {
   dispatchGettingStartedSignalsRefresh,
   notifyGettingStartedChecklistMaybeCompleted,
 } from "@/lib/gettingStartedProgressSync"
-import {
-  markStripeReconciliationPending,
-  subscribeStripeReconciliationComplete,
-} from "@/lib/stripeReconciliation"
+import { subscribeStripeReconciliationComplete } from "@/lib/stripeReconciliation"
 import { auditLogDashboardMounted } from "@/lib/onboardingChecklistAudit"
 import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 import { useUserProfile } from "@/lib/UserProfileProvider"
@@ -631,15 +628,8 @@ export default function Dashboard() {
     if (typeof window === "undefined") return
     const params = new URLSearchParams(window.location.search)
     if (params.get("checkout") !== "success") return
-
-    if (user?.id) {
-      markStripeReconciliationPending(user.id)
-    }
-
-    const url = new URL(window.location.href)
-    url.searchParams.delete("checkout")
-    window.history.replaceState({}, "", `${url.pathname}${url.search}`)
-  }, [user?.id])
+    window.location.replace("/checkout/success")
+  }, [])
 
   useEffect(() => {
     if (typeof window === "undefined") return
