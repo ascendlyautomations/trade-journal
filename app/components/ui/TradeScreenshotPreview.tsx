@@ -27,7 +27,7 @@ export default function TradeScreenshotPreview({
       preset="trade-thumb"
       displayMode={displayMode}
       alt={alt}
-      className={`mt-4 ${className}`}
+      className={className}
       imageClassName="rounded-lg"
       onClick={() => onOpenFull(fullSrc)}
     />

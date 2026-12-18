@@ -3786,6 +3786,7 @@ export type Database = {
           use_free_tier: boolean
           username: string | null
           username_change_count: number
+          web_appearance_preferences: Json | null
         }
         Insert: {
           avatar_url?: string | null
@@ -3855,6 +3856,7 @@ export type Database = {
           use_free_tier?: boolean
           username?: string | null
           username_change_count?: number
+          web_appearance_preferences?: Json | null
         }
         Update: {
           avatar_url?: string | null
@@ -3924,6 +3926,7 @@ export type Database = {
           use_free_tier?: boolean
           username?: string | null
           username_change_count?: number
+          web_appearance_preferences?: Json | null
         }
         Relationships: [
           {

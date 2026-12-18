@@ -27,27 +27,36 @@ import {
   HelpCircle,
   LogOut,
   Palette,
+  PlayCircle,
   Settings,
   Star,
   UserCircle,
   type LucideIcon,
 } from "lucide-react"
+import { useContextualTourOptional } from "@/lib/contextualTour/ContextualTourProvider"
+import { isNativeIos } from "@/lib/nativePlatform"
 import {
   readWebAppearance,
   writeWebAppearance,
   type WebAppearance,
   WEB_APPEARANCE_CHANGE_EVENT,
 } from "@/lib/webAppearance"
+import { requestOpenCustomAppearanceEditor } from "@/lib/webAppearance/openCustomEditor"
 import { cn } from "@/app/components/ui/cn"
 
 type Props = {
   align?: "left" | "right"
 }
 
-const APPEARANCE_OPTIONS: { id: WebAppearance; label: string }[] = [
-  { id: "dark", label: "Dark" },
-  { id: "light", label: "Light" },
-  { id: "og", label: "TradeTraxs OG" },
+type AppearanceMenuOption =
+  | { kind: "preset"; id: WebAppearance; label: string }
+  | { kind: "custom"; id: "custom"; label: string }
+
+const APPEARANCE_OPTIONS: AppearanceMenuOption[] = [
+  { kind: "preset", id: "dark", label: "Dark" },
+  { kind: "preset", id: "light", label: "Light" },
+  { kind: "preset", id: "og", label: "TradeTraxs OG" },
+  { kind: "custom", id: "custom", label: "Custom" },
 ]
 
 type MenuPosition = {
@@ -88,6 +97,9 @@ export default function AppAccountDropdown({ align = "right" }: Props) {
       : null
 
   const affiliateMenuItem = resolveAffiliateMenuItem(profile?.referral_code)
+  const tour = useContextualTourOptional()
+  const hideWalkthroughOnNativeIos =
+    typeof window !== "undefined" && isNativeIos()
 
   const closeMenu = useCallback(() => {
     setOpen(false)
@@ -252,6 +264,20 @@ export default function AppAccountDropdown({ align = "right" }: Props) {
             aria-hidden
           />
         </button>
+        {tour && !hideWalkthroughOnNativeIos ? (
+          <button
+            type="button"
+            className={NAV_ACCOUNT_MENU_ITEM}
+            role="menuitem"
+            onClick={() => {
+              closeMenu()
+              tour?.beginReplay()
+            }}
+          >
+            <AccountMenuIcon icon={PlayCircle} />
+            App Walkthrough
+          </button>
+        ) : null}
         <div className={NAV_DIVIDER} role="separator" />
         <button
           type="button"
@@ -328,24 +354,49 @@ export default function AppAccountDropdown({ align = "right" }: Props) {
           minWidth: appearanceMenuPosition.width,
         }}
       >
-        {APPEARANCE_OPTIONS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={appearance === option.id}
-            className={cn(
-              NAV_ACCOUNT_MENU_ITEM,
-              appearance === option.id && "bg-accent-soft text-foreground"
-            )}
-            onClick={() => {
-              writeWebAppearance(option.id)
-              setAppearance(option.id)
-            }}
-          >
-            <span className="pl-[1.625rem]">{option.label}</span>
-          </button>
-        ))}
+        {APPEARANCE_OPTIONS.map((option) => {
+          if (option.kind === "custom") {
+            const selected = appearance === "custom"
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={selected}
+                className={cn(
+                  NAV_ACCOUNT_MENU_ITEM,
+                  selected && "bg-accent-soft text-foreground",
+                )}
+                onClick={() => {
+                  requestOpenCustomAppearanceEditor()
+                  closeMenu()
+                  router.push("/settings#appearance")
+                }}
+              >
+                <span className="pl-[1.625rem]">{option.label}</span>
+              </button>
+            )
+          }
+          const selected = appearance === option.id
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={selected}
+              className={cn(
+                NAV_ACCOUNT_MENU_ITEM,
+                selected && "bg-accent-soft text-foreground",
+              )}
+              onClick={() => {
+                writeWebAppearance(option.id)
+                setAppearance(option.id)
+              }}
+            >
+              <span className="pl-[1.625rem]">{option.label}</span>
+            </button>
+          )
+        })}
         <div className={NAV_DIVIDER} role="separator" />
         <button
           type="button"

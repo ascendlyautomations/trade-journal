@@ -185,14 +185,14 @@
 
 [data-tt-profile-v2] .tt-profile-v2-create-menu-icon {
   display: flex;
-  height: 2rem;
-  width: 2rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: var(--tt-radius-md);
-  border: 1px solid var(--tt-border-subtle);
-  background-color: var(--tt-surface-nested);
+  color: var(--tt-text-muted);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-create-menu-item:hover .tt-profile-v2-create-menu-icon {
+  color: var(--tt-text);
 }
 
 /* —— Follow button (profile header) —— */

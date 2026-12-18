@@ -68,7 +68,7 @@ export default function CopyTradeTradesPageAccounts({
   if (lines.length === 0) return null
 
   return (
-    <ul className={`space-y-0.5 text-xs text-gray-300 md:text-sm ${className}`}>
+    <ul className={`space-y-0.5 text-xs md:text-sm ${className}`}>
       {lines.map((line) => (
         <li key={line} className="truncate">
           {line}
