@@ -47,16 +47,42 @@ export function writeWebAppearancePreferencesLocal(prefs: WebAppearancePreferenc
   }
 }
 
+function isValidDerivedVars(vars: Record<string, string> | null | undefined): vars is Record<string, string> {
+  if (!vars || typeof vars !== "object") return false
+  const page = vars["--tt-page"]
+  const text = vars["--tt-text"]
+  return typeof page === "string" && page.length > 0 && typeof text === "string" && text.length > 0
+}
+
 export function readDerivedCustomVars(): Record<string, string> | null {
   if (typeof window === "undefined") return null
   try {
     const raw = window.localStorage.getItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Record<string, string>
-    return typeof parsed === "object" && parsed ? parsed : null
+    return isValidDerivedVars(parsed) ? parsed : null
   } catch {
     return null
   }
+}
+
+/** Rebuild custom derived CSS vars from prefs when cache is missing or invalid. */
+export function ensureDerivedCustomVars(
+  prefs?: WebAppearancePreferencesV1,
+  options?: { persist?: boolean },
+): Record<string, string> | null {
+  const resolved = prefs ?? readWebAppearancePreferences()
+  if (resolved.mode !== "custom") return null
+  const cached = readDerivedCustomVars()
+  if (cached) return cached
+  const vars = deriveCustomAppearanceCssVars(
+    resolved.custom.tokens,
+    resolved.custom.basePreset,
+  )
+  if (options?.persist !== false && typeof window !== "undefined" && window.localStorage) {
+    window.localStorage.setItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY, JSON.stringify(vars))
+  }
+  return vars
 }
 
 export function setAppearanceModePreservingCustom(

@@ -82,13 +82,24 @@ test("native shell never receives an appearance", () => {
   assert.equal(appearanceForPath("/dashboard", "og", { native: true }), null)
 })
 
-function runBoot(pathname: string, stored: string | null, native = false) {
+function runBoot(
+  pathname: string,
+  stored: string | null,
+  native = false,
+  storage?: Record<string, string>,
+) {
   const attrs = new Map<string, string>()
+  const styles = new Map<string, string>()
   const meta = {
     content: "#0b1f3a",
     setAttribute(key: string, value: string) {
       if (key === "content") this.content = value
     },
+  }
+  const store = new Map<string, string>()
+  if (stored != null) store.set("tt-web-appearance", stored)
+  if (storage) {
+    for (const [k, v] of Object.entries(storage)) store.set(k, v)
   }
   const context = {
     document: {
@@ -99,12 +110,20 @@ function runBoot(pathname: string, stored: string | null, native = false) {
         setAttribute: (key: string, value: string) => attrs.set(key, value),
         removeAttribute: (key: string) => attrs.delete(key),
         getAttribute: (key: string) => attrs.get(key) ?? null,
+        style: {
+          colorScheme: "",
+          setProperty: (key: string, value: string) => styles.set(key, value),
+          getPropertyValue: (key: string) => styles.get(key) ?? "",
+        },
       },
       querySelector: () => meta,
     },
     location: { pathname },
     localStorage: {
-      getItem: () => stored,
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
     },
   }
   vm.createContext(context)
@@ -112,6 +131,7 @@ function runBoot(pathname: string, stored: string | null, native = false) {
   return {
     appearance: context.document.documentElement.getAttribute("data-tt-appearance"),
     themeColor: meta.content,
+    styles,
   }
 }
 
@@ -146,6 +166,34 @@ test("pre-hydration boot paints stored appearance on checkout and banned flows",
 
 test("pre-hydration boot skips the native shell", () => {
   assert.equal(runBoot("/dashboard", "light", true).appearance, null)
+})
+
+test("pre-hydration boot bootstraps custom from prefs when derived cache is missing", () => {
+  const prefs = JSON.stringify({
+    version: 1,
+    mode: "custom",
+    custom: {
+      basePreset: "dark",
+      tokens: {
+        page: "#b6cce2",
+        surface: "#e5d1d1",
+        accent: "#000000",
+        text: "#ff0000",
+        textSecondary: "#006aff",
+        border: "#006eff",
+        positive: "#058f38",
+        negative: "#ff0000",
+      },
+    },
+    activeSavedPresetId: null,
+  })
+  const result = runBoot("/dashboard", "custom", false, {
+    "tt-web-appearance-prefs": prefs,
+  })
+  assert.equal(result.appearance, "custom")
+  assert.equal(result.styles.get("--tt-page"), "#b6cce2")
+  assert.equal(result.styles.get("--tt-positive"), "#058f38")
+  assert.equal(result.themeColor, "#b6cce2")
 })
 
 test("appearance switching is a stored value change", () => {
