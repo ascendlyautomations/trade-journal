@@ -4,6 +4,31 @@
  * Values match app/(app)/trades/tradesNativeTheme.css.
  */
 
+/* —— Utility page shell (all breakpoints, appearance-driven) —— */
+html[data-tt-appearance] .tt-auth-utility-page {
+  background-color: var(--tt-page);
+  background-image: none;
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance] body:has(.tt-auth-utility-page) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> .tt-auth-utility-page)
+) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+html[data-tt-appearance="og"] .tt-auth-utility-page {
+  background-color: var(--tt-page);
+  background-image: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 45%,
+    #065f46 100%
+  );
+}
+
 @media (min-width: 1200px) {
   html[data-tt-appearance="dark"] :is(
     .tt-phase4-dark,
