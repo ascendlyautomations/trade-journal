@@ -137,7 +137,7 @@ export default function ConversationSettingsModal({
       title="Conversation Settings"
       size="md"
       belowNavbar
-      panelClassName="max-h-[calc(100vh-5rem)] overflow-hidden"
+      panelClassName="max-h-[calc(100vh-5rem)] overflow-hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--app-header-offset,0px)] max-lg:max-h-none max-lg:rounded-none max-lg:border-0 max-lg:pb-[max(0.75rem,var(--safe-area-bottom))]"
       bodyClassName="space-y-5"
     >
       <p className="text-sm text-gray-400">

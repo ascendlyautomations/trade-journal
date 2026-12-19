@@ -39,5 +39,5 @@ Phase 3 aligns Feed, Profile, Stories, Clips, and create flows with the Phase 0�
 ## Remaining follow-ups
 
 - Profile trade/post **card** copy-trade WIP in workspace (gallery cards, `page.tsx`) — not fully staged in Phase 3 profile commit to avoid overlapping unrelated WIP.
-- **`useProfileTabSwipe` / pagination** helpers still use 767px in places; consider aligning to `MOBILE_WEB_SHELL_MEDIA` in a focused pass.
+- ~~Profile pagination / shell viewport~~ — addressed in Phase 4 (`profileTradesPagination`, profile page shell viewport).
 - Systematic before/after screenshots per route at all listed widths (stored under `docs/audit/screenshots/` when captured).
