@@ -22,6 +22,7 @@ import {
   dashboardHeroShowcaseProps,
   scorecardShowcaseResult,
 } from "./presentationFixtures"
+import PresentationSurfaceShowcase from "./PresentationSurfaceShowcase"
 
 const noop = () => {}
 
@@ -171,6 +172,8 @@ export default function PresentationProductionShowcase() {
           />
         </section>
       </section>
+
+      <PresentationSurfaceShowcase />
 
       <section className="space-y-3" data-testid="showcase.feed">
         <PresentationHeading level="section-heading">

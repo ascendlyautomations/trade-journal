@@ -75,6 +75,16 @@ export const PRESENTATION_NESTED_SURFACE_CLASS =
 /** DOM attribute values for `data-tt-pres-surface-level` (page / card / nested). */
 export const PRESENTATION_SURFACE_LEVEL_ATTR = "data-tt-pres-surface-level" as const
 
+export const PRESENTATION_SURFACE_LEVEL_CARD = "card" as const
+export const PRESENTATION_SURFACE_LEVEL_NESTED = "nested" as const
+
+/**
+ * Primary L1 mobile card shell (pairs with `v2LegacyGlassSurfaceHierarchy.css` hook
+ * `.tt-mobile-web-primary-card`).
+ */
+export const MOBILE_WEB_PRIMARY_CARD_SURFACE_CLASS =
+  "tt-mobile-web-primary-card rounded-[14px] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] shadow-[var(--tt-shadow-card)]"
+
 export const PRESENTATION_SELECTED_SURFACE_CLASS =
   "bg-[color:var(--tt-selected)]"
 

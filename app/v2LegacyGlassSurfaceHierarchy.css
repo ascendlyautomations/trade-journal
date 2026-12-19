@@ -1,0 +1,195 @@
+/**
+ * Shared Web V2 surface hierarchy — legacy Tailwind glass neutralization.
+ *
+ * Ownership (see lib/webAppearance/presentationCssOwnership.md):
+ * - L0 page: --tt-page on route shells (not defined here).
+ * - L1 primary: --tt-surface on standalone cards / widgets.
+ * - L2 nested: --tt-surface-nested on insets inside L1 only.
+ * - Transparent: layout wrappers without card classes (no rules here).
+ * - Specialized: inputs, bubbles, sidebars — route canvas or component tokens.
+ *
+ * Imported from web-v2-appearance.css after --tt-* tokens are defined.
+ * Pair with removal of blanket `.bg-white/* → nested !important` in *V2Canvas.css.
+ */
+
+html[data-tt-appearance] :is(
+  [data-tt-dashboard-v2],
+  [data-tt-dashboard-canvas],
+  [data-tt-trades-v2],
+  [data-tt-feed-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2],
+  [data-tt-settings-v2],
+  [data-tt-messages-v2],
+  [data-tt-explore-v2],
+  [data-tt-trade-rooms-v2],
+  [data-tt-vault-v2],
+  [data-tt-backtest-v2],
+  [data-tt-calendar-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-profile-v2],
+  [data-tt-auth-utility-v2],
+  [data-tt-import-v2],
+  [data-tt-achievements-v2],
+  [data-tt-streaks-v2],
+  [data-tt-withdrawals-v2],
+  [data-tt-analyst-v2],
+  [data-tt-expense-tracker-v2],
+  [data-tt-activity-v2],
+  [data-tt-create-v2],
+  [data-tt-trade-detail-v2],
+  [data-tt-presentation-root]
+) {
+  --tt-v2-hierarchy-active: 1;
+}
+
+/* —— L1 semantic primary surfaces (explicit tokens beat legacy glass utilities) —— */
+html[data-tt-appearance] :is(
+  [data-tt-pres-surface-level="card"],
+  .tt-trades-v2-trade-card,
+  .tt-backtest-v2-card,
+  .tt-psych-v2-card,
+  .tt-psych-v2-overview-card,
+  .tt-psych-v2-insight-card,
+  .tt-feed-v2-social-card,
+  .tt-feed-v2-trade-card,
+  .tt-explore-v2-panel,
+  .tt-explore-v2-trader-card,
+  .tt-explore-v2-discovery-card,
+  .tt-scorecard-v2-card,
+  .tt-settings-v2-card,
+  .tt-settings-v2-profile-card,
+  .tt-dash-v2-equity-card,
+  .tt-dash-v2-perf-card,
+  .tt-dash-v2-quick-action-card,
+  .tt-dash-insight-shell,
+  .tt-dash-insight-panel,
+  .tt-feed-v2-rail-panel,
+  .tt-messages-v2-thread-panel,
+  .tt-calendar-v2-panel,
+  .tt-auth-utility-card,
+  .tt-mobile-web-primary-card
+) {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* L1 + co-located legacy bg utilities (regression: semantic surface must win) */
+html[data-tt-appearance]
+  :is(
+    [data-tt-pres-surface-level="card"],
+    .tt-trades-v2-trade-card,
+    .tt-scorecard-v2-card,
+    .tt-psych-v2-card,
+    .tt-settings-v2-card,
+    .tt-mobile-web-primary-card
+  ):is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.03\], .bg-white\/\[0\.08\]) {
+  background-color: var(--tt-surface);
+  background-image: none;
+}
+
+/* —— L1 legacy glass card shells (standalone widget roots) —— */
+html[data-tt-appearance] :is(
+  [data-tt-dashboard-v2],
+  [data-tt-dashboard-canvas],
+  [data-tt-trades-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2],
+  [data-tt-settings-v2],
+  [data-tt-messages-v2],
+  [data-tt-explore-v2],
+  [data-tt-trade-rooms-v2],
+  [data-tt-vault-v2],
+  [data-tt-backtest-v2],
+  [data-tt-calendar-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-profile-v2],
+  [data-tt-withdrawals-v2],
+  [data-tt-analyst-v2],
+  [data-tt-expense-tracker-v2],
+  [data-tt-activity-v2],
+  [data-tt-create-v2],
+  [data-tt-import-v2],
+  [data-tt-achievements-v2],
+  [data-tt-streaks-v2]
+)
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10,
+html[data-tt-appearance] :is(
+  [data-tt-dashboard-v2],
+  [data-tt-dashboard-canvas],
+  [data-tt-trades-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-settings-v2],
+  [data-tt-messages-v2],
+  [data-tt-explore-v2],
+  [data-tt-trade-rooms-v2],
+  [data-tt-vault-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-profile-v2],
+  [data-tt-withdrawals-v2],
+  [data-tt-create-v2]
+)
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5 {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* —— L2 insets inside L1 (semantic or legacy shell) —— */
+html[data-tt-appearance]
+  :is(
+    [data-tt-pres-surface-level="card"],
+    .tt-trades-v2-trade-card,
+    .tt-backtest-v2-card,
+    .tt-psych-v2-card,
+    .tt-scorecard-v2-card,
+    .tt-settings-v2-card,
+    .tt-feed-v2-social-card,
+    .tt-explore-v2-panel,
+    .tt-dash-v2-equity-card,
+    .tt-dash-v2-perf-card
+  )
+  :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.03\], .bg-white\/15):not(
+    :is(
+      [data-tt-pres-surface-level="card"],
+      .tt-trades-v2-trade-card,
+      .tt-psych-v2-card,
+      .tt-scorecard-v2-card,
+      .tt-settings-v2-card
+    )
+  ),
+html[data-tt-appearance] :is([data-tt-dashboard-v2], [data-tt-dashboard-canvas])
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10,
+html[data-tt-appearance] :is([data-tt-dashboard-v2], [data-tt-dashboard-canvas])
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
+html[data-tt-appearance] :is([data-tt-dashboard-v2], [data-tt-dashboard-canvas])
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
+html[data-tt-appearance] :is([data-tt-dashboard-v2], [data-tt-dashboard-canvas])
+  :is(section, div).rounded-xl.border.border-white\/10
+  :is(.bg-white\/10, .bg-white\/5) {
+  border-color: var(--tt-border-subtle);
+  background-color: var(--tt-surface-nested);
+  box-shadow: none;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* V1-only insight shells on non-V2 dashboard canvas stay nested when not standalone */
+html[data-tt-appearance]
+  [data-tt-dashboard-canvas]:not([data-tt-dashboard-v2])
+  :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10) {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+}

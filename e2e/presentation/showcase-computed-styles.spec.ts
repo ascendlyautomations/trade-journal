@@ -202,12 +202,74 @@ async function expectColorRole(
 
 async function expectSurfaceBackground(
   locator: ReturnType<Page["locator"]>,
-  cssVar: "--tt-surface" | "--tt-surface-nested",
+  cssVar: "--tt-surface" | "--tt-surface-nested" | "--tt-page",
   label: string,
 ) {
   const expected = await tokenBackgroundOnElement(locator, cssVar)
   const actual = await locator.evaluate((el) => getComputedStyle(el).backgroundColor)
   expectRgbClose(actual, expected, label, 12)
+}
+
+async function expectTransparentStructuralSurface(
+  page: Page,
+  locator: ReturnType<Page["locator"]>,
+  label: string,
+) {
+  const actual = await locator.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const surface = await tokenBackground(page, "--tt-surface")
+  if (!/rgba?\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(actual)) {
+    const pageBg = await tokenBackground(page, "--tt-page")
+    expect(actual, `${label} not primary surface`).not.toBe(surface)
+    expectRgbClose(actual, pageBg, `${label} matches page or inherits`, 12)
+  }
+}
+
+async function assertSurfaceHierarchyFixtures(page: Page) {
+  await page.getByTestId("showcase.surface-families").scrollIntoViewIfNeeded()
+
+  await expectSurfaceBackground(
+    page.getByTestId("showcase.trades").locator(".tt-trades-v2-trade-card").first(),
+    "--tt-surface",
+    "trades list card",
+  )
+  await expectSurfaceBackground(
+    page.getByTestId("presentation.explore.primary-panel"),
+    "--tt-surface",
+    "explore panel",
+  )
+  await expectSurfaceBackground(
+    page.getByTestId("presentation.settings.primary-card"),
+    "--tt-surface",
+    "settings card",
+  )
+  await expectSurfaceBackground(
+    page.getByTestId("showcase.psychology").getByTestId("psychologyCoach.summary"),
+    "--tt-surface",
+    "psychology summary card",
+  )
+  await expectSurfaceBackground(
+    page.getByTestId("presentation.card-with-legacy-bg"),
+    "--tt-surface",
+    "AppCard with legacy bg utility",
+  )
+  await expectSurfaceBackground(
+    page.getByTestId("presentation.nested-in-legacy-parent"),
+    "--tt-surface-nested",
+    "nested tile inside AppCard",
+  )
+  await expectTransparentStructuralSurface(
+    page,
+    page.getByTestId("presentation.dashboard.transparent-stack"),
+    "dashboard layout stack",
+  )
+  await expectSurfaceBackground(
+    page
+      .getByTestId("showcase.feed.surface-ref")
+      .locator(":is(.tt-feed-v2-social-card, .tt-feed-v2-trade-card)")
+      .first(),
+    "--tt-surface",
+    "feed post card",
+  )
 }
 
 async function expectTextActionContrast(
@@ -448,6 +510,8 @@ for (const appearanceCase of CASES) {
       "legacy glass nested dashboard tile",
     )
 
+    await assertSurfaceHierarchyFixtures(page)
+
     const profitFactor = page.getByTestId("dashboard.profit-factor-value")
     const heroHost = page.getByTestId("showcase.dashboard.hero")
     const profitFactorColor = await profitFactor.evaluate((el) => getComputedStyle(el).color)
@@ -488,3 +552,26 @@ for (const appearanceCase of CASES) {
     })
   })
 }
+
+test.describe("surface hierarchy — mobile width", () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  for (const appearanceCase of CASES) {
+    const slug = caseSlug(appearanceCase)
+
+    test(`mobile surfaces — ${slug}`, async ({ page }) => {
+      await applyAppearance(page, appearanceCase)
+      await page.getByTestId("showcase.mobile-shell").scrollIntoViewIfNeeded()
+      await expectSurfaceBackground(
+        page.getByTestId("presentation.mobile.page-shell"),
+        "--tt-page",
+        "mobile page shell (390px)",
+      )
+      await expectSurfaceBackground(
+        page.getByTestId("presentation.mobile.primary-card"),
+        "--tt-surface",
+        "mobile primary card (390px)",
+      )
+    })
+  }
+})
