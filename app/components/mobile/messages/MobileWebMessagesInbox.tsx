@@ -77,15 +77,15 @@ function TradeRoomRow({ room }: { room: MobileWebInboxTradeRoom }) {
     <Link
       href={href}
       prefetch={false}
-      className="tt-messages-v2-trade-room-row mx-1 flex min-h-11 items-center gap-3 px-2 py-2"
+      className="tt-messages-v2-row tt-messages-v2-trade-room-row"
     >
       <ProfileAvatarImg
         src={room.image_url}
-        className="h-[52px] w-[52px] shrink-0"
+        className="h-10 w-10 shrink-0 rounded-full object-cover max-lg:h-[52px] max-lg:w-[52px]"
       />
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-[16px] font-semibold ${TEXT}`}>{room.name}</p>
-        <p className={`truncate text-[13px] ${MUTED}`}>
+        <p className="tt-messages-v2-row-name truncate">{room.name}</p>
+        <p className="tt-messages-v2-row-preview truncate">
           {room.is_private ? "Private" : "Public"}
           {room.description ? ` · ${room.description}` : ""}
         </p>
