@@ -181,9 +181,9 @@ function PropfirmPageShell({ children }: { children: ReactNode }) {
   return (
     <div
       data-tt-propfirm-v2
-      className="tt-propfirm-mode tt-propfirm-v2-page w-full px-3 pb-3 pt-0 md:pb-10 max-md:px-3 max-md:pb-3"
+      className="tt-propfirm-mode tt-propfirm-v2-page w-full px-3 pb-3 pt-0 md:pb-10 max-lg:px-3 max-lg:pb-3"
     >
-      <div className="relative z-0 mx-auto mt-4 flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-1 md:mt-5 md:px-6 xl:px-8 2xl:px-12 max-md:mt-1 max-md:gap-3 max-md:px-0">
+      <div className="relative z-0 mx-auto mt-4 flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-1 md:mt-5 md:px-6 xl:px-8 2xl:px-12 max-lg:mt-1 max-lg:gap-3 max-lg:px-0">
         {children}
       </div>
     </div>
@@ -1244,7 +1244,7 @@ export default function PropFirmPage() {
       }}
       placeholder="Select Account"
       options={accountSelectOptions}
-      triggerClassName={`${ACCOUNT_DROPDOWN_TRIGGER_COMPACT_CLASS} tt-propfirm-v2-toolbar-select max-md:h-11 max-md:min-h-11`}
+      triggerClassName={`${ACCOUNT_DROPDOWN_TRIGGER_COMPACT_CLASS} tt-propfirm-v2-toolbar-select max-lg:h-11 max-lg:min-h-11`}
       menuClassName={`${SELECT_MENU_CLASS} tt-propfirm-account-menu`}
     />
   )

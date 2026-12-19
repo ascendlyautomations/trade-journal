@@ -47,7 +47,7 @@ export default function BacktestLabSortableTable({
 }: BacktestLabSortableTableProps) {
   if (!rows.length) {
     return (
-      <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-gray-400 max-md:px-3 max-md:py-5">
+      <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-gray-400 max-lg:px-3 max-lg:py-5">
         {emptyMessage}
       </p>
     )

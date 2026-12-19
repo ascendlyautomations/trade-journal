@@ -489,7 +489,7 @@ export default function PropFirmExpensesPageContent() {
     return (
       <div
         data-tt-expense-tracker-v2
-        className={`tt-expense-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
+        className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <EntitlementStatusNotice
           status={entitlementStatus}
@@ -504,13 +504,13 @@ export default function PropFirmExpensesPageContent() {
     return (
       <div
         data-tt-expense-tracker-v2
-        className={`tt-expense-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
+        className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <div className="tt-expense-v2-stack py-4">
           <header className="tt-expense-v2-toolbar">
             <div className="min-w-0 flex-1">
               <h1 className="tt-expense-v2-title lg:sr-only">Expense Tracker</h1>
-              <p className="tt-expense-v2-subtitle max-md:sr-only">
+              <p className="tt-expense-v2-subtitle max-lg:sr-only">
                 Track evaluations, funded payouts, business costs, and tax-ready exports.
               </p>
             </div>
@@ -532,7 +532,7 @@ export default function PropFirmExpensesPageContent() {
   return (
     <div
       data-tt-expense-tracker-v2
-      className={`tt-expense-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
+      className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
     >
       <div className="tt-expense-v2-stack">
         {previewReadOnly ? (

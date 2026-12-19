@@ -229,7 +229,7 @@ export default function ImportPageContent() {
       <FeedbackModal {...feedbackModalProps} />
       <div
         data-tt-import-v2
-        className={`tt-import-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
+        className={`tt-import-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <div className="tt-import-v2-stack">
           <header className="tt-import-v2-toolbar">

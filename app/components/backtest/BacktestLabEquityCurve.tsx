@@ -24,7 +24,7 @@ export default function BacktestLabEquityCurve({
 
   if (showEmpty) {
     const emptyBody = (
-      <div className="flex flex-col items-center px-2 py-6 text-center sm:py-8 max-md:py-5">
+      <div className="flex flex-col items-center px-2 py-6 text-center sm:py-8 max-lg:py-5">
         <p className="tt-backtest-v2-muted max-w-md text-sm leading-relaxed">
           Log backtest trades to chart cumulative P&amp;L for your current
           filters. Backtest data stays separate from live dashboard history.
