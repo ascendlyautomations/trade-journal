@@ -200,6 +200,16 @@ async function expectColorRole(
   expect(actual, label).toBe(expected)
 }
 
+async function expectSurfaceBackground(
+  locator: ReturnType<Page["locator"]>,
+  cssVar: "--tt-surface" | "--tt-surface-nested",
+  label: string,
+) {
+  const expected = await tokenBackgroundOnElement(locator, cssVar)
+  const actual = await locator.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expectRgbClose(actual, expected, label, 12)
+}
+
 async function expectTextActionContrast(
   page: Page,
   locator: ReturnType<Page["locator"]>,
@@ -377,7 +387,12 @@ for (const appearanceCase of CASES) {
     const secondaryBorder = await secondaryBtn.evaluate(
       (el) => getComputedStyle(el).borderTopColor,
     )
-    expect(secondaryBorder).toBe(await tokenColor(page, "--tt-border"))
+    expectRgbClose(
+      secondaryBorder,
+      await tokenColorOnElement(secondaryBtn, "--tt-border"),
+      "secondary button border",
+      2,
+    )
     expectRgbClose(
       secondaryBg,
       await tokenBackgroundOnElement(secondaryBtn, "--tt-surface-raised"),
@@ -391,7 +406,48 @@ for (const appearanceCase of CASES) {
       8,
     )
 
+    await expectSurfaceBackground(
+      page.getByTestId("presentation-spec-outer-card"),
+      "--tt-surface",
+      "AppCard standalone surface",
+    )
+    await expectSurfaceBackground(
+      page.getByTestId("presentation-spec-nested"),
+      "--tt-surface-nested",
+      "AppCard nested surface",
+    )
+
     await page.getByTestId("showcase.dashboard.hero").scrollIntoViewIfNeeded()
+    await expectSurfaceBackground(
+      page.getByTestId("showcase.dashboard.hero").locator(".tt-dash-v2-equity-card"),
+      "--tt-surface",
+      "dashboard hero equity card",
+    )
+    await expectSurfaceBackground(
+      page.getByTestId("showcase.dashboard.hero").locator(".tt-dash-v2-perf-card"),
+      "--tt-surface",
+      "dashboard hero performance card",
+    )
+    const perfPrimaryTile = page
+      .getByTestId("showcase.dashboard.hero")
+      .locator(".tt-dash-v2-perf-card > div.grid > div")
+      .first()
+    await expectSurfaceBackground(
+      perfPrimaryTile,
+      "--tt-surface-nested",
+      "performance overview metric tile",
+    )
+    await expectSurfaceBackground(
+      page.getByTestId("presentation.dashboard.legacy-standalone-card"),
+      "--tt-surface",
+      "legacy glass standalone dashboard card",
+    )
+    await expectSurfaceBackground(
+      page.getByTestId("presentation.dashboard.legacy-nested-tile"),
+      "--tt-surface-nested",
+      "legacy glass nested dashboard tile",
+    )
+
     const profitFactor = page.getByTestId("dashboard.profit-factor-value")
     const heroHost = page.getByTestId("showcase.dashboard.hero")
     const profitFactorColor = await profitFactor.evaluate((el) => getComputedStyle(el).color)

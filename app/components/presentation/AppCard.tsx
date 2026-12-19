@@ -25,6 +25,7 @@ export default function AppCard({
   return (
     <div
       className={cn(surface, stripSemanticColorClasses(className))}
+      data-tt-pres-surface-level={nested ? "nested" : "card"}
       data-testid={testId ?? (nested ? "presentation.nested-surface" : "presentation.card-surface")}
     >
       {children}

@@ -300,14 +300,38 @@
   padding: 0.875rem 1rem;
 }
 
-[data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .bg-white\/10,
-[data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .bg-white\/5,
-[data-tt-dashboard-v2] .tt-dash-v2-insights .bg-white\/10,
-[data-tt-dashboard-v2] .tt-dash-v2-insights .bg-white\/5,
-[data-tt-dashboard-v2] .tt-dash-desktop-lower .border-white\/10,
-[data-tt-dashboard-v2] .tt-dash-desktop-lower .bg-white\/10 {
+/* Level 1 — legacy glass shells (section or div) are standalone dashboard cards */
+[data-tt-dashboard-v2]
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10,
+[data-tt-dashboard-v2]
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
+[data-tt-dashboard-v2] .tt-dash-insight-shell,
+[data-tt-dashboard-v2] .tt-dash-insight-panel {
   border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface) !important;
+  box-shadow: var(--tt-shadow-card);
+  backdrop-filter: none;
+}
+
+/* Level 2 — inset legacy glass inside a Level-1 card shell */
+[data-tt-dashboard-v2]
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10,
+[data-tt-dashboard-v2]
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
+[data-tt-dashboard-v2]
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5
+  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
+[data-tt-dashboard-v2] :is(section, div).rounded-xl.border.border-white\/10 .bg-white\/10,
+[data-tt-dashboard-v2] :is(section, div).rounded-xl.border.border-white\/10 .bg-white\/5 {
+  border-color: var(--tt-border-subtle) !important;
   background-color: var(--tt-surface-nested) !important;
+  box-shadow: none;
+}
+
+[data-tt-dashboard-v2] .tt-dash-desktop-lower .border-white\/10 {
+  border-color: var(--tt-border-subtle) !important;
 }
 
 [data-tt-dashboard-v2] :is(.text-white, .text-gray-100):not(.tt-v2-btn-primary *):not([data-preserve-color]) {
@@ -328,7 +352,6 @@
   font-weight: var(--tt-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: var(--tt-leading-tight);
-  color: var(--tt-text);
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-perf-detail-grid {
@@ -351,7 +374,7 @@ html[data-tt-appearance="light"] [data-tt-dashboard-v2]
     [data-testid="dashboard.scorecard"],
     [data-testid="dashboard.tradingRulesCompliance"]
   ) {
-  background-color: #ffffff;
+  background-color: var(--tt-surface);
   border-color: var(--tt-border);
 }
 
@@ -460,9 +483,9 @@ html[data-tt-appearance="og"]
   background-color: var(--tt-positive-soft);
 }
 
-/* —— Insight / lower-dashboard legacy class stacks (Phase 3) —— */
-[data-tt-dashboard-v2] :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10),
-[data-tt-dashboard-canvas] :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10) {
+/* —— Insight / lower-dashboard legacy class stacks —— */
+[data-tt-dashboard-canvas]:not([data-tt-dashboard-v2])
+  :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10) {
   border-color: var(--tt-border);
   background-color: var(--tt-surface-nested);
 }

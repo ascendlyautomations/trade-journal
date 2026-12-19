@@ -72,6 +72,9 @@ export const PRESENTATION_CARD_SURFACE_CLASS =
 export const PRESENTATION_NESTED_SURFACE_CLASS =
   "rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)]"
 
+/** DOM attribute values for `data-tt-pres-surface-level` (page / card / nested). */
+export const PRESENTATION_SURFACE_LEVEL_ATTR = "data-tt-pres-surface-level" as const
+
 export const PRESENTATION_SELECTED_SURFACE_CLASS =
   "bg-[color:var(--tt-selected)]"
 

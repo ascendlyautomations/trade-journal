@@ -141,6 +141,25 @@ export default function PresentationProductionShowcase() {
         <div className="max-w-5xl">
           <DashboardV2HeroPerformance {...dashboardHeroShowcaseProps(1280.55)} />
         </div>
+        <div
+          className="tt-dash-v2-charts-mosaic max-w-md pt-4"
+          data-testid="showcase.dashboard.mosaic-fixture"
+        >
+          <section
+            className="rounded-xl border border-white/10 bg-white/10"
+            data-testid="presentation.dashboard.legacy-standalone-card"
+          >
+            <h3 className="px-4 pt-3 text-sm font-semibold text-white">
+              Mosaic widget (fixture)
+            </h3>
+            <div
+              className="mx-4 mb-4 mt-2 rounded-lg border border-white/10 bg-white/5 p-3"
+              data-testid="presentation.dashboard.legacy-nested-tile"
+            >
+              <p className="text-xs text-gray-400">Inset metric tile</p>
+            </div>
+          </section>
+        </div>
         <section className="space-y-3 pt-6" data-testid="showcase.scorecard">
           <PresentationHeading level="section-heading">
             Production — Scorecard section

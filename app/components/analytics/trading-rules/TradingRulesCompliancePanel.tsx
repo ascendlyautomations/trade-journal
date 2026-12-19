@@ -3,7 +3,18 @@
 import Link from "next/link"
 import { useMemo, useState } from "react"
 import type { TradingRulesComplianceAnalytics } from "@/lib/analytics/tradingRulesComplianceAnalytics"
-import { dashboardInsightCardClass } from "@/app/components/dashboard/dashboardInsightStyles"
+import {
+  dashV2Card,
+  dashV2CardNested,
+  dashV2Label,
+  dashV2LinkAction,
+} from "@/app/components/dashboard/v2/dashboardV2Styles"
+import {
+  TT_FINANCIAL_NEGATIVE_CLASS,
+  TT_FINANCIAL_POSITIVE_CLASS,
+  TT_TEXT_PRIMARY_CLASS,
+  TT_TEXT_SECONDARY_CLASS,
+} from "@/lib/webAppearance/semanticColorContract"
 
 type Props = {
   analytics: TradingRulesComplianceAnalytics | null
@@ -15,8 +26,13 @@ type Props = {
   advancedOnly?: boolean
 }
 
-const cardClass =
-  "rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
+/** Inset blocks inside a Level-1 compliance shell. */
+const insetPanelClass = `${dashV2CardNested} p-4 max-md:p-3`
+/** Standalone empty/error when no parent dashboard card wraps the panel. */
+const standalonePanelClass = `${dashV2Card} p-4 max-md:p-3`
+const panelTitleClass = `text-sm font-semibold ${TT_TEXT_PRIMARY_CLASS}`
+const panelMetaClass = `text-xs ${TT_TEXT_SECONDARY_CLASS}`
+const panelCaptionClass = dashV2Label
 
 function TrendBars({
   points,
@@ -29,7 +45,7 @@ function TrendBars({
   const visible = expanded ? points : points.slice(-6)
   if (points.length === 0) {
     return (
-      <p className="text-xs text-gray-500">
+      <p className={panelCaptionClass}>
         No evaluable rule checks in this scope yet.
       </p>
     )
@@ -40,8 +56,8 @@ function TrendBars({
         {visible.map((row) => (
           <div key={`${mode}-${row.key}`} className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-gray-400">{row.label}</span>
-              <span className="tabular-nums text-gray-300">
+              <span className={panelMetaClass}>{row.label}</span>
+              <span className={`tabular-nums ${TT_TEXT_PRIMARY_CLASS}`}>
                 {row.insufficientData
                   ? "Insufficient data"
                   : row.adherencePercent != null
@@ -49,15 +65,15 @@ function TrendBars({
                     : "—"}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--tt-surface-nested)]">
               <div
-                className="h-full rounded-full bg-emerald-400/80"
+                className="h-full rounded-full bg-[color:var(--tt-positive)]"
                 style={{
                   width: `${Math.min(100, Math.max(0, row.adherencePercent ?? 0))}%`,
                 }}
               />
             </div>
-            <p className="text-[10px] text-gray-500">
+            <p className={`text-[10px] ${panelCaptionClass}`}>
               {row.evaluated} evaluated · {row.violations} violations
               {row.coverageNote ? ` · ${row.coverageNote}` : ""}
             </p>
@@ -67,7 +83,7 @@ function TrendBars({
       {points.length > 6 ? (
         <button
           type="button"
-          className="text-xs font-medium text-blue-400 hover:text-blue-300"
+          className={dashV2LinkAction}
           onClick={() => setExpanded((v) => !v)}
         >
           {expanded ? "Show recent only" : `Show all ${points.length} periods`}
@@ -92,33 +108,35 @@ export default function TradingRulesCompliancePanel({
     [analytics]
   )
 
+  const panelShellClass = compact ? insetPanelClass : standalonePanelClass
+
   if (loading) {
     return (
-      <div className={cardClass}>
-        <p className="text-sm text-gray-400">Loading trading rules analytics…</p>
+      <div className={panelShellClass}>
+        <p className={panelMetaClass}>Loading trading rules analytics…</p>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className={cardClass}>
-        <p className="text-sm text-red-400">{error}</p>
+      <div className={panelShellClass}>
+        <p className={`text-sm ${TT_FINANCIAL_NEGATIVE_CLASS}`}>{error}</p>
       </div>
     )
   }
 
   if (!analytics || analytics.score.evaluated === 0) {
     return (
-      <div className={cardClass}>
-        <p className="text-sm font-medium text-white">Trading rules</p>
-        <p className="mt-1 text-xs text-gray-400">
+      <div className={panelShellClass}>
+        <p className={panelTitleClass}>Trading rules</p>
+        <p className={`mt-1 ${panelMetaClass}`}>
           Configure rules in Settings and log trades with the data each rule needs.
           Missing fields stay unevaluated — not counted as compliant.
         </p>
         <Link
           href="/settings"
-          className="mt-3 inline-block text-xs font-semibold text-blue-400"
+          className={`mt-3 inline-block ${dashV2LinkAction}`}
         >
           Open Trading Rules
         </Link>
@@ -131,19 +149,19 @@ export default function TradingRulesCompliancePanel({
   return (
     <section className="space-y-3" data-testid="tradingRules.compliancePanel">
       {!advancedOnly ? (
-        <div className={`${cardClass} ${dashboardInsightCardClass}`}>
+        <div className={insetPanelClass}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-300">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--tt-text)]">
                 Compliance score
               </p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums text-white">
+              <p className={`mt-1 text-3xl font-semibold tabular-nums ${TT_TEXT_PRIMARY_CLASS}`}>
                 {score.adherencePercent != null ? `${score.adherencePercent}%` : "—"}
               </p>
             </div>
             <MotionStats score={score} />
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-gray-400">
+          <p className={`mt-3 text-xs leading-relaxed ${panelMetaClass}`}>
             {score.explanation}
             {analytics.usesHistoricalRevisions
               ? " Rules active when each trade occurred use your saved revisions."
@@ -154,40 +172,40 @@ export default function TradingRulesCompliancePanel({
 
       {!compact ? (
         <>
-          <div className={cardClass}>
+          <div className={insetPanelClass}>
             <button
               type="button"
               className="flex w-full items-center justify-between text-left"
               onClick={() => setImpactOpen((v) => !v)}
             >
-              <span className="text-sm font-semibold text-white">
+              <span className={panelTitleClass}>
                 Rule impact analysis
               </span>
-              <span className="text-xs text-gray-400">
+              <span className={panelMetaClass}>
                 {impactOpen ? "Hide" : "Show"}
               </span>
             </button>
             {impactOpen ? (
               <div className="mt-3 space-y-2">
-                <p className="text-xs text-gray-500">
+                <p className={panelCaptionClass}>
                   Compares priced trades when a rule was followed vs violated (≥5
                   priced per side). Correlations only — not causal claims.
                 </p>
                 {impactReady.length === 0 ? (
-                  <p className="text-xs text-gray-500">
+                  <p className={panelCaptionClass}>
                     Not enough priced trades in both groups yet.
                   </p>
                 ) : (
                   impactReady.map((row) => (
                     <article
                       key={row.ruleId}
-                      className="rounded-lg border border-white/10 bg-black/20 p-3"
+                      className={`${dashV2CardNested} p-3`}
                     >
-                      <p className="text-xs font-semibold text-white">
+                      <p className={`text-xs font-semibold ${TT_TEXT_PRIMARY_CLASS}`}>
                         {row.ruleLabel}
                       </p>
                       {row.summary ? (
-                        <p className="mt-1 text-xs leading-relaxed text-gray-400">
+                        <p className={`mt-1 text-xs leading-relaxed ${panelMetaClass}`}>
                           {row.summary}
                         </p>
                       ) : null}
@@ -198,34 +216,34 @@ export default function TradingRulesCompliancePanel({
             ) : null}
           </div>
 
-          <div className={cardClass}>
+          <div className={insetPanelClass}>
             <button
               type="button"
               className="flex w-full items-center justify-between text-left"
               onClick={() => setTimelineOpen((v) => !v)}
             >
-              <span className="text-sm font-semibold text-white">
+              <span className={panelTitleClass}>
                 Violation timeline
               </span>
-              <span className="text-xs text-gray-400">
+              <span className={panelMetaClass}>
                 {analytics.violations.length} events
               </span>
             </button>
             {timelineOpen ? (
               <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
                 {analytics.violations.length === 0 ? (
-                  <li className="text-xs text-gray-500">No violations recorded.</li>
+                  <li className={panelCaptionClass}>No violations recorded.</li>
                 ) : (
                   analytics.violations.slice(0, 40).map((event) => (
                     <li
                       key={event.id}
-                      className="rounded-lg border border-white/10 px-3 py-2 text-xs"
+                      className={`${dashV2CardNested} px-3 py-2 text-xs`}
                     >
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-medium text-white">
+                        <span className={`font-medium ${TT_TEXT_PRIMARY_CLASS}`}>
                           {event.ruleLabel}
                         </span>
-                        <span className="text-gray-500">
+                        <span className={panelCaptionClass}>
                           {event.dayKey}
                           {event.level !== "trade"
                             ? ` · ${event.level} limit`
@@ -233,16 +251,16 @@ export default function TradingRulesCompliancePanel({
                           {event.scopeLabel ? ` · ${event.scopeLabel}` : ""}
                         </span>
                       </div>
-                      <p className="mt-1 text-gray-400">{event.summary}</p>
+                      <p className={`mt-1 ${panelMetaClass}`}>{event.summary}</p>
                       {event.accountLabel ? (
-                        <p className="mt-0.5 text-[10px] text-gray-500">
+                        <p className={`mt-0.5 text-[10px] ${panelCaptionClass}`}>
                           Account: {event.accountLabel}
                         </p>
                       ) : null}
                       {event.tradeId && onOpenTrade ? (
                         <button
                           type="button"
-                          className="mt-1 font-medium text-blue-400 hover:text-blue-300"
+                          className={`mt-1 ${dashV2LinkAction}`}
                           onClick={() => onOpenTrade(event.tradeId!)}
                         >
                           Open trade
@@ -250,7 +268,7 @@ export default function TradingRulesCompliancePanel({
                       ) : event.tradeId ? (
                         <Link
                           href={`/trade/${event.tradeId}`}
-                          className="mt-1 inline-block font-medium text-blue-400"
+                          className={`mt-1 inline-block ${dashV2LinkAction}`}
                         >
                           Open trade
                         </Link>
@@ -262,15 +280,15 @@ export default function TradingRulesCompliancePanel({
             ) : null}
           </div>
 
-          <div className={`${cardClass} grid gap-4 md:grid-cols-2`}>
+          <div className={`${insetPanelClass} grid gap-4 md:grid-cols-2`}>
             <div>
-              <p className="text-sm font-semibold text-white">Weekly trend</p>
+              <p className={panelTitleClass}>Weekly trend</p>
               <div className="mt-2">
                 <TrendBars points={analytics.weeklyTrend} mode="weekly" />
               </div>
             </div>
             <div>
-              <p className="text-sm font-semibold text-white">Monthly trend</p>
+              <p className={panelTitleClass}>Monthly trend</p>
               <div className="mt-2">
                 <TrendBars points={analytics.monthlyTrend} mode="monthly" />
               </div>
@@ -286,20 +304,20 @@ function MotionStats({ score }: { score: TradingRulesComplianceAnalytics["score"
   return (
     <dl className="grid grid-cols-3 gap-3 text-center text-xs">
       <div>
-        <dt className="text-gray-500">Followed</dt>
-        <dd className="mt-0.5 font-semibold tabular-nums text-emerald-400">
+        <dt className={panelCaptionClass}>Followed</dt>
+        <dd className={`mt-0.5 font-semibold tabular-nums ${TT_FINANCIAL_POSITIVE_CLASS}`}>
           {score.followed}
         </dd>
       </div>
       <div>
-        <dt className="text-gray-500">Violations</dt>
-        <dd className="mt-0.5 font-semibold tabular-nums text-red-400">
+        <dt className={panelCaptionClass}>Violations</dt>
+        <dd className={`mt-0.5 font-semibold tabular-nums ${TT_FINANCIAL_NEGATIVE_CLASS}`}>
           {score.violated}
         </dd>
       </div>
       <div>
-        <dt className="text-gray-500">Unevaluated</dt>
-        <dd className="mt-0.5 font-semibold tabular-nums text-gray-300">
+        <dt className={panelCaptionClass}>Unevaluated</dt>
+        <dd className={`mt-0.5 font-semibold tabular-nums ${TT_TEXT_PRIMARY_CLASS}`}>
           {score.unevaluated}
         </dd>
       </div>
