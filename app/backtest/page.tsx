@@ -395,6 +395,8 @@ export default function BacktestPage() {
   const pageShell = (children: ReactNode) => (
     <main
       data-tt-backtest-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={`tt-backtest-v2-page tt-backtest-lab min-w-0 w-full ${AUTH_PAGE_CONTAINER_CLASS}`}
     >
       <div className="tt-backtest-v2-inner">{children}</div>

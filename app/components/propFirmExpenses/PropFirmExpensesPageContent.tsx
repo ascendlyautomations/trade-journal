@@ -489,6 +489,8 @@ export default function PropFirmExpensesPageContent() {
     return (
       <div
         data-tt-expense-tracker-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <EntitlementStatusNotice
@@ -504,6 +506,8 @@ export default function PropFirmExpensesPageContent() {
     return (
       <div
         data-tt-expense-tracker-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <div className="tt-expense-v2-stack py-4">
@@ -532,6 +536,8 @@ export default function PropFirmExpensesPageContent() {
   return (
     <div
       data-tt-expense-tracker-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
     >
       <div className="tt-expense-v2-stack">

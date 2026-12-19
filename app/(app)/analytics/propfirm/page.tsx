@@ -45,6 +45,7 @@ import { propFirmModeAccountIdFromQuery } from "@/lib/dashboardPropFirmContext"
 import { useProGate } from "@/lib/useProGate"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
 import { formatPnlCurrency } from "@/lib/formatMoney"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import {
   MANAGE_ACCOUNTS_VALUE,
   navigateToManageAccounts,
@@ -181,6 +182,8 @@ function PropfirmPageShell({ children }: { children: ReactNode }) {
   return (
     <div
       data-tt-propfirm-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className="tt-propfirm-mode tt-propfirm-v2-page w-full px-3 pb-3 pt-0 md:pb-10 max-lg:px-3 max-lg:pb-3"
     >
       <div className="relative z-0 mx-auto mt-4 flex w-full min-w-0 max-w-[1600px] flex-col gap-4 px-1 md:mt-5 md:px-6 xl:px-8 2xl:px-12 max-lg:mt-1 max-lg:gap-3 max-lg:px-0">
@@ -1349,18 +1352,16 @@ export default function PropFirmPage() {
               className="flex items-center justify-between gap-3 border-b border-[var(--tt-border)] py-2 last:border-0"
             >
               <span className="text-[var(--tt-text-muted)]">{date}</span>
-              <span
-                className={
-                  pnl >= 0
-                    ? "font-semibold tabular-nums text-[var(--tt-positive)]"
-                    : "font-semibold tabular-nums text-[var(--tt-negative)]"
+              <SignedFinancialText
+                value={pnl}
+                format={(amount) =>
+                  formatPnlCurrency(amount, {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                  })
                 }
-              >
-                {formatPnlCurrency(pnl, {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
+                className="font-semibold tabular-nums"
+              />
             </div>
           ))
         ) : (

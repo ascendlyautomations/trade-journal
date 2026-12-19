@@ -17,7 +17,10 @@ import {
   AUTH_UTILITY_TITLE_CLASS,
   AUTH_UTILITY_BODY_CLASS,
   AUTH_UTILITY_MUTED_TEXT_CLASS,
+  authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
+import { formatSignedTradeCardPnl } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 
 const TRADES_PER_PAGE = 50
 
@@ -142,7 +145,10 @@ export default function ReviewPage() {
   return (
     <>
 
-      <div className={`tt-phase4-dark ${submissionPageShell}`}>
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell}`}
+      >
         <div className="mx-auto w-full min-w-0 max-w-[1600px] p-4 md:p-8 md:px-6 xl:px-8 2xl:px-12">
           <div className="mb-6 md:flex md:items-center md:justify-between md:gap-3">
             <div className="md:hidden">
@@ -206,22 +212,13 @@ export default function ReviewPage() {
                     {(currentPage - 1) * TRADES_PER_PAGE + i + 1}.{" "}
                     {trade.ticker || "—"} • {trade.direction || "—"}
                   </p>
-                  <span
-                    className={`font-semibold ${
-                      Number(trade.pnl) >= 0 ? "text-emerald-400" : "text-red-400"
-                    }`}
-                  >
-                    {Number.isFinite(Number(trade.pnl))
-                      ? `${Number(trade.pnl) >= 0 ? "$" : "-$"}${Math.abs(
-                          Number(trade.pnl)
-                        ).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}`
-                      : "—"}
-                  </span>
+                  <SignedFinancialText
+                    value={Number(trade.pnl)}
+                    format={(amount) => formatSignedTradeCardPnl(amount)}
+                    className="font-semibold tabular-nums"
+                  />
                 </div>
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-[color:var(--tt-text-tertiary)]">
                   {formatEST(trade.created_at)}
                 </p>
                 <p className="mt-3 inline-flex rounded bg-emerald-500 px-3 py-1 text-xs font-semibold text-white">
