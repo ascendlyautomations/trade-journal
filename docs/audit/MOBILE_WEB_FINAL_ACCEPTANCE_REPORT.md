@@ -14,7 +14,7 @@ Phase 6 cleared workspace blockers (Tailwind invalid CSS, TypeScript), aligned a
 
 | Issue | Cause | Fix | Verified |
 |-------|--------|-----|----------|
-| Dev server 500 / CSS parse on `globals.css` | Tailwind v4 scanned audit markdown containing invalid arbitrary class `text-[color:var(--tt-*)]` | `@source` limited to `app/` and `lib/` in `app/globals.css` | `curl /feed` → 200; no CSS overlay in browser |
+| Dev server 500 / CSS parse on `globals.css` | Tailwind v4 scanned audit markdown that documented an invalid wildcard arbitrary color utility | `@source` limits + `@source not` for `docs/` in `app/globals.css` | `curl /feed` → 200; no CSS overlay in browser |
 | `tsc` failures in dev showcase | Lowercase JSX component tags / wrong `DEMO_USER_ID` import (appearance workstream) | Already corrected in working tree (`WebV2DesignPreview`, `PresentationProductionShowcase`) | `npx tsc --noEmit` clean |
 
 ## Phase 6 commits (local)
