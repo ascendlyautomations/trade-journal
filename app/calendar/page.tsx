@@ -44,6 +44,7 @@ import {
   formatSignedTradeCardPnl,
 } from "@/lib/formatDisplay"
 import CalendarV2Toolbar from "@/app/components/calendar/CalendarV2Toolbar"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { cn } from "@/app/components/ui/cn"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { ConfirmModal, useDeleteTradeConfirmation } from "../components/ui"
@@ -638,14 +639,11 @@ export default function CalendarPage() {
 
           {data ? (
             <div className="mt-0.5 w-full truncate text-center leading-tight">
-              <div
-                className={cn(
-                  "tt-calendar-v2-day-pnl",
-                  data.pnl > 0 && "tt-calendar-v2-day-pnl--pos",
-                  data.pnl < 0 && "tt-calendar-v2-day-pnl--neg"
-                )}
-              >
-                {formatSignedTradeCardPnl(data.pnl)}
+              <div className="tt-calendar-v2-day-pnl">
+                <SignedFinancialText
+                  value={data.pnl}
+                  format={(amount) => formatSignedTradeCardPnl(amount)}
+                />
               </div>
               {data.tradeCount > 0 ? (
                 <div className="tt-calendar-v2-day-trades">
@@ -670,6 +668,8 @@ export default function CalendarPage() {
       <div
         data-tt-calendar-v2=""
         data-tt-native-surface="calendar"
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className="tt-calendar-v2-page min-h-screen pt-3 pb-6 max-md:pt-1 max-md:pb-4"
       >
         <PlatformCalendarHeader
@@ -799,14 +799,12 @@ export default function CalendarPage() {
                     </div>
 
                     <div className="tt-calendar-v2-week-total-row relative z-0 mt-0.5 flex w-full justify-end pointer-events-none md:mt-1">
-                      <span
-                        className={cn(
-                          "tt-calendar-v2-week-total text-xs md:text-sm",
-                          weekTotal > 0 && "tt-calendar-v2-week-total--pos",
-                          weekTotal < 0 && "tt-calendar-v2-week-total--neg"
-                        )}
-                      >
-                        Week: {formatSignedTradeCardPnl(weekTotal)}
+                      <span className="tt-calendar-v2-week-total text-xs md:text-sm">
+                        Week:{" "}
+                        <SignedFinancialText
+                          value={weekTotal}
+                          format={(amount) => formatSignedTradeCardPnl(amount)}
+                        />
                       </span>
                     </div>
                   </div>
@@ -871,17 +869,10 @@ export default function CalendarPage() {
                     <div className="space-y-2 text-sm">
                       <p>
                         Total P&L:{" "}
-                        <span
-                          className={
-                            selectedDayStats.totalPnlForDay > 0
-                              ? "text-[color:var(--tt-positive)]"
-                              : selectedDayStats.totalPnlForDay < 0
-                                ? "text-[color:var(--tt-negative)]"
-                                : "text-[color:var(--tt-text)]"
-                          }
-                        >
-                          {formatPNL(selectedDayStats.totalPnlForDay)}
-                        </span>
+                        <SignedFinancialText
+                          value={selectedDayStats.totalPnlForDay}
+                          format={(amount) => formatPNL(amount)}
+                        />
                       </p>
                       <p>Total Trades: {selectedDayStats.totalTradesForDay}</p>
                       <p>Win Rate: {selectedDayStats.winRateForDay.toFixed(1)}%</p>
@@ -890,17 +881,25 @@ export default function CalendarPage() {
                       <p>Losing Trades: {selectedDayStats.losingTrades}</p>
                       <p>
                         Best Trade:{" "}
-                        <span className="text-[color:var(--tt-positive)]">
-                          {formatPNL(selectedDayStats.bestTradeForDay)}
-                        </span>
+                        <SignedFinancialText
+                          value={selectedDayStats.bestTradeForDay}
+                          format={(amount) => formatPNL(amount)}
+                        />
                       </p>
                       <p>
                         Worst Trade:{" "}
-                        <span className="text-[color:var(--tt-negative)]">
-                          {formatPNL(selectedDayStats.worstTradeForDay)}
-                        </span>
+                        <SignedFinancialText
+                          value={selectedDayStats.worstTradeForDay}
+                          format={(amount) => formatPNL(amount)}
+                        />
                       </p>
-                      <p>Avg Win: {formatPNL(selectedDayStats.avgWinForDay)}</p>
+                      <p>
+                        Avg Win:{" "}
+                        <SignedFinancialText
+                          value={selectedDayStats.avgWinForDay}
+                          format={(amount) => formatPNL(amount)}
+                        />
+                      </p>
                       <p>Total Points: {formatDecimal(selectedDayStats.totalPointsForDay, 2)}</p>
                     </div>
                   )}

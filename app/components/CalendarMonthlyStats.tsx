@@ -7,6 +7,7 @@ import {
   dashboardWidgetSectionTitleClass,
 } from "@/app/components/dashboard/dashboardInsightStyles"
 import { cn } from "@/app/components/ui/cn"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { formatDecimal, formatRR } from "@/lib/formatDisplay"
 import type { PeriodTradeStats } from "@/lib/periodTradeStats"
 import { formatHoldDurationSeconds } from "@/lib/tradeTimingDisplay"
@@ -23,23 +24,35 @@ function MetricRow({
   value,
   tone,
   variant,
+  financialValue,
+  formatFinancial,
 }: {
   label: string
   value: string
   tone?: MetricTone
   variant: "legacy" | "calendarV2"
+  financialValue?: number | null
+  formatFinancial?: (amount: number) => string
 }) {
   if (variant === "calendarV2") {
     const valueClass =
-      tone === "positive"
+      financialValue === undefined && tone === "positive"
         ? "tt-calendar-v2-stats-value tt-calendar-v2-stats-value--pos"
-        : tone === "negative"
+        : financialValue === undefined && tone === "negative"
           ? "tt-calendar-v2-stats-value tt-calendar-v2-stats-value--neg"
           : "tt-calendar-v2-stats-value"
     return (
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <span className="tt-calendar-v2-stats-label truncate">{label}</span>
-        <span className={cn(valueClass, "shrink-0 tabular-nums")}>{value}</span>
+        {financialValue !== undefined && formatFinancial ? (
+          <SignedFinancialText
+            value={financialValue}
+            format={formatFinancial}
+            className="tt-calendar-v2-stats-value shrink-0 tabular-nums"
+          />
+        ) : (
+          <span className={cn(valueClass, "shrink-0 tabular-nums")}>{value}</span>
+        )}
       </div>
     )
   }
@@ -192,6 +205,27 @@ export default function CalendarMonthlyStats({
       ? "tt-calendar-v2-stats-body space-y-4"
       : "max-h-[min(28rem,55vh)] space-y-3 overflow-y-auto pr-0.5 [scrollbar-width:thin]"
 
+  const financialRow = (
+    label: string,
+    raw: number | null | undefined,
+    options?: { allowEmpty?: boolean }
+  ) => {
+    const value = money(raw)
+    const fin =
+      raw != null && Number.isFinite(raw)
+        ? raw
+        : options?.allowEmpty
+          ? null
+          : null
+    return row({
+      label,
+      value,
+      tone: variant === "legacy" ? toneForSigned(raw ?? undefined) : undefined,
+      financialValue: variant === "calendarV2" ? fin : undefined,
+      formatFinancial: variant === "calendarV2" ? formatPNL : undefined,
+    })
+  }
+
   const row = (props: Omit<Parameters<typeof MetricRow>[0], "variant">) => (
     <MetricRow {...props} variant={variant} />
   )
@@ -214,31 +248,11 @@ export default function CalendarMonthlyStats({
           {row({ label: "Win Rate", value: formatPct(stats.winRate) })}
           {row({ label: "Winning", value: formatCount(stats.winningTrades) })}
           {row({ label: "Losing", value: formatCount(stats.losingTrades) })}
-          {row({
-            label: "Total P&L",
-            value: money(stats.totalPnl),
-            tone: toneForSigned(stats.totalPnl),
-          })}
-          {row({
-            label: "Avg Daily P&L",
-            value: money(stats.consistency.avgDailyPnl),
-            tone: toneForSigned(stats.consistency.avgDailyPnl),
-          })}
-          {row({
-            label: "Avg Trade P&L",
-            value: money(stats.avgTradePnl),
-            tone: toneForSigned(stats.avgTradePnl),
-          })}
-          {row({
-            label: "Best Trade",
-            value: money(stats.bestTrade),
-            tone: toneForSigned(stats.bestTrade),
-          })}
-          {row({
-            label: "Worst Trade",
-            value: money(stats.worstTrade),
-            tone: toneForSigned(stats.worstTrade),
-          })}
+          {financialRow("Total P&L", stats.totalPnl)}
+          {financialRow("Avg Daily P&L", stats.consistency.avgDailyPnl)}
+          {financialRow("Avg Trade P&L", stats.avgTradePnl)}
+          {financialRow("Best Trade", stats.bestTrade)}
+          {financialRow("Worst Trade", stats.worstTrade)}
         </>
       ))}
       {section(
@@ -248,26 +262,10 @@ export default function CalendarMonthlyStats({
             {row({ label: "Profit Factor", value: formatProfitFactor(stats) })}
             {row({ label: "Avg RR", value: formatRR(stats.avgRR) })}
             {row({ label: "Total RR", value: formatRR(stats.totalRR) })}
-            {row({
-              label: "Avg Win",
-              value: money(stats.avgWin),
-              tone: toneForSigned(stats.avgWin),
-            })}
-            {row({
-              label: "Avg Loss",
-              value: money(stats.avgLoss),
-              tone: toneForSigned(stats.avgLoss),
-            })}
-            {row({
-              label: "Largest Win",
-              value: money(stats.largestWin),
-              tone: toneForSigned(stats.largestWin),
-            })}
-            {row({
-              label: "Largest Loss",
-              value: money(stats.largestLoss),
-              tone: toneForSigned(stats.largestLoss),
-            })}
+            {financialRow("Avg Win", stats.avgWin)}
+            {financialRow("Avg Loss", stats.avgLoss)}
+            {financialRow("Largest Win", stats.largestWin)}
+            {financialRow("Largest Loss", stats.largestLoss)}
           </>
         ),
         true
@@ -323,16 +321,8 @@ export default function CalendarMonthlyStats({
               label: "Break-even",
               value: formatCount(stats.consistency.breakEvenDays),
             })}
-            {row({
-              label: "Best Day",
-              value: money(stats.consistency.bestDayPnl),
-              tone: toneForSigned(stats.consistency.bestDayPnl),
-            })}
-            {row({
-              label: "Worst Day",
-              value: money(stats.consistency.worstDayPnl),
-              tone: toneForSigned(stats.consistency.worstDayPnl),
-            })}
+            {financialRow("Best Day", stats.consistency.bestDayPnl)}
+            {financialRow("Worst Day", stats.consistency.worstDayPnl)}
             {row({
               label: "Win Streak",
               value: formatCount(stats.longestWinStreak),
