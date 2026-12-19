@@ -819,6 +819,8 @@ export default function ExplorePage() {
   return (
   <div
     data-tt-explore-v2
+    data-tt-presentation-root=""
+    data-tt-presentation-migrated=""
     className="tt-explore-v2-page min-w-0 w-full"
   >
     <MobileWebExploreHome

@@ -19,6 +19,8 @@ export default function TradeRoomsV2Workspace({ children, className }: Props) {
       data-tt-trade-rooms-v2
       data-tt-native-surface="community"
       data-tt-trade-rooms
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={cn(TRADE_ROOMS_V2_ROOT_CLASS, className)}
     >
       <div className={TRADE_ROOMS_V2_PAGE_CLASS}>
