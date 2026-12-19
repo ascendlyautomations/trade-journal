@@ -72,7 +72,7 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-card--nest
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--tt-text-muted);
+  color: var(--tt-text-tertiary, var(--tt-text-muted));
 }
 
 [data-tt-psychology-v2] .tt-psych-v2-page-actions {

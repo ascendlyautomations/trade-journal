@@ -145,7 +145,12 @@ function PsychologyAnalyticsPageContent() {
 
 export default function PsychologyAnalyticsPage() {
   return (
-    <main className="tt-psych-v2-page w-full" data-tt-psychology-v2="">
+    <main
+      className="tt-psych-v2-page w-full"
+      data-tt-psychology-v2=""
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
+    >
       <div className={AUTH_PAGE_CONTAINER_CLASS}>
         <PsychologyAnalyticsEntitlementGate variant="v2">
           <PsychologyAnalyticsPageContent />
