@@ -38,7 +38,7 @@ import {
   detailModalEngagementInPanel,
 } from "@/app/components/ui/detailModalEngagement"
 import { profileEngagementVaultRef } from "@/lib/vault/refs"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 
 function formatMoney(v: number) {
   return v < 0
@@ -111,7 +111,7 @@ export default function ProfileTradeCard({
   const [commentsFocused, setCommentsFocused] = useState(
     Boolean(scrollToCommentsOnMount)
   )
-  const isMobile = useMaxMdViewport()
+  const isMobile = useMobileWebShellViewport()
   const imageSrc = postImageSrc(trade.image_url)
   const pnlRaw = Number(trade.pnl)
   const pnl = Number.isFinite(pnlRaw) ? pnlRaw : NaN

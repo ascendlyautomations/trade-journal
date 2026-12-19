@@ -158,7 +158,7 @@ export default function ProfileCreateMenu({
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const mq = window.matchMedia("(max-width: 767px)")
+    const mq = window.matchMedia("(max-width: 1023px)")
     const sync = () => setIsMobile(mq.matches)
     sync()
     mq.addEventListener("change", sync)

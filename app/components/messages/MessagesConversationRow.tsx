@@ -86,7 +86,7 @@ function MessagesConversationRow({
                 ? "border-blue-400/40 bg-blue-500/20"
                 : "border-white/10 bg-white/5 hover:bg-white/10",
               phoneWeb &&
-                "tt-mobile-web-press max-md:rounded-none max-md:border-0 max-md:border-b max-md:border-white/10 max-md:bg-transparent max-md:px-3 max-md:py-2 max-md:hover:bg-white/5"
+                "tt-mobile-web-press max-lg:rounded-none max-lg:border-0 max-lg:border-b max-lg:border-white/10 max-lg:bg-transparent max-lg:px-3 max-lg:py-2 max-lg:hover:bg-white/5"
             )
       )}
     >
@@ -99,7 +99,7 @@ function MessagesConversationRow({
         }}
         className={`absolute right-3 top-3 z-10 cursor-pointer rounded-lg border border-white/10 bg-white/10 px-2 py-1 text-sm text-white hover:bg-white/20${
           phoneWeb
-            ? " max-md:right-1.5 max-md:top-1/2 max-md:min-h-11 max-md:min-w-11 max-md:-translate-y-1/2 max-md:border-0 max-md:bg-transparent max-md:px-2 max-md:py-2 max-md:text-[color:var(--tt-text-muted,#57606a)]"
+            ? " max-lg:right-1.5 max-lg:top-1/2 max-lg:min-h-11 max-lg:min-w-11 max-lg:-translate-y-1/2 max-lg:border-0 max-lg:bg-transparent max-lg:px-2 max-lg:py-2 max-lg:text-[color:var(--tt-text-muted,#57606a)]"
             : ""
         }`}
       >
@@ -142,7 +142,7 @@ function MessagesConversationRow({
           </button>
         </div>
       ) : null}
-      <div className={`flex items-center gap-3 pr-10${phoneWeb ? " max-md:min-h-11 max-md:pr-9" : ""}`}>
+      <div className={`flex items-center gap-3 pr-10${phoneWeb ? " max-lg:min-h-11 max-lg:pr-9" : ""}`}>
         {!isGroup && profileUserId ? (
           <ProfileAvatarLink
             userId={profileUserId}
@@ -150,14 +150,14 @@ function MessagesConversationRow({
             src={avatarUrl}
             stopPropagation
             imgClassName={`h-10 w-10 shrink-0 rounded-full object-cover transition hover:scale-105${
-              phoneWeb ? " max-md:h-[52px] max-md:w-[52px]" : ""
+              phoneWeb ? " max-lg:h-[52px] max-lg:w-[52px]" : ""
             }`}
           />
         ) : (
           <ProfileAvatarImg
             src={avatarUrl}
             className={`h-10 w-10 shrink-0 transition hover:scale-105${
-              phoneWeb ? " max-md:h-[52px] max-md:w-[52px]" : ""
+              phoneWeb ? " max-lg:h-[52px] max-lg:w-[52px]" : ""
             }`}
           />
         )}
@@ -167,7 +167,7 @@ function MessagesConversationRow({
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
               <p
                 className={cn(
-                  "min-w-0 truncate font-semibold text-white max-md:text-[color:var(--tt-text,#f0f3f6)]",
+                  "min-w-0 truncate font-semibold text-white max-lg:text-[color:var(--tt-text,#f0f3f6)]",
                   v2 && "tt-messages-v2-row-name !text-[color:var(--tt-text)]"
                 )}
               >
@@ -178,14 +178,14 @@ function MessagesConversationRow({
                   />
                 ) : null}
                 {phoneWeb ? (
-                  <span className="md:hidden">
+                  <span className="lg:hidden">
                     {isGroup ? groupName || displayName : displayName || `@${username}`}
                     {isPinned ? (
                       <span className="ml-2 text-xs text-yellow-400">📌</span>
                     ) : null}
                   </span>
                 ) : null}
-                <span className={phoneWeb ? "hidden md:inline" : undefined}>
+                <span className={phoneWeb ? "hidden lg:inline" : undefined}>
                 {isGroup ? (
                   <>
                     {groupName || displayName}
@@ -226,7 +226,7 @@ function MessagesConversationRow({
                       : "bg-red-500",
                     phoneWeb &&
                       !v2 &&
-                      "max-md:bg-[#4EC4E0] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px] max-md:font-semibold"
+                      "max-lg:bg-[#4EC4E0] max-lg:px-1.5 max-lg:py-0.5 max-lg:text-[11px] max-lg:font-semibold"
                   )}
                 >
                   {unreadCount > 9 ? "9+" : unreadCount}
@@ -236,13 +236,15 @@ function MessagesConversationRow({
             {timeLabel ? (
               <time
                 dateTime={lastMessageAt ?? undefined}
-                className={`shrink-0 text-xs tabular-nums whitespace-nowrap text-gray-400${
-                  phoneWeb
-                    ? unreadCount > 0
-                      ? " max-md:text-[#4EC4E0]"
-                      : " max-md:text-[color:var(--tt-text-muted,#57606a)]"
-                    : ""
-                }`}
+                className={cn(
+                  "shrink-0 text-xs tabular-nums whitespace-nowrap text-gray-400",
+                  v2 && "tt-messages-v2-row-time",
+                  phoneWeb &&
+                    !v2 &&
+                    (unreadCount > 0
+                      ? " max-lg:text-[color:var(--tt-text-accent,var(--tt-accent))]"
+                      : " max-lg:text-[color:var(--tt-text-muted)]")
+                )}
               >
                 {timeLabel}
               </time>
@@ -250,7 +252,7 @@ function MessagesConversationRow({
           </div>
 
           {!isGroup && phoneWeb && username ? (
-            <p className="truncate text-[13px] text-[color:var(--tt-text-muted,#57606a)] md:hidden">
+            <p className="truncate text-[13px] text-[color:var(--tt-text-muted,#57606a)] lg:hidden">
               @{username}
             </p>
           ) : null}
@@ -264,8 +266,8 @@ function MessagesConversationRow({
               phoneWeb &&
                 !v2 &&
                 (unreadCount > 0
-                  ? "max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px] max-md:leading-snug max-md:text-[color:var(--tt-text,#f0f3f6)]"
-                  : "max-md:line-clamp-2 max-md:whitespace-normal max-md:text-[15px] max-md:leading-snug max-md:text-[color:var(--tt-text-muted,#57606a)]")
+                  ? "max-lg:line-clamp-2 max-lg:whitespace-normal max-lg:text-[15px] max-lg:leading-snug max-lg:text-[color:var(--tt-text,#f0f3f6)]"
+                  : "max-lg:line-clamp-2 max-lg:whitespace-normal max-lg:text-[15px] max-lg:leading-snug max-lg:text-[color:var(--tt-text-muted,#57606a)]")
             )}
           >
             {lastMessage}

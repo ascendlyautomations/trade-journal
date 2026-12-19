@@ -57,12 +57,18 @@ body:has([data-tt-messages-v2]) :is(
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   [data-tt-messages-v2] .tt-messages-v2-row-time {
     flex-shrink: 0;
     min-width: 3.25rem;
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+
+  [data-tt-messages-v2] .tt-messages-v2-row-meta {
+    flex-shrink: 0;
+    min-width: 3.5rem;
+    text-align: right;
   }
 }
 
@@ -197,10 +203,25 @@ body:has([data-tt-messages-v2]) [data-tt-dm-thread] > div {
   backdrop-filter: none !important;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   body:has([data-tt-messages-v2]) [data-tt-dm-thread] > div {
     border: none !important;
     background-color: transparent !important;
+  }
+
+  body:has([data-tt-messages-v2]) [data-tt-dm-messages="web-v2"] {
+    padding-inline: 0.75rem;
+    padding-bottom: 0.5rem;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body:has([data-tt-messages-v2]) [data-tt-dm-thread] .tt-messages-v2-composer-field {
+    border: 1px solid var(--tt-border);
+    background-color: var(--tt-surface-nested);
+    color: var(--tt-text);
+    min-height: 2.75rem;
+    border-radius: var(--tt-radius-md);
   }
 }
 

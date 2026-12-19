@@ -35,9 +35,10 @@ function listInboxTradeRooms(userId: string | null | undefined): MobileWebInboxT
 }
 
 const SECTION_LABEL =
-  "px-4 pb-1 pt-3 text-[13px] font-semibold text-[color:var(--tt-text-muted,#57606a)]"
-const MUTED = "text-[color:var(--tt-text-muted,#57606a)]"
-const TEXT = "text-[color:var(--tt-text,#f0f3f6)]"
+  "tt-messages-v2-inbox-section-label px-4 pb-1 pt-3 text-[13px] font-semibold text-[color:var(--tt-text-secondary)]"
+const MUTED = "text-[color:var(--tt-text-secondary)]"
+const TEXT = "text-[color:var(--tt-text)]"
+const ACCENT = "text-[color:var(--tt-text-accent,var(--tt-accent))]"
 
 type MobileWebMessagesInboxProps = {
   conversations: MessagesConversationListItem[]
@@ -62,7 +63,7 @@ function SectionToggle({
     <button
       type="button"
       onClick={onToggle}
-      className="flex min-h-11 w-full items-center justify-center px-3 py-2 text-[15px] font-semibold text-[#4EC4E0]"
+      className={`flex min-h-11 w-full items-center justify-center px-3 py-2 text-[15px] font-semibold ${ACCENT}`}
       aria-expanded={expanded}
     >
       {expanded ? "Show Less" : "Show More"}
@@ -76,7 +77,7 @@ function TradeRoomRow({ room }: { room: MobileWebInboxTradeRoom }) {
     <Link
       href={href}
       prefetch={false}
-      className="flex min-h-11 items-center gap-3 border-b border-white/10 px-3 py-2"
+      className="tt-messages-v2-trade-room-row mx-1 flex min-h-11 items-center gap-3 px-2 py-2"
     >
       <ProfileAvatarImg
         src={room.image_url}
@@ -110,6 +111,7 @@ function ConversationRows({
       {conversations.map((conversation) => (
         <MessagesConversationRow
           key={conversation.id}
+          presentation="v2"
           conversationId={conversation.id}
           isGroup={conversation.is_group === true}
           isPinned={conversation.is_pinned === true}
@@ -196,7 +198,7 @@ export default function MobileWebMessagesInbox({
             <Link
               href="/community"
               prefetch={false}
-              className="text-[15px] font-medium text-[#4EC4E0]"
+              className={`text-[15px] font-medium ${ACCENT}`}
             >
               Browse Trade Rooms
             </Link>
@@ -263,7 +265,7 @@ export default function MobileWebMessagesInbox({
               strokeWidth="1.75"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="h-4 w-4 shrink-0 text-[#4EC4E0]"
+              className={`h-4 w-4 shrink-0 ${ACCENT}`}
               aria-hidden
             >
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -276,7 +278,7 @@ export default function MobileWebMessagesInbox({
           <Link
             href="/community"
             prefetch={false}
-            className="shrink-0 text-[13px] font-semibold text-[#4EC4E0]"
+            className={`shrink-0 text-[13px] font-semibold ${ACCENT}`}
           >
             See all
           </Link>
@@ -297,7 +299,7 @@ export default function MobileWebMessagesInbox({
           <Link
             href="/community"
             prefetch={false}
-            className="mx-3 flex min-h-11 items-center rounded-[14px] border border-white/10 bg-white/5 px-3 text-[15px] font-medium text-[#4EC4E0]"
+            className={`mx-2 flex min-h-11 items-center rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 text-[15px] font-medium ${ACCENT}`}
           >
             Browse Trade Rooms
           </Link>
