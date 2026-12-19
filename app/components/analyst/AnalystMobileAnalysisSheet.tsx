@@ -68,7 +68,7 @@ export default function AnalystMobileAnalysisSheet({
 
   return createPortal(
     <div
-      className={`fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9000] flex flex-col overflow-hidden tt-analyst-v2-mobile-sheet lg:hidden`}
+      className={`tt-mobile-web-keyboard-shell fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9000] flex flex-col overflow-hidden tt-analyst-v2-mobile-sheet pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden`}
       role="dialog"
       aria-modal="true"
       aria-label="Trade analysis"

@@ -417,7 +417,7 @@ export default function AnalystPageContent() {
         ) : (
           <>
             <div className="tt-analyst-v2-workspace tt-analyst-v2-workspace--fill">
-              <aside className="tt-analyst-v2-panel tt-analyst-v2-sidebar">
+              <aside className="tt-analyst-v2-panel tt-analyst-v2-sidebar hidden lg:flex">
                 <div className="tt-analyst-v2-sidebar-head">
                   <p className="tt-analyst-v2-sidebar-kicker">Your trades</p>
                   <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
@@ -442,6 +442,32 @@ export default function AnalystPageContent() {
                   ) : null}
                 </div>
               </aside>
+
+              <div className="tt-analyst-v2-panel tt-analyst-v2-mobile-trade-picker flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
+                <div className="tt-analyst-v2-sidebar-head shrink-0">
+                  <p className="tt-analyst-v2-sidebar-kicker">Select a trade</p>
+                  <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
+                    {tradeRows.length} in journal — tap to open AI review
+                  </p>
+                </div>
+                <div className="tt-analyst-v2-sidebar-scroll min-h-0 flex-1">
+                  <AnalystTradeList
+                    trades={tradeRows}
+                    selectedTradeId={selectedTrade?.id ?? null}
+                    onSelect={selectTradeForReview}
+                  />
+                  {analystCatalogV2 && catalogV2HasMore ? (
+                    <button
+                      type="button"
+                      className="tt-analyst-v2-btn-primary mt-3 w-full"
+                      disabled={catalogV2LoadingMore}
+                      onClick={() => void catalogV2LoadMore()}
+                    >
+                      {catalogV2LoadingMore ? "Loading…" : "Load more trades"}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
 
               <section className="tt-analyst-v2-panel tt-analyst-v2-main hidden lg:flex">
                 <AnalystWorkspace {...workspaceProps} />
