@@ -1165,6 +1165,8 @@ export default function SettingsPage() {
       <div
         className="tt-settings-v2-page min-h-screen p-4 md:p-6"
         data-tt-settings-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
       >
         <SkeletonSettingsPage />
       </div>
@@ -1204,6 +1206,8 @@ export default function SettingsPage() {
           isNativeIos ? " p-4 lg:p-6" : " max-lg:p-0"
         }`}
         data-tt-settings-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
       >
         <div className="tt-settings-v2-workspace">
           <div className="tt-settings-v2-layout">
