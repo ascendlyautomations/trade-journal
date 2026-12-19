@@ -61,7 +61,7 @@ export const PRESENTATION_BODY_CLASS =
   "tt-v2-body text-[color:var(--tt-text-secondary)]"
 
 export const PRESENTATION_META_CLASS =
-  "text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-muted)]"
+  "text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-tertiary,var(--tt-text-muted))]"
 
 export const PRESENTATION_TEXT_ACTION_CLASS =
   "font-semibold text-[color:var(--tt-text-link,var(--tt-accent))] transition hover:text-[color:var(--tt-text)] hover:underline"

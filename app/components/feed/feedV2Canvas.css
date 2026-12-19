@@ -782,7 +782,7 @@ html[data-tt-appearance="og"] [data-tt-feed-v2] .tt-feed-v2-copy-badge {
 [data-tt-feed-v2] .tt-feed-v2-trade-caption {
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: var(--tt-text-secondary);
+  color: var(--tt-text);
 }
 
 [data-tt-feed-v2] .tt-feed-v2-trade-timing {
@@ -833,7 +833,7 @@ html[data-tt-appearance="og"] [data-tt-feed-v2] .tt-feed-v2-copy-badge {
 [data-tt-feed-v2] .tt-feed-v2-post-caption {
   font-size: 0.875rem;
   line-height: 1.5;
-  color: var(--tt-text-secondary);
+  color: var(--tt-text);
 }
 
 [data-tt-feed-v2] .tt-feed-v2-post-caption-text {

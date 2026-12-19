@@ -142,7 +142,7 @@ function FeedPostBody({
           }
           textClassName={
             tradeV2
-              ? "break-words [overflow-wrap:anywhere] text-[color:var(--tt-text-secondary)]"
+              ? "break-words [overflow-wrap:anywhere] text-[color:var(--tt-text)]"
               : "break-words [overflow-wrap:anywhere] text-white"
           }
         >

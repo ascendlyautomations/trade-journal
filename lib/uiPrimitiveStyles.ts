@@ -8,14 +8,12 @@ export const UI_THEME_BACKDROP = "ui-theme-backdrop"
 
 /* —— Buttons (see also Button.tsx variant map) —— */
 
-export const UI_BUTTON_PRIMARY =
-  "bg-[color:var(--tt-accent-fill,var(--accent))] text-[color:var(--tt-on-accent,var(--accent-foreground))] transition hover:bg-[color:var(--tt-accent-hover,var(--accent-hover))] disabled:hover:bg-[color:var(--tt-accent-fill,var(--accent))]"
+/** Production V2 button chrome — runtime tokens via web-v2-appearance.css */
+export const UI_BUTTON_PRIMARY = "tt-v2-btn-primary"
 
-export const UI_BUTTON_SECONDARY =
-  "border border-[color:var(--tt-border,var(--border))] bg-[color:var(--tt-surface-raised,var(--surface-elevated))] text-[color:var(--tt-text,var(--foreground))] transition hover:bg-[color:var(--tt-surface-hover,var(--surface-secondary))] disabled:hover:bg-[color:var(--tt-surface-raised,var(--surface-elevated))]"
+export const UI_BUTTON_SECONDARY = "tt-v2-btn-secondary"
 
-export const UI_BUTTON_GHOST =
-  "bg-transparent text-[color:var(--tt-text-secondary,var(--foreground-secondary))] transition hover:bg-[color:var(--tt-surface-hover,var(--surface-elevated))] hover:text-[color:var(--tt-text,var(--foreground))] disabled:hover:bg-transparent"
+export const UI_BUTTON_GHOST = "tt-v2-btn-ghost"
 
 /* —— Cards —— */
 

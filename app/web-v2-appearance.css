@@ -639,7 +639,6 @@ html[data-tt-appearance] body {
   font-size: 1.5rem;
   font-weight: var(--tt-weight-semibold);
   font-variant-numeric: tabular-nums;
-  color: var(--tt-text);
 }
 
 .tt-v2-metric-delta--pos {
@@ -682,7 +681,7 @@ html[data-tt-appearance] body {
   border-radius: var(--tt-radius-md);
   font-size: var(--tt-font-body);
   font-weight: var(--tt-weight-medium);
-  background: var(--tt-accent);
+  background: var(--tt-accent-fill, var(--tt-accent));
   color: var(--tt-on-accent);
   transition: background-color 0.15s ease, opacity 0.15s ease;
 }

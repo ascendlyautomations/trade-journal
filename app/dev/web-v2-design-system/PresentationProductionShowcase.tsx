@@ -116,7 +116,7 @@ export default function PresentationProductionShowcase() {
 
         <section className="space-y-3" data-testid="showcase.controls">
           <PresentationHeading level="section-heading">Controls</PresentationHeading>
-          <AppCard className="flex flex-wrap gap-2 p-4" data-tt-app>
+          <AppCard className="flex flex-wrap gap-2 p-4">
             <Button variant="primary" data-testid="showcase.button-primary">
               Primary
             </Button>

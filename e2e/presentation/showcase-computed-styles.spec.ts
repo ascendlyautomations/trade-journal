@@ -109,6 +109,37 @@ async function tokenColorInControlsHost(
   }, cssVar)
 }
 
+async function tokenBackgroundOnElement(
+  locator: ReturnType<Page["locator"]>,
+  cssVar: string,
+): Promise<string> {
+  return locator.evaluate((host, varName) => {
+    const probe = document.createElement("span")
+    probe.style.backgroundColor =
+      varName === "--tt-accent-fill"
+        ? "var(--tt-accent-fill, var(--tt-accent))"
+        : `var(${varName})`
+    host.appendChild(probe)
+    const resolved = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return resolved
+  }, cssVar)
+}
+
+async function tokenColorOnElement(
+  locator: ReturnType<Page["locator"]>,
+  cssVar: string,
+): Promise<string> {
+  return locator.evaluate((host, varName) => {
+    const probe = document.createElement("span")
+    probe.style.color = `var(${varName})`
+    host.appendChild(probe)
+    const resolved = getComputedStyle(probe).color
+    probe.remove()
+    return resolved
+  }, cssVar)
+}
+
 async function tokenBackground(page: Page, cssVar: string): Promise<string> {
   return page.evaluate((varName) => {
     const probe = document.createElement("span")
@@ -264,7 +295,7 @@ for (const appearanceCase of CASES) {
     await expectColorRole(
       page,
       page.getByTestId("presentation-spec-meta").locator("[data-tt-pres-role=meta]"),
-      "--tt-text-muted",
+      "--tt-text-tertiary",
       "metadata meta",
     )
 
@@ -294,6 +325,9 @@ for (const appearanceCase of CASES) {
     )
     const primaryFg = await primaryBtn.evaluate((el) => getComputedStyle(el).color)
     expect(primaryBg).not.toBe(await tokenBackground(page, "--tt-surface"))
+    expect(primaryBg, "primary button has visible fill").not.toMatch(
+      /rgba?\(0,\s*0,\s*0,\s*0\)/,
+    )
     expect(
       await effectiveOpacity(primaryBtn),
       "primary button not faded by ancestor opacity",
@@ -304,11 +338,82 @@ for (const appearanceCase of CASES) {
       "primary button on-accent foreground",
     )
 
+    await page.getByTestId("appearance.preview").scrollIntoViewIfNeeded()
+    const appearancePrimary = page.getByTestId("appearance.preview.button-primary")
+    const appearancePrimaryBg = await appearancePrimary.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    )
+    if (appearanceCase.kind === "mode") {
+      expectRgbClose(
+        primaryBg,
+        appearancePrimaryBg,
+        "showcase vs appearance preview primary background",
+        8,
+      )
+    } else if (appearanceCase.id === "diagnostic-v2") {
+      expectRgbClose(
+        primaryBg,
+        await tokenBackgroundOnElement(primaryBtn, "--tt-accent-fill"),
+        "showcase primary accent background",
+        12,
+      )
+      expectRgbClose(
+        appearancePrimaryBg,
+        await tokenBackgroundOnElement(appearancePrimary, "--tt-accent-fill"),
+        "appearance preview primary accent background",
+        12,
+      )
+    } else {
+      const rgb = parseRgb(primaryBg)
+      expect(rgb, "diagnostic v1 primary fill").toBeTruthy()
+      expect(Math.max(rgb![0], rgb![1], rgb![2])).toBeLessThan(48)
+    }
+
     const secondaryBtn = page.getByTestId("showcase.button-secondary")
+    const secondaryBg = await secondaryBtn.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    )
+    const secondaryFg = await secondaryBtn.evaluate((el) => getComputedStyle(el).color)
     const secondaryBorder = await secondaryBtn.evaluate(
       (el) => getComputedStyle(el).borderTopColor,
     )
     expect(secondaryBorder).toBe(await tokenColor(page, "--tt-border"))
+    expectRgbClose(
+      secondaryBg,
+      await tokenBackgroundOnElement(secondaryBtn, "--tt-surface-raised"),
+      "secondary button surface background",
+      8,
+    )
+    expectRgbClose(
+      secondaryFg,
+      await tokenColorOnElement(secondaryBtn, "--tt-text"),
+      "secondary button foreground",
+      8,
+    )
+
+    await page.getByTestId("showcase.dashboard.hero").scrollIntoViewIfNeeded()
+    const profitFactor = page.getByTestId("dashboard.profit-factor-value")
+    const heroHost = page.getByTestId("showcase.dashboard.hero")
+    const profitFactorColor = await profitFactor.evaluate((el) => getComputedStyle(el).color)
+    expectRgbClose(
+      profitFactorColor,
+      await tokenColorOnElement(heroHost, "--tt-text"),
+      "profit factor statistic",
+      4,
+    )
+    const positiveToken = await tokenColor(page, "--tt-positive")
+    expect(profitFactorColor, "profit factor not signed financial positive").not.toBe(
+      positiveToken,
+    )
+
+    await page.getByTestId("showcase.feed").scrollIntoViewIfNeeded()
+    const feedCaption = page
+      .getByTestId("showcase.feed")
+      .locator(".tt-feed-v2-trade-caption")
+      .first()
+    if (await feedCaption.count()) {
+      await expectColorRole(page, feedCaption, "--tt-text", "feed trade caption")
+    }
 
     await page.getByTestId("appearance.preview").scrollIntoViewIfNeeded()
     await expectColorRole(

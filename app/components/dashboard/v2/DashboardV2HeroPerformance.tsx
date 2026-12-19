@@ -11,6 +11,7 @@ import {
 } from "@/lib/dashboardDailyRecordsDisplay"
 import { formatHoldDurationSeconds } from "@/lib/tradeTimingDisplay"
 import type { HoldTimeStats } from "@/lib/dashboardHoldTimeStats"
+import { metricStatisticValueClass } from "@/lib/financialPresentation"
 import {
   dashV2Card,
   dashV2Label,
@@ -73,7 +74,10 @@ function PrimaryMetric({
     <div className="flex flex-col gap-0.5 rounded-[var(--tt-radius-md)] bg-[color:var(--tt-surface-nested)] px-2.5 py-2">
       <span className={dashV2Label}>{label}</span>
       <span
-        className={`tt-dash-v2-metric-primary ${tone ?? "text-[color:var(--tt-text)]"}`}
+        className={`tt-dash-v2-metric-primary ${tone ?? metricStatisticValueClass()}`}
+        data-testid={
+          label === "Profit factor" ? "dashboard.profit-factor-value" : undefined
+        }
       >
         {value}
       </span>

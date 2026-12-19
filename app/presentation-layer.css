@@ -58,7 +58,7 @@
 }
 
 [data-tt-presentation-migrated] [data-tt-pres-role="meta"] {
-  color: var(--tt-text-muted);
+  color: var(--tt-text-tertiary, var(--tt-text-muted));
 }
 
 /* Higher specificity when legacy accent classes wrap migrated showcase rows */
