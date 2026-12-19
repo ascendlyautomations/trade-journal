@@ -38,10 +38,11 @@ function MobileWebProfileSectionPicker({
 }: MobileWebProfileSectionPickerProps) {
   return (
     <div
-      className="tt-profile-v2-mobile-tablist flex justify-around px-2"
+      className="tt-profile-v2-mobile-tablist tt-mobile-web-hscroll -mx-1 px-1"
       role="tablist"
       aria-label="Profile sections"
     >
+      <div className="flex min-w-min items-stretch justify-start gap-0.5 px-1">
       {MOBILE_WEB_PROFILE_TAB_ORDER.map((id) => {
         const { label, Icon } = TAB_META[id]
         const selected = activeTab === id
@@ -53,7 +54,7 @@ function MobileWebProfileSectionPicker({
             aria-selected={selected}
             aria-label={label}
             onClick={() => onTabChange(id)}
-            className="tt-profile-v2-mobile-tab relative flex min-h-11 min-w-0 flex-1 items-center justify-center"
+            className="tt-profile-v2-mobile-tab relative flex min-h-11 w-14 shrink-0 items-center justify-center sm:w-16"
           >
             <Icon
               className="h-5 w-5"
@@ -66,6 +67,7 @@ function MobileWebProfileSectionPicker({
           </button>
         )
       })}
+      </div>
     </div>
   )
 }

@@ -42,25 +42,19 @@ describe("profileTabStrip", () => {
     ])
   })
 
-  it("mobile section picker excludes Calendar (matches swipe order)", () => {
-    assert.ok(!MOBILE_WEB_PROFILE_TAB_ORDER.includes("calendar"))
+  it("mobile section picker includes all six profile tabs", () => {
+    assert.deepEqual(MOBILE_WEB_PROFILE_TAB_ORDER, PROFILE_TAB_STRIP_ORDER)
   })
 
-  it("uses native section order on phone without Calendar", () => {
-    assert.deepEqual(MOBILE_WEB_PROFILE_TAB_ORDER, [
-      "trades",
-      "posts",
-      "reels",
-      "stats",
-      "achievements",
-    ])
-    assert.equal(adjacentMobileWebProfileTab("trades", 1), "posts")
-    assert.equal(adjacentMobileWebProfileTab("posts", 1), "reels")
-    assert.equal(adjacentMobileWebProfileTab("reels", 1), "stats")
+  it("mobile swipe neighbors follow strip order", () => {
+    assert.equal(adjacentMobileWebProfileTab("trades", 1), "reels")
+    assert.equal(adjacentMobileWebProfileTab("reels", 1), "posts")
+    assert.equal(adjacentMobileWebProfileTab("posts", 1), "calendar")
+    assert.equal(adjacentMobileWebProfileTab("calendar", 1), "stats")
     assert.equal(adjacentMobileWebProfileTab("stats", 1), "achievements")
     assert.equal(adjacentMobileWebProfileTab("achievements", 1), null)
     assert.equal(adjacentMobileWebProfileTab("achievements", -1), "stats")
-    assert.equal(adjacentMobileWebProfileTab("calendar", 1), null)
+    assert.equal(adjacentMobileWebProfileTab("calendar", -1), "posts")
   })
 })
 

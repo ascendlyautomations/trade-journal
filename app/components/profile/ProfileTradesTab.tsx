@@ -16,8 +16,9 @@ import {
   type ProfileTradesViewMode,
 } from "./useProfileTradesViewMode"
 import type { ProfileTradeRow } from "./profileTypes"
+import { MOBILE_WEB_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
 
-const MAX_MD_QUERY = "(max-width: 767px)"
+const MAX_MD_QUERY = MOBILE_WEB_SHELL_MEDIA
 
 type ProfileTradesTabProps = {
   trades: ProfileTradeRow[]

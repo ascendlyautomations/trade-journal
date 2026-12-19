@@ -428,6 +428,9 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-stats-band 
 /* Mobile section picker under v2 scope */
 [data-tt-profile-v2] .tt-profile-v2-mobile-tablist {
   border-bottom: 1px solid var(--tt-border);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 [data-tt-profile-v2] .tt-profile-v2-mobile-tab {
