@@ -3,7 +3,12 @@
 import { useRouter } from "next/navigation"
 import { Bell, Menu } from "lucide-react"
 import { hapticLight } from "@/lib/nativeHaptics"
-import { openMobileWebHamburgerMenu } from "@/lib/mobileWebShellEvents"
+import {
+  getMobileWebHamburgerOpen,
+  subscribeMobileWebHamburgerOpen,
+} from "@/lib/mobileWebHamburgerOpen"
+import { toggleMobileWebHamburgerMenu } from "@/lib/mobileWebShellEvents"
+import { useSyncExternalStore } from "react"
 import { NAV_UNREAD_BADGE_ABSOLUTE } from "@/lib/navChromeStyles"
 
 const ACTION_CLASS =
@@ -24,6 +29,11 @@ export default function MobileWebShellNavActions({
   onOpenNotifications,
 }: MobileWebShellNavActionsProps) {
   const router = useRouter()
+  const menuOpen = useSyncExternalStore(
+    subscribeMobileWebHamburgerOpen,
+    getMobileWebHamburgerOpen,
+    () => false
+  )
   const badgeText = unreadCount > 99 ? "99+" : String(unreadCount)
 
   return (
@@ -45,10 +55,11 @@ export default function MobileWebShellNavActions({
       <button
         type="button"
         className={ACTION_CLASS}
-        aria-label="Open menu"
+        aria-label={menuOpen ? "Close menu" : "Open menu"}
+        aria-expanded={menuOpen}
         onClick={() => {
           hapticLight("menu")
-          openMobileWebHamburgerMenu()
+          toggleMobileWebHamburgerMenu()
         }}
       >
         <Menu className="h-6 w-6" strokeWidth={2} aria-hidden />

@@ -35,8 +35,9 @@ describe("mobile web navigation parity", () => {
     assert.ok(ids.includes("check-in-history"))
   })
 
-  it("pins settings in quick access", () => {
-    const quick = collectMobileWebHamburgerDestinationHrefs(baseCtx)
-    assert.ok(quick.includes("/settings"))
+  it("includes settings as a standalone hamburger destination", () => {
+    const destinations = collectMobileWebHamburgerDestinationHrefs(baseCtx)
+    assert.ok(destinations.includes("/settings"))
+    assert.equal(destinations.includes("/notifications"), false)
   })
 })

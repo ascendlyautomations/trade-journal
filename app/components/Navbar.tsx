@@ -66,12 +66,13 @@ import MobileWebHamburgerMenu, {
 } from "@/app/components/mobile/MobileWebHamburgerMenu"
 import MobileWebShellNavActions from "@/app/components/mobile/MobileWebShellNavActions"
 import { resolveMobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
-import {
-  buildMobileWebNavSections,
-  buildMobileWebQuickAccess,
-} from "@/lib/mobileWebNavConfig"
+import { buildMobileWebNavSections } from "@/lib/mobileWebNavConfig"
 import { isMobileWebCompactToolbarRoute } from "@/lib/mobileWebCompactToolbar"
-import { MOBILE_WEB_OPEN_HAMBURGER_EVENT } from "@/lib/mobileWebShellEvents"
+import { publishMobileWebHamburgerOpen } from "@/lib/mobileWebHamburgerOpen"
+import {
+  MOBILE_WEB_TOGGLE_HAMBURGER_EVENT,
+  type MobileWebHamburgerToggleDetail,
+} from "@/lib/mobileWebShellEvents"
 import {
   backMobileWebHamburgerHistoryState,
   pushMobileWebHamburgerHistoryState,
@@ -330,12 +331,35 @@ export default function Navbar() {
 
   useEffect(() => {
     if (isNativeIos()) return
-    const onOpenHamburger = () => setIsOpen(true)
-    window.addEventListener(MOBILE_WEB_OPEN_HAMBURGER_EVENT, onOpenHamburger)
+    const onToggleHamburger = (event: Event) => {
+      const detail = (event as CustomEvent<MobileWebHamburgerToggleDetail>).detail
+      setIsOpen((prev) => {
+        if (detail?.open === true) return true
+        if (detail?.open === false) return false
+        return !prev
+      })
+    }
+    window.addEventListener(MOBILE_WEB_TOGGLE_HAMBURGER_EVENT, onToggleHamburger)
     return () => {
-      window.removeEventListener(MOBILE_WEB_OPEN_HAMBURGER_EVENT, onOpenHamburger)
+      window.removeEventListener(
+        MOBILE_WEB_TOGGLE_HAMBURGER_EVENT,
+        onToggleHamburger
+      )
     }
   }, [])
+
+  useEffect(() => {
+    publishMobileWebHamburgerOpen(mobileMenuOpen)
+    return () => {
+      if (!mobileMenuOpen) publishMobileWebHamburgerOpen(false)
+    }
+  }, [mobileMenuOpen])
+
+  useEffect(() => {
+    if (isNativeIos()) return
+    setIsOpen(false)
+    setOpenSection(null)
+  }, [pathname])
 
   useEffect(() => {
     if (isNativeIos() || !showMobileNav || !isOpen) return
@@ -355,6 +379,14 @@ export default function Navbar() {
       if (!el) return
 
       if (el.closest("[data-native-ios-bottom-nav]")) {
+        return
+      }
+
+      if (el.closest("[data-tt-mobile-web-shell-nav-actions]")) {
+        return
+      }
+
+      if (el.closest(".tt-mobile-web-hamburger-panel")) {
         return
       }
 
@@ -767,10 +799,6 @@ export default function Navbar() {
     [mobileNavBuildContext]
   )
 
-  const mobileWebQuickAccess = useMemo(
-    () => buildMobileWebQuickAccess(mobileNavBuildContext, unreadCount),
-    [mobileNavBuildContext, unreadCount]
-  )
 
   const notificationBellControl = (
     iconClassName: string,
@@ -992,7 +1020,7 @@ export default function Navbar() {
       } ${
         mobileNavbarHidden ? "max-lg:-translate-y-full lg:translate-y-0" : "translate-y-0"
       } ${
-        mobileMenuOpen
+        mobileMenuOpen && isNativeIos()
           ? "flex max-h-[100dvh] flex-col overflow-hidden md:block md:max-h-none md:overflow-visible"
           : "overflow-visible"
       }`}
@@ -1494,11 +1522,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {mobileMenuOpen ? (
+      {mobileMenuOpen && isNativeIos() ? (
         <div className={`${NAV_CHROME_MOBILE_SCROLL} [webkit-overflow-scrolling:touch]`}>
           <div className="flex w-full flex-col gap-1 px-4 pb-[calc(0.75rem+var(--safe-area-bottom)+var(--app-tab-bar-height))] pt-1.5 text-sm text-chrome-foreground md:px-6">
-          {isNativeIos() ? (
-            <>
               {/* Native iOS: primary tabs live in the bottom bar — this is More. */}
               {showReturnToApp ? (
                 <button
@@ -1794,47 +1820,6 @@ export default function Navbar() {
                   Sign Out
                 </button>
               </div>
-            </>
-          ) : (
-            <MobileWebHamburgerMenu
-              header={
-                <MobileWebHamburgerHeader
-                  showReturnToApp={showReturnToApp}
-                  onReturnToApp={handleReturnToApp}
-                  gettingStarted={
-                    user ? <GettingStartedMobileEntry placement="menu" /> : null
-                  }
-                />
-              }
-              navSections={mobileWebNavSections}
-              quickAccess={mobileWebQuickAccess}
-              openSection={openSection}
-              onToggleSection={toggleSection}
-              onNavigate={() => {
-                queueMicrotask(closeMobile)
-              }}
-              badgeText={badgeText}
-              isActive={isActive}
-              isGroupActive={isGroupActive}
-              isAdmin={isAdmin}
-              onOpenNotifications={() => {
-                void handleToggleNotifications()
-                closeMobile()
-                router.push("/notifications")
-              }}
-              onOpenReview={() => {
-                closeMobile()
-                setReviewModalOpen(true)
-              }}
-              onOpenBugReport={() => {
-                closeMobile()
-                setBugReportModalOpen(true)
-              }}
-              onSignOut={() => {
-                void handleSignOut()
-              }}
-            />
-          )}
           </div>
         </div>
       ) : null}
@@ -1851,7 +1836,67 @@ export default function Navbar() {
     </div>
   )
 
+  const phoneWebHamburgerPortal =
+    mobileMenuOpen && !isNativeIos() && mounted ? (
+      <>
+        <button
+          type="button"
+          className="tt-mobile-web-hamburger-backdrop fixed inset-0 z-[9997] bg-black/45 lg:hidden"
+          aria-label="Close menu"
+          onClick={closeMobile}
+        />
+        <div
+          className="tt-mobile-web-hamburger-panel fixed inset-x-0 z-[9998] overflow-y-auto overscroll-y-contain border-t border-chrome-border bg-chrome text-chrome-foreground lg:hidden"
+          style={{
+            top: "var(--app-header-offset)",
+            bottom: "var(--app-tab-bar-offset)",
+          }}
+        >
+          <div className="px-3 py-2 text-sm">
+            <MobileWebHamburgerMenu
+              header={
+                <MobileWebHamburgerHeader
+                  showReturnToApp={showReturnToApp}
+                  onReturnToApp={handleReturnToApp}
+                  gettingStarted={
+                    user ? <GettingStartedMobileEntry placement="menu" /> : null
+                  }
+                />
+              }
+              navSections={mobileWebNavSections}
+              openSection={openSection}
+              onToggleSection={toggleSection}
+              onNavigate={() => {
+                queueMicrotask(closeMobile)
+              }}
+              isActive={isActive}
+              isGroupActive={isGroupActive}
+              isAdmin={isAdmin}
+              onOpenReview={() => {
+                closeMobile()
+                setReviewModalOpen(true)
+              }}
+              onOpenBugReport={() => {
+                closeMobile()
+                setBugReportModalOpen(true)
+              }}
+              onSignOut={() => {
+                void handleSignOut()
+              }}
+            />
+          </div>
+        </div>
+      </>
+    ) : null
+
   if (!mounted) return null
 
-  return createPortal(navbar, document.body)
+  return (
+    <>
+      {createPortal(navbar, document.body)}
+      {phoneWebHamburgerPortal
+        ? createPortal(phoneWebHamburgerPortal, document.body)
+        : null}
+    </>
+  )
 }

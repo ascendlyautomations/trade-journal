@@ -7,14 +7,12 @@ import {
   MOBILE_WEB_HAMBURGER_CREATE_SECTION_ID,
   MOBILE_WEB_HAMBURGER_SUPPORT_SECTION_ID,
   type MobileWebNavSectionModel,
-  type MobileWebQuickAccessItem,
 } from "@/lib/mobileWebNavConfig"
 import {
   NAV_CTA_PRIMARY,
   NAV_ITEM_ACTIVE,
   NAV_ITEM_INACTIVE,
   NAV_ITEM_INACTIVE_HOVER_SURFACE,
-  NAV_UNREAD_BADGE,
 } from "@/lib/navChromeStyles"
 import {
   ChevronDown,
@@ -23,6 +21,7 @@ import {
   CirclePlus,
   Home,
   LogOut,
+  Settings,
   Shield,
   type LucideIcon,
 } from "lucide-react"
@@ -42,6 +41,7 @@ const ROW =
 const SECTION_PANEL =
   "overflow-hidden transition-[max-height] duration-200 ease-out"
 const ICON = "h-5 w-5 shrink-0"
+const DIVIDER = "my-1 border-t border-[color:var(--tt-border)]"
 
 function rowClass(active: boolean, muted = false) {
   if (active) return `${ROW} ${NAV_ITEM_ACTIVE}`
@@ -84,9 +84,9 @@ function AccordionSection({
           <span className="font-medium">{label}</span>
         </span>
         {open ? (
-          <ChevronUp className="h-4 w-4 shrink-0" aria-hidden />
+          <ChevronUp className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         ) : (
-          <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         )}
       </button>
       <div
@@ -106,8 +106,8 @@ function AccordionSection({
 
 function ProLockBadge() {
   return (
-    <span className="shrink-0 text-[10px] font-medium tracking-wide text-amber-200/80">
-      🔒 PRO
+    <span className="shrink-0 text-[10px] font-medium tracking-wide text-[color:var(--tt-warning)]">
+      PRO
     </span>
   )
 }
@@ -115,15 +115,12 @@ function ProLockBadge() {
 type MobileWebHamburgerMenuProps = {
   header?: ReactNode
   navSections: MobileWebNavSectionModel[]
-  quickAccess: MobileWebQuickAccessItem[]
   openSection: string | null
   onToggleSection: (section: string) => void
   onNavigate: () => void
-  badgeText: (count: number) => string
   isActive: (path: string) => boolean
   isGroupActive: (paths: string[]) => boolean
   isAdmin: boolean
-  onOpenNotifications: () => void
   onOpenReview: () => void
   onOpenBugReport: () => void
   onSignOut: () => void
@@ -135,15 +132,12 @@ type MobileWebHamburgerMenuProps = {
 export default function MobileWebHamburgerMenu({
   header,
   navSections,
-  quickAccess,
   openSection,
   onToggleSection,
   onNavigate,
-  badgeText,
   isActive,
   isGroupActive,
   isAdmin,
-  onOpenNotifications,
   onOpenReview,
   onOpenBugReport,
   onSignOut,
@@ -157,17 +151,12 @@ export default function MobileWebHamburgerMenu({
     "/terms",
     "/feature-requests",
   ])
+  const settingsActive =
+    isActive("/settings") || isGroupActive(["/settings"])
 
   return (
-    <nav aria-label="App" className="flex w-full flex-col gap-0.5">
+    <nav aria-label="App" className="flex w-full flex-col gap-0.5 pb-1">
       {header}
-
-      <MobileWebQuickAccessBar
-        items={quickAccess}
-        badgeText={badgeText}
-        onNavigate={onNavigate}
-        onOpenNotifications={onOpenNotifications}
-      />
 
       <AccordionSection
         id={MOBILE_WEB_HAMBURGER_CREATE_SECTION_ID}
@@ -223,7 +212,7 @@ export default function MobileWebHamburgerMenu({
         </AccordionSection>
       ))}
 
-      <div className="mt-1 border-t border-border pt-1" role="presentation" />
+      <div className={DIVIDER} role="presentation" />
 
       <IntentPrefetchLink
         href="/"
@@ -297,72 +286,26 @@ export default function MobileWebHamburgerMenu({
         </IntentPrefetchLink>
       ) : null}
 
-      <div className="mt-1 border-t border-border pt-1.5">
-        <button
-          type="button"
-          className={`${ROW} text-sm text-red-400 hover:text-red-300`}
-          onClick={onSignOut}
-        >
-          <LogOut className={ICON} aria-hidden />
-          Sign Out
-        </button>
-      </div>
-    </nav>
-  )
-}
+      <div className={DIVIDER} role="presentation" />
 
-function MobileWebQuickAccessBar({
-  items,
-  badgeText,
-  onNavigate,
-  onOpenNotifications,
-}: {
-  items: MobileWebQuickAccessItem[]
-  badgeText: (count: number) => string
-  onNavigate: () => void
-  onOpenNotifications: () => void
-}) {
-  return (
-    <div
-      className="mb-1 grid grid-cols-2 gap-1 rounded-lg border border-border bg-[color:var(--tt-surface-nested,transparent)] p-1"
-      data-tt-mobile-web-nav-quick-access
-    >
-      {items.map((item) => {
-        if (item.kind === "notifications") {
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`${rowClass(item.active)} justify-between`}
-              onClick={onOpenNotifications}
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <item.icon className={ICON} aria-hidden />
-                <span className="truncate text-sm font-medium">{item.label}</span>
-              </span>
-              {item.unreadCount > 0 ? (
-                <span
-                  className={`px-2 py-0.5 text-xs tabular-nums ${NAV_UNREAD_BADGE}`}
-                >
-                  {badgeText(item.unreadCount)}
-                </span>
-              ) : null}
-            </button>
-          )
-        }
-        return (
-          <IntentPrefetchLink
-            key={item.id}
-            href={item.href}
-            className={rowClass(item.active)}
-            onClick={onNavigate}
-          >
-            <item.icon className={ICON} aria-hidden />
-            <span className="truncate text-sm font-medium">{item.label}</span>
-          </IntentPrefetchLink>
-        )
-      })}
-    </div>
+      <IntentPrefetchLink
+        href="/settings"
+        className={rowClass(settingsActive)}
+        onClick={onNavigate}
+      >
+        <Settings className={ICON} aria-hidden />
+        Settings
+      </IntentPrefetchLink>
+
+      <button
+        type="button"
+        className={`${ROW} text-[color:var(--tt-negative)] hover:opacity-90`}
+        onClick={onSignOut}
+      >
+        <LogOut className={ICON} aria-hidden />
+        Sign Out
+      </button>
+    </nav>
   )
 }
 

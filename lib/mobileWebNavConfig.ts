@@ -203,17 +203,21 @@ export function collectDesktopSidebarDestinationHrefs(
   return [...hrefs].sort()
 }
 
-/** Hrefs exposed in the phone hamburger (sections + quick settings; notifications is in-app route). */
+/** Hrefs exposed in the phone hamburger (sections + standalone Settings). */
 export function collectMobileWebHamburgerDestinationHrefs(
   ctx: MobileWebNavBuildContext
 ): string[] {
-  const hrefs = new Set<string>(["/settings", "/notifications"])
+  const hrefs = new Set<string>(["/settings", "/"])
   for (const section of buildMobileWebNavSections(ctx)) {
     for (const item of section.items) {
       const base = item.href.split("#")[0] ?? item.href
       hrefs.add(base)
     }
   }
+  hrefs.add("/help")
+  hrefs.add("/feature-requests")
+  hrefs.add("/privacy")
+  hrefs.add("/terms")
   return [...hrefs].sort()
 }
 
