@@ -305,10 +305,6 @@ html[data-tt-appearance="og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-ou
   border-color: var(--tt-border) !important;
 }
 
-[data-tt-trade-rooms-v2] :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.04\]) {
-  background-color: var(--tt-surface-nested) !important;
-}
-
 [data-tt-trade-rooms-v2] :is(.text-gray-200, .text-gray-300) {
   color: var(--tt-text-secondary) !important;
 }
@@ -328,10 +324,6 @@ html[data-tt-appearance="og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-ou
 /* Legacy community page utilities outside strict V2 rows */
 .tt-community :is(.border-white\/10, .border-white\/15, .border-white\/20) {
   border-color: var(--tt-border) !important;
-}
-
-.tt-community :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.04\], .bg-black\/30) {
-  background-color: var(--tt-surface-nested) !important;
 }
 
 .tt-community :is(.text-gray-200, .text-gray-300, .text-gray-400) {

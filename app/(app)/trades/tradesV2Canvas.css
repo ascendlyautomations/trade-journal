@@ -5,6 +5,8 @@
  * Does not redefine global --tt-* palettes.
  */
 
+@import "../../components/trade/tradeCardMetadataStack.css";
+
 [data-tt-trades-v2].trade-page-native-theme {
   color: var(--tt-text);
   background-color: var(--tt-page);
@@ -141,19 +143,7 @@ body:has([data-tt-trades-v2]) :is(
   color: var(--tt-text);
 }
 
-/* —— Legacy utility neutralization (all appearances) —— */
-[data-tt-trades-v2] :is(
-  .bg-white\/5,
-  .bg-white\/\[0\.03\],
-  .bg-white\/10,
-  .bg-white\/15,
-  .bg-surface-elevated\/50
-):not([data-tt-share-export] *) {
-  background-color: var(--tt-surface-nested) !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
+/* Legacy glass surface L1/L2: v2LegacyGlassSurfaceHierarchy.css */
 
 [data-tt-trades-v2] :is(.border-white\/10, .border-white\/15, .border-white\/20, .md\:border-white\/10, .md\:border-l.md\:border-white\/10) {
   border-color: var(--tt-border) !important;
@@ -687,6 +677,24 @@ html[data-tt-appearance="og"] [data-tt-trades-v2] .tt-trades-v2-copy-badge {
   color: #e9d5ff !important;
   border-color: color-mix(in srgb, #a78bfa 40%, transparent);
   background-color: color-mix(in srgb, #7c3aed 22%, transparent) !important;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-copy-mode-breakdown {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--tt-text-secondary);
+}
+
+.tt-copy-mode-breakdown {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--tt-text-secondary);
 }
 
 /* Account type badges — readable in Light */

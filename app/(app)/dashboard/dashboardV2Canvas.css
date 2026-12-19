@@ -300,38 +300,8 @@
   padding: 0.875rem 1rem;
 }
 
-/* Level 1 — legacy glass shells (section or div) are standalone dashboard cards */
-[data-tt-dashboard-v2]
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10,
-[data-tt-dashboard-v2]
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
-[data-tt-dashboard-v2] .tt-dash-insight-shell,
-[data-tt-dashboard-v2] .tt-dash-insight-panel {
-  border-color: var(--tt-border) !important;
-  background-color: var(--tt-surface) !important;
-  box-shadow: var(--tt-shadow-card);
-  backdrop-filter: none;
-}
-
-/* Level 2 — inset legacy glass inside a Level-1 card shell */
-[data-tt-dashboard-v2]
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10,
-[data-tt-dashboard-v2]
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/10
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
-[data-tt-dashboard-v2]
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5
-  :is(section, div).rounded-xl.border.border-white\/10.bg-white\/5,
-[data-tt-dashboard-v2] :is(section, div).rounded-xl.border.border-white\/10 .bg-white\/10,
-[data-tt-dashboard-v2] :is(section, div).rounded-xl.border.border-white\/10 .bg-white\/5 {
-  border-color: var(--tt-border-subtle) !important;
-  background-color: var(--tt-surface-nested) !important;
-  box-shadow: none;
-}
-
 [data-tt-dashboard-v2] .tt-dash-desktop-lower .border-white\/10 {
-  border-color: var(--tt-border-subtle) !important;
+  border-color: var(--tt-border-subtle);
 }
 
 [data-tt-dashboard-v2] :is(.text-white, .text-gray-100):not(.tt-v2-btn-primary *):not([data-preserve-color]) {
@@ -483,13 +453,6 @@ html[data-tt-appearance="og"]
   background-color: var(--tt-positive-soft);
 }
 
-/* —— Insight / lower-dashboard legacy class stacks —— */
-[data-tt-dashboard-canvas]:not([data-tt-dashboard-v2])
-  :is(.tt-dash-insight-shell, .rounded-xl.border.border-white\/10.bg-white\/10) {
-  border-color: var(--tt-border);
-  background-color: var(--tt-surface-nested);
-}
-
 [data-tt-dashboard-v2] .tt-dash-insight-shell :is(h2, h3, .tt-dash-insight-title),
 [data-tt-dashboard-canvas] .tt-dash-insight-shell :is(h2, h3, .tt-dash-insight-title),
 [data-tt-dashboard-v2] :is(.rounded-xl.border.border-white\/10.bg-white\/10) > h3,
@@ -515,11 +478,6 @@ html[data-tt-appearance="og"]
 [data-tt-dashboard-v2] :is(.border-white\/10, .border-white\/5, .md\:border-white\/10),
 [data-tt-dashboard-canvas] :is(.border-white\/10, .border-white\/5, .md\:border-white\/10) {
   border-color: var(--tt-border-subtle);
-}
-
-[data-tt-dashboard-v2] :is(.bg-white\/5, .bg-white\/10, .hover\:bg-white\/5:hover),
-[data-tt-dashboard-canvas] :is(.bg-white\/5, .bg-white\/10, .hover\:bg-white\/5:hover) {
-  background-color: color-mix(in srgb, var(--tt-surface-nested) 85%, transparent);
 }
 
 [data-tt-dashboard-v2] .text-blue-300:not([data-preserve-color]),

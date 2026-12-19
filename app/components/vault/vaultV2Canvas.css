@@ -428,8 +428,7 @@ body:has([data-tt-vault-v2]) :is(
   color: inherit;
 }
 
-[data-tt-vault-v2] :is(.bg-white\/5, .bg-white\/10, .border-white\/10) {
-  background-color: var(--tt-surface);
+[data-tt-vault-v2] .border-white\/10 {
   border-color: var(--tt-border);
 }
 

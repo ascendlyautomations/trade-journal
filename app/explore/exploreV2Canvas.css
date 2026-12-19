@@ -507,16 +507,8 @@ body:has([data-tt-explore-v2]) :is(
   border-color: var(--tt-border) !important;
 }
 
-[data-tt-explore-v2]
-  :is(
-    .bg-white\/5,
-    .bg-white\/10,
-    .bg-white\/\[0\.03\],
-    .bg-white\/\[0\.08\],
-    .bg-black\/40
-  ):not(.tt-explore-v2-panel):not(.tt-explore-v2-trader-card):not(.tt-explore-v2-discovery-card) {
-  background-color: var(--tt-surface-nested) !important;
-  backdrop-filter: none !important;
+[data-tt-explore-v2] .bg-black\/40 {
+  background-color: var(--tt-surface-nested);
 }
 
 [data-tt-explore-v2] .backdrop-blur-md {

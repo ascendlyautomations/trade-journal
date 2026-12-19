@@ -48,7 +48,7 @@ body:has([data-tt-psychology-v2]) :is(
 }
 
 html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-card {
-  background-color: #ffffff;
+  background-color: var(--tt-surface);
 }
 
 [data-tt-psychology-v2] .tt-psych-v2-card--nested {
@@ -385,11 +385,6 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-count-tile
 
 [data-tt-psychology-v2] :is(.text-gray-300, .text-gray-400, .text-gray-500) {
   color: var(--tt-text-muted) !important;
-}
-
-[data-tt-psychology-v2] :is(.bg-white\/5, .bg-white\/10) {
-  background-color: var(--tt-surface-nested) !important;
-  border-color: var(--tt-border-subtle) !important;
 }
 
 [data-tt-psychology-v2] :is(.border-white\/10, .border-white\/15) {

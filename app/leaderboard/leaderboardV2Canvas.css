@@ -401,9 +401,7 @@ body:has([data-tt-leaderboard-v2]) :is(
   border-color: var(--tt-border) !important;
 }
 
-[data-tt-leaderboard-v2]
-  :is(.bg-white\/5, .bg-white\/10, .backdrop-blur-md) {
-  background-color: var(--tt-surface-nested) !important;
+[data-tt-leaderboard-v2] .backdrop-blur-md {
   backdrop-filter: none !important;
 }
 

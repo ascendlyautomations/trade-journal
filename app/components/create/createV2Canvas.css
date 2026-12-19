@@ -176,8 +176,8 @@ html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-v2-media-picker 
   background-color: var(--tt-surface-hover) !important;
 }
 
-[data-tt-create-v2] :is(.bg-white\/5, .bg-black\/20, .bg-black\/30) {
-  background-color: var(--tt-surface-nested) !important;
+[data-tt-create-v2] :is(.bg-black\/20, .bg-black\/30) {
+  background-color: var(--tt-surface-nested);
 }
 
 [data-tt-create-v2] :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20) {

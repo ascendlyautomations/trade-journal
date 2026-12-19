@@ -325,7 +325,7 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-group-tit
 }
 
 html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-card {
-  background-color: #ffffff;
+  background-color: var(--tt-surface);
 }
 
 /* —— Legacy panel neutralization (Pass 1 shell) —— */
@@ -342,10 +342,6 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-card {
 [data-tt-settings-v2] .text-blue-300,
 [data-tt-settings-v2] .text-blue-400 {
   color: var(--tt-accent) !important;
-}
-
-[data-tt-settings-v2] :is(.bg-white\/5, .bg-white\/10, .bg-white\/15) {
-  background-color: var(--tt-surface-nested) !important;
 }
 
 [data-tt-settings-v2] :is(.border-white\/10, .border-white\/15) {
