@@ -480,11 +480,11 @@ export default function LoginPageClient({
     <button
       type="button"
       onClick={handleBack}
-      className="absolute left-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-base leading-none text-gray-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white md:left-6 md:top-6 md:h-auto md:min-h-[44px] md:w-auto md:gap-2 md:px-4 md:py-2 md:text-sm md:font-medium"
+      className="absolute left-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/10 text-base leading-none text-gray-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white lg:left-6 lg:top-6 lg:h-auto lg:min-h-[44px] lg:w-auto lg:gap-2 lg:px-4 lg:py-2 lg:text-sm lg:font-medium"
       aria-label="Go home"
     >
       <span aria-hidden="true">←</span>
-      <span className="hidden md:inline">Home</span>
+      <span className="hidden lg:inline">Home</span>
     </button>
     ) : null}
 
@@ -493,7 +493,7 @@ export default function LoginPageClient({
       className={
         nativeIos
           ? "relative z-10 my-auto flex w-full max-w-6xl flex-col items-center justify-center gap-6 px-4"
-          : "relative z-10 flex w-full min-w-0 max-w-6xl flex-col items-center gap-8 px-4 pb-[var(--safe-area-bottom)] max-md:justify-start max-md:pt-[max(3rem,calc(var(--safe-area-top)+2.5rem))] md:flex-row md:justify-between md:gap-6 md:px-6"
+          : "relative z-10 flex w-full min-w-0 max-w-6xl flex-col items-center gap-8 px-4 pb-[var(--safe-area-bottom)] max-lg:justify-start max-lg:pt-[max(3rem,calc(var(--safe-area-top)+2.5rem))] lg:flex-row lg:justify-between lg:gap-6 lg:px-6"
       }
       style={
         nativeIos
@@ -514,7 +514,7 @@ export default function LoginPageClient({
         className={
           nativeIos
             ? "max-w-md text-center"
-            : "mb-0 w-full min-w-0 max-w-lg text-center md:mb-0 md:text-left"
+            : "mb-0 w-full min-w-0 max-w-lg text-center lg:mb-0 lg:text-left"
         }
       >
         <p

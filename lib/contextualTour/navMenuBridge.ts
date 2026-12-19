@@ -1,3 +1,4 @@
+import { MOBILE_WEB_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
 import type { ContextualTourTargetId } from "./types"
 
 export const CONTEXTUAL_TOUR_NAV_MENU_EVENT = "tt-contextual-tour-nav-menu"
@@ -10,7 +11,7 @@ export type ContextualTourNavMenuDetail = {
 
 function shouldOpenMobileNavForTour(): boolean {
   if (typeof window === "undefined") return false
-  return window.matchMedia("(max-width: 767px)").matches
+  return window.matchMedia(MOBILE_WEB_SHELL_MEDIA).matches
 }
 
 export function dispatchContextualTourNavMenu(

@@ -124,8 +124,8 @@ export default function PricingPage() {
             Trusted by growing traders every day
           </p>
 
-          <div className="mt-8 grid w-full max-w-4xl gap-8 md:mt-10 md:grid-cols-2 md:items-start md:gap-10">
-            <div className="order-2 flex w-full flex-col self-start rounded-2xl border border-white/10 bg-white/[0.06] px-8 pt-8 pb-6 opacity-90 shadow-lg backdrop-blur-md md:order-1">
+          <div className="mt-8 grid w-full max-w-4xl gap-8 sm:mt-10 lg:grid-cols-2 lg:items-start lg:gap-10">
+            <div className="order-2 flex w-full min-w-0 flex-col self-start rounded-2xl border border-white/10 bg-white/[0.06] px-5 pt-8 pb-6 opacity-90 shadow-lg backdrop-blur-md sm:px-8 lg:order-1">
               <h2 className="text-lg font-semibold text-gray-200">{TRADETRAXS_FREE_PLAN.name}</h2>
               <p className="mt-2 text-3xl font-bold tracking-tight text-gray-100">
                 $0
@@ -152,7 +152,7 @@ export default function PricingPage() {
               </button>
             </div>
 
-            <div className="relative z-10 order-1 flex flex-col rounded-2xl border-2 border-blue-500 bg-white/10 p-6 shadow-lg backdrop-blur-md scale-105 max-md:scale-100 md:shadow-2xl">
+            <div className="relative z-10 order-1 flex min-w-0 flex-col rounded-2xl border-2 border-blue-500 bg-white/10 p-5 shadow-lg backdrop-blur-md max-lg:scale-100 sm:p-6 lg:scale-105 lg:shadow-2xl">
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-blue-500 to-teal-400 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-white shadow-lg">
                 🔥 Most Popular
               </span>
