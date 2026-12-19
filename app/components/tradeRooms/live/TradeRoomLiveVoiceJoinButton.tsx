@@ -7,6 +7,8 @@ type Props = {
   roomId: string | null
   roomName: string | null
   disabled?: boolean
+  /** Shown in compact mobile UI, e.g. "No one in voice" or "2 in voice". */
+  occupancySuffix?: string
   fetchToken: () => Promise<{
     token: string
     livekitUrl: string
@@ -18,6 +20,7 @@ export default function TradeRoomLiveVoiceJoinButton({
   roomId,
   roomName,
   disabled,
+  occupancySuffix,
   fetchToken,
 }: Props) {
   const voice = useTradeRoomLiveVoice()
@@ -64,7 +67,9 @@ export default function TradeRoomLiveVoiceJoinButton({
           ? "Joining…"
           : engagedElsewhere
             ? "In another room"
-            : "Join Voice"}
+            : occupancySuffix
+              ? `Join Voice (${occupancySuffix})`
+              : "Join Voice"}
       </button>
       {engagedElsewhere ? (
         <span className="text-[11px] leading-snug text-[color:var(--tt-text-secondary)]">

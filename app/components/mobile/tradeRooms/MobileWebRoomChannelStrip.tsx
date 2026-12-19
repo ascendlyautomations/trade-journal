@@ -34,7 +34,9 @@ export default function MobileWebRoomChannelStrip({
       data-tt-mobile-room-channel-strip
     >
       {generalVoiceSlot ? (
-        <div className="border-b border-white/10 px-3 py-2">{generalVoiceSlot}</div>
+        <div className="border-b border-white/10 px-3 py-1.5">
+          {generalVoiceSlot}
+        </div>
       ) : null}
       {sections.length > 0 ? (
         <div className="tt-mobile-web-hscroll flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

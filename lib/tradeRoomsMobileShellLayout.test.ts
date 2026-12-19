@@ -24,6 +24,9 @@ const voiceHost = fileURLToPath(
     import.meta.url
   )
 )
+const communityPage = fileURLToPath(
+  new URL("../app/community/page.tsx", import.meta.url)
+)
 
 test("trade rooms phone web uses lg (1024px) for desktop columns and voice chrome", () => {
   const sidebar = readFileSync(channelsSidebar, "utf8")
@@ -36,4 +39,12 @@ test("trade rooms phone web uses lg (1024px) for desktop columns and voice chrom
   assert.doesNotMatch(css, /@media \(min-width: 768px\)[\s\S]*tt-trade-rooms-v2-main-section/)
   assert.match(css, /@media \(min-width: 1024px\)[\s\S]*tt-trade-rooms-v2-main-section/)
   assert.match(voice, /useMobileWebShellViewport/)
+})
+
+test("mobile web in-room conversation unmounts rooms sidebar", () => {
+  const page = readFileSync(communityPage, "utf8")
+  assert.match(
+    page,
+    /mobileWebTradeRooms && mobileWebInRoomConversation \? null : \([\s\S]*TradeRoomsSidebar/
+  )
 })

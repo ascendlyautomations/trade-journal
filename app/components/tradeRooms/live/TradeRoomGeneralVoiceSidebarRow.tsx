@@ -7,6 +7,7 @@ type Props = {
   roomName: string | null
   accessToken?: string | null
   disabled?: boolean
+  compactMobileWeb?: boolean
   fetchToken: () => Promise<{
     token: string
     livekitUrl: string

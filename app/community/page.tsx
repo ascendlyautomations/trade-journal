@@ -4806,6 +4806,7 @@ function CommunityContent() {
         }
       />
       <TradeRoomsV2Workspace className="tt-community py-2 max-lg:py-0">
+          {mobileWebTradeRooms && mobileWebInRoomConversation ? null : (
           <TradeRoomsSidebar
             mobileWebRoomsHome={mobileWebRoomsHome}
             nativeIos={nativeIos}
@@ -4853,6 +4854,7 @@ function CommunityContent() {
             onLeaveRoom={() => void handleLeaveRoom()}
             favoriteRoomIds={favoriteRoomIds}
           />
+          )}
 
           <section
             className={`tt-trade-rooms-v2-primary-pane flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden${
@@ -5240,6 +5242,7 @@ function CommunityContent() {
                             accessToken={liveKitAccessToken}
                             disabled={needsJoin}
                             fetchToken={fetchLiveKitVoiceToken}
+                            compactMobileWeb
                           />
                         ) : undefined
                       }

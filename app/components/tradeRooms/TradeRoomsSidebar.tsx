@@ -155,7 +155,10 @@ export default function TradeRoomsSidebar({
             <div
               className={cn(
                 "flex items-center gap-1 lg:hidden",
-                !nativeIos && !roomParam?.trim() ? "hidden" : ""
+                mobileWebInRoomConversation ||
+                  (!nativeIos && !roomParam?.trim())
+                  ? "hidden"
+                  : ""
               )}
             >
               <button
