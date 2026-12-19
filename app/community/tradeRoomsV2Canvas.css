@@ -29,7 +29,7 @@ body:has([data-tt-trade-rooms-v2]) :is(
   backdrop-filter: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-rooms-column {
     width: clamp(220px, 22vw, 260px);
     min-width: 200px;
@@ -260,7 +260,7 @@ html[data-tt-appearance="og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-ou
   flex-direction: column;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-main-section {
     flex-direction: row;
   }

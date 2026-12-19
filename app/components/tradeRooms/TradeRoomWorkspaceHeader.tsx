@@ -62,7 +62,7 @@ export default function TradeRoomWorkspaceHeader({
       : null
 
   return (
-    <header className="tt-trade-rooms-v2-workspace-header hidden md:block">
+    <header className="tt-trade-rooms-v2-workspace-header hidden lg:block">
       <div className="flex items-center gap-3">
         <StorageImage
           src={roomImageSrc}

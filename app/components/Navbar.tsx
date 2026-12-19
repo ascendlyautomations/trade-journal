@@ -76,6 +76,7 @@ import {
 import {
   backMobileWebHamburgerHistoryState,
   pushMobileWebHamburgerHistoryState,
+  stripMobileWebHamburgerHistoryState,
 } from "@/lib/mobileWebHamburgerHistory"
 import {
   isMobileWebMessageThreadPath,
@@ -679,12 +680,20 @@ export default function Navbar() {
     </span>
   )
 
-  const closeMobile = () => {
+  const dismissMobileMenu = (options?: { navigating?: boolean }) => {
     if (!isNativeIos() && isOpen) {
-      backMobileWebHamburgerHistoryState()
+      if (options?.navigating) {
+        stripMobileWebHamburgerHistoryState()
+      } else {
+        backMobileWebHamburgerHistoryState()
+      }
     }
     setIsOpen(false)
     setOpenSection(null)
+  }
+
+  const closeMobile = () => {
+    dismissMobileMenu()
   }
 
   function analyticsLinkLabel(item: { label: string; beta?: boolean }) {
@@ -1867,7 +1876,7 @@ export default function Navbar() {
               openSection={openSection}
               onToggleSection={toggleSection}
               onNavigate={() => {
-                queueMicrotask(closeMobile)
+                queueMicrotask(() => dismissMobileMenu({ navigating: true }))
               }}
               isActive={isActive}
               isGroupActive={isGroupActive}

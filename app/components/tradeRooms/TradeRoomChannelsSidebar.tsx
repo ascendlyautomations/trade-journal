@@ -54,12 +54,12 @@ export default function TradeRoomChannelsSidebar({
   return (
     <aside
       className={cn(
-        "tt-trade-rooms-v2-channels-column hidden shrink-0 md:flex",
+        "tt-trade-rooms-v2-channels-column hidden shrink-0 lg:flex",
         className
       )}
       aria-label="Channels"
     >
-      <div className="tt-trade-rooms-v2-column-header hidden md:block">
+      <div className="tt-trade-rooms-v2-column-header hidden lg:block">
         <p className="tt-trade-rooms-v2-column-title">Channels</p>
       </div>
       <div className="tt-trade-rooms-v2-scroll p-2">

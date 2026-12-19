@@ -4885,7 +4885,7 @@ function CommunityContent() {
             ) : (
             <>
             <div className="tt-trade-rooms-v2-main-section">
-            {!needsJoin ? (
+            {!needsJoin && !mobileWebInRoomConversation ? (
               <TradeRoomChannelsSidebar
                 showsGeneralVoice={showsGeneralVoice}
                 selectedRoomId={selectedRoomId}
@@ -5053,6 +5053,7 @@ function CommunityContent() {
               ) : null}
             </div>
             )}
+            {!mobileWebInRoomConversation ? (
             <TradeRoomWorkspaceHeader
               roomImageSrc={resolveTradeRoomHeaderImageSrc({
                 roomImage,
@@ -5090,6 +5091,7 @@ function CommunityContent() {
               }
               onToggleFavorite={() => void handleToggleRoomFavorite()}
             />
+            ) : null}
 
             <TradeRoomInfoDrawer
               open={showRoomInfoDrawer}
