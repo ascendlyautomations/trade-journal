@@ -4002,7 +4002,7 @@ export default function DMPage() {
         } ${
           nativeIos
             ? "h-dvh bg-[var(--tt-surface)]"
-            : "tt-mobile-web-keyboard-shell h-[var(--app-viewport-height)] px-4 pb-0 pt-2 max-md:px-0 max-md:pb-0 max-md:pt-0 lg:h-full lg:min-h-0"
+            : "tt-mobile-web-keyboard-shell flex h-[var(--app-viewport-height)] min-h-0 flex-col px-4 pb-0 pt-2 max-lg:px-0 max-lg:pb-0 max-lg:pt-0 lg:h-full lg:min-h-0"
         }`}
       >
 
@@ -4010,7 +4010,7 @@ export default function DMPage() {
           className={`mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col overflow-hidden lg:max-w-none ${
             nativeIos
               ? ""
-              : "rounded-xl border border-white/10 bg-white/5 backdrop-blur-md max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:backdrop-blur-none"
+              : "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-white/5 backdrop-blur-md max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:backdrop-blur-none"
           }`}
         >
 
@@ -4068,12 +4068,12 @@ export default function DMPage() {
             </div>
           ) : (
             <>
-            <div className="relative flex h-11 shrink-0 items-center justify-between border-b border-white/10 px-1 md:hidden">
+            <div className="tt-messages-v2-thread-header relative flex h-11 shrink-0 items-center justify-between border-b border-[color:var(--tt-border)] px-1 lg:hidden">
               <button
                 type="button"
                 aria-label="Back to messages"
                 onClick={() => followMobileWebBack("/messages", router)}
-                className="inline-flex h-11 w-11 items-center justify-center text-[#4EC4E0]"
+                className="inline-flex h-11 w-11 items-center justify-center text-[color:var(--tt-text-accent,var(--tt-accent))]"
               >
                 <ChevronLeft className="h-7 w-7" strokeWidth={2.25} />
               </button>
@@ -4096,7 +4096,7 @@ export default function DMPage() {
                     className="h-8 w-8 shrink-0 rounded-full object-cover"
                   />
                 )}
-                <span className="truncate text-[17px] font-semibold leading-tight">
+                <span className="truncate text-[17px] font-semibold leading-tight text-[color:var(--tt-text)]">
                   {title}
                 </span>
               </div>
@@ -4113,7 +4113,7 @@ export default function DMPage() {
                 <MoreHorizontal className="h-6 w-6" strokeWidth={2} />
               </button>
             </div>
-            <div className="tt-messages-v2-thread-header hidden shrink-0 items-center justify-between border-b border-white/10 md:flex md:p-4 md:justify-start md:gap-3">
+            <div className="tt-messages-v2-thread-header hidden shrink-0 items-center justify-between border-b border-[color:var(--tt-border)] lg:flex lg:p-4 lg:justify-start lg:gap-3">
 
               <button
                 onClick={() => followMobileWebBack("/messages", router)}
@@ -4186,7 +4186,7 @@ export default function DMPage() {
             ref={scrollRef}
             data-tt-dm-messages={nativeIos ? "native" : "web-v2"}
             onScroll={handleMessagesScroll}
-            className={`min-h-0 flex-1 overflow-y-auto overflow-x-visible px-2 py-3 md:p-4${
+            className={`min-h-0 flex-1 overflow-y-auto overflow-x-visible px-2 py-3 lg:p-4${
               nativeIos ? " bg-[var(--tt-surface)]" : ""
             }`}
           >
@@ -4696,12 +4696,12 @@ export default function DMPage() {
               />
             </div>
           ) : (
-            <div data-tt-dm-composer className="relative z-20 mt-auto shrink-0">
+            <div data-tt-dm-composer className="tt-mobile-web-keyboard-composer relative z-20 mt-auto shrink-0 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <DmStyleComposer
               mobileWebPresentation
               messagesV2Chrome
               keyboardSendStyle="shift-newline"
-              textFieldClassName="tt-messages-v2-composer-field min-h-9 min-w-0 flex-1 resize-none rounded bg-[#111827] px-3 py-2 text-sm leading-normal text-white placeholder:text-gray-400 disabled:opacity-60 md:rounded-[var(--tt-radius-md)] md:border md:border-[color:var(--tt-border)] md:bg-[color:var(--tt-surface-nested)] md:text-[color:var(--tt-text)] md:placeholder:text-[color:var(--tt-text-muted)]"
+              textFieldClassName="tt-messages-v2-composer-field min-h-11 min-w-0 flex-1 resize-none rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-2 text-base leading-normal text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] disabled:opacity-60"
               value={input}
               onChange={(v) => {
                 setInput(v)
