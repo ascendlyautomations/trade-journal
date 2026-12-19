@@ -16,7 +16,7 @@ export const authUtilityPresentationRootProps = {
 export const AUTH_UTILITY_PAGE_PAD_CLASS = "px-4 py-8 md:px-6"
 
 export const AUTH_UTILITY_CARD_CLASS =
-  "rounded-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] p-5 shadow-[var(--tt-shadow-card,none)] md:p-8"
+  "tt-auth-utility-card rounded-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] p-5 shadow-[var(--tt-shadow-card,none)] md:p-8"
 
 export const AUTH_UTILITY_CARD_NESTED_CLASS =
   "rounded-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-5 backdrop-blur-none md:p-6"
