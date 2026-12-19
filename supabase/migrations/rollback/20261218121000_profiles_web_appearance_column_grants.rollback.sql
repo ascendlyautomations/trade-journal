@@ -1,0 +1,1 @@
+revoke select (web_appearance_preferences) on table public.profiles from authenticated;
