@@ -1,15 +1,20 @@
+import {
+  PRESENTATION_CARD_SURFACE_CLASS,
+  PRESENTATION_CARD_HEADING_CLASS,
+  PRESENTATION_META_CLASS,
+  PRESENTATION_METRIC_VALUE_CLASS,
+} from "@/lib/webAppearance/presentationRoles"
+
 /** Legacy panel classes — remapped under [data-tt-scorecard-v2] / dashboard V2 canvas. */
 export const scorecardPanelClass =
-  "tt-scorecard-v2-card rounded-xl border border-white/10 bg-white/5 p-4 md:p-5 dark:border-white/10 dark:bg-white/5"
+  `tt-scorecard-v2-card ${PRESENTATION_CARD_SURFACE_CLASS} p-4 md:p-5`
 
-export const scorecardTitleClass =
-  "text-sm font-semibold text-[color:var(--tt-text)]"
+export const scorecardTitleClass = `text-sm ${PRESENTATION_CARD_HEADING_CLASS}`
 
-export const scorecardSubtitleClass =
-  "text-xs text-[color:var(--tt-text-muted)]"
+export const scorecardSubtitleClass = PRESENTATION_META_CLASS
 
 export const scorecardMetricClass =
-  "text-2xl font-bold tabular-nums text-[color:var(--tt-text)] md:text-3xl"
+  `text-2xl md:text-3xl ${PRESENTATION_METRIC_VALUE_CLASS}`
 
 export const scorecardBarTrackClass =
   "h-2 w-full overflow-hidden rounded-full bg-[color:var(--tt-surface-nested)]"
