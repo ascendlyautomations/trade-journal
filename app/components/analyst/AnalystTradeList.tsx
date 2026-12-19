@@ -9,6 +9,7 @@ import {
   formatRR,
   formatTradeAccountDisplay,
 } from "@/lib/analyst/analystDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 
 type AnalystTradeListProps = {
   trades: AnalystTradeRow[]
@@ -40,7 +41,6 @@ export default function AnalystTradeList({
     <div role="listbox" aria-label="Trades for analysis">
       {trades.map((trade) => {
         const selected = String(selectedTradeId) === String(trade.id)
-        const pnl = Number(trade.pnl ?? 0)
         return (
           <button
             key={trade.id}
@@ -65,12 +65,11 @@ export default function AnalystTradeList({
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p
+                <SignedFinancialText
+                  value={Number(trade.pnl)}
+                  format={(amount) => formatAnalystCurrency(amount)}
                   className="tt-analyst-v2-trade-pnl"
-                  data-sign={pnl >= 0 ? "positive" : "negative"}
-                >
-                  {formatAnalystCurrency(trade.pnl)}
-                </p>
+                />
                 <p className="tt-analyst-v2-trade-meta">
                   RR {formatRR(trade.rr, "—")}
                   {trade.contracts != null ? ` • ${trade.contracts}c` : ""}

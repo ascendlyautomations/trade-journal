@@ -6,6 +6,7 @@ import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
 import { NAVBAR_HEIGHT_CLASS } from "@/app/components/ui/DetailModalShell"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import AnalystWorkspace from "./AnalystWorkspace"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import {
   type AnalystTradeRow,
   formatAnalystCurrency,
@@ -64,8 +65,6 @@ export default function AnalystMobileAnalysisSheet({
     if (endY != null && endY - startY > 72) onClose()
   }
 
-  const pnl = Number(selectedTrade.pnl ?? 0)
-
   return createPortal(
     <div
       className={`tt-mobile-web-keyboard-shell fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9000] flex flex-col overflow-hidden tt-analyst-v2-mobile-sheet pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden`}
@@ -85,14 +84,11 @@ export default function AnalystMobileAnalysisSheet({
           <p className="mt-0.5 text-xs text-[color:var(--tt-text-muted)]">
             {formatAnalystTradeSummaryDate(selectedTrade.created_at)}
           </p>
-          <p
+          <SignedFinancialText
+            value={Number(selectedTrade.pnl)}
+            format={(amount) => formatAnalystCurrency(amount)}
             className="mt-0.5 text-sm font-semibold"
-            style={{
-              color: pnl >= 0 ? "var(--tt-positive)" : "var(--tt-negative)",
-            }}
-          >
-            {formatAnalystCurrency(selectedTrade.pnl)}
-          </p>
+          />
         </div>
         <ModalCloseButton onClick={onClose} />
       </header>

@@ -111,7 +111,12 @@ function PsychologyCoachPageContent() {
 
 export default function PsychologyCoachPage() {
   return (
-    <main className="tt-psych-coach-v2-page w-full" data-tt-psychology-coach-v2="">
+    <main
+      className="tt-psych-coach-v2-page w-full"
+      data-tt-psychology-coach-v2=""
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
+    >
       <div className={AUTH_PAGE_CONTAINER_CLASS}>
         <PsychologyCoachEntitlementGate>
           <PsychologyCoachPageContent />

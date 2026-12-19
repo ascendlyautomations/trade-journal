@@ -15,6 +15,7 @@ import {
   formatRR,
   formatTradeAccountDisplay,
 } from "@/lib/analyst/analystDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 
 type AnalystTradeContextCardProps = {
   trade: AnalystTradeRow
@@ -30,8 +31,6 @@ export default function AnalystTradeContextCard({
   screenshotUrl,
 }: AnalystTradeContextCardProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const pnl = Number(trade.pnl ?? 0)
-  const pnlSign = pnl >= 0 ? "positive" : "negative"
   const confluences = formatAnalystConfluences(trade)
   const mistakes = formatAnalystMistakes(trade)
   const psychology = formatAnalystPsychology(trade)
@@ -57,16 +56,11 @@ export default function AnalystTradeContextCard({
             <p className="text-sm font-semibold text-[color:var(--tt-text)]">
               {trade.ticker} {trade.direction || "—"}
             </p>
-            <p
+            <SignedFinancialText
+              value={Number(trade.pnl)}
+              format={(amount) => formatAnalystPnlSummary(amount)}
               className="text-sm font-semibold"
-              data-sign={pnlSign}
-              style={{
-                color:
-                  pnl >= 0 ? "var(--tt-positive)" : "var(--tt-negative)",
-              }}
-            >
-              {formatAnalystPnlSummary(trade.pnl)}
-            </p>
+            />
           </div>
           <p className="mt-0.5 text-xs text-[color:var(--tt-text-muted)]">
             {metaParts.join(" • ")}
