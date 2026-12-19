@@ -8,12 +8,20 @@ import {
 } from "@/app/components/TradeSocialLayer"
 import TradeDetailMediaWithClipOverlay from "@/app/components/trade/TradeDetailMediaWithClipOverlay"
 import CopyTradedBadge from "@/app/components/trade/CopyTradedBadge"
-import { formatRR, formatTradePoints } from "@/lib/formatDisplay"
+import CopyTradeAccountModeBreakdown from "@/app/components/trade/CopyTradeAccountModeBreakdown"
+import type { CopyTradeWireRow } from "@/lib/copyTradePresentation"
+import {
+  formatRR,
+  formatSignedTradeCardPnl,
+  formatTradePoints,
+} from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { resolveTradePoints } from "@/lib/resolveTradePoints"
 import { formatPublicAccountTypeLabel } from "@/lib/publicAccountPrivacy"
 import { isCopyTradedMode } from "@/lib/tradeMode"
 import { postImageSrc } from "@/app/components/feed/feedPostHelpers"
 import TradeCardTimingBlock from "@/app/components/TradeCardTimingBlock"
+import { Pin } from "lucide-react"
 import { profileEngagementVaultRef } from "@/lib/vault/refs"
 import type { ReelRow } from "@/lib/reels"
 import type { ProfileCardIdentity, ProfileTradeRow } from "./profileTypes"
@@ -32,18 +40,8 @@ export type ProfileV2TradeGalleryCardProps = {
   attachedReel?: ReelRow | null
   onOpenReplay?: () => void
   screenshotPriority?: boolean
-}
-
-function formatMoney(v: number) {
-  return v < 0
-    ? `-$${Math.abs(v).toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`
-    : `$${v.toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`
+  /** Sibling rows for one copy action (accurate mode counts). */
+  copyGroupMembers?: readonly CopyTradeWireRow[]
 }
 
 export default function ProfileV2TradeGalleryCard({
@@ -60,6 +58,7 @@ export default function ProfileV2TradeGalleryCard({
   attachedReel,
   onOpenReplay,
   screenshotPriority = false,
+  copyGroupMembers,
 }: ProfileV2TradeGalleryCardProps) {
   const imageSrc = postImageSrc(trade.image_url)
   const pnlRaw = Number(trade.pnl)
@@ -73,16 +72,21 @@ export default function ProfileV2TradeGalleryCard({
     trade.rr != null && trade.rr !== "" ? formatRR(trade.rr) : null
   const pointsLabel =
     resolveTradePoints(trade) !== null ? formatTradePoints(trade) : null
-  const pnlLabel = Number.isFinite(pnl)
-    ? `${pnl >= 0 ? "+" : ""}${formatMoney(pnl)}`
-    : "—"
   const showCopyBadge = isCopyTradedMode(trade)
-  const sentiment = Number.isFinite(pnl)
-    ? pnl >= 0
-      ? "positive"
-      : "negative"
-    : undefined
-
+  const accountLabel =
+    !showCopyBadge && accountTypeNorm
+      ? formatPublicAccountTypeLabel(accountTypeNorm) ??
+        accountTypeNorm.toUpperCase()
+      : null
+  const hasMetaLine = Boolean(
+    showCopyBadge || accountLabel || rr || pointsLabel
+  )
+  const clipOnScreenshot = Boolean(
+    imageSrc && attachedReel && onOpenReplay
+  )
+  const clipInTiming = Boolean(
+    attachedReel && onOpenReplay && !clipOnScreenshot
+  )
   const vaultRef = profileEngagementVaultRef(
     { contentType: "trade", contentID: String(trade.id) },
     String(profile.id),
@@ -103,14 +107,30 @@ export default function ProfileV2TradeGalleryCard({
       }}
     >
       <div className="tt-profile-v2-trade-card-header">
-        <div className="tt-profile-v2-trade-meta min-w-0 flex-1">
+        <div className="tt-profile-v2-trade-header-title min-w-0 flex-1">
+          {Number.isFinite(pnl) ? (
+            <>
+              <SignedFinancialText
+                value={pnl}
+                format={(amount) => formatSignedTradeCardPnl(amount)}
+                className="tt-profile-v2-trade-pnl shrink-0"
+              />
+              <span className="tt-profile-v2-trade-muted shrink-0" aria-hidden>
+                |
+              </span>
+            </>
+          ) : null}
           <span className="tt-profile-v2-trade-ticker truncate">{ticker}</span>
-          <span className="tt-profile-v2-trade-muted">·</span>
-          <span className="tt-profile-v2-trade-muted">{direction}</span>
+          <span className="tt-profile-v2-trade-muted shrink-0">·</span>
+          <span className="tt-profile-v2-trade-muted shrink-0 capitalize">
+            {direction}
+          </span>
           {trade.is_pinned ? (
-            <span className="tt-profile-v2-pin-badge" aria-label="Pinned">
-              📌
-            </span>
+            <Pin
+              className="tt-profile-v2-pin-icon h-3.5 w-3.5 shrink-0 text-[var(--tt-accent)]"
+              strokeWidth={2}
+              aria-label="Pinned"
+            />
           ) : null}
         </div>
         {canManageTrade ? (
@@ -138,66 +158,100 @@ export default function ProfileV2TradeGalleryCard({
         ) : null}
       </div>
 
-      {imageSrc ? (
-        <div
-          className="tt-profile-v2-trade-media--screenshot tt-profile-trade-media relative w-full overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {attachedReel && onOpenReplay ? (
-            <TradeDetailMediaWithClipOverlay
-              imageSrc={imageSrc}
-              displayMode={trade.image_display_mode as string | null | undefined}
-              imageCrop={trade.image_crop}
-              attachedReel={attachedReel}
-              onOpenClip={onOpenReplay}
-              imageClassName="block w-full max-h-[12.5rem] object-cover"
-            />
-          ) : (
-            <ContentMediaPreview
-              src={imageSrc}
-              preset="feed-thumb"
-              displayMode={trade.image_display_mode as string | null | undefined}
-              imageCrop={trade.image_crop}
-              priority={screenshotPriority}
-              className="block w-full max-h-[12.5rem] object-cover"
-            />
-          )}
-        </div>
-      ) : (
-        <p className="tt-profile-v2-trade-no-media">No screenshot attached</p>
-      )}
+      <div
+        className="tt-profile-v2-trade-media-slot tt-profile-v2-trade-media--screenshot"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {imageSrc ? (
+          <>
+            {attachedReel && onOpenReplay ? (
+              <TradeDetailMediaWithClipOverlay
+                imageSrc={imageSrc}
+                displayMode={
+                  trade.image_display_mode as string | null | undefined
+                }
+                imageCrop={trade.image_crop}
+                attachedReel={attachedReel}
+                onOpenClip={onOpenReplay}
+                imageClassName="tt-profile-v2-trade-media-img"
+                clipOverlaySize="compact"
+                clipOverlayClassName="tt-profile-v2-trade-clip-btn"
+              />
+            ) : (
+              <ContentMediaPreview
+                src={imageSrc}
+                preset="feed-thumb"
+                displayMode={
+                  trade.image_display_mode as string | null | undefined
+                }
+                imageCrop={trade.image_crop}
+                priority={screenshotPriority}
+                className="tt-profile-v2-trade-media-img"
+              />
+            )}
+          </>
+        ) : (
+          <div className="tt-profile-v2-trade-media-placeholder">
+            No screenshot
+          </div>
+        )}
+      </div>
 
-      <div className="tt-profile-v2-trade-card-body space-y-1.5">
-        <div className="tt-profile-v2-trade-meta">
-          <span
-            className="tt-profile-v2-trade-pnl"
-            data-sentiment={sentiment}
-          >
-            {pnlLabel}
-          </span>
-          {rr ? (
-            <span className="tt-profile-v2-trade-muted">RR {rr}</span>
+      <div className="tt-profile-v2-trade-card-body">
+        <div className="tt-trade-metadata-stack tt-profile-v2-trade-details-stack">
+          {hasMetaLine ? (
+            <p className="tt-profile-v2-trade-meta-line">
+              {showCopyBadge ? (
+                <CopyTradedBadge
+                  trade={trade}
+                  className="tt-profile-v2-copy-badge shrink-0"
+                />
+              ) : accountLabel ? (
+                <span className="tt-profile-v2-trade-meta-segment">
+                  {accountLabel}
+                </span>
+              ) : null}
+              {rr ? (
+                <>
+                  {showCopyBadge || accountLabel ? (
+                    <span className="tt-profile-v2-trade-meta-sep" aria-hidden>
+                      ·
+                    </span>
+                  ) : null}
+                  <span className="tt-profile-v2-trade-meta-segment">
+                    RR {rr}
+                  </span>
+                </>
+              ) : null}
+              {pointsLabel ? (
+                <>
+                  {showCopyBadge || accountLabel || rr ? (
+                    <span className="tt-profile-v2-trade-meta-sep" aria-hidden>
+                      ·
+                    </span>
+                  ) : null}
+                  <span className="tt-profile-v2-trade-meta-segment">
+                    PTS {pointsLabel}
+                  </span>
+                </>
+              ) : null}
+            </p>
           ) : null}
-          {pointsLabel ? (
-            <span className="tt-profile-v2-trade-muted">Pts {pointsLabel}</span>
-          ) : null}
-        </div>
-        <div className="tt-profile-v2-trade-meta">
           {showCopyBadge ? (
-            <CopyTradedBadge trade={trade} className="shrink-0" />
-          ) : accountTypeNorm ? (
-            <span className="tt-profile-v2-trade-muted">
-              {formatPublicAccountTypeLabel(accountTypeNorm) ??
-                accountTypeNorm.toUpperCase()}
-            </span>
+            <CopyTradeAccountModeBreakdown
+              trade={trade as CopyTradeWireRow}
+              members={copyGroupMembers}
+              surface="profile-v2"
+            />
           ) : null}
+          <TradeCardTimingBlock
+            trade={trade}
+            className="tt-profile-v2-trade-timing text-[11px] leading-snug md:text-xs"
+            onViewReel={clipInTiming ? onOpenReplay : undefined}
+            viewReelClassName="tt-profile-v2-trade-clip-btn"
+          />
         </div>
-        <TradeCardTimingBlock
-          trade={trade}
-          onViewReel={
-            attachedReel && onOpenReplay ? onOpenReplay : undefined
-          }
-        />
+        <div className="tt-profile-v2-trade-details-flex" aria-hidden />
       </div>
 
       {showInteractions ? (
@@ -206,6 +260,7 @@ export default function ProfileV2TradeGalleryCard({
           onClick={(e) => e.stopPropagation()}
         >
           <TradeSocialEngagementBar
+            engagementSurface="profile-v2"
             onCommentsFocus={() => onOpenComments?.()}
             vaultContentRef={vaultRef}
             shareTrade={trade}

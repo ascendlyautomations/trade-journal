@@ -15,6 +15,8 @@ export function ProfileV2Workspace({
   return (
     <div
       data-tt-profile-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={`tt-profile-v2-page w-full ${className}`.trim()}
     >
       {children}
