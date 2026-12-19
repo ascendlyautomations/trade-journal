@@ -18,7 +18,8 @@ import VaultDestinationModal from "@/app/components/vault/VaultDestinationModal"
 import { MOBILE_WEB_CARD_CLASS } from "@/lib/mobileWebPageSurface"
 import type { VaultContentRef } from "@/lib/vault/types"
 import { useVault } from "@/lib/vault/VaultProvider"
-import { formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import { formatMoneyUnknown, formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import TradeDetailMediaWithClipOverlay from "@/app/components/trade/TradeDetailMediaWithClipOverlay"
 import { publicTradeCaptionFromRow } from "@/lib/tradeSocialDetailDisplay"
 import { isCopyTradedTrade } from "@/lib/tradeCopyTrading"
@@ -60,8 +61,8 @@ type MobileWebTradeDetailSurfaceProps = {
 }
 
 function metricToneClass(tone?: JournalDetailMetric["tone"]) {
-  if (tone === "positive") return "text-emerald-400"
-  if (tone === "negative") return "text-red-400"
+  if (tone === "positive") return "text-[color:var(--tt-positive)]"
+  if (tone === "negative") return "text-[color:var(--tt-negative)]"
   return "text-foreground"
 }
 
@@ -71,13 +72,21 @@ function DetailMetricCell({ metric }: { metric: JournalDetailMetric }) {
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
         {metric.label}
       </p>
-      <p
-        className={`truncate text-[13px] font-semibold tabular-nums ${metricToneClass(
-          metric.tone
-        )}`}
-      >
-        {metric.value}
-      </p>
+      {metric.financialValue !== undefined ? (
+        <SignedFinancialText
+          value={metric.financialValue}
+          format={(amount) => formatMoneyUnknown(amount, { empty: "—" })}
+          className="truncate text-[13px] font-semibold tabular-nums"
+        />
+      ) : (
+        <p
+          className={`truncate text-[13px] font-semibold tabular-nums ${metricToneClass(
+            metric.tone
+          )}`}
+        >
+          {metric.value}
+        </p>
+      )}
       {metric.sub ? (
         <p className="truncate text-[10px] text-muted-foreground">{metric.sub}</p>
       ) : null}
@@ -137,13 +146,7 @@ export default function MobileWebTradeDetailSurface({
   )
 
   const pnl = Number(trade.pnl)
-  const pnlLabel = Number.isFinite(pnl) ? formatSignedPnlDisplay(pnl) : "—"
-  const pnlTone =
-    Number.isFinite(pnl) && pnl > 0
-      ? "text-emerald-400"
-      : Number.isFinite(pnl) && pnl < 0
-        ? "text-red-400"
-        : "text-foreground"
+  const pnlFinancial = Number.isFinite(pnl) ? pnl : null
 
   const publicCaption = publicTradeCaptionFromRow(trade)
   const privateNotes =
@@ -253,11 +256,11 @@ export default function MobileWebTradeDetailSurface({
           ) : null}
         </div>
         <div className="shrink-0 text-right">
-          <p
-            className={`tt-trade-detail-v2-pnl-headline text-[20px] font-semibold tabular-nums ${pnlTone}`}
-          >
-            {pnlLabel}
-          </p>
+          <SignedFinancialText
+            value={pnlFinancial}
+            format={(amount) => formatSignedPnlDisplay(amount)}
+            className="tt-trade-detail-v2-pnl-headline text-[20px] font-semibold tabular-nums"
+          />
           {identity.accountNumber ? (
             <p className="tt-trade-detail-v2-muted text-[11px] tabular-nums">
               Acct #{identity.accountNumber}
@@ -374,11 +377,11 @@ export default function MobileWebTradeDetailSurface({
             <CopyTradedBadge trade={trade} className="mt-1" />
           ) : null}
         </div>
-        <p
-          className={`shrink-0 text-[20px] font-semibold tabular-nums ${pnlTone}`}
-        >
-          {pnlLabel}
-        </p>
+        <SignedFinancialText
+          value={pnlFinancial}
+          format={(amount) => formatSignedPnlDisplay(amount)}
+          className="shrink-0 text-[20px] font-semibold tabular-nums"
+        />
       </div>
     </div>
   )

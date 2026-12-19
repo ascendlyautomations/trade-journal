@@ -53,6 +53,7 @@ import {
 } from "@/app/components/mobile/MobileWebViewport"
 import MobileWebTradeDetailSurface from "@/app/components/mobile/trade/MobileWebTradeDetailSurface"
 import JournalTradeDetailDesktop from "@/app/components/trade/detail/JournalTradeDetailDesktop"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import "./tradeDetailV2Canvas.css"
 import {
   MOBILE_WEB_NEUTRAL_PAGE_BG,
@@ -286,10 +287,8 @@ export default function TradeDetailPageClient({
 
   const imgSrc = trade ? tradeScreenshotSrc(trade.image_url) : null
   const pnl = trade != null ? Number(trade.pnl) : NaN
-  const pnlPositive = !Number.isNaN(pnl) && pnl >= 0
-  const pnlLabel = Number.isNaN(pnl)
-    ? "—"
-    : `${pnlPositive ? "+" : "-"}$${Math.abs(pnl)}`
+  const pnlFinancial =
+    trade != null && Number.isFinite(pnl) ? pnl : null
   const pointsTargeted =
     trade && hasStoredTradePoints(trade.points) ? Number(trade.points) : null
   const actualPoints = trade ? computeActualPoints(trade) : null
@@ -298,9 +297,10 @@ export default function TradeDetailPageClient({
 
   const tradeCompactMeta = trade ? (
     <>
-      <span className={pnlPositive ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"}>
-        {pnlLabel}
-      </span>
+      <SignedFinancialText
+        value={pnlFinancial}
+        format={(amount) => formatSignedPnlDisplay(amount)}
+      />
       <span className="text-gray-400"> · </span>
       <span>
         {trade.ticker ?? "—"} · {trade.direction ?? "—"}
@@ -334,13 +334,11 @@ export default function TradeDetailPageClient({
             </div>
           ) : null}
         </div>
-        <span
-          className={`text-sm font-semibold tabular-nums ${
-            pnlPositive ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
-          }`}
-        >
-          {pnlLabel}
-        </span>
+        <SignedFinancialText
+          value={pnlFinancial}
+          format={(amount) => formatSignedPnlDisplay(amount)}
+          className="text-sm font-semibold tabular-nums"
+        />
       </div>
       {pointsTargeted !== null ? (
         <p className="text-sm text-gray-400">
@@ -418,6 +416,8 @@ export default function TradeDetailPageClient({
       <>
         <div
           data-tt-trade-detail-v2
+          data-tt-presentation-root=""
+          data-tt-presentation-migrated=""
           className={`${pageShellClass} p-6 ${MOBILE_WEB_PAGE_PAD}`}
         >
           <p className="text-center text-muted-foreground">Invalid trade link.</p>
@@ -431,6 +431,8 @@ export default function TradeDetailPageClient({
       <>
         <div
           data-tt-trade-detail-v2
+          data-tt-presentation-root=""
+          data-tt-presentation-migrated=""
           className={`flex items-center justify-center ${pageShellClass}`}
         >
           <div className="text-muted-foreground">Loading trade…</div>
@@ -444,6 +446,8 @@ export default function TradeDetailPageClient({
       <>
         <div
           data-tt-trade-detail-v2
+          data-tt-presentation-root=""
+          data-tt-presentation-migrated=""
           className={`${pageShellClass} p-6 ${MOBILE_WEB_PAGE_PAD}`}
         >
           <div className="mx-auto max-w-xl space-y-4 text-center">
@@ -466,6 +470,8 @@ export default function TradeDetailPageClient({
       <MobileWebViewport>
         <div
           data-tt-trade-detail-v2
+          data-tt-presentation-root=""
+          data-tt-presentation-migrated=""
           className={`${pageShellClass} ${MOBILE_WEB_PAGE_PAD}`}
         >
           <MobileWebTradeDetailSurface
@@ -566,6 +572,8 @@ export default function TradeDetailPageClient({
         ) : (
           <div
             data-tt-trade-detail-v2
+            data-tt-presentation-root=""
+            data-tt-presentation-migrated=""
             className="tt-trade-detail-v2-page min-h-screen p-6"
           >
             <div className="mx-auto tt-trade-detail-v2-visitor-card max-w-xl space-y-4">
