@@ -630,6 +630,8 @@ export default function Leaderboard() {
     return (
       <div
         data-tt-leaderboard-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-leaderboard-v2-page min-h-screen w-full px-3 py-4 md:px-6 md:py-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       >
         <div className="tt-leaderboard-v2-inner">
@@ -648,6 +650,8 @@ export default function Leaderboard() {
       <div
         data-tt-leaderboard-v2
         data-tt-native-surface="leaderboard"
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-leaderboard-v2-page min-h-screen w-full px-3 py-4 md:px-6 md:py-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       >
         <div className="tt-leaderboard-v2-inner tt-leaderboard-v2-stack">
