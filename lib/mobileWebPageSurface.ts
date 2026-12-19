@@ -1,14 +1,16 @@
-/** Phone-only page background: drop the marketing gradient, keep desktop identical. */
+import { MOBILE_WEB_PRIMARY_CARD_SURFACE_CLASS } from "@/lib/webAppearance/presentationRoles"
+
+/** Phone-only page background: L0 page token (not primary card surface). */
 export const MOBILE_WEB_NEUTRAL_PAGE_BG =
-  "max-lg:bg-none max-lg:bg-[var(--tt-surface)]"
+  "max-lg:bg-none max-lg:bg-[var(--tt-page)]"
 
 /** Phase-1 social pages (feed, notifications): neutral phone shell, desktop gradient unchanged. */
 export const MOBILE_WEB_SOCIAL_PAGE_SHELL =
-  "max-lg:bg-[var(--tt-surface)] max-lg:text-[color:var(--tt-text)]"
+  "max-lg:bg-[var(--tt-page)] max-lg:text-[color:var(--tt-text)]"
 
 /** Full-bleed Experience screen shell (native Explore parity). */
 export const MOBILE_WEB_EXPERIENCE_PAGE =
-  "tt-mobile-web-page-shell flex min-h-[var(--app-viewport-height)] flex-col bg-[color:var(--tt-surface)] text-[color:var(--tt-text)] lg:hidden"
+  "tt-mobile-web-page-shell flex min-h-[var(--app-viewport-height)] flex-col bg-[color:var(--tt-page)] text-[color:var(--tt-text)] lg:hidden"
 
 /** iOS-style rounded search field under the navbar title. */
 export const MOBILE_WEB_EXPERIENCE_SEARCH =
@@ -24,8 +26,8 @@ export const MOBILE_WEB_PAGE_PAD =
 /** Width-safe shell for authenticated phone pages inside [data-tt-app]. */
 export const MOBILE_WEB_PAGE_SHELL = "tt-mobile-web-page-shell w-full min-w-0 max-w-full"
 
-export const MOBILE_WEB_CARD_CLASS =
-  "rounded-[14px] border border-white/10 bg-white/5"
+/** L1 primary card on phone web (see `.tt-mobile-web-primary-card` in v2LegacyGlassSurfaceHierarchy.css). */
+export const MOBILE_WEB_CARD_CLASS = MOBILE_WEB_PRIMARY_CARD_SURFACE_CLASS
 
 /** Edge-to-edge feed cards on phone web; desktop cards stay rounded. */
 export const MOBILE_WEB_FEED_CARD_FLUSH =
