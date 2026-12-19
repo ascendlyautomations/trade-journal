@@ -37,6 +37,7 @@ import {
   AUTH_UTILITY_SECTION_LABEL_CLASS,
   AUTH_UTILITY_TITLE_CLASS,
   AUTH_UTILITY_LINK_UNDERLINE_CLASS,
+  authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
 
 function formatMoney(n: number): string {
@@ -278,7 +279,10 @@ export default function AffiliatePayoutsPage() {
   return (
     <>
 
-      <div className={`tt-phase4-dark ${submissionPageShell}`}>
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell}`}
+      >
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:p-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>

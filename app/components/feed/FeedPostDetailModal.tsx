@@ -8,6 +8,7 @@ import DetailModalShell, {
 import { mobileWebOpenInAppContentLink } from "@/lib/mobileWebOpenInApp"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import TradeDetailMediaWithClipOverlay from "@/app/components/trade/TradeDetailMediaWithClipOverlay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import PublicSocialTradeStatsPanel from "@/app/components/trade/PublicSocialTradeStatsPanel"
 import { PostInteractionsEngagement } from "@/app/components/PostInteractions"
 import { vaultRefFromFeedItem } from "@/lib/vault/refs"
@@ -140,15 +141,16 @@ export default function FeedPostDetailModal({
     }
   }, [attachedReel, onOpenAttachedReel, post])
 
+  const pnlFinancial = Number.isFinite(modalPostDetails.pnl)
+    ? modalPostDetails.pnl
+    : null
+
   const pnlMeta = (
     <>
-      <span
-        className={
-          modalPostDetails.pnlPositive ? "text-emerald-400" : "text-red-400"
-        }
-      >
-        {formatSignedPnlDisplay(modalPostDetails.pnl)}
-      </span>
+      <SignedFinancialText
+        value={pnlFinancial}
+        format={(amount) => formatSignedPnlDisplay(amount)}
+      />
       <span className="text-gray-400"> · </span>
       <span>
         {modalPostDetails.ticker} • {modalPostDetails.dir}
@@ -273,15 +275,11 @@ export default function FeedPostDetailModal({
               ) : null}
             </div>
             <div className="shrink-0 text-right">
-              <p
-                className={`text-base font-semibold tabular-nums md:text-lg ${
-                  modalPostDetails.pnlPositive
-                    ? "text-emerald-400"
-                    : "text-red-400"
-                }`}
-              >
-                {formatSignedPnlDisplay(modalPostDetails.pnl)}
-              </p>
+              <SignedFinancialText
+                value={pnlFinancial}
+                format={(amount) => formatSignedPnlDisplay(amount)}
+                className="text-base font-semibold tabular-nums md:text-lg"
+              />
               {post.rr != null && post.rr !== "" ? (
                 <p className="text-xs font-semibold tabular-nums text-gray-400 md:text-sm">
                   {formatRR(post.rr)} R:R

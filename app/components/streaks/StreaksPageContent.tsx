@@ -64,6 +64,8 @@ export default function StreaksPageContent() {
   return (
     <div
       data-tt-streaks-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={`tt-streaks-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
     >
       <div className="tt-streaks-v2-stack">

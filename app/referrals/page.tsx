@@ -19,6 +19,7 @@ import {
   AUTH_UTILITY_SECTION_LABEL_CLASS,
   AUTH_UTILITY_TITLE_CLASS,
   AUTH_UTILITY_LINK_CLASS,
+  authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
 import { SkeletonReferralsPage } from "@/app/components/ui/skeletons"
 import { LOADING_COPY } from "@/lib/loadingCopy"
@@ -173,7 +174,10 @@ export default function ReferralsPage() {
 
   if (loading) {
     return (
-      <div className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}>
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+      >
         <div className="mx-auto max-w-5xl">
           <div className="mb-8">
             <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-md:hidden`}>
@@ -190,7 +194,10 @@ export default function ReferralsPage() {
   return (
     <>
 
-      <div className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}>
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+      >
         <div className="mx-auto max-w-5xl">
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>

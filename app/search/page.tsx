@@ -8,7 +8,10 @@ import { useRouter } from "next/navigation"
 import { profilePath } from "@/lib/profileRoutes"
 import { devLog } from "@/lib/devLog"
 import { buildExploreProfileSearchFilter } from "@/lib/exploreSearchQuery"
-import { AUTH_UTILITY_INPUT_CLASS } from "@/lib/authenticatedUtilityPageShell"
+import {
+  AUTH_UTILITY_INPUT_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
 import { submissionPageShell } from "@/lib/submissionFormStyles"
 
 export default function SearchPage() {
@@ -62,7 +65,10 @@ export default function SearchPage() {
   }
 
   return (
-    <div className={`tt-phase4-dark ${submissionPageShell}`}>
+    <div
+      {...authUtilityPresentationRootProps}
+      className={`tt-phase4-dark ${submissionPageShell}`}
+    >
       <div className="mx-auto max-w-2xl p-6">
         <h1 className="mb-4 text-2xl font-semibold text-[color:var(--tt-accent)]">
           Search Users

@@ -18,6 +18,7 @@ import {
   submissionSubmitButton,
   submissionTextarea,
 } from "@/lib/submissionFormStyles"
+import { authUtilityPresentationRootProps } from "@/lib/authenticatedUtilityPageShell"
 
 export default function SuggestionsPage() {
   const toast = useToast()
@@ -98,7 +99,10 @@ export default function SuggestionsPage() {
 
   return (
     <>
-      <div className={`tt-phase4-dark ${submissionPageShell} px-6 py-10`}>
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} px-6 py-10`}
+      >
         <div className="mx-auto w-full max-w-xl">
           <form onSubmit={handleSubmit} className={`${submissionFormCard} p-8`}>
             <h1 className="mb-6 text-center text-2xl font-semibold text-[color:var(--tt-accent)] max-md:hidden">

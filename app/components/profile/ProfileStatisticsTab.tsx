@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic"
 import { memo, type ReactNode } from "react"
 import { formatPnlCurrency } from "@/lib/formatMoney"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import ProfilePrivateTabMessage from "./ProfilePrivateTabMessage"
 
 const ProfileEquityLineChart = dynamic(
@@ -82,22 +83,34 @@ function Stat({
   value,
   sentiment,
   hidden,
+  financialValue,
+  formatFinancial,
 }: {
   title: string
   value: ReactNode
   sentiment?: "positive" | "negative"
   hidden?: boolean
+  financialValue?: number | null
+  formatFinancial?: (amount: number) => string
 }) {
   return (
     <div className="tt-profile-v2-analytics-stat">
       <p className="tt-profile-v2-analytics-stat-label">{title}</p>
-      <p
-        className="tt-profile-v2-analytics-stat-value"
-        data-sentiment={sentiment}
-        data-state={hidden ? "hidden" : undefined}
-      >
-        {value}
-      </p>
+      {financialValue !== undefined && formatFinancial ? (
+        <SignedFinancialText
+          value={hidden ? null : financialValue}
+          format={formatFinancial}
+          className="tt-profile-v2-analytics-stat-value"
+        />
+      ) : (
+        <p
+          className="tt-profile-v2-analytics-stat-value"
+          data-sentiment={sentiment}
+          data-state={hidden ? "hidden" : undefined}
+        >
+          {value}
+        </p>
+      )}
     </div>
   )
 }
@@ -206,7 +219,10 @@ function ProfileStatisticsTab({
                   ? formatCurrency(averageWinner)
                   : "—"
               }
-              sentiment="positive"
+              financialValue={
+                statsVisible && averageWinner != null ? averageWinner : null
+              }
+              formatFinancial={formatCurrency}
               hidden={!statsVisible || averageWinner == null}
             />
             <Stat
@@ -216,7 +232,10 @@ function ProfileStatisticsTab({
                   ? formatCurrency(averageLoser)
                   : "—"
               }
-              sentiment="negative"
+              financialValue={
+                statsVisible && averageLoser != null ? averageLoser : null
+              }
+              formatFinancial={formatCurrency}
               hidden={!statsVisible || averageLoser == null}
             />
             <Stat
@@ -226,9 +245,10 @@ function ProfileStatisticsTab({
                   ? formatCurrency(profitPerTrade)
                   : "—"
               }
-              sentiment={
-                statsVisible ? sentimentForValue(profitPerTrade) : undefined
+              financialValue={
+                statsVisible && profitPerTrade != null ? profitPerTrade : null
               }
+              formatFinancial={formatCurrency}
               hidden={!statsVisible || profitPerTrade == null}
             />
             <Stat
@@ -238,7 +258,15 @@ function ProfileStatisticsTab({
                   ? formatPnlCurrency(biggestWin)
                   : "—"
               }
-              sentiment="positive"
+              financialValue={
+                statsVisible && filteredTradesCount > 0 ? biggestWin : null
+              }
+              formatFinancial={(n) =>
+                formatPnlCurrency(n, {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 2,
+                })
+              }
               hidden={!statsVisible || filteredTradesCount === 0}
             />
             <Stat
@@ -248,7 +276,15 @@ function ProfileStatisticsTab({
                   ? formatPnlCurrency(biggestLoss)
                   : "—"
               }
-              sentiment="negative"
+              financialValue={
+                statsVisible && biggestLoss != null ? biggestLoss : null
+              }
+              formatFinancial={(n) =>
+                formatPnlCurrency(n, {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 2,
+                })
+              }
               hidden={!statsVisible || biggestLoss == null}
             />
             <Stat
@@ -312,12 +348,11 @@ function ProfileStatisticsTab({
                 Equity Curve
               </h2>
               {filteredTradesCount > 0 && statsVisible ? (
-                <p
+                <SignedFinancialText
+                  value={currentEquity}
+                  format={formatMoney}
                   className="tt-profile-v2-analytics-stat-value text-lg sm:text-xl"
-                  data-sentiment={sentimentForValue(currentEquity)}
-                >
-                  {formatMoney(currentEquity)}
-                </p>
+                />
               ) : null}
             </div>
 

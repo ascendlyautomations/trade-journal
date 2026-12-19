@@ -19,7 +19,10 @@ import {
   submissionTextarea,
   submissionTitle,
 } from "@/lib/submissionFormStyles"
-import { AUTH_UTILITY_POSITIVE_CLASS } from "@/lib/authenticatedUtilityPageShell"
+import {
+  AUTH_UTILITY_POSITIVE_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
 
 const SUCCESS_MESSAGE =
   "Thank you for helping improve TradeTraxs. Your CSV sample has been submitted and may be used to support additional brokers/platforms in future updates."
@@ -176,7 +179,10 @@ function CsvSupportForm() {
 export default function CsvSupportPage() {
   return (
     <>
-      <div className={`tt-phase4-dark ${submissionPageShell}`}>
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell}`}
+      >
         <div className="mx-auto w-full max-w-2xl">
           <Suspense
             fallback={

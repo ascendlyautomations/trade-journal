@@ -737,6 +737,8 @@ export default function NotificationsPage() {
     return (
       <div
         data-tt-activity-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={PAGE_SHELL_CLASS}
       >
         <ActivityV2Workspace
@@ -763,7 +765,12 @@ export default function NotificationsPage() {
           await fetchNotifications()
         }}
       >
-      <div data-tt-activity-v2 className={PAGE_SHELL_CLASS}>
+      <div
+        data-tt-activity-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
+        className={PAGE_SHELL_CLASS}
+      >
         <ActivityV2Workspace
           columnRef={activityColumnRef}
           isNativeIos={isNativeIos}

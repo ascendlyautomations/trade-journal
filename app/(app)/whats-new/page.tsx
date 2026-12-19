@@ -15,6 +15,7 @@ import {
   AUTH_UTILITY_CARD_NESTED_CLASS,
   AUTH_UTILITY_LINK_CLASS,
   AUTH_UTILITY_MUTED_TEXT_CLASS,
+  authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
 import { submissionPageShell } from "@/lib/submissionFormStyles"
 
@@ -41,7 +42,10 @@ export default function WhatsNewPage() {
   }, [])
 
   return (
-    <div className={`tt-phase4-dark ${submissionPageShell}`}>
+    <div
+      {...authUtilityPresentationRootProps}
+      className={`tt-phase4-dark ${submissionPageShell}`}
+    >
       <div className="mx-auto max-w-2xl space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[color:var(--tt-text)]">

@@ -37,6 +37,7 @@ import {
   AUTH_UTILITY_GHOST_BUTTON_CLASS,
   AUTH_UTILITY_MONO_INPUT_CLASS,
   AUTH_UTILITY_MUTED_TEXT_CLASS,
+  authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
 import {
   SkeletonAffiliateDashboardPage,
@@ -287,6 +288,7 @@ export default function AffiliateDashboard() {
   return (
     <>
       <div
+        {...authUtilityPresentationRootProps}
         className={`tt-affiliate-dashboard tt-phase4-dark ${submissionPageShell}`}
       >
         <div className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-8 sm:px-6 md:px-6 lg:p-10 xl:px-8 2xl:px-12">

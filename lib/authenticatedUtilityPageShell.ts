@@ -6,6 +6,13 @@
 export const AUTH_UTILITY_PAGE_SHELL_CLASS =
   "tt-auth-utility-page min-h-[var(--app-viewport-height,100dvh)] w-full bg-[color:var(--tt-page)] text-[color:var(--tt-text)]"
 
+/** Presentation layer scope for authenticated utility / submission routes (Phase D). */
+export const authUtilityPresentationRootProps = {
+  "data-tt-auth-utility-v2": "",
+  "data-tt-presentation-root": "",
+  "data-tt-presentation-migrated": "",
+} as const
+
 export const AUTH_UTILITY_PAGE_PAD_CLASS = "px-4 py-8 md:px-6"
 
 export const AUTH_UTILITY_CARD_CLASS =
