@@ -63,7 +63,7 @@ export default function ScorecardRulesPage() {
       className="tt-scorecard-v2-page min-h-screen"
       data-tt-scorecard-v2=""
     >
-      <div className={AUTH_PAGE_CONTAINER_CLASS}>
+      <div className={`${AUTH_PAGE_CONTAINER_CLASS} max-lg:px-3 max-lg:pb-4`}>
         {children}
       </div>
     </div>

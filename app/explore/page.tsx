@@ -795,7 +795,7 @@ export default function ExplorePage() {
     filtersOpen && !loading ? (
       <div
         id="explore-filters-panel-mobile"
-        className="border-b border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] px-3 py-3 md:hidden"
+        className="border-b border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] px-3 py-3 lg:hidden"
       >
         <ExploreDiscoverBar
           filters={draftFilters}
@@ -867,7 +867,7 @@ export default function ExplorePage() {
       tradeMetaByUserId={tradeMetaByUserId}
       displayedTraders={displayedTraders}
     />
-    <div className="hidden w-full min-w-0 pb-8 pt-1 md:block">
+    <div className="hidden w-full min-w-0 pb-8 pt-1 lg:block">
       <div className="tt-explore-v2-desktop-inner tt-explore-v2-stack">
         <section
           data-tt-tour-target="feedExplore"
