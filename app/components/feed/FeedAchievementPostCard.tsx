@@ -76,7 +76,7 @@ function FeedAchievementPostCard({
   const articleClass = useFeedV2
     ? `tt-feed-v2-social-card tt-feed-v2-social-card--achievement${
         !hasAchievementMedia ? " tt-feed-v2-social-card--no-media" : ""
-      }${phoneWeb ? " max-md:rounded-none max-md:border-x-0" : ""} cursor-pointer`
+      }${phoneWeb ? " max-lg:rounded-none max-lg:border-x-0" : ""} cursor-pointer`
     : `cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl${
         phoneWeb ? ` ${MOBILE_WEB_FEED_CARD_FLUSH}` : ""
       }`
@@ -107,7 +107,7 @@ function FeedAchievementPostCard({
         className={
           useFeedV2
             ? "tt-feed-v2-achievement-stack"
-            : `px-4 pt-3 pb-0${phoneWeb ? " max-md:px-3" : ""}`
+            : `px-4 pt-3 pb-0${phoneWeb ? " max-lg:px-3" : ""}`
         }
       >
         <AchievementCard

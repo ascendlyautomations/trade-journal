@@ -1,0 +1,11 @@
+/**
+ * Tight vertical stack for trade metadata rows (account / RR / PTS, copy breakdown, prices).
+ * Use with a sibling flex tail on profile cards so height growth sits below details.
+ */
+
+.tt-trade-metadata-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3125rem; /* 5px — between 4–6px */
+}

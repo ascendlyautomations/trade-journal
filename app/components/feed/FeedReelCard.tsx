@@ -117,7 +117,7 @@ function FeedReelCard({
   const articleClass = useFeedV2
     ? `tt-feed-v2-social-card tt-feed-v2-social-card--reel${
         !hasPoster ? " tt-feed-v2-social-card--no-media" : ""
-      }${phoneWeb ? " max-md:rounded-none max-md:border-x-0" : ""} cursor-pointer`
+      }${phoneWeb ? " max-lg:rounded-none max-lg:border-x-0" : ""} cursor-pointer`
     : `cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl${
         phoneWeb ? ` ${MOBILE_WEB_FEED_CARD_FLUSH}` : ""
       }`
@@ -136,7 +136,7 @@ function FeedReelCard({
         </ExpandableText>
       </div>
     ) : caption ? (
-      <div className={`px-4 pb-2 pt-0${phoneWeb ? " max-md:px-3" : ""}`}>
+      <div className={`px-4 pb-2 pt-0${phoneWeb ? " max-lg:px-3" : ""}`}>
         <p className="line-clamp-3 overflow-hidden break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-sm text-gray-200">
           {caption}
         </p>
@@ -184,7 +184,7 @@ function FeedReelCard({
           onOpen={handleArticleClick}
         />
       ) : (
-        <div className={`px-4 pt-3 pb-0${phoneWeb ? " max-md:px-3" : ""}`}>
+        <div className={`px-4 pt-3 pb-0${phoneWeb ? " max-lg:px-3" : ""}`}>
           <FeedReelCardMedia
             reel={post}
             priority={mediaPriority}

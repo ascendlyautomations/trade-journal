@@ -28,7 +28,7 @@ import {
 } from "@/app/components/ui/detailModalEngagement"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 
 const NativeIosMediaViewer = dynamic(
   () => import("@/app/components/ui/NativeIosMediaViewer"),
@@ -108,7 +108,7 @@ export default function FeedReelDetailModal({
   const [commentsFocused, setCommentsFocused] = useState(
     () => Boolean(openCommentsRef.current[pid])
   )
-  const isMobile = useMaxMdViewport()
+  const isMobile = useMobileWebShellViewport()
   const [nativeFullscreen, setNativeFullscreen] = useState(false)
   const [nativeStartTime, setNativeStartTime] = useState(0)
 

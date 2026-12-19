@@ -3536,15 +3536,15 @@ function FeedPageContent() {
           <div
             className={
               phoneClipsImmersive
-                ? "max-md:hidden md:contents"
-                : "max-md:px-3 md:contents"
+                ? "max-lg:hidden lg:contents"
+                : "max-lg:px-3 lg:contents"
             }
           >
             <div
               data-tt-feed-chrome
               className="tt-feed-v2-chrome-stack w-full min-w-0"
             >
-              <div className="tt-feed-v2-nav-cluster w-full min-w-0 max-md:border-0 max-md:bg-transparent max-md:p-0">
+              <div className="tt-feed-v2-nav-cluster w-full min-w-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
                 <PlatformFeedModeToggle
                   mode={mode}
                   onModeChange={handleFeedModeChange}
@@ -3563,7 +3563,7 @@ function FeedPageContent() {
               {mode === "following" && user ? (
                 <div
                   className={`tt-feed-v2-stories-slot w-full min-w-0${
-                    phoneClipsImmersive ? " max-md:hidden" : ""
+                    phoneClipsImmersive ? " max-lg:hidden" : ""
                   }`}
                 >
                   <FeedStoriesBar
@@ -3593,7 +3593,7 @@ function FeedPageContent() {
             !user?.id &&
             !guestDeepLinkSettled) ||
           (user?.id && !feedReady && uniquePosts.length === 0) ? (
-            <div className="tt-feed-v2-skeleton-boundary max-md:px-3">
+            <div className="tt-feed-v2-skeleton-boundary max-lg:px-3">
             <SkeletonFeedPage count={3} />
             </div>
           ) : !user?.id &&
@@ -3603,7 +3603,7 @@ function FeedPageContent() {
             <EmptyState
               title="Sign in to view this post"
               description="This content may be private, or you need an account to open shared links on TradeTraxs."
-              className="py-10 max-md:px-3"
+              className="py-10 max-lg:px-3"
               action={
                 <Link
                   href={guestLoginHref}
@@ -3623,7 +3623,7 @@ function FeedPageContent() {
             <EmptyState
               title="Sign in to see your feed"
               description="Follow traders, react to posts, and share your own trades after you sign in."
-              className="py-10 max-md:px-3"
+              className="py-10 max-lg:px-3"
               action={
                 <Link
                   href={guestLoginHref}
@@ -3707,12 +3707,12 @@ function FeedPageContent() {
                   </Link>
                 ) : undefined
               }
-              className="py-10 max-md:px-3"
+              className="py-10 max-lg:px-3"
             />
           ) : uniquePosts.length > 0 ? (
             phoneClipsImmersive ? (
               <>
-                <div className="contents md:hidden">
+                <div className="contents lg:hidden">
                   <div className="relative min-h-0 flex-1 overflow-hidden">
                     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/55 to-transparent pt-[max(8px,env(safe-area-inset-top,0px))]">
                       <div className="pointer-events-auto px-2">
@@ -3754,7 +3754,7 @@ function FeedPageContent() {
                     />
                   </div>
                 </div>
-                <div className="hidden min-h-0 md:block md:h-[min(85vh,44rem)] md:max-w-[24rem] md:w-full md:mx-auto">
+                <div className="hidden min-h-0 lg:block lg:h-[min(85vh,44rem)] lg:max-w-[24rem] lg:w-full lg:mx-auto">
                   <MobileWebClipsPager
                     variant="desktop"
                     observeImpression={observeFeedImpression}
@@ -3812,7 +3812,7 @@ function FeedPageContent() {
           ) : null}
           </FeedContentFilterSwipeSurface>
 
-          <div className={phoneClipsImmersive ? "max-md:hidden" : undefined}>
+          <div className={phoneClipsImmersive ? "max-lg:hidden" : undefined}>
             <FeedLoadMoreFooter
               loading={loading}
               hasMore={hasMore}

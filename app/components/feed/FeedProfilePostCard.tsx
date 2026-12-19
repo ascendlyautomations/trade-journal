@@ -95,7 +95,7 @@ function FeedProfilePostCard({
     ? `tt-feed-v2-social-card${
         !hasVisualBody ? " tt-feed-v2-social-card--no-media" : ""
       }${preview ? " tt-feed-v2-social-card--preview" : ""}${
-        phoneWeb ? " max-md:rounded-none max-md:border-x-0" : ""
+        phoneWeb ? " max-lg:rounded-none max-lg:border-x-0" : ""
       }`
     : `${
         preview
@@ -106,7 +106,7 @@ function FeedProfilePostCard({
   const legacyMedia = !useFeedV2 && (
     <>
       {roomShare ? (
-        <div className={`px-4 pt-3${phoneWeb ? " max-md:px-3" : ""}`}>
+        <div className={`px-4 pt-3${phoneWeb ? " max-lg:px-3" : ""}`}>
           <FeedRoomShareCard
             post={post}
             viewerUserId={user?.id ?? null}
@@ -162,7 +162,7 @@ function FeedProfilePostCard({
         </ExpandableText>
       </div>
     ) : (
-      <div className={`px-4 pb-3${phoneWeb ? " max-md:px-3" : ""}`}>
+      <div className={`px-4 pb-3${phoneWeb ? " max-lg:px-3" : ""}`}>
         <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-white">
           {content}
         </p>

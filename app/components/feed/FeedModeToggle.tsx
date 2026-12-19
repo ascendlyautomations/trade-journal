@@ -38,7 +38,7 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
 
   return (
     <div className="tt-feed-v2-mode mb-0 w-full min-w-0">
-      <div ref={rootRef} className="relative flex justify-start md:hidden">
+      <div ref={rootRef} className="relative flex justify-start lg:hidden">
         <button
           type="button"
           aria-haspopup="listbox"
@@ -84,7 +84,7 @@ function FeedModeToggle({ mode, onModeChange }: FeedModeToggleProps) {
         ) : null}
       </div>
 
-      <div className="tt-feed-v2-scope hidden justify-center md:flex">
+      <div className="tt-feed-v2-scope hidden justify-center lg:flex">
         <div className="tt-feed-v2-scope-track flex gap-1 sm:gap-0.5">
           <button
             type="button"

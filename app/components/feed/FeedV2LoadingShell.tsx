@@ -15,7 +15,7 @@ export default function FeedV2LoadingShell() {
       aria-label="Loading feed"
     >
       <div className={AUTH_PAGE_CONTAINER_CLASS}>
-        <div className="tt-feed-v2-page-stack w-full min-w-0 px-3 py-3 md:px-0 md:py-4">
+        <div className="tt-feed-v2-page-stack w-full min-w-0 px-3 py-3 lg:px-0 lg:py-4">
           <SkeletonFeedPage />
         </div>
       </div>
