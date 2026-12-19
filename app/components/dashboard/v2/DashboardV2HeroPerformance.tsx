@@ -11,6 +11,7 @@ import {
 } from "@/lib/dashboardDailyRecordsDisplay"
 import { formatHoldDurationSeconds } from "@/lib/tradeTimingDisplay"
 import type { HoldTimeStats } from "@/lib/dashboardHoldTimeStats"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { metricStatisticValueClass } from "@/lib/financialPresentation"
 import {
   dashV2Card,
@@ -159,9 +160,10 @@ export default function DashboardV2HeroPerformance({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className={dashV2SectionTitle}>Net P&amp;L</p>
-            <p className={`tt-v2-metric ${dashV2SignedPnlClass(totalPnL)}`}>
-              {formatCurrency(totalPnL)}
-            </p>
+            <SignedFinancialText
+              value={totalPnL}
+              className="tt-v2-metric text-[length:var(--tt-font-kpi,1.375rem)] font-[number:var(--tt-weight-semibold)]"
+            />
             <p className={`mt-0.5 ${dashV2Label}`}>{timeframeLabel}</p>
           </div>
           {canConfigureDrawdown && onOpenDrawdownSettings ? (

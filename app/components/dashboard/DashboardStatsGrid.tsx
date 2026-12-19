@@ -19,7 +19,10 @@ import {
   mobileWebDashboardHeroTitle,
 } from "@/lib/mobileWebDashboard"
 import type { TradingHoursSummary } from "@/app/(app)/dashboard/useDashboardAnalytics"
-import { signedPnlTextClass } from "@/lib/financialPresentation"
+import {
+  metricStatisticValueClass,
+  signedPnlTextClass,
+} from "@/lib/financialPresentation"
 
 function formatNumber(value: number) {
   if (value === null || value === undefined) return "-"
@@ -166,9 +169,16 @@ function StripStat({
   value: string | number
   positive?: boolean
 }) {
-  let color = "tt-dash-value"
-  if (positive === true) color = "tt-dash-value tt-dash-value-pos"
-  if (positive === false) color = "tt-dash-value tt-dash-value-neg"
+  let color = `tt-dash-value ${metricStatisticValueClass()}`
+  if (title === "P&L") {
+    const sign =
+      positive === true ? 1 : positive === false ? -1 : 0
+    color = `tt-dash-value ${signedPnlTextClass(sign)}`
+  } else if (positive === true) {
+    color = `tt-dash-value ${signedPnlTextClass(1)}`
+  } else if (positive === false) {
+    color = `tt-dash-value ${signedPnlTextClass(-1)}`
+  }
   const displayValue =
     typeof value === "number"
       ? value.toLocaleString(undefined, {
@@ -503,15 +513,6 @@ function FreeDashboardKpis({
         <StripStat
           title="Profit Factor"
           value={formatProfitFactor(profitFactor)}
-          positive={
-            profitFactor == null
-              ? undefined
-              : profitFactor >= 1
-                ? true
-                : profitFactor > 0
-                  ? false
-                  : undefined
-          }
         />
       </div>
       <Stat
@@ -611,15 +612,6 @@ export default function DashboardStatsGrid({
         <StripStat
           title="Profit Factor"
           value={formatProfitFactor(profitFactor)}
-          positive={
-            profitFactor == null
-              ? undefined
-              : profitFactor >= 1
-                ? true
-                : profitFactor > 0
-                  ? false
-                  : undefined
-          }
         />
       </div>
       <div className="tt-dash-hide-desktop-v1 hidden lg:block">

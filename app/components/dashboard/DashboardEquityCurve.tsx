@@ -523,12 +523,8 @@ export default function DashboardEquityCurve({
       {isPro ? (
       <div className="flex flex-wrap gap-3 mt-4">
         <div
-          className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
-            profitFactor == null
-              ? "text-white bg-white/5 border border-white/10"
-              : profitFactor >= 1
-                ? "tt-v2-fin-pill--pos"
-                : "tt-v2-fin-pill--neg"
+          className={`px-3 py-2 rounded-lg border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] text-sm font-medium tabular-nums text-[color:var(--tt-text)] backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
+            profitFactor == null ? "text-[color:var(--tt-text-muted)]" : ""
           }`}
         >
           Profit Factor: {formatProfitFactor(profitFactor)}

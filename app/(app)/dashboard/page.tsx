@@ -1668,6 +1668,8 @@ export default function Dashboard() {
         data-tt-native-surface="dashboard"
         data-tt-dashboard-canvas=""
         data-tt-dashboard-v2=""
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-lg:px-2 max-lg:pb-2 max-lg:pt-1 lg:pb-10 lg:pt-0"
       >
 
