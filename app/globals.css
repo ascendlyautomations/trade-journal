@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Limit class detection to app/lib — avoids invalid utilities in audit docs (e.g. wildcard `--tt-*`). */
+@source "../app/**/*.{js,ts,jsx,tsx,mdx}";
+@source "../lib/**/*.{js,ts,jsx,tsx}";
 @import "./web-theme-tokens.css";
 @import "./generalVoiceV2Canvas.css";
 @import "./broadcastV2Canvas.css";
