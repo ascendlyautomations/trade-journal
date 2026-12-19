@@ -5,13 +5,15 @@ import ViewReelBadge from "@/app/components/feed/ViewReelBadge"
 import TradesPageTradeCardOverflowMenu from "@/app/components/trades/TradesPageTradeCardOverflowMenu"
 import { formatEST } from "@/lib/formatEST"
 import { formatSignedTradeCardPnl } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
+import MetricCell from "@/app/components/presentation/MetricCell"
 import { safeAccountNumberLabel, formatTradeAccountNameSizeLine } from "@/lib/tradeAccountDisplay"
 import { tradeScreenshotPublicUrl } from "@/lib/storagePublicUrl"
 import TradeScreenshotPreview from "@/app/components/ui/TradeScreenshotPreview"
 import CopyTradedBadge from "@/app/components/trade/CopyTradedBadge"
 import CopyTradeTradesPageAccounts from "@/app/components/trade/CopyTradeTradesPageAccounts"
-import { formatCopyTradePublicModeSummaryFromTrades } from "@/lib/copyTradePresentation"
 import type { CopyTradeWireRow } from "@/lib/copyTradePresentation"
+import CopyTradeAccountModeBreakdown from "@/app/components/trade/CopyTradeAccountModeBreakdown"
 import ExpandableText from "@/app/components/ui/ExpandableText"
 import { isCopyTradedTrade } from "@/lib/tradeCopyTrading"
 import {
@@ -87,18 +89,13 @@ function TradesPageTradeCard({
   const ticker = String(trade.ticker ?? "").trim() || "—"
   const side = resolveJournalTradeSide(trade)
   const pnl = Number(trade.pnl)
-  const pnlPositive = Number.isFinite(pnl) ? pnl >= 0 : true
+  const pnlFinancial = Number.isFinite(pnl) ? pnl : null
   const modeBadgeLabel = resolveTradeModeBadgeLabel(trade, accountRow)
   const modeTone = modeBadgeTone(trade, accountRow)
   const visibility = resolveJournalVisibility(trade)
   const isCopyGroup = Boolean(copyGroupMembers && copyGroupMembers.length > 1)
-  const copyModeSummary = useMemo(
-    () =>
-      copyGroupMembers?.length
-        ? formatCopyTradePublicModeSummaryFromTrades(copyGroupMembers)
-        : null,
-    [copyGroupMembers]
-  )
+  const showCopyTradeBreakdown =
+    isCopyGroup || isCopyTradedTrade(trade) || isCopyTradedMode(trade)
 
   const accountNumberDisplay = useMemo(
     () => safeAccountNumberLabel(accountRow?.account_number),
@@ -194,15 +191,11 @@ function TradesPageTradeCard({
                 className="flex shrink-0 items-start gap-0.5"
                 onClick={(e) => e.stopPropagation()}
               >
-                <p
-                  className={`pt-0.5 text-right text-base font-semibold tabular-nums leading-tight md:text-lg ${
-                    pnlPositive
-                      ? "text-[color:var(--tt-positive)]"
-                      : "text-[color:var(--tt-negative)]"
-                  }`}
-                >
-                  {formatSignedTradeCardPnl(trade.pnl)}
-                </p>
+                <SignedFinancialText
+                  value={pnlFinancial}
+                  format={(amount) => formatSignedTradeCardPnl(amount)}
+                  className="pt-0.5 text-right text-base font-semibold tabular-nums leading-tight md:text-lg"
+                />
                 <TradesPageTradeCardOverflowMenu
                   trade={trade}
                   shareProfile={shareProfile}
@@ -234,14 +227,14 @@ function TradesPageTradeCard({
               </div>
             ) : null}
 
-            {isCopyGroup ? (
-              <div className="space-y-1">
-                {copyModeSummary ? (
-                  <p className="text-xs text-[color:var(--tt-text-muted)] md:text-sm">
-                    {copyModeSummary}
-                  </p>
-                ) : null}
-                {copyGroupMembers ? (
+            {showCopyTradeBreakdown ? (
+              <div className="tt-trade-metadata-stack">
+                <CopyTradeAccountModeBreakdown
+                  trade={trade as CopyTradeWireRow}
+                  members={copyGroupMembers}
+                  surface="trades-v2"
+                />
+                {isCopyGroup && copyGroupMembers ? (
                   <CopyTradeTradesPageAccounts
                     members={copyGroupMembers}
                     accounts={accounts}
@@ -264,7 +257,14 @@ function TradesPageTradeCard({
 
         <div className="tt-trades-v2-card-metrics" role="list">
             {metricCells.map((cell) => (
-            <JournalMetricCell key={cell.id} label={cell.label} value={cell.value} />
+            <MetricCell
+              key={cell.id}
+              label={cell.label}
+              value={cell.value}
+              className="tt-trades-v2-metric-cell"
+              labelClassName="tt-trades-v2-metric-label"
+              valueClassName="tt-trades-v2-metric-value"
+            />
           ))}
         </div>
 
