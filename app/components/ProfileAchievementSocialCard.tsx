@@ -123,6 +123,7 @@ function ProfileAchievementSocialCard({
             currentUser?.id
           )}
           stopPropagation
+          surface={profileV2 ? "profile-v2" : "default"}
         />
       </div>
     </article>

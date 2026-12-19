@@ -46,10 +46,26 @@ function amountToneClass(achievement: Achievement): string {
   return "text-white"
 }
 
+function amountSentiment(
+  achievement: Achievement
+): "positive" | "negative" | undefined {
+  if (
+    isPayoutAchievementType(achievement.achievement_type) &&
+    achievement.value_numeric != null &&
+    Number.isFinite(Number(achievement.value_numeric))
+  ) {
+    const n = Number(achievement.value_numeric)
+    if (n === 0) return undefined
+    return n > 0 ? "positive" : "negative"
+  }
+  return undefined
+}
+
 type AchievementPublicContentStackProps = {
   achievement: Achievement
   titleClassName?: string
   descriptionClassName?: string
+  profileV2?: boolean
 }
 
 /** Shared achievement copy stack (feed + detail + cards). */
@@ -57,6 +73,7 @@ export default function AchievementPublicContentStack({
   achievement,
   titleClassName = "text-sm font-semibold leading-snug text-white",
   descriptionClassName = "whitespace-pre-wrap text-sm leading-relaxed text-gray-300",
+  profileV2 = false,
 }: AchievementPublicContentStackProps) {
   const category = categoryContextLine(achievement)
   const amount = primaryAmountDisplay(achievement)
@@ -68,12 +85,23 @@ export default function AchievementPublicContentStack({
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 items-baseline gap-2">
-        <p className="min-w-0 flex-1 text-xs font-semibold leading-snug text-blue-300">
+        <p
+          className={
+            profileV2
+              ? "tt-profile-v2-achievement-category min-w-0 flex-1"
+              : "min-w-0 flex-1 text-xs font-semibold leading-snug text-blue-300"
+          }
+        >
           {category}
         </p>
         {amount ? (
           <p
-            className={`shrink-0 text-sm font-semibold tabular-nums ${amountToneClass(achievement)}`}
+            className={
+              profileV2
+                ? "tt-profile-v2-achievement-value shrink-0 text-sm font-semibold tabular-nums"
+                : `shrink-0 text-sm font-semibold tabular-nums ${amountToneClass(achievement)}`
+            }
+            data-sentiment={profileV2 ? amountSentiment(achievement) : undefined}
           >
             {amount}
           </p>

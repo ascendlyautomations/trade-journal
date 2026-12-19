@@ -9,6 +9,7 @@ export type ProfileCardAuthorIdentityProps = {
   meta: ReactNode
   /** Matches existing profile trade/post card avatar sizing. */
   avatarClassName?: string
+  usernameClassName?: string
 }
 
 /**
@@ -20,12 +21,13 @@ export default function ProfileCardAuthorIdentity({
   avatarUrl,
   meta,
   avatarClassName = "h-9 w-9 shrink-0 ring-2 ring-white/10 md:h-10 md:w-10",
+  usernameClassName = "truncate text-sm font-semibold text-white",
 }: ProfileCardAuthorIdentityProps) {
   return (
     <>
       <ProfileAvatarImg src={avatarUrl} className={avatarClassName} />
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-white">
+        <p className={usernameClassName}>
           {username?.trim() || "User"}
         </p>
         {meta}

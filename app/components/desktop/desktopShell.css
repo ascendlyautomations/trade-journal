@@ -24,7 +24,7 @@
 }
 
 .tt-desktop-sidebar__section-label {
-  color: var(--tt-text-tertiary);
+  color: var(--tt-text-secondary);
   font-size: var(--tt-font-micro);
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -62,7 +62,7 @@
   min-height: 2rem;
   font-size: var(--tt-font-body);
   font-weight: 500;
-  color: var(--tt-text-muted);
+  color: var(--tt-text-secondary);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 

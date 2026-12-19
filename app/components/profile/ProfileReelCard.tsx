@@ -56,7 +56,7 @@ export default function ProfileReelCard({
       <div
         className={
           galleryV2
-            ? "space-y-0.5 px-0.5 pb-1"
+            ? "tt-profile-v2-reel-footer"
             : "tt-profile-reel-meta space-y-1.5 p-3"
         }
       >

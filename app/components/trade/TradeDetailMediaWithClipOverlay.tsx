@@ -13,6 +13,8 @@ type TradeDetailMediaWithClipOverlayProps = {
   onOpenImage?: (url: string) => void
   onOpenClip?: () => void
   imageClassName?: string
+  clipOverlaySize?: "default" | "compact"
+  clipOverlayClassName?: string
 }
 
 export default function TradeDetailMediaWithClipOverlay({
@@ -23,6 +25,8 @@ export default function TradeDetailMediaWithClipOverlay({
   onOpenImage,
   onOpenClip,
   imageClassName = "block w-full overflow-hidden rounded-[14px]",
+  clipOverlaySize = "default",
+  clipOverlayClassName = "",
 }: TradeDetailMediaWithClipOverlayProps) {
   if (!imageSrc && !attachedReel) return null
 
@@ -39,8 +43,16 @@ export default function TradeDetailMediaWithClipOverlay({
         />
         {attachedReel && onOpenClip ? (
           <div className="pointer-events-none absolute inset-0">
-            <div className="pointer-events-auto absolute bottom-2.5 right-2.5 z-10 sm:bottom-3.5 sm:right-3.5">
+            <div
+              className={
+                clipOverlaySize === "compact"
+                  ? "pointer-events-auto absolute bottom-2 right-2 z-10"
+                  : "pointer-events-auto absolute bottom-2.5 right-2.5 z-10 sm:bottom-3.5 sm:right-3.5"
+              }
+            >
               <LinkedClipImageOverlay
+                size={clipOverlaySize}
+                className={clipOverlayClassName}
                 onClick={(e) => {
                   e.stopPropagation()
                   onOpenClip()

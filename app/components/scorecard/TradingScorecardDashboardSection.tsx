@@ -5,6 +5,7 @@ import { scorecardOverallBuildingRingProgress } from "@/lib/scorecard/scorecardV
 import ScorecardExpandableInsight from "./ScorecardExpandableInsight"
 import ScorecardScoreRing from "./ScorecardScoreRing"
 import { scorecardDisplayProse } from "./scorecardDisplay"
+import { dashV2LinkAction } from "@/app/components/dashboard/v2/dashboardV2Styles"
 import {
   SCORECARD_DASHBOARD_SECTION_TITLE,
   scorecardPanelClass,
@@ -62,7 +63,7 @@ export default function TradingScorecardDashboardSection({
         <button
           type="button"
           onClick={onOpenDetail}
-          className="tt-scorecard-v2-link-accent inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold"
+          className={`${dashV2LinkAction} inline-flex shrink-0 items-center gap-0.5`}
           data-testid="dashboard.scorecard.viewDetail"
         >
           View Breakdown

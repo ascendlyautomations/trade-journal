@@ -14,7 +14,14 @@ import {
 import { supabase } from "../../lib/supabaseClient"
 import FeedCommentList from "@/app/components/feed/FeedCommentList"
 import EngagementCountButton from "@/app/components/EngagementCountButton"
+import { PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS } from "@/app/components/EngagementShareButton"
 import ShareTradeButton from "@/app/components/ShareTradeButton"
+import { Heart, MessageCircle } from "lucide-react"
+import {
+  engagementUiPrefix,
+  isTokenEngagementSurface,
+  type FeedEngagementSurface,
+} from "@/lib/feedEngagementPresentation"
 import { VaultEngagementTrailing } from "@/app/components/vault/VaultEngagementButton"
 import type { VaultContentRef } from "@/lib/vault/types"
 import ActionButton from "@/app/components/ui/ActionButton"
@@ -683,6 +690,7 @@ export function TradeSocialEngagementBar({
   shareTrade,
   shareProfile = null,
   shareMode = "full",
+  engagementSurface = "default",
 }: {
   className?: string
   onCommentsFocus?: () => void
@@ -690,6 +698,7 @@ export function TradeSocialEngagementBar({
   shareTrade?: any
   shareProfile?: { referral_code?: string | null } | null
   shareMode?: "full" | "message-only"
+  engagementSurface?: FeedEngagementSurface
 }) {
   const {
     tradeId,
@@ -741,12 +750,48 @@ export function TradeSocialEngagementBar({
       ? { contentType: "trade", contentID: String(tradeId) }
       : null)
 
+  const tokenSurface = isTokenEngagementSurface(engagementSurface)
+  const uiPrefix = engagementUiPrefix(engagementSurface)
+  const boxedClass = tokenSurface ? `${uiPrefix}-engagement-btn` : undefined
+  const countClass = tokenSurface
+    ? `${uiPrefix}-engagement-count text-xs tabular-nums`
+    : "text-xs tabular-nums"
+  const rootClass = tokenSurface
+    ? `${uiPrefix}-engagement-row flex w-full items-center gap-2 sm:gap-2.5 text-sm ${className}`.trim()
+    : `flex w-full items-center gap-3 text-sm ${className}`
+
+  const likeIcon = tokenSurface ? (
+    <Heart
+      className={`h-[18px] w-[18px] shrink-0 ${
+        liked
+          ? "fill-[var(--tt-negative)] text-[var(--tt-negative)]"
+          : "text-[var(--tt-text-secondary)]"
+      }`}
+      strokeWidth={1.75}
+      aria-hidden
+    />
+  ) : (
+    <span>{liked ? "❤️" : "🤍"}</span>
+  )
+
+  const commentIcon = tokenSurface ? (
+    <MessageCircle
+      className="h-[18px] w-[18px] shrink-0 text-[var(--tt-text-secondary)]"
+      strokeWidth={1.75}
+      aria-hidden
+    />
+  ) : (
+    <span>💬</span>
+  )
+
   return (
-    <div className={`flex w-full items-center gap-3 text-sm ${className}`}>
+    <div className={rootClass}>
       <EngagementCountButton
         variant="boxed"
-        icon={<span>{liked ? "❤️" : "🤍"}</span>}
+        boxedClassName={boxedClass}
+        icon={likeIcon}
         count={likes}
+        countClassName={countClass}
         ariaLabel={liked ? "Unlike" : "Like"}
         disabled={likeDisabled}
         syncing={likeBusy}
@@ -755,13 +800,23 @@ export function TradeSocialEngagementBar({
           e.stopPropagation()
           void handleLike()
         }}
-        className={liked ? "text-red-400 hover:text-red-300" : undefined}
+        className={
+          tokenSurface
+            ? liked
+              ? `${uiPrefix}-engagement-btn--liked`
+              : undefined
+            : liked
+              ? "text-red-400 hover:text-red-300"
+              : undefined
+        }
       />
 
       <EngagementCountButton
         variant="boxed"
-        icon={<span>💬</span>}
+        boxedClassName={boxedClass}
+        icon={commentIcon}
         count={commentCount}
+        countClassName={countClass}
         ariaLabel="View comments"
         onClick={(e) => {
           e.stopPropagation()
@@ -775,10 +830,21 @@ export function TradeSocialEngagementBar({
             trade={shareTrade}
             profile={shareProfile}
             mode={shareMode}
+            className={
+              tokenSurface ? PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS : undefined
+            }
           />
         </div>
       ) : null}
-      <VaultEngagementTrailing contentRef={tradeVaultRef} />
+      <VaultEngagementTrailing
+        contentRef={tradeVaultRef}
+        variant="boxed"
+        vaultButtonClassName={
+          tokenSurface
+            ? `${uiPrefix}-engagement-btn ${uiPrefix}-engagement-btn--icon-only`
+            : undefined
+        }
+      />
     </div>
   )
 }

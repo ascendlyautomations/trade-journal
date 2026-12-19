@@ -8,6 +8,9 @@ export const ENGAGEMENT_SHARE_BUTTON_CLASS =
 export const FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS =
   "tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
 
+export const PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS =
+  "tt-profile-v2-engagement-btn tt-profile-v2-engagement-btn--icon-only"
+
 export const PROFILE_HEADER_SHARE_BUTTON_CLASS =
   "tt-profile-v2-header-icon-btn"
 

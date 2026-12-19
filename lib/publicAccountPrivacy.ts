@@ -88,6 +88,7 @@ export const PUBLIC_TRADE_SELECT = [
   "first_published_at",
   "copied_account_ids",
   "copy_trading_group_id",
+  "participating_account_modes",
 ].join(", ")
 
 /** Owner trade columns for app cache (dashboard, trades, calendar, analyst). */

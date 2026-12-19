@@ -6,7 +6,9 @@ import {
   formatAchievementDate,
   tierClassName,
 } from "../../lib/achievements"
+import AchievementBadgeLucide from "@/app/components/achievement/AchievementBadgeLucide"
 import AchievementPublicContentStack from "@/app/components/achievement/AchievementPublicContentStack"
+import { Pin } from "lucide-react"
 import { achievementImagePublicUrl } from "../../lib/storagePublicUrl"
 import ContentMediaPreview from "@/app/components/ContentMediaPreview"
 import { CONTENT_IMAGE_DISPLAY_PRESET } from "@/lib/contentImagePipeline"
@@ -107,6 +109,7 @@ export default function AchievementCard({
         <div className="min-w-0 flex-1">
           <AchievementPublicContentStack
             achievement={achievement}
+            profileV2={profileV2}
             titleClassName={
               feedV2
                 ? "truncate tt-feed-v2-ach-title text-sm font-semibold"
@@ -125,16 +128,22 @@ export default function AchievementCard({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {showPinBadge ? (
-            <span
-              className="tt-profile-v2-pin-badge text-[0.65rem]"
+            <Pin
+              className="tt-profile-v2-pin-icon h-3.5 w-3.5 shrink-0 text-[var(--tt-accent)]"
+              strokeWidth={2}
               aria-label="Pinned"
-            >
-              📌
-            </span>
+            />
           ) : null}
-          <span className="text-lg leading-none" aria-hidden>
-            {badgeIconForKey(achievement.badge_key, achievement.achievement_type)}
-          </span>
+          {profileV2 ? (
+            <AchievementBadgeLucide achievement={achievement} />
+          ) : (
+            <span className="text-lg leading-none" aria-hidden>
+              {badgeIconForKey(
+                achievement.badge_key,
+                achievement.achievement_type
+              )}
+            </span>
+          )}
         </div>
       </div>
 

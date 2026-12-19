@@ -1,3 +1,6 @@
+import { signedPnlTextClass } from "./financialPresentation.ts"
+import { TT_TEXT_PRIMARY_CLASS } from "./webAppearance/semanticColorContract.ts"
+
 export const DASHBOARD_ONLY_ONE_TRADING_DAY_TOOLTIP = "Only one trading day"
 
 /** Stat `positive` prop: green / red / neutral (undefined). */
@@ -10,19 +13,16 @@ export function dashboardSignedPnlPositiveFlag(
 }
 
 export function dashboardSignedPnlTailwindClass(value: number): string {
-  if (value > 0) return "text-green-400"
-  if (value < 0) return "text-red-400"
-  return "text-white"
+  return signedPnlTextClass(value)
 }
 
 export function dashboardSignedPnlKpiClass(value: number): string {
-  if (value > 0) {
-    return "text-lg font-semibold tabular-nums text-green-400"
+  const tone = signedPnlTextClass(value)
+  const base = "text-lg font-semibold tabular-nums"
+  if (tone === TT_TEXT_PRIMARY_CLASS) {
+    return `${base} tt-dash-value`
   }
-  if (value < 0) {
-    return "text-lg font-semibold tabular-nums text-red-400"
-  }
-  return "text-lg font-semibold tabular-nums tt-dash-value"
+  return `${base} ${tone}`
 }
 
 export type DashboardWorstDayDisplay = {
