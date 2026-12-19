@@ -306,7 +306,7 @@ export default function CreateHubMenu({
     open && mounted && (isMobile || isController)
       ? createPortal(
           <div
-            className="fixed inset-0 z-[10050] md:hidden"
+            className="fixed inset-0 z-[10050] lg:hidden"
             role="presentation"
             onClick={close}
           >
