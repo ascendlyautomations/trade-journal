@@ -5,6 +5,7 @@ import TradeCardTimingBlock from "@/app/components/TradeCardTimingBlock"
 import ReelThumbnailPreview from "@/app/components/ReelThumbnailPreview"
 import CopyTradedBadge from "@/app/components/trade/CopyTradedBadge"
 import ExpandableText from "@/app/components/ui/ExpandableText"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import {
   formatPoints,
   formatRR,
@@ -60,16 +61,8 @@ function FeedPostBody({
   const showCopyBadge = isCopyTradedMode(timingTrade)
 
   const pnlClass = tradeV2
-    ? `tt-feed-v2-trade-pnl ${
-        !pnlDisplayable
-          ? "tt-feed-v2-trade-pnl--muted"
-          : pnlPositive
-            ? "tt-feed-v2-trade-pnl--pos"
-            : "tt-feed-v2-trade-pnl--neg"
-      }`
-    : `shrink-0 text-base font-semibold tabular-nums md:text-lg ${
-        pnlPositive ? "text-emerald-400" : "text-red-400"
-      }`
+    ? "tt-feed-v2-trade-pnl text-base font-semibold tabular-nums md:text-lg"
+    : "shrink-0 text-base font-semibold tabular-nums md:text-lg"
 
   const wrapperClass = tradeV2
     ? `tt-feed-v2-trade-body${compact ? " tt-feed-v2-trade-body--compact" : ""}`
@@ -79,9 +72,11 @@ function FeedPostBody({
     <div className={wrapperClass}>
       <div className="flex min-w-0 items-start justify-between gap-x-2 max-lg:flex-wrap max-lg:gap-y-1">
         <div className="flex min-w-0 items-center gap-2 overflow-hidden md:gap-3">
-          <div className={pnlClass}>
-            {pnlDisplayable ? formatSignedPnlDisplay(pnl) : "—"}
-          </div>
+          <SignedFinancialText
+            value={pnlDisplayable ? pnl : null}
+            format={formatSignedPnlDisplay}
+            className={pnlClass}
+          />
 
           <div
             className={

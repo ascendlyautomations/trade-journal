@@ -3506,6 +3506,8 @@ function FeedPageContent() {
     <div
       data-tt-feed-v2
       data-tt-native-surface="feed"
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={`tt-feed-v2-page w-full ${
         isNativeIos ? "tt-phase1-dark text-white" : ""
       } ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`}
