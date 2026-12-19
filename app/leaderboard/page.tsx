@@ -694,8 +694,8 @@ export default function Leaderboard() {
             />
           ) : null}
 
-          <div className="tt-leaderboard-v2-panel max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <div className="mb-2 max-md:hidden">
+          <div className="tt-leaderboard-v2-panel max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
+            <div className="mb-2 max-lg:hidden">
               <h2 className="tt-leaderboard-v2-section-title">
                 Top Traders — {leaderboardCategoryLabel(displayCategory)}
               </h2>
@@ -744,7 +744,7 @@ export default function Leaderboard() {
               />
             ) : (
               <>
-                <div className="max-md:hidden">
+                <div className="max-lg:hidden">
                   <LeaderboardV2Podium
                     podiumRows={podiumRows}
                     profilesById={profilesById}

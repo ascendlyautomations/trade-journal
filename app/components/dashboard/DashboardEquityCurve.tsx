@@ -206,13 +206,13 @@ export default function DashboardEquityCurve({
 
   if (variant === "mobile") {
     return (
-      <div className="relative w-full min-w-0 overflow-hidden md:hidden">
+      <div className="relative w-full min-w-0 overflow-hidden lg:hidden">
         {showDrawdownSettingsButton && onOpenDrawdownSettings ? (
           <button
             type="button"
             onClick={onOpenDrawdownSettings}
             aria-label="Equity curve settings"
-            className="absolute right-0 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text)] md:hidden"
+            className="absolute right-0 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text)] lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" strokeWidth={2} aria-hidden />
           </button>
@@ -424,8 +424,8 @@ export default function DashboardEquityCurve({
   }
 
   return (
-    <div className="hidden md:block overflow-visible rounded-xl border border-white/10 bg-white/10 p-3 md:p-4 backdrop-blur-md">
-      <h2 className="tt-dash-section-title mb-3 text-sm md:text-base">
+    <div className="hidden lg:block overflow-visible rounded-xl border border-white/10 bg-white/10 p-3 lg:p-4 backdrop-blur-md">
+      <h2 className="tt-dash-section-title mb-3 text-sm lg:text-base">
         Equity Curve
       </h2>
 

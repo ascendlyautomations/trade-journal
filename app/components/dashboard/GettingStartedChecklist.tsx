@@ -168,8 +168,8 @@ export default function GettingStartedChecklist({
   const shellClass = embedded
     ? className
     : compact
-      ? `rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md md:p-4 ${className}`
-      : `rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-md md:p-8 ${className}`
+      ? `rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md lg:p-4 ${className}`
+      : `rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-md lg:p-8 ${className}`
 
   const progressBar = (
     <div
@@ -192,13 +192,13 @@ export default function GettingStartedChecklist({
       <h3
         className={
           compact
-            ? "text-sm font-semibold text-white md:text-base"
+            ? "text-sm font-semibold text-white lg:text-base"
             : "text-lg font-semibold text-white"
         }
       >
         Getting started
       </h3>
-      <p className="text-xs font-medium tabular-nums text-gray-300 md:text-sm">
+      <p className="text-xs font-medium tabular-nums text-gray-300 lg:text-sm">
         {completedCount}/{totalCount}
       </p>
     </div>
@@ -214,18 +214,18 @@ export default function GettingStartedChecklist({
           <h3
             className={
               compact
-                ? "text-sm font-semibold text-white md:text-base"
-                : "text-lg font-semibold text-white md:text-xl"
+                ? "text-sm font-semibold text-white lg:text-base"
+                : "text-lg font-semibold text-white lg:text-xl"
             }
           >
             Getting started
           </h3>
           <div className="flex shrink-0 items-center gap-2">
-            <p className="text-xs font-medium tabular-nums text-gray-300 md:text-sm">
+            <p className="text-xs font-medium tabular-nums text-gray-300 lg:text-sm">
               {progressPct}%
             </p>
             <span
-              className="text-xs text-gray-400 md:text-sm"
+              className="text-xs text-gray-400 lg:text-sm"
               aria-hidden
               title={isExpanded ? "Collapse" : "Expand"}
             >
@@ -242,7 +242,7 @@ export default function GettingStartedChecklist({
     <>
       <div className={shellClass}>
         {showWelcomeHeading && !compact ? (
-          <h2 className="mb-4 text-xl font-semibold text-blue-300 md:mb-5 md:text-3xl">
+          <h2 className="mb-4 text-xl font-semibold text-blue-300 lg:mb-5 lg:text-3xl">
             Welcome to TradeTraxs
           </h2>
         ) : null}

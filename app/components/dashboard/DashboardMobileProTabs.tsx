@@ -101,7 +101,7 @@ export default function DashboardMobileProTabs({
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-3 md:hidden"
+      className="flex min-w-0 flex-col gap-3 lg:hidden"
       data-testid="dashboard-mobile-one-scroll"
     >
       <div className="flex flex-col gap-3">

@@ -11,6 +11,7 @@ import {
 } from "recharts"
 import ChartWhenSized from "@/app/components/dashboard/ChartWhenSized"
 import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidgetEmptyState"
+import { dashboardWidgetHeadingClass } from "@/app/components/dashboard/dashboardInsightStyles"
 import {
   chartAxisTick,
   chartCartesianGridProps,
@@ -103,13 +104,13 @@ export default function DashboardWeekdayChart({
       className={
         embedded
           ? "w-full"
-          : "flex h-full min-h-[260px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md max-md:h-auto max-md:min-h-0 max-md:px-2 max-md:pb-1 max-md:pt-1.5 md:min-h-[300px] md:p-4"
+          : "flex h-full min-h-[260px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md max-lg:h-auto max-lg:min-h-0 max-lg:px-2 max-lg:pb-1 max-lg:pt-1.5 lg:min-h-[300px] lg:p-4"
       }
     >
       {embedded ? null : (
-        <h2 className="mb-2 text-xs font-semibold text-blue-300 max-md:mb-1 md:mb-3 md:text-base">
+        <h2 className={dashboardWidgetHeadingClass}>
           P&amp;L by Weekday
-          <span className="mt-0.5 block text-[10px] font-medium text-gray-400 md:text-xs">
+          <span className="mt-0.5 block text-[10px] font-medium text-gray-400 lg:text-xs">
             Futures day, 6 PM ET
           </span>
         </h2>
@@ -118,11 +119,11 @@ export default function DashboardWeekdayChart({
         <DashboardWidgetEmptyState
           variant="no-trades"
           showImportCsv
-          className="py-5 md:py-8"
+          className="py-5 lg:py-8"
         />
       ) : (
         <>
-          <div className="w-full overflow-hidden md:hidden">
+          <div className="w-full overflow-hidden lg:hidden">
             <ChartWhenSized height={MOBILE_CHART_HEIGHT} className="w-full">
               <ResponsiveContainer width="100%" height={MOBILE_CHART_HEIGHT}>
                 <WeekdayLineChart
@@ -134,7 +135,7 @@ export default function DashboardWeekdayChart({
               </ResponsiveContainer>
             </ChartWhenSized>
           </div>
-          <div className="hidden w-full overflow-hidden md:block">
+          <div className="hidden w-full overflow-hidden lg:block">
             <ChartWhenSized height={DESKTOP_CHART_HEIGHT} className="w-full">
               <ResponsiveContainer width="100%" height={DESKTOP_CHART_HEIGHT}>
                 <WeekdayLineChart

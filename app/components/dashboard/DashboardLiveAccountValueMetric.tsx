@@ -21,7 +21,7 @@ export default function DashboardLiveAccountValueMetric({
     if (variant === "compact") {
       return (
         <div className="col-span-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center">
-          <p className="text-[11px] text-gray-400 md:text-xs">
+          <p className="text-[11px] text-gray-400 lg:text-xs">
             Account Value · Loading…
           </p>
         </div>
@@ -46,7 +46,7 @@ export default function DashboardLiveAccountValueMetric({
     withdrawalCount > 0 ? (
       <Link
         href="/withdrawals"
-        className="mt-1 inline-block text-[11px] text-blue-300 underline-offset-2 hover:underline md:text-xs"
+        className="mt-1 inline-block text-[11px] text-blue-300 underline-offset-2 hover:underline lg:text-xs"
       >
         {withdrawalCount === 1
           ? "1 withdrawal"
@@ -60,13 +60,13 @@ export default function DashboardLiveAccountValueMetric({
   if (variant === "compact") {
     return (
       <div className="col-span-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-center">
-        <p className="text-[11px] text-gray-400 md:text-xs">Account Value</p>
+        <p className="text-[11px] text-gray-400 lg:text-xs">Account Value</p>
         <p
-          className={`text-sm font-semibold tabular-nums md:text-base ${valueClass}`}
+          className={`text-sm font-semibold tabular-nums lg:text-base ${valueClass}`}
         >
           {formatCurrency(state.balance)}
         </p>
-        <p className="mt-0.5 text-[10px] text-gray-400 md:text-[11px]">
+        <p className="mt-0.5 text-[10px] text-gray-400 lg:text-[11px]">
           Lifetime · all trades &amp; withdrawals
         </p>
         {historyLink}

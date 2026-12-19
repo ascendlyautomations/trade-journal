@@ -1,8 +1,8 @@
-/** Mobile-only dashboard filter bar controls (desktop uses existing md: classes). */
+/** Mobile-only dashboard filter bar controls (desktop uses existing lg: classes). */
 
 /** Phone compact control. Desktop restores auto height so 34px cannot leak ≥768. */
 export const DASHBOARD_MOBILE_HEADER_CONTROL_CLASS =
-  "tt-mobile-web-hit-y inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm max-md:h-[34px] md:h-auto md:py-2"
+  "tt-mobile-web-hit-y inline-flex w-full min-w-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm max-lg:h-[34px] lg:h-auto lg:py-2"
 
 export const DASHBOARD_MOBILE_TIMEFRAME_BTN_CLASS = `${DASHBOARD_MOBILE_HEADER_CONTROL_CLASS} bg-white/10 font-medium text-white transition hover:bg-white/20`
 

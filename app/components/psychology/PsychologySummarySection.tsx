@@ -39,7 +39,7 @@ export default function PsychologySummarySection({
   const shellClass =
     variant === "v2"
       ? "tt-psych-v2-card"
-      : "rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
+      : "rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3"
   const titleClass =
     variant === "v2" ? "tt-psych-v2-section-title text-base" : "text-lg font-bold text-white"
 

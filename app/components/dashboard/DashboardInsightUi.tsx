@@ -141,11 +141,12 @@ export function DashboardBestStrategyCard({
   winRate: number
   totalPnL: number
 }) {
-  const positive = totalPnL >= 0
+  const positive = totalPnL > 0
+  const negative = totalPnL < 0
   return (
     <div
       className="tt-dash-insight-strategy"
-      data-tone={positive ? "positive" : "negative"}
+      data-tone={positive ? "positive" : negative ? "negative" : "neutral"}
     >
       <p className="tt-dash-insight-strategy-kicker">Best performing strategy</p>
       <p className="tt-dash-insight-strategy-name">{strategy}</p>
@@ -154,7 +155,9 @@ export function DashboardBestStrategyCard({
           className={
             positive
               ? "font-semibold text-[color:var(--tt-positive)]"
-              : "font-semibold text-[color:var(--tt-negative)]"
+              : negative
+                ? "font-semibold text-[color:var(--tt-negative)]"
+                : "font-semibold text-[color:var(--tt-text)]"
           }
         >
           {formatCurrency(totalPnL)}

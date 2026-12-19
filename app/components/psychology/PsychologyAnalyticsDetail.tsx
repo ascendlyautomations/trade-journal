@@ -49,7 +49,7 @@ function InsightCardBody({
     )
   }
   return (
-    <article className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3">
+    <article className="rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-400">
         {card.sectionTitle}
       </p>
@@ -93,7 +93,7 @@ export default function PsychologyAnalyticsDetail({
   const rootClass =
     variant === "v2"
       ? "tt-psych-v2-page-stack"
-      : "tt-psych-analytics space-y-6 max-md:flex max-md:flex-col max-md:gap-4 max-md:space-y-0"
+      : "tt-psych-analytics space-y-6 max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:space-y-0"
 
   return (
     <div className={rootClass} data-testid="psychologyAnalytics.detail">
@@ -198,11 +198,11 @@ export default function PsychologyAnalyticsDetail({
         </>
       ) : (
         <>
-          <div className="max-md:order-3">
+          <div className="max-lg:order-3">
             <PsychologyCoachEntryLink />
           </div>
 
-          <div className="max-md:order-1">
+          <div className="max-lg:order-1">
             <PsychologyAnalyticsOverview
               report={report}
               journalTrades={journalTrades}
@@ -213,7 +213,7 @@ export default function PsychologyAnalyticsDetail({
             />
           </div>
 
-          <div className="max-md:order-5">
+          <div className="max-lg:order-5">
             {insightCards.length > 0 ? (
               <section className="space-y-3">
                 <div className="flex items-center gap-2">
@@ -241,7 +241,7 @@ export default function PsychologyAnalyticsDetail({
 
           {behavioralPatternCards.length > 0 ? (
             <div
-              className="max-md:order-5 space-y-3"
+              className="max-lg:order-5 space-y-3"
               data-testid="psychologyAnalytics.behavioralPatterns"
             >
               <h2 className="text-base font-semibold text-white">Behavioral patterns</h2>
@@ -254,7 +254,7 @@ export default function PsychologyAnalyticsDetail({
           ) : null}
 
           {summary ? (
-            <div className="max-md:order-6">
+            <div className="max-lg:order-6">
               <PsychologySummarySection
                 summary={summary}
                 showCoachLink={false}
@@ -265,10 +265,10 @@ export default function PsychologyAnalyticsDetail({
           ) : null}
 
           {advancedSections.length > 0 ? (
-            <section className="space-y-3 max-md:order-7">
+            <section className="space-y-3 max-lg:order-7">
               <button
                 type="button"
-                className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left max-md:min-h-11 max-md:px-3"
+                className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left max-lg:min-h-11 max-lg:px-3"
                 onClick={() => setAdvancedOpen((open) => !open)}
                 aria-expanded={advancedOpen}
                 data-testid="psychologyAnalytics.advancedToggle"
@@ -339,7 +339,7 @@ function NoInsightPlaceholder({ variant }: { variant: "legacy" | "v2" }) {
     )
   }
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3">
+    <div className="rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3">
       <p className="text-sm font-medium text-white">No insight yet</p>
       <p className="mt-1 text-xs text-gray-400">
         A comparison appears after each side has at least 8 trades and a real difference in results.

@@ -231,10 +231,10 @@ export default function PopularTradeRoomsPanel({
   return (
     <div className={className}>
       {heading ? (
-        <h2 className="text-xl font-semibold text-white md:text-2xl">{heading}</h2>
+        <h2 className="text-xl font-semibold text-white lg:text-2xl">{heading}</h2>
       ) : null}
       {subheading ? (
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-300 md:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-300 lg:text-base">
           {subheading}
         </p>
       ) : null}

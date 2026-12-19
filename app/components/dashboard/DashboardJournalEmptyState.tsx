@@ -20,7 +20,7 @@ export default function DashboardJournalEmptyState({
 }: DashboardJournalEmptyStateProps) {
   return (
     <section
-      className={`${dashV2Card} px-4 py-4 md:px-5 md:py-5 ${className}`}
+      className={`${dashV2Card} px-4 py-4 lg:px-5 lg:py-5 ${className}`}
       aria-labelledby="dashboard-journal-empty-heading"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
@@ -33,7 +33,7 @@ export default function DashboardJournalEmptyState({
         <div className="min-w-0 flex-1">
           <h2
             id="dashboard-journal-empty-heading"
-            className="text-base font-semibold text-[color:var(--tt-text)] md:text-lg"
+            className="text-base font-semibold text-[color:var(--tt-text)] lg:text-lg"
           >
             Start Your Trading Journal
           </h2>

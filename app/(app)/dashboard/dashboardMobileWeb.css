@@ -1,9 +1,9 @@
 /**
- * Phone web dashboard layout (data-tt-dashboard-v2, max-md).
- * Desktop (≥768px) unchanged — selectors scoped under max-width media.
+ * Mobile web shell dashboard layout (data-tt-dashboard-v2, below 1024px).
+ * Desktop (≥1024px) unchanged — selectors scoped under max-width media.
  */
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   [data-tt-dashboard-v2] .tt-dash-workspace:has([data-tt-mobile-dashboard-toolbar]) {
     padding-top: 0;
   }

@@ -24,6 +24,8 @@ import { checkInDateKey } from "@/lib/dailyCheckIn/dateKey"
 import type { TradingReportPeriodKey } from "@/lib/tradingReports/tradingReportTypes"
 import type { DashboardRrTargetAnalysis } from "@/lib/dashboardRrTargetAnalysis"
 import DashboardRrTargetAnalysisPanel from "@/app/components/dashboard/DashboardRrTargetAnalysisPanel"
+import { dashV2Card, dashV2LinkAction } from "@/app/components/dashboard/v2/dashboardV2Styles"
+import { TT_TEXT_PRIMARY_CLASS } from "@/lib/webAppearance/semanticColorContract"
 
 const SYMBOL_PREVIEW = 5
 
@@ -90,6 +92,12 @@ function pnlClass(value: number) {
   return "text-[color:var(--tt-text)]"
 }
 
+function signedInsightTone(value: number): "positive" | "negative" | "default" {
+  if (value > 0) return "positive"
+  if (value < 0) return "negative"
+  return "default"
+}
+
 function Panel({
   title,
   children,
@@ -100,10 +108,10 @@ function Panel({
   className?: string
 }) {
   return (
-    <section
-      className={`rounded-xl border border-white/10 bg-white/10 p-4 ${className}`.trim()}
-    >
-      <h3 className="mb-3 text-sm font-semibold text-white">{title}</h3>
+    <section className={`${dashV2Card} ${className}`.trim()}>
+      <h3 className={`mb-3 text-sm font-semibold ${TT_TEXT_PRIMARY_CLASS}`}>
+        {title}
+      </h3>
       {children}
     </section>
   )
@@ -143,7 +151,7 @@ function buildInsightCards(props: DashboardDesktopLowerProps): InsightCard[] {
         title: "Best symbol",
         body: `${props.insightBestSymbol} has the strongest average result in this set.`,
         metric: formatCurrency(props.insightBestSymbolAvg),
-        tone: props.insightBestSymbolAvg >= 0 ? "positive" : "negative",
+        tone: signedInsightTone(props.insightBestSymbolAvg),
       })
     }
     if (
@@ -155,7 +163,7 @@ function buildInsightCards(props: DashboardDesktopLowerProps): InsightCard[] {
         title: "Best weekday",
         body: `${props.insightBestWeekday} is the strongest day in this set.`,
         metric: formatCurrency(props.insightBestWeekdayAvg),
-        tone: props.insightBestWeekdayAvg >= 0 ? "positive" : "negative",
+        tone: signedInsightTone(props.insightBestWeekdayAvg),
       })
     }
     props.combinedInsights.forEach((text, index) => {
@@ -174,7 +182,7 @@ function buildInsightCards(props: DashboardDesktopLowerProps): InsightCard[] {
       title: "Best strategy",
       body: `${props.bestSetup.strategy} is the strongest tagged strategy.`,
       metric: `${props.bestSetup.winRate.toFixed(0)}% · ${formatCurrency(props.bestSetup.totalPnL)} · ${props.bestSetup.trades} trades`,
-      tone: props.bestSetup.totalPnL >= 0 ? "positive" : "negative",
+      tone: signedInsightTone(props.bestSetup.totalPnL),
     })
   }
 
@@ -245,7 +253,7 @@ function SymbolPanel({ rows }: { rows: SymbolRow[] }) {
         <button
           type="button"
           onClick={() => setExpanded((open) => !open)}
-          className="mt-2 text-xs text-blue-300 hover:text-blue-200"
+          className={`mt-2 ${dashV2LinkAction}`}
         >
           {expanded ? "Show Less" : "Show More"}
         </button>
@@ -503,7 +511,7 @@ export default function DashboardDesktopLower(
 
   if (v2Journal) {
     return (
-      <div className="tt-dash-desktop-lower hidden md:block">
+      <div className="tt-dash-desktop-lower hidden lg:block">
         <section>
           <h2 className="tt-v2-section-label">Journal &amp; reports</h2>
           <div className="tt-dash-journal mt-2">
@@ -527,7 +535,7 @@ export default function DashboardDesktopLower(
   }
 
   return (
-    <div className="tt-dash-desktop-v1 tt-dash-desktop-lower hidden md:block">
+    <div className="tt-dash-desktop-v1 tt-dash-desktop-lower hidden lg:block">
       <section>
         <h2 className="tt-dash-section-title">Deeper Analytics</h2>
         <p className="tt-dash-section-subtitle mb-3">

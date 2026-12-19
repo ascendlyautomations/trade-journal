@@ -28,7 +28,7 @@ const EMPTY_RR_TARGET: DashboardRrTargetAnalysis = {
 
 const DashboardEquityCurve = dynamic(() => import("./DashboardEquityCurve"), {
   loading: () => (
-    <div className="h-[256px] animate-pulse bg-white/5 md:h-[300px] md:rounded-xl md:border md:border-white/10" />
+    <div className="h-[256px] animate-pulse bg-white/5 lg:h-[300px] lg:rounded-xl lg:border lg:border-white/10" />
   ),
 })
 const DashboardSessionChart = dynamic(() => import("./DashboardSessionChart"), {
@@ -231,25 +231,25 @@ function DashboardCharts({
     ) : null
 
   const desktopSide = isPro ? (
-    <div className="grid grid-cols-1 gap-2 md:gap-3 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 lg:gap-3 lg:grid-cols-2">
       {showSessions ? (
         <>
-          <div className="hidden md:block">{recentTrades}</div>
-          <div className="hidden md:block">{sessionChartDesktop}</div>
+          <div className="hidden lg:block">{recentTrades}</div>
+          <div className="hidden lg:block">{sessionChartDesktop}</div>
         </>
       ) : (
-        <div className="hidden md:block lg:col-span-2">{recentTrades}</div>
+        <div className="hidden lg:block lg:col-span-2">{recentTrades}</div>
       )}
     </div>
   ) : null
 
   return (
-    <div className="flex flex-col gap-2 max-md:gap-3 md:gap-3">
+    <div className="flex flex-col gap-2 max-lg:gap-3 lg:gap-3">
       {desktopEquity ? (
-        <div className="tt-dash-hide-desktop-v1 hidden md:block">{desktopEquity}</div>
+        <div className="tt-dash-hide-desktop-v1 hidden lg:block">{desktopEquity}</div>
       ) : null}
       <div
-        className={`grid min-w-0 gap-2 overflow-hidden max-md:gap-2 md:gap-3 md:overflow-visible ${
+        className={`grid min-w-0 gap-2 overflow-hidden max-lg:gap-2 lg:gap-3 lg:overflow-visible ${
           desktopSide ? "lg:grid-cols-3" : ""
         }`}
       >
@@ -283,14 +283,14 @@ function DashboardCharts({
         />
 
         {desktopSide ? (
-          <div className="tt-dash-hide-desktop-v1 hidden space-y-2 overflow-visible md:block md:space-y-3 lg:col-span-2">
+          <div className="tt-dash-hide-desktop-v1 hidden space-y-2 overflow-visible lg:block lg:space-y-3 lg:col-span-2">
             {desktopSide}
           </div>
         ) : null}
       </div>
 
       {!isPro ? (
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <MobileWebDashboardChartBlock
             title="Weekdays"
             subtitle="P&L across the trading week"

@@ -9,6 +9,8 @@ import type { DashboardTradeRow } from "./dashboardTypes"
 import { formatEST } from "@/lib/formatEST"
 import { formatCurrency } from "@/lib/formatCurrency"
 import { formatRR } from "@/lib/formatDisplay"
+import { signedPnlTextClass } from "@/lib/financialPresentation"
+import { dashV2LinkAction } from "@/app/components/dashboard/v2/dashboardV2Styles"
 
 type DashboardRecentTradesProps = {
   trades: DashboardTradeRow[]
@@ -35,7 +37,7 @@ function DashboardRecentTrades({
           {viewAllHref ? (
             <Link
               href={viewAllHref}
-              className="text-xs text-blue-300 hover:text-blue-200"
+              className={dashV2LinkAction}
             >
               View all trades
             </Link>
@@ -65,7 +67,9 @@ function DashboardRecentTrades({
                   <span className="w-16 shrink-0 truncate text-xs text-gray-400">
                     {trade.direction || "—"}
                   </span>
-                  <span className={`w-28 shrink-0 font-semibold tabular-nums ${pnl >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"}`}>
+                  <span
+                    className={`w-28 shrink-0 font-semibold tabular-nums ${signedPnlTextClass(pnl)}`}
+                  >
                     {formatCurrency(pnl)}
                   </span>
                   <span className="w-16 shrink-0 text-xs text-gray-400">
@@ -87,7 +91,7 @@ function DashboardRecentTrades({
     <div className={`h-full ${dashboardInsightCardClass}`}>
       <h3 className={dashboardInsightTitleClass}>Recent Trades</h3>
 
-      <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1 md:space-y-3">
+      <div className="max-h-[28rem] space-y-2 overflow-y-auto pr-1 lg:space-y-3">
         {trades.length === 0 ? (
           <EmptyState
             icon="📋"
@@ -126,11 +130,11 @@ function DashboardRecentTrades({
                   onSelectTrade(trade)
                 }
               }}
-              className="w-full cursor-pointer rounded-lg border border-white/10 bg-white/5 p-2.5 text-left text-xs transition hover:bg-white/[0.07] md:p-3 md:text-sm"
+              className="w-full cursor-pointer rounded-lg border border-white/10 bg-white/5 p-2.5 text-left text-xs transition hover:bg-white/[0.07] lg:p-3 lg:text-sm"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 space-y-0.5 md:space-y-1">
-                  <p className="truncate text-sm font-semibold text-white md:text-base">
+                <div className="min-w-0 space-y-0.5 lg:space-y-1">
+                  <p className="truncate text-sm font-semibold text-white lg:text-base">
                     {trade.ticker}
                     {trade.direction ? (
                       <span className="font-normal text-gray-300">
@@ -140,21 +144,17 @@ function DashboardRecentTrades({
                     ) : null}
                   </p>
                   <p
-                    className={`font-semibold tabular-nums ${
-                      (Number(trade.pnl) || 0) >= 0
-                        ? "text-[color:var(--tt-positive)]"
-                        : "text-[color:var(--tt-negative)]"
-                    }`}
+                    className={`font-semibold tabular-nums ${signedPnlTextClass(Number(trade.pnl) || 0)}`}
                   >
                     {formatCurrency(Number(trade.pnl) || 0)}
                   </p>
-                  <p className="text-[11px] text-gray-300 md:text-xs">
+                  <p className="text-[11px] text-gray-300 lg:text-xs">
                     RR{" "}
                     {trade.rr != null && trade.rr !== ""
                       ? formatRR(trade.rr)
                       : "—"}
                   </p>
-                  <p className="text-[10px] text-gray-400 md:text-xs">
+                  <p className="text-[10px] text-gray-400 lg:text-xs">
                     {formatEST(String(trade.created_at ?? ""))}
                   </p>
                 </div>
@@ -162,16 +162,16 @@ function DashboardRecentTrades({
                   {String(trade.mode ?? trade.account_type ?? "")
                     .toLowerCase()
                     .trim() === "backtest" ? (
-                    <span className="rounded-md bg-blue-500/80 px-1.5 py-0.5 text-[10px] font-medium text-white md:px-2 md:py-1 md:text-xs">
+                    <span className="rounded-md bg-blue-500/80 px-1.5 py-0.5 text-[10px] font-medium text-white lg:px-2 lg:py-1 lg:text-xs">
                       Backtest
                     </span>
                   ) : null}
                   {trade.public_description ? (
-                    <span className="rounded-md bg-green-500/20 px-1.5 py-0.5 text-[10px] font-medium text-[color:var(--tt-positive)] md:px-2 md:py-1 md:text-xs">
+                    <span className="rounded-md bg-green-500/20 px-1.5 py-0.5 text-[10px] font-medium text-[color:var(--tt-positive)] lg:px-2 lg:py-1 lg:text-xs">
                       Posted
                     </span>
                   ) : (
-                    <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-gray-300 md:px-2 md:py-1 md:text-xs">
+                    <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-gray-300 lg:px-2 lg:py-1 lg:text-xs">
                       Private
                     </span>
                   )}
@@ -179,7 +179,7 @@ function DashboardRecentTrades({
               </div>
               {trade.public_description ? (
                 <ExpandableText
-                  className="mt-1.5 text-xs text-gray-200 md:mt-2 md:text-sm"
+                  className="mt-1.5 text-xs text-gray-200 lg:mt-2 lg:text-sm"
                   textClassName="text-gray-200"
                   stopPropagation
                 >
@@ -187,7 +187,7 @@ function DashboardRecentTrades({
                 </ExpandableText>
               ) : null}
               {trade.strategy ? (
-                <p className="mt-1 text-[10px] text-gray-300 md:text-xs">
+                <p className="mt-1 text-[10px] text-gray-300 lg:text-xs">
                   Strategy: {trade.strategy}
                 </p>
               ) : null}

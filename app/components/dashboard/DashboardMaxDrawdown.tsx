@@ -1,7 +1,10 @@
 "use client"
 
 import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidgetEmptyState"
-import { dashboardWidgetSectionTitleClass } from "@/app/components/dashboard/dashboardInsightStyles"
+import {
+  dashboardWidgetHeadingClass,
+  dashboardWidgetSectionTitleClass,
+} from "@/app/components/dashboard/dashboardInsightStyles"
 import { DASHBOARD_MOBILE_CARD_PAD_CLASS } from "@/app/components/dashboard/dashboardMobileUi"
 import { formatCurrency } from "@/lib/formatCurrency"
 
@@ -22,19 +25,19 @@ export default function DashboardMaxDrawdown({
   if (variant === "compact") {
     return (
       <div
-        className={`rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md md:p-4 ${DASHBOARD_MOBILE_CARD_PAD_CLASS}`}
+        className={`rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md lg:p-4 ${DASHBOARD_MOBILE_CARD_PAD_CLASS}`}
       >
         <h3 className={dashboardWidgetSectionTitleClass}>Max Drawdown</h3>
         {showEmpty ? (
-          <p className="text-[11px] text-gray-400 md:text-sm">
+          <p className="text-[11px] text-gray-400 lg:text-sm">
             Upload your first trade to unlock this metric.
           </p>
         ) : (
           <>
-            <p className="text-xs font-semibold tabular-nums text-[color:var(--tt-negative)] md:text-lg">
+            <p className="text-xs font-semibold tabular-nums text-[color:var(--tt-negative)] lg:text-lg">
               {formatCurrency(maxDrawdown)}
             </p>
-            <p className="mt-1 text-[11px] text-gray-200 md:text-xs md:text-gray-400">
+            <p className="mt-1 text-[11px] text-gray-200 lg:text-xs lg:text-gray-400">
               Largest peak-to-trough drop on cumulative P&amp;L.
             </p>
           </>
@@ -44,15 +47,15 @@ export default function DashboardMaxDrawdown({
   }
 
   return (
-    <div className="flex min-h-[120px] h-full flex-col rounded-xl border border-white/10 bg-white/10 p-3 md:p-4 backdrop-blur-md">
-      <h2 className="mb-3 text-sm md:text-base font-semibold text-blue-300">
+    <div className="flex min-h-[120px] h-full flex-col rounded-xl border border-white/10 bg-white/10 p-3 lg:p-4 backdrop-blur-md">
+      <h2 className={dashboardWidgetHeadingClass}>
         Max Drawdown
       </h2>
       {showEmpty ? (
         <DashboardWidgetEmptyState variant="no-trades" className="py-6" />
       ) : (
         <>
-          <p className="text-2xl md:text-3xl font-semibold tabular-nums text-[color:var(--tt-negative)]">
+          <p className="text-2xl lg:text-3xl font-semibold tabular-nums text-[color:var(--tt-negative)]">
             {formatCurrency(maxDrawdown)}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-gray-400">

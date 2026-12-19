@@ -29,7 +29,7 @@ export default function DashboardV2ChartsMosaic({
   ...terminalProps
 }: Props) {
   return (
-    <section className="tt-dash-v2-charts-mosaic hidden md:block">
+    <section className="tt-dash-v2-charts-mosaic hidden lg:block">
       <p className={`${dashV2SectionTitle} tt-dash-v2-mosaic-major-title`}>
         Trading analytics
       </p>

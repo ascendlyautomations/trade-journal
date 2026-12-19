@@ -183,11 +183,11 @@ export default function PsychologyAnalyticsOverview({
       </div>
 
       {showMetrics ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
             Your trades in this scope
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-3 text-sm max-md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-3 gap-3 text-sm max-lg:grid-cols-2">
             <MetricCell
               label="Win rate"
               value={formatScopePsychologyMetric("winRate", scopePsychologyMetrics)}
@@ -230,7 +230,7 @@ export default function PsychologyAnalyticsOverview({
 
       {showMetrics && summary.checkInCount > 0 ? (
         <div
-          className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
+          className="rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3"
           data-testid="psychologyAnalytics.checkInTrends"
         >
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -343,7 +343,7 @@ function TrendRowV2({ label, value }: { label: string; value: string }) {
 
 function CountTile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/5 px-2 py-3 text-center max-md:py-2">
+    <div className="rounded-lg border border-white/10 bg-white/5 px-2 py-3 text-center max-lg:py-2">
       <p className="text-lg font-semibold tabular-nums text-white">{value}</p>
       <p className="mt-0.5 text-[10px] leading-tight text-gray-500">{label}</p>
     </div>

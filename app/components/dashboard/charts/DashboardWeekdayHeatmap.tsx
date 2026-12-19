@@ -64,7 +64,7 @@ export default function DashboardWeekdayHeatmap({
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
       {bestLabel || worstLabel ? (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[length:var(--tt-font-caption)] md:text-[length:var(--tt-font-body)]">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[length:var(--tt-font-caption)] lg:text-[length:var(--tt-font-body)]">
           {bestLabel ? (
             <span className="text-[color:var(--tt-positive)]">
               Best {bestLabel} ·{" "}
@@ -87,7 +87,7 @@ export default function DashboardWeekdayHeatmap({
       <div className="relative">
         <div
           ref={plotRef}
-          className="tt-dash-weekday-heatmap-plot grid grid-cols-7 gap-1.5 md:gap-2"
+          className="tt-dash-weekday-heatmap-plot grid grid-cols-7 gap-1.5 lg:gap-2"
           onMouseLeave={() => setInspectIndex(null)}
           onMouseMove={(e) => {
             const index = resolveIndexFromClientX(e.clientX)
@@ -136,7 +136,7 @@ export default function DashboardWeekdayHeatmap({
                 aria-label={`${point.label}, ${formatCurrency(point.value)}, ${point.tradeCount} trades`}
               >
                 <span
-                  className={`tt-dash-weekday-heatmap-cell flex aspect-square w-full max-h-[3.5rem] items-center justify-center rounded-[var(--tt-radius-md)] md:max-h-[3.75rem] ${
+                  className={`tt-dash-weekday-heatmap-cell flex aspect-square w-full max-h-[3.5rem] items-center justify-center rounded-[var(--tt-radius-md)] lg:max-h-[3.75rem] ${
                     isBest || isWorst
                       ? "ring-1 ring-[color:color-mix(in_srgb,var(--tt-text)_45%,transparent)]"
                       : ""
@@ -156,7 +156,7 @@ export default function DashboardWeekdayHeatmap({
                 </span>
                 {showInlineValues && !inactive ? (
                   <span
-                    className={`hidden text-[length:var(--tt-font-caption)] font-semibold tabular-nums md:block ${
+                    className={`hidden text-[length:var(--tt-font-caption)] font-semibold tabular-nums lg:block ${
                       point.value >= 0
                         ? "text-[color:var(--tt-positive)]"
                         : "text-[color:var(--tt-negative)]"
@@ -171,7 +171,7 @@ export default function DashboardWeekdayHeatmap({
         </div>
 
         {inspectIndex != null && points[inspectIndex] ? (
-          <div className="absolute left-1/2 top-0 z-10 hidden -translate-x-1/2 -translate-y-full pb-1 md:block">
+          <div className="absolute left-1/2 top-0 z-10 hidden -translate-x-1/2 -translate-y-full pb-1 lg:block">
             <DashboardChartBarInspectTooltip
               title={points[inspectIndex].label}
               value={points[inspectIndex].value}

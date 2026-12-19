@@ -9,7 +9,10 @@ import {
 } from "recharts"
 import type { ReactNode } from "react"
 import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidgetEmptyState"
-import { dashboardWidgetSubtitleClass } from "@/app/components/dashboard/dashboardInsightStyles"
+import {
+  dashboardWidgetHeadingClass,
+  dashboardWidgetSubtitleClass,
+} from "@/app/components/dashboard/dashboardInsightStyles"
 import { chartTooltipStyles } from "@/lib/chartTheme"
 import { formatCurrency } from "@/lib/formatCurrency"
 import {
@@ -182,7 +185,7 @@ function SessionBreakdownCards({
   sessionBuckets: SessionBuckets
 }) {
   return (
-    <div className="grid grid-cols-3 gap-1.5 md:gap-3">
+    <div className="grid grid-cols-3 gap-1.5 lg:gap-3">
       {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
         const s = sessionBuckets[name]
         if (!s) return null
@@ -190,10 +193,10 @@ function SessionBreakdownCards({
         return (
           <div
             key={name}
-            className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-center text-[10px] md:p-3 md:text-sm"
+            className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-center text-[10px] lg:p-3 lg:text-sm"
           >
             <p
-              className={`mb-1 font-semibold md:mb-2 ${sessionCategoricalLabelClass(name)}`}
+              className={`mb-1 font-semibold lg:mb-2 ${sessionCategoricalLabelClass(name)}`}
             >
               {name}
             </p>
@@ -206,7 +209,7 @@ function SessionBreakdownCards({
               {wr.toFixed(1)}%
             </p>
             <p
-              className={`mt-0.5 text-xs font-semibold tabular-nums md:mt-1 md:text-lg ${
+              className={`mt-0.5 text-xs font-semibold tabular-nums lg:mt-1 lg:text-lg ${
                 s.totalPnL >= 0
                   ? "text-[color:var(--tt-positive)]"
                   : "text-[color:var(--tt-negative)]"
@@ -613,7 +616,7 @@ export function DashboardSessionV2MosaicBody({
   const centerTrades = activePie.reduce((sum, entry) => sum + entry.value, 0)
 
   return (
-    <div className="tt-dash-v2-session-native flex flex-col gap-3 md:flex-row md:gap-4">
+    <div className="tt-dash-v2-session-native flex flex-col gap-3 lg:flex-row lg:gap-4">
       <div className="tt-dash-v2-session-native-legend min-w-0 flex-1">
         <div className="space-y-0">
           {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
@@ -632,7 +635,7 @@ export function DashboardSessionV2MosaicBody({
         </div>
       </div>
 
-      <div className="relative mx-auto shrink-0 self-center md:mx-0">
+      <div className="relative mx-auto shrink-0 self-center lg:mx-0">
         <V2SessionDonut sessionPieData={pieSlices} />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <p className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--tt-text-muted)]">
@@ -665,14 +668,14 @@ export default function DashboardSessionChart({
       className={
         embedded
           ? "w-full"
-          : `flex h-full min-h-[260px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md md:min-h-[300px] md:p-4 ${
+          : `flex h-full min-h-[260px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md lg:min-h-[300px] lg:p-4 ${
               isMobile ? "h-auto min-h-0 px-2 pb-1.5 pt-1.5" : ""
             }`
       }
     >
       {embedded ? null : (
         <h2
-          className={`mb-2 text-xs font-semibold text-blue-300 md:mb-3 md:text-base ${
+          className={`${dashboardWidgetHeadingClass} ${
             isMobile ? "mb-1" : ""
           }`}
         >
@@ -683,7 +686,7 @@ export default function DashboardSessionChart({
         <DashboardWidgetEmptyState
           variant="no-trades"
           showImportCsv
-          className="py-5 md:py-8"
+          className="py-5 lg:py-8"
         />
       ) : isMobile ? (
         <MobileSessionSplitLayout

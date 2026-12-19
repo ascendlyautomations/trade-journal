@@ -3,6 +3,7 @@
 import { normalizeAIGeneratedText } from "@/lib/normalizeAIGeneratedText"
 
 import Link from "next/link"
+import { dashV2LinkAction } from "@/app/components/dashboard/v2/dashboardV2Styles"
 import { useRouter } from "next/navigation"
 import {
   useCallback,
@@ -134,7 +135,7 @@ export function DashboardPsychologyInsightsPlacement({
   if (!ready) return null
   if (target) return createPortal(children, target)
   return (
-    <div className="tt-dash-psych-fallback mt-2 max-md:hidden md:mt-3">
+    <div className="tt-dash-psych-fallback mt-2 max-lg:hidden lg:mt-3">
       {children}
     </div>
   )
@@ -314,7 +315,7 @@ export default function DashboardPsychologyInsights({
         {showsPremiumPsychology ? (
           <Link
             href="/psychology/analytics"
-            className="shrink-0 text-xs font-semibold text-blue-400 hover:text-blue-300"
+            className={`shrink-0 ${dashV2LinkAction}`}
             data-testid="dashboard.psychologyInsights.seeAll"
             onClick={() => {
               if (samplePreview) return
@@ -407,7 +408,7 @@ function PsychologyInsightCardList({
       {canExpand ? (
         <button
           type="button"
-          className="w-full py-1 text-xs font-semibold text-blue-400"
+          className={`w-full py-1 ${dashV2LinkAction}`}
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded

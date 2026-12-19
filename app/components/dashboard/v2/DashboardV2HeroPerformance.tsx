@@ -72,7 +72,11 @@ function PrimaryMetric({
   return (
     <div className="flex flex-col gap-0.5 rounded-[var(--tt-radius-md)] bg-[color:var(--tt-surface-nested)] px-2.5 py-2">
       <span className={dashV2Label}>{label}</span>
-      <span className={`tt-dash-v2-metric-primary ${tone ?? ""}`}>{value}</span>
+      <span
+        className={`tt-dash-v2-metric-primary ${tone ?? "text-[color:var(--tt-text)]"}`}
+      >
+        {value}
+      </span>
     </div>
   )
 }
@@ -221,7 +225,11 @@ export default function DashboardV2HeroPerformance({
               <DetailMetric label="Best trade" value={formatCurrency(bestTrade)} tone={dashV2SignedPnlClass(bestTrade)} />
               <DetailMetric label="Biggest loss" value={formatCurrency(biggestLoss)} tone={dashV2SignedPnlClass(biggestLoss)} />
               {showDrawdown ? (
-                <DetailMetric label="Max drawdown" value={formatCurrency(maxDrawdown)} tone="text-[color:var(--tt-negative)]" />
+                <DetailMetric
+                  label="Max drawdown"
+                  value={formatCurrency(maxDrawdown)}
+                  tone={dashV2SignedPnlClass(maxDrawdown)}
+                />
               ) : null}
               <DetailMetric
                 label="Worst day"

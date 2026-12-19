@@ -713,13 +713,13 @@
   display: none;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   [data-tt-dashboard-canvas] #tt-dash-psych-slot-mobile {
     display: block;
   }
 }
 
-@media (min-width: 768px) and (max-width: 1199px) {
+@media (min-width: 1024px) and (max-width: 1199px) {
   [data-tt-dashboard-canvas] #tt-dash-psych-slot-tablet {
     display: block;
     margin-top: 0.75rem;

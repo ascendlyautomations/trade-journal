@@ -18,6 +18,7 @@ import NativeIosDashboardActionBar from "@/app/components/platform/native/Native
 import NativeIosDashboardFilterSheet from "@/app/components/platform/native/NativeIosDashboardFilterSheet"
 import MobileWebDashboardTools from "@/app/components/mobile/dashboard/MobileWebDashboardTools"
 import DashboardV2FilterBar from "./v2/DashboardV2FilterBar"
+import { dashV2LinkAction } from "./v2/dashboardV2Styles"
 import { writeDashboardDestinationAccountFilterSeed } from "@/lib/dashboardDestinationAccountFilterSeed"
 
 export type DashboardFiltersProps = {
@@ -172,7 +173,7 @@ export default function DashboardFilters({
             <div className="mt-2 mb-1 flex justify-end">
               <Link
                 href="/analytics/propfirm"
-                className="text-xs text-blue-300 transition hover:text-blue-200"
+                className={dashV2LinkAction}
               >
                 View Prop Firm Dashboard →
               </Link>
@@ -210,7 +211,7 @@ export default function DashboardFilters({
 
   return (
     <div>
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <DashboardV2FilterBar
           isPro={isPro}
           accounts={accounts}
@@ -249,7 +250,7 @@ export default function DashboardFilters({
           onRequestCopyGroups={onRequestCopyGroups}
         />
       </div>
-      <div className="md:hidden">
+      <div className="lg:hidden">
       <TradeFilterBar
         className={DASHBOARD_MOBILE_FILTER_MARGIN_CLASS}
         mobileThreeRowLayout
@@ -307,7 +308,7 @@ export default function DashboardFilters({
                 Reports
               </button>
             ) : null}
-            <div className="contents md:hidden">
+            <div className="contents lg:hidden">
               <MobileWebDashboardTools
                 onOpenReports={
                   showTradingReportButton ? onOpenTradingReport : undefined
@@ -319,7 +320,7 @@ export default function DashboardFilters({
               <PerformanceShareButton
                 onClick={onOpenPerformanceShare}
                 size="dashboard"
-                className="max-md:h-11 max-md:w-11 max-md:rounded-full"
+                className="max-lg:h-11 max-lg:w-11 max-lg:rounded-full"
                 disabled={performanceShareDisabled}
                 title={
                   performanceShareDisabled
@@ -332,7 +333,7 @@ export default function DashboardFilters({
               <button
                 type="button"
                 onClick={onTogglePublicOnly}
-                className={`hidden md:inline-flex h-[34px] items-center shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${
+                className={`hidden lg:inline-flex h-[34px] items-center shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${
                   showPublicOnly
                     ? "tt-dash-selected bg-blue-500 text-white hover:bg-blue-600"
                     : "bg-white/10 text-white hover:bg-white/20"
@@ -342,17 +343,17 @@ export default function DashboardFilters({
               </button>
             ) : null}
 
-            <div className="hidden md:flex shrink-0 items-center justify-center">
+            <div className="hidden lg:flex shrink-0 items-center justify-center">
               {gearSettings}
             </div>
           </>
         }
       />
       {showPropFirmLink ? (
-        <div className="tt-dash-hide-desktop-v1 -mt-1 mb-2 flex justify-end md:justify-start md:mb-3">
+        <div className="tt-dash-hide-desktop-v1 -mt-1 mb-2 flex justify-end lg:justify-start lg:mb-3">
           <Link
             href="/analytics/propfirm"
-            className="text-xs text-blue-300 transition hover:text-blue-200"
+            className={dashV2LinkAction}
           >
             View Prop Firm Dashboard →
           </Link>
