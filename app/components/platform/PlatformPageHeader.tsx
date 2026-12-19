@@ -47,17 +47,11 @@ export default function PlatformPageHeader({
       return (
         <header
           data-tt-mobile-dashboard-toolbar
-          className={`flex h-11 min-w-0 items-center gap-2 lg:hidden${
+          className={`flex h-11 min-w-0 items-center gap-1 overflow-hidden lg:hidden${
             className ? ` ${className}` : ""
           }`}
         >
-          {shellNavActions ? (
-            <MobileWebShellNavActions
-              showBell={shellNavBell}
-              unreadCount={shellNavUnreadCount}
-            />
-          ) : null}
-          <div className="flex min-w-0 flex-1 items-center">
+          <div className="flex min-w-0 flex-1 items-center overflow-hidden">
             {leftContent != null ? (
               leftContent
             ) : (
@@ -65,7 +59,13 @@ export default function PlatformPageHeader({
             )}
           </div>
           {rightActions ? (
-            <div className="flex shrink-0 items-center gap-1">{rightActions}</div>
+            <div className="flex shrink-0 items-center gap-0.5">{rightActions}</div>
+          ) : null}
+          {shellNavActions ? (
+            <MobileWebShellNavActions
+              showBell={shellNavBell}
+              unreadCount={shellNavUnreadCount}
+            />
           ) : null}
         </header>
       )

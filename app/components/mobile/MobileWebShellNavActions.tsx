@@ -28,17 +28,6 @@ export default function MobileWebShellNavActions({
 
   return (
     <div className="flex shrink-0 items-center gap-0.5" data-tt-mobile-web-shell-nav-actions>
-      <button
-        type="button"
-        className={ACTION_CLASS}
-        aria-label="Open menu"
-        onClick={() => {
-          hapticLight("menu")
-          openMobileWebHamburgerMenu()
-        }}
-      >
-        <Menu className="h-6 w-6" strokeWidth={2} aria-hidden />
-      </button>
       {showBell ? (
         <NotificationBellButton
           unreadCount={unreadCount}
@@ -53,6 +42,17 @@ export default function MobileWebShellNavActions({
           }}
         />
       ) : null}
+      <button
+        type="button"
+        className={ACTION_CLASS}
+        aria-label="Open menu"
+        onClick={() => {
+          hapticLight("menu")
+          openMobileWebHamburgerMenu()
+        }}
+      >
+        <Menu className="h-6 w-6" strokeWidth={2} aria-hidden />
+      </button>
     </div>
   )
 }

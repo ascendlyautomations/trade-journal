@@ -50,7 +50,7 @@ export default function NativeIosDashboardActionBar({
       shellNavBell={!isNativeIos}
       shellNavUnreadCount={shellNavUnreadCount}
       leftContent={
-        <div className="min-w-0 w-full max-w-[min(100%,19rem)]">
+        <div className="min-w-0 w-full max-w-[min(100%,14rem)] flex-1">
           <TradeAccountPicker
             accounts={[]}
             isPro={isPro}
@@ -67,8 +67,6 @@ export default function NativeIosDashboardActionBar({
       }
       rightActions={
         <>
-          <PlatformDashboardCalendarButton />
-          <PlatformDashboardTradesButton />
           <button
             type="button"
             onClick={() => {
@@ -101,6 +99,8 @@ export default function NativeIosDashboardActionBar({
               <line x1="18" x2="22" y1="16" y2="16" />
             </svg>
           </button>
+          <PlatformDashboardCalendarButton />
+          <PlatformDashboardTradesButton />
         </>
       }
     />

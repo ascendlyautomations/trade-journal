@@ -1,3 +1,4 @@
+import { shouldRenderGlobalAppNavbar } from "./appNavbarShell.ts"
 import { SITE_URL } from "./site.ts"
 
 /**
@@ -133,4 +134,13 @@ export function mobileWebOpenInAppLink(
   }
 
   return null
+}
+
+/** Signed-in authenticated app routes should not show the phone-web Open in App bar. */
+export function shouldHideMobileWebOpenInAppBarForSession(
+  hasSession: boolean,
+  pathname: string
+): boolean {
+  if (!hasSession) return false
+  return shouldRenderGlobalAppNavbar(pathname)
 }

@@ -11,7 +11,10 @@ import MobileWebOpenInAppLink from "@/app/components/mobile/MobileWebOpenInAppLi
 import MobileWebTabBar from "@/app/components/mobile/MobileWebTabBar"
 import MobileWebQuickTradeHost from "@/app/components/mobile/MobileWebQuickTradeHost"
 import MobileWebGlobalUploadStatusBar from "@/app/components/mobile/upload/MobileWebGlobalUploadStatusBar"
-import { mobileWebOpenInAppLink } from "@/lib/mobileWebOpenInApp"
+import {
+  mobileWebOpenInAppLink,
+  shouldHideMobileWebOpenInAppBarForSession,
+} from "@/lib/mobileWebOpenInApp"
 import { syncMobileWebInAppHistory } from "@/lib/mobileWebInAppHistory"
 import DesktopAuthenticatedShell from "@/app/components/desktop/DesktopAuthenticatedShell"
 
@@ -19,9 +22,14 @@ function MobileWebOpenInAppRoute() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const search = searchParams.toString()
+  const { user } = useUserProfile()
+  const hasSession = Boolean(user) || pathname.startsWith("/demo")
   useEffect(() => {
     syncMobileWebInAppHistory(search ? `${pathname}?${search}` : pathname || "/")
   }, [pathname, search])
+  if (shouldHideMobileWebOpenInAppBarForSession(hasSession, pathname || "/")) {
+    return null
+  }
   return (
     <MobileWebOpenInAppLink
       link={mobileWebOpenInAppLink(pathname || "/", search)}

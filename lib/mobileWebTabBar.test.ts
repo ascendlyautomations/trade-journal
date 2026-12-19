@@ -184,7 +184,7 @@ describe("resolveMobileWebNavChrome", () => {
       title: "Feed",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: true,
     })
@@ -192,7 +192,7 @@ describe("resolveMobileWebNavChrome", () => {
       title: "Messages",
       backHref: null,
       leading: "settings",
-      showBell: false,
+      showBell: true,
       showCompose: true,
       showExplore: false,
     })
@@ -200,13 +200,13 @@ describe("resolveMobileWebNavChrome", () => {
       title: "Profile",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: false,
     })
   })
 
-  it("uses back chrome on secondary pages without a duplicate Activity bell", () => {
+  it("uses back chrome on secondary pages; compact toolbars use in-page bell", () => {
     assert.deepEqual(
       resolveMobileWebNavChrome("/trades", "", { tradesCompactToolbar: true }),
       {
@@ -232,8 +232,8 @@ describe("resolveMobileWebNavChrome", () => {
       }
     )
     assert.equal(resolveMobileWebNavChrome("/calendar")?.leading, "back")
-    assert.equal(resolveMobileWebNavChrome("/calendar")?.showBell, false)
-    assert.equal(resolveMobileWebNavChrome("/analytics/propfirm")?.showBell, false)
+    assert.equal(resolveMobileWebNavChrome("/calendar")?.showBell, true)
+    assert.equal(resolveMobileWebNavChrome("/analytics/propfirm")?.showBell, true)
     assert.equal(isMobileWebMessageThreadPath("/messages/ada"), true)
     assert.equal(resolveMobileWebNavChrome("/messages/ada"), null)
   })

@@ -64,6 +64,7 @@ import CreateHubMenu from "@/app/components/create/CreateHubMenu"
 import MobileWebHamburgerMenu, {
   MobileWebHamburgerHeader,
 } from "@/app/components/mobile/MobileWebHamburgerMenu"
+import MobileWebShellNavActions from "@/app/components/mobile/MobileWebShellNavActions"
 import { resolveMobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
 import {
   buildMobileWebNavSections,
@@ -96,7 +97,7 @@ import {
   isMobileWebClipsImmersive,
   subscribeMobileWebClipsImmersive,
 } from "@/lib/mobileWebClips"
-import { Calendar, ChevronLeft, Menu, PenSquare, Search, Settings } from "lucide-react"
+import { Calendar, ChevronLeft, PenSquare, Search, Settings } from "lucide-react"
 import {
   NAV_ACCOUNT_DROPDOWN_PANEL,
   NAV_CHROME_BAR,
@@ -285,14 +286,17 @@ export default function Navbar() {
           calendarCompactToolbar: Boolean(user) && pathname === "/calendar",
         })
       : null
-  const showPhoneWebHamburger =
-    !isNativeIos() &&
-    (!phoneWebNavChrome || phoneWebNavChrome.leading === "back")
   const hidePhoneWebNavbar =
     !isNativeIos() &&
     (isMobileWebMessageThreadPath(pathname) ||
       phoneClipsImmersive ||
       isMobileWebCompactToolbarRoute(pathname, Boolean(user) || demoActive))
+  const showPhoneWebShellNav =
+    !isNativeIos() && showMobileNav && !hidePhoneWebNavbar
+  const showPhoneWebShellBell =
+    Boolean(user) &&
+    phoneWebNavChrome?.showBell !== false &&
+    !isHomePage
 
   useModalScrollLock(mobileMenuOpen)
 
@@ -1360,40 +1364,18 @@ export default function Navbar() {
                   <Search className="h-6 w-6" strokeWidth={1.9} aria-hidden />
                 </IntentPrefetchLink>
               ) : null}
-              {!isHomePage &&
-              user &&
-              (phoneWebNavChrome?.showBell ?? false)
-                ? notificationBellControl(
-                    "text-lg leading-none",
-                    "inline-flex h-11 w-11 items-center justify-center",
-                    `absolute right-1.5 top-1.5 min-w-[1rem] px-1 py-px text-center text-[10px] leading-tight ${NAV_UNREAD_BADGE}`
-                  )
-                : null}
-              {showPhoneWebHamburger ? (
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-2xl leading-none text-chrome-foreground"
-                  aria-expanded={isOpen}
-                  aria-label={isOpen ? "Close menu" : "Open menu"}
-                  onClick={() => {
+              {showPhoneWebShellNav ? (
+                <MobileWebShellNavActions
+                  showBell={showPhoneWebShellBell}
+                  unreadCount={unreadCount}
+                  onOpenNotifications={() => {
+                    void handleToggleNotifications()
+                    setAccountMenuOpen(false)
                     setActiveMenu(null)
-                    if (isOpen) {
-                      setOpenSection(null)
-                      setIsOpen(false)
-                    } else {
-                      void import("@/lib/nativeHaptics").then(({ hapticLight }) => {
-                        hapticLight("menu")
-                      })
-                      setIsOpen(true)
-                    }
+                    setMoreSubmenu(null)
+                    router.push("/notifications")
                   }}
-                >
-                  {isNativeIos() ? (
-                    "☰"
-                  ) : (
-                    <Menu className="h-6 w-6" strokeWidth={2} aria-hidden />
-                  )}
-                </button>
+                />
               ) : null}
             </div>
 

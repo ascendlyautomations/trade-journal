@@ -14,6 +14,8 @@ export type NativeIosCalendarHeaderProps = {
   selectedMode: string
   onModeChange: (value: string) => void
   shellNavActions?: boolean
+  shellNavBell?: boolean
+  shellNavUnreadCount?: number
 }
 
 /**
@@ -27,10 +29,14 @@ export default function NativeIosCalendarHeader({
   selectedMode,
   onModeChange,
   shellNavActions = false,
+  shellNavBell = false,
+  shellNavUnreadCount = 0,
 }: NativeIosCalendarHeaderProps) {
   return (
     <PlatformPageHeader
       shellNavActions={shellNavActions}
+      shellNavBell={shellNavBell}
+      shellNavUnreadCount={shellNavUnreadCount}
       leftContent={
         <div className="flex w-full min-w-0 items-center gap-2">
           <CustomSelect

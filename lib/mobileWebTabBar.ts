@@ -90,7 +90,7 @@ export function resolveMobileWebNavChrome(
       ...(tradesCompact || calendarCompact
         ? { suppressCenterTitle: true as const }
         : {}),
-      showBell: false,
+      showBell: !(tradesCompact || calendarCompact),
       showCompose: false,
       showExplore: false,
     }
@@ -112,7 +112,7 @@ export function resolveMobileWebNavChrome(
       title: "Feed",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: true,
     }
@@ -122,7 +122,7 @@ export function resolveMobileWebNavChrome(
       title: "Messages",
       backHref: null,
       leading: "settings",
-      showBell: false,
+      showBell: true,
       showCompose: true,
       showExplore: false,
     }
@@ -132,7 +132,7 @@ export function resolveMobileWebNavChrome(
       title: "Profile",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: false,
     }
