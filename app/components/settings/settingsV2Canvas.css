@@ -28,7 +28,7 @@ body:has([data-tt-settings-v2]) :is(
   padding-block: 1rem 2.5rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-tt-settings-v2] .tt-settings-v2-workspace {
     padding-inline: 1.5rem;
     padding-block: 1.25rem 3rem;
@@ -43,7 +43,7 @@ body:has([data-tt-settings-v2]) :is(
   min-width: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-tt-settings-v2] .tt-settings-v2-layout {
     flex-direction: row;
     align-items: flex-start;
@@ -57,7 +57,7 @@ body:has([data-tt-settings-v2]) :is(
   min-width: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-tt-settings-v2] .tt-settings-v2-nav-column {
     width: min(248px, 26vw);
     position: sticky;
@@ -459,7 +459,7 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-card {
   min-width: 0;
 }
 
-@container settings-main (min-width: 36rem) {
+@container settings-main (min-width: 48rem) {
   [data-tt-settings-v2] .tt-settings-v2-form-grid--2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1068,7 +1068,7 @@ html[data-tt-appearance="light"] [data-tt-settings-v2] .tt-settings-v2-textarea 
   min-width: 0;
 }
 
-@container settings-main (min-width: 40rem) {
+@container settings-main (min-width: 52rem) {
   [data-tt-settings-v2] .tt-settings-v2-profile-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem 1.75rem;

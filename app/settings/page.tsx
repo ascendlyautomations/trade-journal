@@ -1201,7 +1201,7 @@ export default function SettingsPage() {
 
       <div
         className={`tt-settings-v2-page min-h-screen${
-          isNativeIos ? " p-4 md:p-6" : " max-md:p-0"
+          isNativeIos ? " p-4 lg:p-6" : " max-lg:p-0"
         }`}
         data-tt-settings-v2
       >
@@ -1242,9 +1242,9 @@ export default function SettingsPage() {
 
           <div
             className={`tt-settings-v2-main ${mainPanelWidthClass}${
-              isNativeIos ? "" : " max-md:px-3 max-md:pb-6"
+              isNativeIos ? "" : " max-lg:px-3 max-lg:pb-6"
             }${
-              !isNativeIos && !mobileSectionOpen ? " max-md:hidden" : ""
+              !isNativeIos && !mobileSectionOpen ? " max-lg:hidden" : ""
             }`}
           >
             <div className="tt-settings-v2-section-stack">
