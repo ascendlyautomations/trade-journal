@@ -5,6 +5,8 @@ import type { TraxProBillingIntervalId } from "./traxProBillingPlans"
 import { TRAXPRO_DEFAULT_BILLING_INTERVAL } from "./traxProBillingPlans"
 import { toUserFacingErrorMessage, USER_FACING_ERROR_MESSAGES } from "./userFacingError"
 
+const inflightCheckoutByUser = new Map<string, Promise<string>>()
+
 export type StartTraxProCheckoutOptions = {
   billingInterval?: TraxProBillingIntervalId
   referralCode?: string | null
@@ -22,9 +24,16 @@ export async function startTraxProCheckout(
     throw new Error(USER_FACING_ERROR_MESSAGES.SESSION_EXPIRED)
   }
 
+  const userId = session?.user?.id
+  if (userId) {
+    const inflight = inflightCheckoutByUser.get(userId)
+    if (inflight) return inflight
+  }
+
   const billingInterval =
     options.billingInterval ?? TRAXPRO_DEFAULT_BILLING_INTERVAL
 
+  const run = (async () => {
   const res = await fetch("/api/create-checkout-session", {
     method: "POST",
     headers: {
@@ -49,10 +58,21 @@ export async function startTraxProCheckout(
     throw new Error("Checkout is temporarily unavailable. Please try again.")
   }
 
-  const userId = session?.user?.id
   if (userId) {
     markStripeReconciliationPending(userId)
   }
 
   return data.url
+  })()
+
+  if (userId) {
+    inflightCheckoutByUser.set(userId, run)
+    void run.finally(() => {
+      if (inflightCheckoutByUser.get(userId) === run) {
+        inflightCheckoutByUser.delete(userId)
+      }
+    })
+  }
+
+  return run
 }

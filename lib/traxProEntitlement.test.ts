@@ -107,6 +107,16 @@ describe("isTraxProActive unified entitlement", () => {
     assert.equal(snapshot.source, "apple")
   })
 
+  it("prefers stripe source over manual when webhook set is_pro with active status", () => {
+    assert.equal(
+      resolveTraxProEntitlementSource(
+        { is_pro: true, subscription_status: "active" },
+        null
+      ),
+      "stripe"
+    )
+  })
+
   it("inactive free user remains free", () => {
     const snapshot = buildTraxProEntitlementSnapshot(
       { is_pro: false, subscription_status: null },

@@ -27,6 +27,8 @@ export const USER_FACING_ERROR_MESSAGES = {
   SESSION_EXPIRED: "Your session has expired. Please sign in again.",
   BILLING_UNAVAILABLE:
     "Billing is temporarily unavailable. Please try again later.",
+  WEB_CHECKOUT_DISABLED:
+    "TraxPro checkout is not available right now. You can keep using TradeTraxs Free.",
   USERNAME_TAKEN: "This username is already taken.",
   DUPLICATE_ENTRY: "This already exists. Please try a different value.",
   ITEM_NOT_FOUND: "This item could not be found.",

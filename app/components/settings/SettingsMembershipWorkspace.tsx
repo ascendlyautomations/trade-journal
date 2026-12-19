@@ -18,6 +18,11 @@ import {
   shouldShowTrialInfo,
 } from "@/lib/getMembershipStatus"
 import {
+  membershipLifecycleDetail,
+  membershipLifecycleLabel,
+  resolveMembershipLifecycleState,
+} from "@/lib/membershipLifecycle"
+import {
   membershipManagementVisibility,
   membershipPlanHeadline,
   shouldShowRenewsOn,
@@ -108,6 +113,11 @@ export default function SettingsMembershipWorkspace({
 }: Props) {
   const recognizedPro = planAccess === "pro"
   const planHeadline = membershipPlanHeadline(planAccess)
+  const lifecycle = resolveMembershipLifecycleState({
+    planAccess,
+    profile: profile as Record<string, unknown> | null,
+  })
+  const lifecycleDetail = membershipLifecycleDetail(lifecycle)
   const management = membershipManagementVisibility({
     recognizedPro,
     billingProvider: recognizedPro ? billingProvider : "unknown",
@@ -160,12 +170,20 @@ export default function SettingsMembershipWorkspace({
                 {proPlanDisplay.billedLabel}
               </MembershipDetailRow>
             ) : null}
+            <MembershipDetailRow label="Lifecycle">
+              {membershipLifecycleLabel(lifecycle)}
+            </MembershipDetailRow>
+            {lifecycleDetail ? (
+              <p className={`${SETTINGS_V2_BODY} mt-1 text-sm ${SETTINGS_V2_STATUS_WARNING}`}>
+                {lifecycleDetail}
+              </p>
+            ) : null}
             {profile ? (
-              <MembershipDetailRow label="Status">
+              <MembershipDetailRow label="Stripe status">
                 {formatMembershipStatusLabel(getMembershipStatus(profile))}
               </MembershipDetailRow>
             ) : (
-              <MembershipDetailRow label="Status">
+              <MembershipDetailRow label="Stripe status">
                 <span className={SETTINGS_V2_BODY_MUTED}>Loading…</span>
               </MembershipDetailRow>
             )}
@@ -260,7 +278,8 @@ export default function SettingsMembershipWorkspace({
         <section className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
           <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Subscription management</h3>
           <p className={`${SETTINGS_V2_BODY_MUTED} mb-2 text-sm`}>
-            Plan changes and cancellation are handled in the Stripe Customer Portal.
+            Plan changes, payment methods, and cancellation are handled in the Stripe Customer
+            Portal.
           </p>
           <div className={SETTINGS_V2_PROFILE_INLINE_ACTIONS}>
             <button
@@ -269,7 +288,11 @@ export default function SettingsMembershipWorkspace({
               disabled={manageLoading}
               className={`${SETTINGS_V2_BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-60`}
             >
-              {manageLoading ? "Opening…" : "Manage subscription"}
+              {manageLoading
+                ? "Opening…"
+                : lifecycle === "payment_problem"
+                  ? "Fix payment in Stripe"
+                  : "Manage TraxPro billing"}
             </button>
           </div>
         </section>
