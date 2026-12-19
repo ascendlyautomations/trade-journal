@@ -88,7 +88,7 @@ function ProfileTradeGridTile({
               src={imageSrc}
               preset="feed-thumb"
               objectFit="cover"
-              className="h-full w-full"
+              className=""
               logContext="profile-trade-grid-tile"
             />
             {trade.is_pinned ? (
@@ -101,7 +101,7 @@ function ProfileTradeGridTile({
             ) : null}
           </>
         ) : (
-          <div className="tt-profile-v2-trade-grid-tile-placeholder flex h-full w-full flex-col items-center justify-center gap-1 px-2 py-3 text-center">
+          <div className="tt-profile-v2-trade-grid-tile-placeholder">
             <span className="w-full truncate text-[11px] font-semibold text-[color:var(--tt-text)]">
               {ticker}
             </span>
