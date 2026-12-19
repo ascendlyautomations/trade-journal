@@ -68,7 +68,7 @@ export default function TradeRoomMobileTabShellSessionChromeHost() {
   return (
     <div
       ref={shellRef}
-      className="pointer-events-auto fixed inset-x-0 z-[9985] max-md:bottom-[var(--app-tab-bar-offset,env(safe-area-inset-bottom,0px))] md:hidden"
+      className="pointer-events-auto fixed inset-x-0 z-[9985] max-lg:bottom-[var(--app-tab-bar-offset,env(safe-area-inset-bottom,0px))] lg:hidden"
       data-tt-mobile-tab-shell-session-chrome
     >
       <TradeRoomMobileSessionChromeStack

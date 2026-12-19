@@ -62,7 +62,7 @@ export default function MobileWebTradeRoomsHome({
       className={`flex min-h-0 flex-1 flex-col ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       data-tt-mobile-trade-rooms-home
     >
-      <div className="shrink-0 border-b border-white/10 px-3 pb-2 pt-1">
+      <div className="shrink-0 border-b border-[color:var(--tt-border)] px-3 pb-2 pt-1">
         <h1 className="sr-only">Trade Rooms</h1>
         <input
           type="search"
@@ -70,7 +70,7 @@ export default function MobileWebTradeRoomsHome({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search rooms"
           aria-label="Search rooms"
-          className="h-11 w-full rounded-[10px] border border-white/10 bg-white/5 px-3 text-sm text-white placeholder:text-white/40"
+          className="h-11 w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] focus:outline-none focus:ring-2 focus:ring-[color:var(--tt-ring)]"
         />
       </div>
 
