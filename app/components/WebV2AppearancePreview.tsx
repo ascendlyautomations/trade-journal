@@ -1,5 +1,10 @@
 "use client"
 
+import Button from "@/app/components/ui/Button"
+import MetricCell from "@/app/components/presentation/MetricCell"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
+import { formatCurrency } from "@/lib/formatCurrency"
+
 /** Representative V2 UI sample for appearance settings (shared with dev design-system page). */
 
 export default function WebV2AppearancePreview() {
@@ -11,15 +16,34 @@ export default function WebV2AppearancePreview() {
           <span className="rounded-md bg-[var(--tt-selected)] px-2.5 py-1 font-medium text-[var(--tt-text)]">
             Dashboard
           </span>
-          <span className="rounded-md px-2.5 py-1 text-[var(--tt-text-muted)]">Trades</span>
-          <span className="rounded-md px-2.5 py-1 text-[var(--tt-text-muted)]">Feed</span>
+          <span className="rounded-md px-2.5 py-1 text-[var(--tt-text-secondary)]">
+            Trades
+          </span>
+          <span className="rounded-md px-2.5 py-1 text-[var(--tt-text-secondary)]">
+            Feed
+          </span>
         </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
-        <MetricCard label="Net P&amp;L" value="$12,480" hint="This month" tone="neutral" />
-        <MetricCard label="Today" value="+$842" hint="Realized" tone="pos" />
-        <MetricCard label="Open risk" value="−$128" hint="Unrealized" tone="neg" />
+        <MetricCell
+          label="Net P&amp;L"
+          financialValue={12_480}
+          formatFinancial={formatCurrency}
+          supportingText="This month"
+        />
+        <MetricCell
+          label="Today"
+          financialValue={842}
+          formatFinancial={formatCurrency}
+          supportingText="Realized"
+        />
+        <MetricCell
+          label="Open risk"
+          financialValue={-128}
+          formatFinancial={formatCurrency}
+          supportingText="Unrealized"
+        />
       </div>
 
       <div className="tt-v2-card p-4">
@@ -41,7 +65,9 @@ export default function WebV2AppearancePreview() {
                 style={{
                   height: `${h}%`,
                   backgroundColor:
-                    i % 2 === 0 ? "var(--tt-chart-series)" : "var(--tt-chart-series-secondary)",
+                    i % 2 === 0
+                      ? "var(--tt-chart-series)"
+                      : "var(--tt-chart-series-secondary)",
                   opacity: 0.88,
                 }}
               />
@@ -51,15 +77,13 @@ export default function WebV2AppearancePreview() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="tt-v2-btn-primary">
+        <Button variant="primary" data-testid="appearance.preview.button-primary">
           Primary action
-        </button>
-        <button type="button" className="tt-v2-btn-secondary">
+        </Button>
+        <Button variant="secondary" data-testid="appearance.preview.button-secondary">
           Secondary
-        </button>
-        <button type="button" className="tt-v2-btn-ghost">
-          Ghost
-        </button>
+        </Button>
+        <Button variant="ghost">Ghost</Button>
       </div>
 
       <div className="tt-v2-card overflow-hidden">
@@ -73,41 +97,19 @@ export default function WebV2AppearancePreview() {
           <tbody>
             <tr className="border-b border-[var(--tt-border-subtle)]">
               <td className="px-3 py-2">NQ</td>
-              <td className="px-3 py-2 font-medium text-[var(--tt-positive)] tabular-nums">+$420</td>
+              <td className="px-3 py-2 tabular-nums">
+                <SignedFinancialText value={420} format={formatCurrency} />
+              </td>
             </tr>
             <tr>
               <td className="px-3 py-2">ES</td>
-              <td className="px-3 py-2 font-medium text-[var(--tt-negative)] tabular-nums">−$180</td>
+              <td className="px-3 py-2 tabular-nums">
+                <SignedFinancialText value={-180} format={formatCurrency} />
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
-  )
-}
-
-function MetricCard({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string
-  value: string
-  hint: string
-  tone: "pos" | "neg" | "neutral"
-}) {
-  const valueClass =
-    tone === "pos"
-      ? "text-[var(--tt-positive)]"
-      : tone === "neg"
-        ? "text-[var(--tt-negative)]"
-        : "text-[var(--tt-text)]"
-  return (
-    <div className="tt-v2-card p-3">
-      <p className="text-xs font-medium text-[var(--tt-text-tertiary)]">{label}</p>
-      <p className={`mt-1 text-lg font-semibold tabular-nums ${valueClass}`}>{value}</p>
-      <p className="mt-0.5 text-xs text-[var(--tt-text-muted)]">{hint}</p>
     </div>
   )
 }

@@ -20,6 +20,7 @@ import {
 import { deriveCustomAppearanceCssVars } from "@/lib/webAppearance/deriveTokens.ts"
 import type { WebAppearancePreferencesV1 } from "@/lib/webAppearance/types.ts"
 import { consumeOpenCustomAppearanceEditorRequest } from "@/lib/webAppearance/openCustomEditor.ts"
+import { serverSafeAppearanceUiState } from "@/lib/webAppearance/appearanceHydration.ts"
 
 const OPTIONS: {
   id: WebAppearance
@@ -33,16 +34,19 @@ const OPTIONS: {
 ]
 
 export default function AppearanceSettingsSection() {
-  const [active, setActive] = useState<WebAppearance>("dark")
+  const serverSafe = serverSafeAppearanceUiState()
+  const [appearanceHydrated, setAppearanceHydrated] = useState(false)
+  const [active, setActive] = useState<WebAppearance>(serverSafe.active)
   const [editingCustom, setEditingCustom] = useState(false)
-  const [customDraft, setCustomDraft] = useState<WebAppearancePreferencesV1>(() =>
-    readWebAppearancePreferences(),
+  const [customDraft, setCustomDraft] = useState<WebAppearancePreferencesV1>(
+    serverSafe.customDraft,
   )
 
   useLayoutEffect(() => {
     const mode = readWebAppearance()
     setActive(mode)
     setCustomDraft(readWebAppearancePreferences())
+    setAppearanceHydrated(true)
     if (consumeOpenCustomAppearanceEditorRequest()) {
       setEditingCustom(true)
     } else {
@@ -107,7 +111,9 @@ export default function AppearanceSettingsSection() {
               <AppearanceThemeOptionPreview
                 theme={option.id}
                 customTokens={
-                  option.id === "custom" ? customDraft.custom.tokens : undefined
+                  appearanceHydrated && option.id === "custom"
+                    ? customDraft.custom.tokens
+                    : undefined
                 }
               />
               <span className="tt-settings-v2-appearance-theme-card__label">

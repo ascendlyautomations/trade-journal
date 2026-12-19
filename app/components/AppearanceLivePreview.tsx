@@ -39,6 +39,7 @@ export default function AppearanceLivePreview({
       } ${className}`}
       data-testid="appearance.preview"
       data-tt-appearance-preview=""
+      data-tt-app=""
     >
       <p className={`tt-v2-section-label ${compact ? "mb-2" : "mb-3"}`}>Preview</p>
       <WebV2AppearancePreview />

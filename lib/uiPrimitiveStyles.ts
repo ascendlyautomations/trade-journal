@@ -9,13 +9,13 @@ export const UI_THEME_BACKDROP = "ui-theme-backdrop"
 /* —— Buttons (see also Button.tsx variant map) —— */
 
 export const UI_BUTTON_PRIMARY =
-  "bg-accent text-accent-foreground transition hover:bg-accent-hover disabled:hover:bg-accent"
+  "bg-[color:var(--tt-accent-fill,var(--accent))] text-[color:var(--tt-on-accent,var(--accent-foreground))] transition hover:bg-[color:var(--tt-accent-hover,var(--accent-hover))] disabled:hover:bg-[color:var(--tt-accent-fill,var(--accent))]"
 
 export const UI_BUTTON_SECONDARY =
-  "border border-border bg-surface-elevated text-foreground transition hover:bg-surface-secondary disabled:hover:bg-surface-elevated"
+  "border border-[color:var(--tt-border,var(--border))] bg-[color:var(--tt-surface-raised,var(--surface-elevated))] text-[color:var(--tt-text,var(--foreground))] transition hover:bg-[color:var(--tt-surface-hover,var(--surface-secondary))] disabled:hover:bg-[color:var(--tt-surface-raised,var(--surface-elevated))]"
 
 export const UI_BUTTON_GHOST =
-  "bg-transparent text-foreground-secondary transition hover:bg-surface-elevated hover:text-foreground disabled:hover:bg-transparent"
+  "bg-transparent text-[color:var(--tt-text-secondary,var(--foreground-secondary))] transition hover:bg-[color:var(--tt-surface-hover,var(--surface-elevated))] hover:text-[color:var(--tt-text,var(--foreground))] disabled:hover:bg-transparent"
 
 /* —— Cards —— */
 

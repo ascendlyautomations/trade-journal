@@ -1,0 +1,73 @@
+/**
+ * Shared presentation layer — scoped ownership (Phase A).
+ *
+ * Rules apply only under [data-tt-presentation-migrated] so legacy pages keep
+ * existing bridge behavior until incrementally migrated.
+ *
+ * Removal plan:
+ * 1. Migrate route roots to data-tt-presentation-migrated (or global when complete).
+ * 2. Narrow authenticatedAppearance foreground remaps to :not([data-tt-presentation-migrated]).
+ * 3. Delete redundant per-route canvas foreground overrides.
+ * 4. Remove this file when role attrs + component classes need no extra guard.
+ */
+
+[data-tt-presentation-migrated] [data-tt-pres-role="page-heading"],
+[data-tt-presentation-migrated] [data-tt-pres-role="section-heading"],
+[data-tt-presentation-migrated] [data-tt-pres-role="card-heading"],
+[data-tt-presentation-migrated] [data-tt-pres-role="subsection-heading"] {
+  color: var(--tt-text);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="metric-label"] {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="metric-value"] {
+  color: var(--tt-text);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="financial-positive"] {
+  color: var(--tt-positive);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="financial-negative"] {
+  color: var(--tt-negative);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="financial-neutral"] {
+  color: var(--tt-text);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="financial-missing"] {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-presentation-root][data-tt-presentation-migrated] [data-tt-pres-role="text-action"],
+[data-tt-presentation-root][data-tt-presentation-migrated] a[data-tt-pres-role="text-action"] {
+  color: var(--tt-text-link, var(--tt-accent));
+}
+
+[data-tt-presentation-root][data-tt-presentation-migrated]
+  a[data-tt-pres-role="text-action"]:hover {
+  color: var(--tt-text);
+  text-decoration: underline;
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="body"] {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-presentation-migrated] [data-tt-pres-role="meta"] {
+  color: var(--tt-text-muted);
+}
+
+/* Higher specificity when legacy accent classes wrap migrated showcase rows */
+[data-tt-presentation-root][data-tt-presentation-migrated] .text-blue-300 [data-tt-pres-role="section-heading"],
+[data-tt-presentation-root][data-tt-presentation-migrated] .text-blue-400 [data-tt-pres-role="metric-label"] {
+  color: var(--tt-text);
+}
+
+[data-tt-presentation-root][data-tt-presentation-migrated] .text-blue-300 [data-tt-pres-role="metric-label"],
+[data-tt-presentation-root][data-tt-presentation-migrated] .text-blue-400 [data-tt-pres-role="metric-label"] {
+  color: var(--tt-text-secondary);
+}

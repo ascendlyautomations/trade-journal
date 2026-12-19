@@ -38,3 +38,11 @@ export function outcomeTextClass(
   }
   return signedPnlTextClass(value)
 }
+
+/**
+ * Ordinary statistics (win rate %, profit factor, R:R) — not signed P/L.
+ * Use status/categorical styling only when semantics are explicitly non-financial.
+ */
+export function metricStatisticValueClass(): string {
+  return TT_TEXT_PRIMARY_CLASS
+}

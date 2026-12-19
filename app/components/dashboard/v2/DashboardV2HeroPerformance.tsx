@@ -138,14 +138,7 @@ export default function DashboardV2HeroPerformance({
     formatCurrency
   )
 
-  const pfTone =
-    profitFactor == null
-      ? ""
-      : profitFactor >= 1
-        ? dashV2SignedPnlClass(1)
-        : profitFactor > 0
-          ? dashV2SignedPnlClass(-1)
-          : ""
+  // Profit factor is a ratio statistic, not signed P/L — keep primary metric styling.
 
   const holdLabel = (seconds: number | null) => {
     if (seconds == null) return "—"
@@ -205,7 +198,6 @@ export default function DashboardV2HeroPerformance({
           <PrimaryMetric
             label="Profit factor"
             value={formatProfitFactor(profitFactor)}
-            tone={pfTone}
           />
           <PrimaryMetric
             label="Expectancy"
