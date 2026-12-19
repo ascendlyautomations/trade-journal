@@ -3997,6 +3997,8 @@ export default function DMPage() {
       <div
         data-tt-dm-thread={nativeIos ? "true" : undefined}
         data-tt-messages-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`flex min-h-0 w-full flex-col overflow-hidden ${
           nativeIos ? "text-white" : "text-[color:var(--tt-text)]"
         } ${

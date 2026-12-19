@@ -1205,6 +1205,8 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
       <div
         className="tt-messages tt-mobile-web-page-shell mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 py-2 max-lg:px-0 max-lg:py-0 lg:h-[var(--app-viewport-height)] lg:px-6 lg:py-3 xl:px-8 2xl:px-10"
         data-tt-messages-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
       >
       <div className="tt-messages-v2-workspace flex min-h-0 w-full flex-1 flex-col lg:flex-row">
       <div

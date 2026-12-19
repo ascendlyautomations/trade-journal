@@ -22,6 +22,7 @@ import { supabase } from "@/lib/supabaseClient"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import TradeScreenshotImage from "@/app/components/trade/TradeScreenshotImage"
 import ExpandableText from "@/app/components/ui/ExpandableText"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 
 function tradeScreenshotSrc(url: string | null | undefined): string | null {
   const raw = url != null ? String(url).trim() : ""
@@ -234,23 +235,13 @@ export default function SharedTradeMessageCard({
 
   const imgSrc = tradeScreenshotSrc(trade.image_url)
   const pnlNum = Number(trade.pnl)
-  const pnlNonNeg = !Number.isNaN(pnlNum) && pnlNum >= 0
   const directionRaw =
     trade.direction != null ? String(trade.direction).trim() : ""
   const directionLabel = directionRaw
     ? directionRaw.charAt(0).toUpperCase() + directionRaw.slice(1).toLowerCase()
     : ""
 
-  const pnlDisplay = isDmLayout
-    ? formatSignedTradeCardPnl(trade.pnl)
-    : formatSignedPnlDisplay(trade.pnl)
-  const pnlClass = isDmLayout
-    ? pnlNonNeg
-      ? "text-[color:var(--tt-positive)]"
-      : "text-[color:var(--tt-negative)]"
-    : pnlNonNeg
-      ? "text-emerald-400"
-      : "text-red-400"
+  const pnlNumeric = Number.isNaN(pnlNum) ? null : pnlNum
 
   const cardShellClass = isDmLayout
     ? `tt-messages-v2-shared-trade-card w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2.5 shadow-none${reportShellClass}`
@@ -282,9 +273,15 @@ export default function SharedTradeMessageCard({
               </time>
             ) : null}
           </div>
-          <p className={`shrink-0 text-sm font-semibold tabular-nums ${pnlClass}`}>
-            {pnlDisplay}
-          </p>
+          <SignedFinancialText
+            value={pnlNumeric}
+            format={(amount) =>
+              isDmLayout
+                ? formatSignedTradeCardPnl(amount)
+                : formatSignedPnlDisplay(amount)
+            }
+            className="shrink-0 text-sm font-semibold tabular-nums"
+          />
         </div>
 
         {directionLabel ? (
