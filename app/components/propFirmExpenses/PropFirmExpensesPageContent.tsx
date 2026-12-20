@@ -136,7 +136,6 @@ export default function PropFirmExpensesPageContent() {
   const [assignments, setAssignments] = useState<Record<string, string>>({})
   const [txTab, setTxTab] = useState<ExpenseTrackerTxTab>("all")
   const reserveSaveTimer = useRef<number | null>(null)
-  const didAutoPresentGate = useRef(false)
   const expenseCacheGeneration = useSyncExternalStore(
     subscribePropFirmExpenseCache,
     getPropFirmExpenseCacheGeneration,
@@ -223,12 +222,6 @@ export default function PropFirmExpensesPageContent() {
       setAssignments(peekPropFirmPayoutAssignments(user.id))
     })
   }, [previewSampleOnly, user?.id])
-
-  useEffect(() => {
-    if (!restrictsExpenseTracker || didAutoPresentGate.current) return
-    didAutoPresentGate.current = true
-    presentFeature("prop_firm")
-  }, [presentFeature, restrictsExpenseTracker])
 
   const payoutItems = previewSampleOnly ? demoBundle.payoutItems : payouts.items
   const payoutAccountsById = previewSampleOnly

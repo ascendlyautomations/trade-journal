@@ -17,15 +17,15 @@ export default function EntitlementStatusNotice({
   return (
     <div
       className={cn(
-        "rounded-xl border border-white/10 bg-white/5 px-4 py-4 text-sm text-gray-200",
+        "rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-4 py-4 text-sm text-[color:var(--tt-text)]",
         className
       )}
       role={failed ? "alert" : "status"}
     >
-      <p className="font-medium text-white">
+      <p className="font-medium text-[color:var(--tt-text)]">
         {failed ? "Could not verify your plan" : "Checking your plan"}
       </p>
-      <p className="mt-1 text-gray-300">
+      <p className="mt-1 text-[color:var(--tt-text-secondary)]">
         {failed
           ? "TradeTraxs could not confirm Pro access. Nothing was charged. Try again."
           : "Confirming your subscription before showing plan options."}

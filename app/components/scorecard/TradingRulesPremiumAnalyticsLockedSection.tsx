@@ -26,7 +26,7 @@ export default function TradingRulesPremiumAnalyticsLockedSection() {
       className={`tt-scorecard-v2-card tt-scorecard-v2-rules-card mt-4 ${traxProGateCardClassName}`}
       data-testid="scorecard.rules.premiumLocked"
     >
-      <h3 className="tt-scorecard-v2-section-heading">Included with TraxsPro</h3>
+      <h3 className="tt-scorecard-v2-section-heading">Included with TraxPro</h3>
       <ul className="mt-3 space-y-3">
         {LOCKS.map((item) => (
           <li key={item.title} className="flex gap-2">
