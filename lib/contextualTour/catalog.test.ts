@@ -19,20 +19,24 @@
   }
 
   describe("CONTEXTUAL_TOUR_DASHBOARD web catalog", () => {
-    it("matches native iOS step count and ends with trading rules prompt", () => {
+    it("is web-first (~16 steps) with finish + trading rules prompt", () => {
       const src = fs.readFileSync(CATALOG_SRC, "utf8")
-      assert.equal(countWalkthroughSteps(src), 21)
+      assert.equal(countWalkthroughSteps(src), 16)
+      assert.ok(src.includes('version: 2'))
       assert.ok(src.includes('role: "tradingRulesPrompt"'))
-      assert.ok(!src.includes('role: "finish"'))
+      assert.ok(src.includes('role: "finish"'))
+      assert.ok(src.includes("desktopNavTrades"))
+      assert.ok(src.includes("Welcome to TradeTraxs"))
+      assert.ok(!src.includes('role: "sectionContinue"'))
     })
 
-    it("includes main-tab and full-product targets without expense detour", () => {
+    it("introduces major product areas without legacy main-tab-only detours", () => {
       const src = fs.readFileSync(CATALOG_SRC, "utf8")
-      assert.ok(src.includes("mainTabHome"))
-      assert.ok(src.includes("profileInsights"))
-      assert.ok(src.includes("settingsTradingRules"))
-      assert.ok(!src.includes("expenseTracker"))
-      assert.ok(!src.includes('role: "sectionContinue"'))
+      assert.ok(src.includes("desktopNavPsychologyAnalytics"))
+      assert.ok(src.includes("desktopNavBacktest"))
+      assert.ok(src.includes("settingsAppearance"))
+      assert.ok(!src.includes("profileInsights"))
+      assert.ok(!src.includes("payoutsHistory"))
     })
   })
 })()

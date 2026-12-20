@@ -1,34 +1,38 @@
 /**
- * Keep in sync with lib/contextualTour/catalog.ts walkthroughSteps (21 steps).
+ * Keep in sync with lib/contextualTour/catalog.ts walkthroughSteps (16 steps).
  */
 export const WALKTHROUGH_STEP_TITLE_PATTERNS = [
-  /home tab/i,
+  /welcome to tradetraxs/i,
+  /your dashboard/i,
+  /filter your performance/i,
   /getting started/i,
-  /accounts & timeframe/i,
-  /your trade journal/i,
-  /performance reports/i,
-  /withdrawals & expenses/i,
-  /trading calendar/i,
-  /feed tab/i,
-  /feed filters/i,
-  /trade rooms/i,
-  /^explore$/i,
-  /create tab/i,
-  /messages tab/i,
-  /profile tab/i,
-  /profile header/i,
-  /your trade room/i,
-  /profile insights/i,
-  /settings button/i,
-  /^appearance$/i,
-  /^trading rules$/i,
-  /^trading rules$/i,
+  /your trading journal/i,
+  /trading discipline/i,
+  /trading psychology/i,
+  /prop firm management/i,
+  /ai-powered trading/i,
+  /backtesting/i,
+  /trading community/i,
+  /create anything/i,
+  /messages & profile/i,
+  /make it yours/i,
+  /you're ready to trade smarter/i,
+  /trading rules/i,
 ]
 
 export const WALKTHROUGH_STEP_COUNT = WALKTHROUGH_STEP_TITLE_PATTERNS.length
 
+/** Steps that must resolve a spotlight with usable geometry (0-based catalog index). */
+export const WALKTHROUGH_SPOTLIGHT_CHECKS = [
+  { index: 2, target: "dashboardAccountAndDates", minWidth: 24, minHeight: 24 },
+  { index: 3, target: "dashboardGettingStarted", minWidth: 24, minHeight: 24 },
+  { index: 4, target: "desktopNavTrades", minWidth: 20, minHeight: 20 },
+  { index: 6, target: "desktopNavPsychologyAnalytics", minWidth: 20, minHeight: 20 },
+  { index: 11, target: "desktopNavCreate", minWidth: 20, minHeight: 20 },
+]
+
 /** Index of dashboard Getting Started spotlight step. */
-export const GETTING_STARTED_STEP_INDEX = 1
+export const GETTING_STARTED_STEP_INDEX = 3
 
 /**
  * Advance contextual tour until step index (inclusive), clicking Next between steps.
@@ -46,6 +50,21 @@ export async function advanceTourToStep(page, targetIndex) {
     await page.getByRole("button", { name: /^next$/i }).click()
     await page.waitForTimeout(1200)
   }
+}
+
+export async function waitTourSpotlightForTarget(page, target, { minWidth = 20, minHeight = 20 } = {}) {
+  await page.waitForFunction(
+    ({ id, w, h }) => {
+      const el = document.querySelector(`[data-tt-tour-target="${id}"]`)
+      if (!el) return false
+      const r = el.getBoundingClientRect()
+      return r.width >= w && r.height >= h && r.bottom > 0 && r.top < window.innerHeight
+    },
+    { id: target, w: minWidth, h: minHeight },
+    { timeout: 60000 }
+  )
+  const ring = page.locator("[data-tt-contextual-tour-ring]")
+  await ring.waitFor({ state: "visible", timeout: 15000 }).catch(() => {})
 }
 
 /**

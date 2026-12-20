@@ -43,6 +43,7 @@ import {
   settingsTabForTourTarget,
 } from "./settingsTourTab"
 import { prepareTourNavForTarget } from "./navMenuBridge"
+import { effectiveTourTarget } from "./stepTarget"
 import {
   notifyTourOnboardingEnded,
   setTourActive,
@@ -99,7 +100,10 @@ function spotlightTargetForStep(
   if (role === "sectionContinue" || role === "finish" || role === "tradingRulesPrompt") {
     return null
   }
-  return step.target ?? null
+  if (role === "narration" && !step.target && !step.mobileTarget) {
+    return null
+  }
+  return effectiveTourTarget(step) ?? null
 }
 
 type ProviderProps = {
@@ -182,7 +186,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
     (step: ContextualTourStep) => {
       if (!userId) return
       if (stepRole(step) === "sectionContinue") return
-      const targetId = step.target
+      const targetId = effectiveTourTarget(step)
       if (targetId) prepareTourNavForTarget(targetId)
       if (!pathnameMatchesTourStep(pathname, step, userId)) {
         router.push(routeForTourStep(step, userId))

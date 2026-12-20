@@ -59,6 +59,7 @@ import { startTraxProCheckout } from "@/lib/startTraxProCheckout"
 import { profileHasUsedCheckoutTrial } from "@/lib/checkoutTrial"
 import { useTraxProPurchaseCopy } from "@/lib/traxProPriceCatalogClient"
 import { isAuthenticatedMemberUser } from "@/lib/supabaseBearerFetch"
+import { shouldSuppressProUpgradePresentation } from "@/lib/contextualTour/tourOnboardingGate"
 
 type PresentInput = {
   reason: ProGateReason
@@ -165,6 +166,7 @@ export function ProUpgradeProvider({ children }: { children: ReactNode }) {
 
   const presentProUpgrade = useCallback(
     (input: PresentInput): boolean => {
+      if (shouldSuppressProUpgradePresentation()) return false
       if (!canPresentPaywall) return false
       const autoRetry =
         input.retry ?? safeRetryForProGateReason(input.reason)
@@ -309,11 +311,13 @@ export function ProUpgradeProvider({ children }: { children: ReactNode }) {
             onChange={setBillingInterval}
           />
           {purchase.finePrint ? (
-            <p className="text-xs leading-relaxed text-gray-400">{purchase.finePrint}</p>
+            <p className="text-xs leading-relaxed text-[color:var(--tt-text-muted)]">
+              {purchase.finePrint}
+            </p>
           ) : null}
         </div>
         {checkoutError ? (
-          <p className="mt-3 text-sm text-red-300">{checkoutError}</p>
+          <p className="mt-3 text-sm text-[color:var(--tt-negative)]">{checkoutError}</p>
         ) : null}
         <div className="mt-6 flex flex-col gap-2">
           <button

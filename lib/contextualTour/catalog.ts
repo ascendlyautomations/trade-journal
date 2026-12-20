@@ -6,144 +6,129 @@ export const CONTEXTUAL_TOUR_ACCOUNT_CREATED_AT_CUTOFF_ISO =
   "2026-09-23T00:00:00Z"
 
 /**
- * Web walkthrough — step order, titles, and surfaces aligned with
- * `ContextualTourCatalog.walkthroughSteps` on iOS (21 informational steps).
+ * Web-first product walkthrough (~15 steps + optional trading-rules prompt).
+ * Desktop: sidebar + dashboard shells. Mobile: tab bar + hamburger (via mobileTarget).
  */
 const walkthroughSteps: ContextualTourStep[] = [
   {
-    target: "mainTabHome",
-    title: "Home tab — Your Dashboard",
+    title: "Welcome to TradeTraxs",
     message:
-      "View your trading performance, journal, and analytics in one place.",
+      "This short tour shows where to journal trades, measure discipline, and grow with the community. You can replay it anytime from Help or Settings.",
+    surface: "dashboard",
+    role: "narration",
+  },
+  {
+    target: "dashboardPerformance",
+    title: "Your Dashboard",
+    message:
+      "Your performance overview lives here—P&L, win rate, and the metrics that matter for your current accounts and timeframe.",
+    surface: "dashboard",
+  },
+  {
+    target: "dashboardAccountAndDates",
+    title: "Filter Your Performance",
+    message:
+      "Switch trading accounts and date ranges to see exactly what you traded during each period.",
     surface: "dashboard",
   },
   {
     target: "dashboardGettingStarted",
     title: "Getting Started",
     message:
-      "Complete these quick tasks to set up your trading journal, explore TradeTraxs, and get the most out of your experience.",
+      "Use this checklist to log your first trade, connect tools, and finish the essentials without guesswork.",
     surface: "dashboard",
     presentsIfUnmeasured: true,
   },
   {
-    target: "dashboardAccountAndDates",
-    title: "Accounts & Timeframe",
-    message: "Choose which trading accounts and dates to analyze.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardTrades",
-    title: "Your Trade Journal",
-    message: "Review and manage your recorded trades.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardReports",
-    title: "Performance Reports",
-    message: "Review weekly and monthly trading performance.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardWithdrawals",
-    title: "Withdrawals & Expenses",
-    message: "Track payouts, prop firm expenses, and business expenses.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardCalendar",
-    title: "Trading Calendar",
-    message: "Review your trading performance day by day.",
-    surface: "dashboard",
-  },
-  {
-    target: "mainTabFeed",
-    title: "Feed tab — Trading Community",
+    target: "desktopNavTrades",
+    mobileTarget: "dashboardTrades",
+    title: "Your Trading Journal",
     message:
-      "Connect with traders and discover shared trades, posts, and clips.",
+      "Trades and Calendar live under Journal—review entries, drill into days, and keep your history organized.",
     surface: "dashboard",
   },
   {
-    target: "feedContentFilters",
-    title: "Feed Filters",
-    message: "Choose which types of content appear in your feed.",
-    surface: "feed",
-  },
-  {
-    target: "feedTradeRooms",
-    title: "Trade Rooms",
-    message: "Join trading communities, voice chats, and live streams.",
-    surface: "feed",
-  },
-  {
-    target: "feedExplore",
-    title: "Explore",
-    message: "Discover traders, content, and leaderboards.",
-    surface: "feed",
-  },
-  {
-    target: "mainTabCreate",
-    title: "Create tab — Create & Journal",
+    target: "desktopNavScorecard",
+    mobileTarget: "desktopNavScorecard",
+    title: "Trading Discipline",
     message:
-      "Log trades, record withdrawals, and share posts, clips, and stories.",
-    surface: "feed",
+      "Scorecard and Trading Rules turn your limits into measurable compliance—see how consistently you follow your plan.",
+    surface: "dashboard",
   },
   {
-    target: "mainTabMessages",
-    title: "Messages tab — Messages",
+    target: "desktopNavPsychologyAnalytics",
+    mobileTarget: "desktopNavPsychologyAnalytics",
+    title: "Trading Psychology",
     message:
-      "Access private messages, group conversations, and Trade Room chats.",
-    surface: "feed",
+      "Psychology Analytics connects check-ins with your journal. Items with a PRO badge are TraxPro—Free users can still open sample previews to explore before upgrading.",
+    surface: "dashboard",
   },
   {
-    target: "mainTabProfile",
-    title: "Profile tab — Your Profile",
-    message: "Access your personal trading profile.",
-    surface: "feed",
-  },
-  {
-    target: "profileIdentity",
-    title: "Profile header — Your Trading Identity",
+    target: "desktopNavPropFirm",
+    mobileTarget: "desktopNavPropFirm",
+    title: "Prop Firm Management",
     message:
-      "Display your bio, trading statistics, and social information.",
-    surface: "profile",
+      "Prop Firm analytics, Trading Payouts, and the Expense Tracker help you track evals, funded payouts, and true prop profitability.",
+    surface: "dashboard",
   },
   {
-    target: "profileTradeRoom",
-    title: "Your Trade Room",
-    message: "Build your own trading community.",
-    surface: "profile",
-  },
-  {
-    target: "profileInsights",
-    title: "Profile Insights",
+    target: "desktopNavAnalyst",
+    mobileTarget: "desktopNavAnalyst",
+    title: "AI-Powered Trading",
     message:
-      "Track your profile visits, content views, follower growth, and engagement to see how your trading community is growing.",
-    surface: "profile",
-    presentsIfUnmeasured: true,
+      "AI Analyst reviews individual trades; Psychology Coach turns journal facts into coaching. PRO tools include sample previews where available—upgrades never interrupt this tour.",
+    surface: "dashboard",
   },
   {
-    target: "profileSettings",
-    title: "Settings button — Settings",
-    message: "Manage your accounts, preferences, and TradeTraxs experience.",
-    surface: "profile",
+    target: "desktopNavBacktest",
+    mobileTarget: "desktopNavBacktest",
+    title: "Backtesting",
+    message:
+      "Backtest Lab replays sessions and compares strategies with disciplined, isolated simulations.",
+    surface: "dashboard",
+  },
+  {
+    target: "desktopNavFeed",
+    mobileTarget: "mainTabFeed",
+    title: "Trading Community",
+    message:
+      "Feed, Trade Rooms, and Explore are your social hub—follow traders, join rooms, and discover content.",
+    surface: "dashboard",
+  },
+  {
+    target: "desktopNavCreate",
+    mobileTarget: "mainTabCreate",
+    title: "Create Anything",
+    message:
+      "Log trades, withdrawals, posts, clips, and stories from one create menu—available from the sidebar on desktop or the + tab on mobile.",
+    surface: "dashboard",
+  },
+  {
+    target: "desktopNavMessages",
+    mobileTarget: "mainTabMessages",
+    title: "Messages & Profile",
+    message:
+      "Direct messages and Trade Room chats stay in Messages. Your public profile and settings are always one click away in the sidebar footer or profile tab.",
+    surface: "dashboard",
   },
   {
     target: "settingsAppearance",
-    title: "Appearance",
-    message: "Choose System, Light, or Dark mode.",
+    title: "Make It Yours",
+    message:
+      "In Settings, pick Appearance: TradeTraxs OG, Dark, Light, or a Custom palette that matches how you like to work.",
     surface: "settings",
   },
   {
-    target: "settingsTradingRules",
-    title: "Trading Rules",
-    message: "Set trading limits and measure how consistently you follow them.",
-    surface: "settings",
-    presentsIfUnmeasured: true,
+    title: "You're ready to trade smarter",
+    message:
+      "Explore the journal, finish Getting Started tasks, and customize Trading Rules when you're ready. Replay this tour anytime from Help.",
+    surface: "dashboard",
+    role: "finish",
   },
   {
     title: "Trading Rules",
     message:
-      "Would you like to configure your trading rules now? Replay this walkthrough anytime in Settings.",
+      "Would you like to configure your trading rules now? Replay this walkthrough anytime in Settings or Help.",
     surface: "settings",
     role: "tradingRulesPrompt",
   },
@@ -151,7 +136,7 @@ const walkthroughSteps: ContextualTourStep[] = [
 
 export const CONTEXTUAL_TOUR_DASHBOARD: ContextualTourDefinition = {
   id: "dashboard",
-  version: 1,
+  version: 2,
   steps: walkthroughSteps,
 }
 

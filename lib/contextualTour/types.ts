@@ -21,6 +21,24 @@ export type ContextualTourTargetId =
   | "mainTabCreate"
   | "mainTabMessages"
   | "mainTabProfile"
+  | "desktopNavDashboard"
+  | "desktopNavTrades"
+  | "desktopNavCalendar"
+  | "desktopNavScorecard"
+  | "desktopNavPsychologyAnalytics"
+  | "desktopNavPropFirm"
+  | "desktopNavPayouts"
+  | "desktopNavExpenseTracker"
+  | "desktopNavAnalyst"
+  | "desktopNavPsychologyCoach"
+  | "desktopNavBacktest"
+  | "desktopNavFeed"
+  | "desktopNavMessages"
+  | "desktopNavTradeRooms"
+  | "desktopNavExplore"
+  | "desktopNavCreate"
+  | "desktopNavProfile"
+  | "desktopNavSettings"
   | "dashboardAccountAndDates"
   | "dashboardGettingStarted"
   | "dashboardPerformance"
@@ -47,6 +65,8 @@ export type ContextualTourTargetId =
 
 export type ContextualTourStep = {
   target?: ContextualTourTargetId
+  /** Phone / tablet shell (≤1023px) when the spotlight differs from desktop sidebar. */
+  mobileTarget?: ContextualTourTargetId
   title: string
   message: string
   surface: ContextualTourSurface

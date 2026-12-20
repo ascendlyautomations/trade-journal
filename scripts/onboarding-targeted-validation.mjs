@@ -12,7 +12,9 @@ import { loadStagingDotEnv, stagingRootPath } from "../supabase/staging/scripts/
 import {
   advanceTourToStep,
   GETTING_STARTED_STEP_INDEX,
+  WALKTHROUGH_SPOTLIGHT_CHECKS,
   WALKTHROUGH_STEP_TITLE_PATTERNS,
+  waitTourSpotlightForTarget,
 } from "./lib/contextualTourWalkthroughExpectations.mjs"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -97,7 +99,7 @@ async function installSession(context, tourPrime) {
       if (prime === "dismissed") {
         localStorage.setItem(
           `tt.contextualTour.dismissed:${uid}`,
-          JSON.stringify({ dashboard: 1 })
+          JSON.stringify({ dashboard: 2 })
         )
         localStorage.removeItem(`tt.contextualTour.awaitingInvite:${uid}`)
       }
@@ -423,6 +425,55 @@ async function runMobileTour(ctx, page, label) {
     report.checks.mobileLightError = String(e.message)
     await shot(page, "mobile-light-error")
   }
+  await ctx.close()
+}
+
+// —— Desktop spotlight geometry (catalog v2) ——
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  await installSession(ctx, "invite")
+  const page = await ctx.newPage()
+  await waitDashboardReady(page)
+  await page.reload({ waitUntil: "domcontentloaded" })
+  await waitDashboardReady(page)
+  await page.getByRole("button", { name: /start walkthrough/i }).click()
+  report.checks.desktopSpotlightByStep = []
+  for (const check of WALKTHROUGH_SPOTLIGHT_CHECKS) {
+    await advanceTourToStep(page, check.index)
+    try {
+      await waitTourSpotlightForTarget(page, check.target, {
+        minWidth: check.minWidth,
+        minHeight: check.minHeight,
+      })
+      const geom = await page.evaluate((id) => {
+        const ring = document.querySelector("[data-tt-contextual-tour-ring]")
+        const target = document.querySelector(`[data-tt-tour-target="${id}"]`)
+        const ringRect = ring?.getBoundingClientRect()
+        const targetRect = target?.getBoundingClientRect()
+        return {
+          ringW: ringRect?.width ?? 0,
+          ringH: ringRect?.height ?? 0,
+          targetW: targetRect?.width ?? 0,
+          targetH: targetRect?.height ?? 0,
+        }
+      }, check.target)
+      report.checks.desktopSpotlightByStep.push({
+        index: check.index,
+        target: check.target,
+        ok: geom.ringW >= check.minWidth && geom.ringH >= check.minHeight,
+        geom,
+      })
+    } catch (e) {
+      report.checks.desktopSpotlightByStep.push({
+        index: check.index,
+        target: check.target,
+        ok: false,
+        error: String(e.message),
+      })
+    }
+  }
+  await shot(page, "desktop-v2-spotlight-sample")
+  await page.getByRole("button", { name: /skip/i }).click()
   await ctx.close()
 }
 

@@ -22,7 +22,12 @@ import { getAdminCheckResultForUser } from "@/lib/adminUsers"
 import { getSessionIsAdmin } from "@/lib/backendV2/sessionBootstrapCache.ts"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags.ts"
 import { useAppNavBadges } from "@/lib/useAppNavBadges"
-import { mainTabTourTargetForNavItem } from "@/lib/contextualTour/mainTabTourTargets"
+import { desktopNavTourTargetForItem } from "@/lib/contextualTour/desktopNavTourTargets"
+import {
+  CONTEXTUAL_TOUR_SIDEBAR_PREPARE_EVENT,
+  type ContextualTourSidebarPrepareDetail,
+} from "@/lib/contextualTour/sidebarBridge"
+import { findTourTargetElement } from "@/lib/contextualTour/geometry"
 
 type Props = {
   collapsed: boolean
@@ -46,7 +51,7 @@ function NavLink({
 }) {
   const Icon = item.icon
   const label = collapsed ? item.label : item.label
-  const tourTarget = mainTabTourTargetForNavItem(item.id)
+  const tourTarget = desktopNavTourTargetForItem(item.id)
   return (
     <IntentPrefetchLink
       href={href}
@@ -127,6 +132,20 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
       cancelled = true
     }
   }, [user?.id, user?.email])
+
+  useEffect(() => {
+    function onPrepare(event: Event) {
+      const detail = (event as CustomEvent<ContextualTourSidebarPrepareDetail>)
+        .detail
+      if (!detail?.target) return
+      const el = findTourTargetElement(detail.target)
+      el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" })
+    }
+    window.addEventListener(CONTEXTUAL_TOUR_SIDEBAR_PREPARE_EVENT, onPrepare)
+    return () => {
+      window.removeEventListener(CONTEXTUAL_TOUR_SIDEBAR_PREPARE_EVENT, onPrepare)
+    }
+  }, [])
 
   return (
     <aside
@@ -246,6 +265,8 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
           className={`tt-desktop-sidebar__link${
             collapsed ? " tt-desktop-sidebar__link--collapsed" : ""
           }`}
+          data-tt-tour-target="desktopNavProfile"
+          data-tt-tour-prefer="compact"
           data-active={
             isOwnProfileNavPath(pathname, profileHref) ? "true" : "false"
           }
@@ -281,6 +302,8 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
           className={`tt-desktop-sidebar__link${
             collapsed ? " tt-desktop-sidebar__link--collapsed" : ""
           }`}
+          data-tt-tour-target="desktopNavSettings"
+          data-tt-tour-prefer="compact"
           data-active={pathname.startsWith("/settings") ? "true" : "false"}
           title={collapsed ? "Settings" : undefined}
         >

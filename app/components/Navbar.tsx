@@ -310,6 +310,9 @@ export default function Navbar() {
       const detail = (event as CustomEvent<ContextualTourNavMenuDetail>).detail
       if (!detail?.menu) return
       if (detail.openMobileNav) setIsOpen(true)
+      if (detail.openHamburgerSection) {
+        setOpenSection(detail.openHamburgerSection)
+      }
       setActiveMenu(detail.menu)
       setMoreSubmenu(detail.menu === "community" ? "community" : null)
       setAccountMenuOpen(false)
