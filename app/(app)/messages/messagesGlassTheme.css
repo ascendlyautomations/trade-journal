@@ -1,24 +1,22 @@
 /**
  * Messages surfaces.
- * TradeTraxs OG keeps the blue glass treatment.
- * Dark and Light use the authenticated appearance variables.
+ * Authenticated appearances use semantic page/surface tokens (see messagesV2Canvas.css).
  * Native iOS never receives data-tt-appearance, so these rules stay off there.
  */
 
 html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages {
-  color: #e5e7eb;
-  background-color: #0f172a;
-  background-image: linear-gradient(to bottom right, #0f172a, #1e3a8a, #065f46);
+  color: inherit;
+  background-color: transparent;
+  background-image: none;
 }
 
 html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages-pane {
-  border: 1px solid rgb(255 255 255 / 0.1);
+  border: 1px solid var(--tt-border);
   border-radius: 1rem;
-  background-color: rgb(255 255 255 / 0.05);
-  box-shadow:
-    0 10px 15px -3px rgb(0 0 0 / 0.2),
-    0 4px 6px -4px rgb(0 0 0 / 0.2);
-  backdrop-filter: blur(12px);
+  background-color: var(--tt-surface);
+  background-image: none;
+  box-shadow: var(--tt-shadow-card);
+  backdrop-filter: none;
 }
 
 html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages :is(
@@ -26,23 +24,25 @@ html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages :is(
   .md\:bg-\[\#020617\],
   .bg-\[\#0f172a\]
 ) {
-  background-color: rgb(255 255 255 / 0.06);
+  background-color: var(--tt-surface);
+  background-image: none;
 }
 
 html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages textarea.bg-\[\#111827\] {
-  border: 1px solid rgb(255 255 255 / 0.1);
+  border: 1px solid var(--tt-border);
   border-radius: 0.75rem;
-  background-color: rgb(255 255 255 / 0.08);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
 }
 
 html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages .bg-\[\#1f2937\] {
   border-radius: 0.5rem;
-  background-color: rgb(255 255 255 / 0.1);
-  color: #e5e7eb;
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
 }
 
 html[data-tt-appearance="og"]:not(.tt-native-ios) .tt-messages .md\:hover\:bg-\[\#334155\]:hover {
-  background-color: rgb(255 255 255 / 0.16);
+  background-color: var(--tt-surface-hover);
 }
 
 html[data-tt-appearance="dark"] .tt-messages,

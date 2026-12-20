@@ -44,6 +44,46 @@ html[data-tt-appearance] :is(
   --tt-v2-hierarchy-active: 1;
 }
 
+/* L0 — route roots use solid --tt-page in every appearance (Dashboard reference). */
+html[data-tt-appearance]
+  :is(
+    [data-tt-dashboard-v2],
+    [data-tt-dashboard-canvas],
+    [data-tt-trades-v2],
+    [data-tt-feed-v2],
+    [data-tt-scorecard-v2],
+    [data-tt-psychology-v2],
+    [data-tt-psychology-coach-v2],
+    [data-tt-settings-v2],
+    [data-tt-messages-v2],
+    [data-tt-explore-v2],
+    [data-tt-trade-rooms-v2],
+    [data-tt-vault-v2],
+    [data-tt-backtest-v2],
+    [data-tt-calendar-v2],
+    [data-tt-leaderboard-v2],
+    [data-tt-profile-v2],
+    [data-tt-auth-utility-v2],
+    [data-tt-import-v2],
+    [data-tt-achievements-v2],
+    [data-tt-streaks-v2],
+    [data-tt-withdrawals-v2],
+    [data-tt-analyst-v2],
+    [data-tt-expense-tracker-v2],
+    [data-tt-activity-v2],
+    [data-tt-create-v2],
+    [data-tt-trade-detail-v2],
+    [data-tt-presentation-root]
+  ) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+html[data-tt-appearance] :is(.tt-auth-utility-page, .tt-auth-flow-page) {
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
 /* —— L1 semantic primary surfaces (explicit tokens beat legacy glass utilities) —— */
 html[data-tt-appearance] :is(
   [data-tt-pres-surface-level="card"],

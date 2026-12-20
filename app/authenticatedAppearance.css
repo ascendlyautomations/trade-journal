@@ -46,6 +46,12 @@ html[data-tt-appearance="dark"] {
   background-image: none;
 }
 
+html[data-tt-appearance="og"] {
+  color-scheme: dark;
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
 html[data-tt-appearance="light"] {
   color-scheme: light;
   --tt-page: #f6f8fa;
