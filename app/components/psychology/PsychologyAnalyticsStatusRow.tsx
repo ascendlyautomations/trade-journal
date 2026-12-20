@@ -2,7 +2,6 @@
 
 import HelpHint from "@/app/components/ui/HelpHint"
 import { PSYCHOLOGY_SCOPE_HELP } from "@/lib/psychology/psychologyV2HelpCopy"
-import { PSYCHOLOGY_UNLOCK_OVERVIEW_COPY } from "@/lib/psychology/psychologyProgressMessaging"
 import {
   displayCheckInDayCountForGate,
   displayTradeCountForGate,
@@ -88,11 +87,9 @@ export default function PsychologyAnalyticsStatusRow({
         }
       >
         {needsUnlock ? (
-          <div className="flex flex-col items-stretch gap-2 sm:items-end">
-            <p className="m-0 max-w-md text-[11px] leading-snug text-[color:var(--tt-text-muted)] sm:text-right">
-              {PSYCHOLOGY_UNLOCK_OVERVIEW_COPY}
-            </p>
-            <div className="flex w-full max-w-sm flex-col gap-2 sm:ml-auto">
+          <div className="tt-psych-v2-status-row__gates">
+            <p className="tt-psych-v2-status-row__gates-title m-0">Unlock insights</p>
+            <div className="tt-psych-v2-status-row__gates-bars">
               <GateProgress
                 label="Journal check-in days"
                 current={unlock.tradingDayCheckInCount}

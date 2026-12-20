@@ -181,11 +181,16 @@ export function formatCheckInHistoryDayTitle(dateKey: string): string {
   })
 }
 
+export function formatCheckInHistoryTradeCountLabel(tradeCount: number): string {
+  const noun = tradeCount === 1 ? "Trade" : "Trades"
+  return `${tradeCount} ${noun}`
+}
+
 export function formatCheckInHistoryTradeLine(summary: CheckInHistoryDaySummary): string {
   const parts: string[] = []
   const sign = summary.totalPnL >= 0 ? "+" : ""
   parts.push(`${sign}${formatPsychologyMoney(summary.totalPnL)} P&L`)
-  parts.push(`${summary.tradeCount} Trades`)
+  parts.push(formatCheckInHistoryTradeCountLabel(summary.tradeCount))
   if (summary.tradeCount > 0) {
     const rate = summary.winCount / summary.tradeCount
     parts.push(`${formatPsychologyWinRate(rate)} Win`)

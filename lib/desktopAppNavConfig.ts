@@ -7,7 +7,6 @@ import {
   Building2,
   Calendar,
   ChartLine,
-  ClipboardList,
   Compass,
   Flame,
   History,
@@ -77,13 +76,6 @@ const journalItems: DesktopNavItem[] = [
     href: "/psychology/analytics",
     icon: Activity,
     matchPrefixes: ["/psychology/analytics"],
-  },
-  {
-    id: "check-in-history",
-    label: "Check-In History",
-    href: "/check-in-history",
-    icon: ClipboardList,
-    matchPrefixes: ["/check-in-history"],
   },
 ]
 
