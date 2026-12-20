@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-20 (Phase 2B staging verification complete)  
 **Branch:** `release/web-candidate-20261218-local`  
-**Validated SHA:** see git `HEAD` after Phase 2B commit (app + migrations + automation fixes).  
+**Validated SHA:** `c0bda170` (Phase 2B; includes tour automation, appearance RPC client, staging scripts).  
 **Prior baselines:** Phase 1 `5ba7d4e2`; Phase 2 start `37427828`.  
 **Production git:** `origin/main` @ `038e5cc7` (unchanged).  
 **Staging Supabase only:** `vasclfbyzwlhngbiwiaq`.
