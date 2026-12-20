@@ -7,14 +7,15 @@ const COLUMN = "web_appearance_preferences" as const
 export async function fetchWebAppearancePreferencesForUser(
   userId: string,
 ): Promise<WebAppearancePreferencesV1 | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(COLUMN)
-    .eq("id", userId)
-    .maybeSingle()
-  if (error || !data) return null
-  const raw = (data as { web_appearance_preferences?: unknown }).web_appearance_preferences
-  if (raw == null) return null
+  const { data: authData } = await supabase.auth.getUser()
+  const sessionUserId = authData.user?.id
+  if (!sessionUserId || sessionUserId !== userId) return null
+
+  const rpc = supabase.rpc.bind(supabase) as (
+    fn: "profile_web_appearance_preferences_for_owner",
+  ) => ReturnType<typeof supabase.rpc>
+  const { data: raw, error } = await rpc("profile_web_appearance_preferences_for_owner")
+  if (error || raw == null) return null
   return parseWebAppearancePreferences(raw)
 }
 

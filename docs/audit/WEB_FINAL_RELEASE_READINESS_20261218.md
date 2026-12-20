@@ -1,171 +1,192 @@
 # Web final release readiness — integrated candidate
 
-**Updated:** 2026-12-19 (phase 2 staging verification complete)  
-**Release candidate branch:** `release/web-candidate-20261218-local`  
-**Validated app SHA (phase 1 baseline):** `5ba7d4e2`  
-**RC HEAD after phase 2 artifacts:** see `git rev-parse HEAD` (staging scripts + column-grant migration; no app logic change required for phase 2 pass).
-
-**Recovery modernization line:** `work/web-onboarding-ios-parity-20261217` @ `1150dd25`  
-**Checkpoint tag:** `checkpoint/pre-rc-integration-20261218` @ `1150dd25`  
-**Production git baseline:** `origin/main` @ `038e5cc7` (unchanged; no RC push).
+**Updated:** 2026-12-20 (Phase 2B staging verification complete)  
+**Branch:** `release/web-candidate-20261218-local`  
+**Validated SHA:** see git `HEAD` after Phase 2B commit (app + migrations + automation fixes).  
+**Prior baselines:** Phase 1 `5ba7d4e2`; Phase 2 start `37427828`.  
+**Production git:** `origin/main` @ `038e5cc7` (unchanged).  
+**Staging Supabase only:** `vasclfbyzwlhngbiwiaq`.
 
 ---
 
-## Environment isolation (phase 2)
+## Phase 2B summary
 
-| Check | Evidence |
-|-------|----------|
-| RC branch / clean tree | `release/web-candidate-20261218-local`; app validated at `5ba7d4e2` |
-| Staging Supabase | `assertStagingSupabaseUrl()` → **`vasclfbyzwlhngbiwiaq`** |
-| Production excluded | `load-staging-env.mjs` refuses `fobudrkniacatvilbofw`; all MCP DDL/SQL targeted `project_id: vasclfbyzwlhngbiwiaq` only |
-| Localhost `:3000` preserved | Dev server PID unchanged; staging RC runtime used **`next start -p 3001`** (separate port; shared `.next` after staging-env build) |
-| Stripe | Test-mode surfaces only; **`webPaywallEnabled: false`** on staging monetization config (checkout guard returns `503 WEB_CHECKOUT_DISABLED`) |
+| Workstream | Outcome |
+|------------|---------|
+| Onboarding / tour | **Root cause:** stale 9-step automation vs **21-step** catalog. **Fixed** shared expectations + indices. **Passed** targeted + full walkthrough (desktop + mobile). |
+| Appearance privacy | **Defect:** column `SELECT` leaked prefs across public profile rows. **Fixed** owner RPC + client fetch; **revoked** column `SELECT`. |
+| Stripe (test mode) | Paywall **enabled temporarily** on staging; checkout session URL **created**; flag **restored** to `false`. Webhook/settlement **untested**. |
+| App smoke | **Passed** desktop 1440, mobile 390, breakpoint 1023 (routes incl. psychology coach/analytics). |
+| Security regressions | **Unchanged from Phase 2** (72 pass / 0 fail / 5 skip). |
 
----
-
-## Phase 1 integration (complete)
-
-| ID | Status |
-|----|--------|
-| REL-P0-01 | Billing merged (`f00e146a`) |
-| REL-P0-04 | Workspace `1150dd25`; Playwright artifact dropped on RC |
-| REL-P0-05 | Local `tsc`, `build`, regression bundles |
+**localhost:3000** — dev `.env.local`, not staging. **`:3001`** — staging Supabase + RC build for Phase 2B HTTP.
 
 ---
 
-## Phase 2 — staging database (appearance)
+## Onboarding failure — root cause & resolution
 
-### Repo migration files (forward path to production)
+**Symptom:** `onboarding-targeted-validation.mjs` timed out waiting for tour title `/accounts & timeframe/i` as **step 0**.
 
-| File | Purpose |
-|------|---------|
-| `20261218120000_profiles_web_appearance_preferences.sql` | Column + validation trigger |
-| `20261218150000_profiles_web_appearance_saved_presets.sql` | Saved presets + trigger extension |
-| `20261218121000_profiles_web_appearance_column_grants.sql` | **`GRANT SELECT (web_appearance_preferences)`** — required for cloud sync (column-level profiles ACL pattern) |
+**Cause:** **Outdated automation** after walkthrough modernization (`lib/contextualTour/catalog.ts` — **21 steps**). Step 0 is **“Home tab — Your Dashboard”**; **“Accounts & Timeframe”** is index **2**; **“Getting Started”** spotlight is index **1** (was incorrectly index 4 in old 9-step script).
 
-### Applied on staging (`vasclfbyzwlhngbiwiaq`) — ledger versions
+**Fix (not weakened criteria):**
 
-| Staging `schema_migrations.version` | Name | Notes |
-|--------------------------------------|------|--------|
-| `20261218005200` | `profiles_web_appearance_preferences` | Pre-existing; equivalent to repo `20261218120000` body |
-| `20261219025538` | `profiles_web_appearance_saved_presets` | Applied phase 2 (repo `20261218150000`) |
-| `20261219025728` | `profiles_web_appearance_column_grants` | Applied phase 2 (repo `20261218121000`) |
+- `scripts/lib/contextualTourWalkthroughExpectations.mjs` — canonical 21 title patterns aligned with catalog.
+- Updated `scripts/onboarding-targeted-validation.mjs` and `scripts/onboarding-walkthrough-validation.mjs`.
+- Final-step actions: **Maybe Later** on `tradingRulesPrompt`.
 
-**Not applied:** Any other pending repo migrations; no `db push`; **no production writes**.
+**Verification (staging `:3001`, `onboarding_empty` + `primary_pro`):**
 
-### Staging SQL verification
-
-- Trigger includes `savedCustomPresets` validation (`has_saved_presets_validation: true`).
-- **Before column grant:** authenticated `UPDATE` succeeded; `SELECT` on `web_appearance_preferences` returned **`42501`** (cloud sync broken).
-- **After grant:** `rc-phase2-appearance-staging-verify.mjs` — **all checks pass** (artifact `rc-phase2-appearance-1797649056209.json`).
-
-Modes dark/light/og/custom save + read-back; preset create/rename; reject 4th preset; reject malformed hex; cross-user update blocked; re-auth persistence. Profile updates without touching appearance (bio patch) succeed.
-
-**iOS:** Column is web-only; native app does not read `web_appearance_preferences`; no native change required.
-
----
-
-## Phase 2 — appearance persistence (staging accounts)
-
-Automated via `supabase/staging/scripts/rc-phase2-appearance-staging-verify.mjs` (fixture roles `primary_pro`, `free_trader`).  
-**Manual gaps:** separate browser session UI walkthrough, Settings panel UX, refresh/sign-out flows in UI (DB layer verified).
-
----
-
-## Phase 2 — Stripe test-mode (staging-backed `:3001`)
-
-Artifact: `rc-phase2-stripe-1797649208909.json`
-
-| Check | Result |
+| Check | Status |
 |-------|--------|
-| `/pricing` | 200 |
-| `/checkout/canceled` | 200 |
-| `/checkout/success` (no session) | 200 |
-| `GET /api/billing/config` (auth) | 200; **`webPaywallEnabled: false`** |
-| `GET /api/billing/entitlement` free | `traxProActive: false` |
-| `GET /api/billing/entitlement` pro | `traxProActive: true`, **`source: stripe`** |
-| `POST /api/create-checkout-session` | **`503 WEB_CHECKOUT_DISABLED`** (guard intact) |
-
-**Not executed (blocked by staging flag):** Full Stripe test checkout, webhook settlement, portal cancel/renew, past_due simulation, duplicate Apple subscription paths.  
-**Ops prerequisite:** Enable **`web_paywall_enabled`** on **staging only** for narrowed checkout E2E before production; do not weaken production safeguards.
+| Targeted validation (`report.json` in `docs/validation-screenshots/onboarding-20261217-targeted/`) | **Passed** |
+| Full walkthrough desktop + mobile (`onboarding-20261217/report.json`) | **Passed** |
+| GS spotlight, scrim, skip, replay, toasts, mobile 390 dark/light | **Passed** (targeted suite) |
+| Back button on every step | **Untested** (automation) |
+| Physical iPhone | **Untested** |
 
 ---
 
-## Phase 2 — security regression (staging)
+## Appearance migrations & staging ledger
 
-`TRADETRAXS_STAGING_APP_LOCAL_URL=http://127.0.0.1:3001` + `npm run test:release-a-regression`:
+### Production execution order (repo filenames)
 
-| Suite | Pass | Fail | Skip |
-|-------|------|------|------|
-| Entitlement phase 1 | 39 | 0 | 1 |
-| Broker phase 3 | 6 | 0 | 3 |
-| Messaging/social phase 4 | 14 | 0 | 1 |
-| Storage phase 4b | 13 | 0 | 0 |
+| Order | File | Purpose |
+|-------|------|---------|
+| 1 | `20261218120000_profiles_web_appearance_preferences.sql` | Column + trigger |
+| 2 | `20261218121000_profiles_web_appearance_column_grants.sql` | Historical grant (superseded by #4 on new envs) |
+| 3 | `20261218150000_profiles_web_appearance_saved_presets.sql` | Saved presets validation |
+| 4 | `20261218122000_profiles_web_appearance_owner_read.sql` | **Revoke column SELECT**; **owner RPC** `profile_web_appearance_preferences_for_owner()` |
 
-Release B private media / realtime flags **not** enabled.
+**Equivalence:** Staging already had `20261218005200` ≡ repo `20261218120000` body.
 
-`npm run test:backend-v2` (local, post-staging): **379/379**.  
-`npm run test:entitlement-phase1-units`: **3/3** (contract migrations).
+### Staging `schema_migrations` (verified)
+
+| Version | Name |
+|---------|------|
+| `20261218005200` | `profiles_web_appearance_preferences` |
+| `20261219025538` | `profiles_web_appearance_saved_presets` |
+| `20261219025728` | `profiles_web_appearance_column_grants` |
+| `20261220195042` | `profiles_web_appearance_owner_read` |
+
+### Persistence testing
+
+| Layer | Method | Status |
+|-------|--------|--------|
+| API (modes, presets, limits, RLS update) | `rc-phase2-appearance-staging-verify.mjs` | **Passed** (post-RPC) |
+| Settings UI (modes, custom save, reload) | `rc-phase2b-appearance-ui.mjs` | **Passed** |
+| Cross-user column SELECT | Peer querying owner row | **Blocked** (null) post-RPC |
+| Owner RPC | `profile_web_appearance_preferences_for_owner` | **Passed** |
+| Preset delete in UI | — | **Untested** |
+| Second browser session UI | — | **Untested** |
+| Diagnostic V2 in Settings | — | **Untested** |
+
+**App change:** `lib/webAppearance/supabaseSync.ts` uses owner RPC for fetch (UPDATE unchanged).
 
 ---
 
-## Phase 2 — authenticated browser
+## Stripe test-mode lifecycle (staging)
 
-| Surface | Method | Result |
-|---------|--------|--------|
-| `/login` on `:3001` | Browser MCP | OK (cookie banner; staging build) |
-| Onboarding + tour (`onboarding-targeted-validation.mjs`) | Playwright @ `:3001` | **Failed** — timeout waiting for tour step “accounts & timeframe” (60s) |
-| Full journal / feed / messages / billing UI matrix | — | **Not run** this pass |
+**Isolation confirmed:** `STRIPE_SECRET_KEY` is **`sk_test_`** (root + staging env merge); staging DB project `vasclfbyzwlhngbiwiaq` only; production `fobudrkniacatvilbofw` not written.
 
-**Still requires manual iPhone QA:** keyboard/safe-area, voice/rooms, physical checkout, tour full catalog replay (`MOBILE_WEB_FINAL_ACCEPTANCE_REPORT.md`).
+**Original paywall:** `web_paywall_enabled = false` (recorded). **Restored after test:** verified `false`.
+
+**Artifact:** `supabase/staging/artifacts/rc-phase2b-stripe-*.json`
+
+| Check | Status |
+|-------|--------|
+| Temporarily enable staging paywall | **Passed** |
+| `GET /api/billing/config` → `webPaywallEnabled: true` | **Passed** (during test) |
+| `POST /api/create-checkout-session` → Stripe Checkout URL | **Passed** |
+| `/pricing`, `/checkout/canceled`, `/checkout/success` | **Passed** (Phase 2 + 2B) |
+| Entitlement free / pro (`source: stripe`) | **Passed** |
+| Portal session endpoint | **Exercised** (200 or expected 400 without customer) |
+| Hosted checkout completion + entitlement settle | **Untested** |
+| Webhook delivery / retry | **Untested** |
+| Cancel / renew / past_due / duplicate Apple | **Untested** |
+| Membership lifecycle UI under live Stripe states | **Untested** |
+| Settings Plan & Billing visual under checkout | **Smoke only** (`settings#subscription`) |
 
 ---
 
-## Consolidated checklist (updated)
+## Staging security regression (Phase 2 — preserved)
 
-### P0 — Must fix before release
+`npm run test:release-a-regression` @ `:3001`: **72 passed**, **0 failed**, **5 skipped**.
+
+| Skip | Release risk |
+|------|----------------|
+| Apple sync HTTP (no JWS fixture) | **Low** for web-only RC; iOS uses StoreKit path |
+| Broker import allowlist / rate limit / disconnect | **Low**; covered by units / BFF when URL set |
+| DM guest showcase session | **Low**; niche guest fixture |
+
+Post–2B units: `test:web-appearance` **38/38**, `test:settings-nav` **44/44**, `npx tsc --noEmit` **pass**.
+
+---
+
+## Native iOS compatibility
+
+| Item | Status |
+|------|--------|
+| Native code changes | **None** |
+| `web_appearance_preferences` / RPC | **Web-only**; iOS does not call |
+| Entitlement API shape | **Unchanged** |
+| `test:entitlement-phase1-units` | **3/3** (Phase 2) |
+| Physical App Store binary vs staging | **Untested** |
+| App update required | **No** |
+
+---
+
+## Authenticated browser (Phase 2B)
+
+| Area | Desktop / mobile | Status |
+|------|------------------|--------|
+| Tour / Getting Started | Targeted + full walkthrough scripts | **Passed** |
+| Dashboard, trades, calendar, scorecard, feed, profile, messages, explore, analyst, vault, settings | Smoke @ 1440 / 390 / 1023 | **Passed** |
+| Psychology coach & analytics | Smoke | **Passed** |
+| Trade detail, calendar deep, trade rooms live | — | **Untested** |
+| Light / Diagnostic V2 surfaces in smoke | Dark only in script | **Untested** (appearance modes) |
+| Physical iPhone | — | **Untested** |
+
+**Artifact:** `rc-phase2b-smoke-1797796623761.json`
+
+---
+
+## Updated release-readiness checklist
+
+### Completed
+
+- REL-P0-01 … P0-05 (Phase 1)
+- REL-P0-02 **staging** migrations (incl. owner-read RPC)
+- REL-P1-03 staging API + partial Settings UI appearance
+- REL-P1-04 tour automation **passed** (staging scripts)
+- REL-P1-05 security regressions
+- Phase 2B: tour root cause fixed; Stripe session path with paywall toggle; cross-user appearance leak fixed; route smoke
+
+### Open / partial
 
 | ID | Item | Status |
 |----|------|--------|
-| REL-P0-02 | Appearance DB on staging | **Done** (incl. discovered column grant) |
-| REL-P0-02b | Appearance DB on **production** | **Open** — apply 3 repo migrations in order |
-| REL-P0-03 | Signed-in + device QA | **Partial** — DB/API staging done; tour script failed; iPhone open |
+| REL-P0-02 prod | Production appearance migrations (4-file order above) | **Open** |
+| REL-P0-03 | Manual iPhone + spot human QA | **Open** |
+| REL-P1-01 | Stripe webhook + completed checkout + lifecycle UI | **Partial** |
+| REL-P1-02 | Production paywall sign-off | **Open** |
+| REL-P1-06 | `supabase gen types` (incl. new RPC) | **Open** |
+| REL-P1-08 | Phase D visual spot-check (Light/Diagnostic V2) | **Open** |
 
-### P1 — Important before release
+### Confirmed blockers before production
 
-| ID | Item | Status |
-|----|------|--------|
-| REL-P1-01 | Stripe checkout E2E | **Blocked** — staging `webPaywallEnabled: false` |
-| REL-P1-02 | Paywall flag sign-off | **Open** |
-| REL-P1-03 | Appearance cloud smoke | **Done** (staging automated) |
-| REL-P1-04 | Tour replay QA | **Open** (script timeout) |
-| REL-P1-05 | Security regressions | **Done** (staging) |
-| REL-P1-06 | `supabase gen types` | **Open** (post-prod migration) |
-| REL-P1-08 | Phase D route spot-check | **Open** |
+1. **Production SQL** not applied (`fobudrkniacatvilbofw`).
+2. **Stripe E2E settlement** (checkout complete + webhook) not demonstrated.
+3. **Physical iPhone** checklist outstanding.
 
-### Confirmed release blockers (after phase 2)
+### Not classified as passed
 
-1. **Production migrations** not applied (`fobudrkniacatvilbofw` untouched — correct).  
-2. **Staging Stripe checkout E2E** not completed while paywall disabled.  
-3. **Contextual tour** automated staging run failed; needs investigation or manual sign-off.  
-4. **Physical iPhone** checklist outstanding.
-
-**Not a blocker:** Missing column grant — fixed on staging; migration file added to RC for production.
+Preset delete UI, second-browser appearance UX, Back-button tour walk, trade detail/rooms manual paths, Light/Diagnostic V2 smoke, Apple/Stripe duplicate-subscription scenarios.
 
 ---
 
-## Production deployment prerequisites
+## Recovery / env notes
 
-1. Apply on production in order: `20261218120000` → `20261218121000` → `20261218150000` (or single forward manifest aligned with staging semantics).  
-2. Verify `schema_migrations` and PostgREST schema cache.  
-3. Deploy web RC from `release/web-candidate-20261218-local` after PR approval.  
-4. Staging-only: enable web paywall → repeat Stripe test checkout + webhook logs.  
-5. Production: confirm `web_paywall_enabled` before customer checkout.  
-6. Manual iPhone + full signed-in web matrix.  
-7. `supabase gen types` from production/staging canonical project after migrate.
-
----
-
-## Phase 1 reference (unchanged)
-
-Recovery, billing merge conflict resolution, local regression table, and `1150dd25` commit review remain valid; see git history before this document revision.
+- Re-run onboarding: `ONBOARDING_VALIDATION_BASE_URL=http://127.0.0.1:3001 node scripts/onboarding-targeted-validation.mjs`
+- Staging stack: staging `.env.local` + root `.env.local` (Stripe test keys) → `npm run build` → `next start -p 3001`
+- Do not use `:3001` build against production Supabase without rebuilding with prod env.

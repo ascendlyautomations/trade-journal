@@ -99,12 +99,10 @@ for (const mode of ["dark", "light", "og", "custom"]) {
     .eq("id", primary.userId)
   mark(`save_mode_${mode}`, !error, { code: error?.code, message: error?.message?.slice(0, 120) })
 
-  const { data: row, error: readErr } = await primary.client
-    .from("profiles")
-    .select("web_appearance_preferences")
-    .eq("id", primary.userId)
-    .maybeSingle()
-  const savedMode = row?.web_appearance_preferences?.mode
+  const { data: rawRead, error: readErr } = await primary.client.rpc(
+    "profile_web_appearance_preferences_for_owner",
+  )
+  const savedMode = rawRead?.mode
   mark(`read_back_${mode}`, !readErr && savedMode === mode, { savedMode, code: readErr?.code })
 }
 
@@ -192,13 +190,11 @@ await primary.client
   .eq("id", primary.userId)
 
 const reSign = await signIn("primary_pro")
-const { data: cloudRow } = await reSign.client
-  .from("profiles")
-  .select("web_appearance_preferences")
-  .eq("id", primary.userId)
-  .maybeSingle()
-mark("persist_after_reauth", cloudRow?.web_appearance_preferences?.mode === "dark", {
-  mode: cloudRow?.web_appearance_preferences?.mode,
+const { data: cloudRaw } = await reSign.client.rpc(
+  "profile_web_appearance_preferences_for_owner",
+)
+mark("persist_after_reauth", cloudRaw?.mode === "dark", {
+  mode: cloudRaw?.mode,
 })
 
 report.errors = errors
