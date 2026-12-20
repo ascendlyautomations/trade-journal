@@ -146,10 +146,10 @@ export default function StoryEditorPanel({
     >
       <div className="min-w-0">
         <p className="text-sm font-semibold text-white">Edit your story</p>
-        <p className="hidden text-xs text-muted-foreground max-md:block">
+        <p className="hidden text-xs text-muted-foreground max-lg:block">
           Pinch to zoom and drag to reposition the photo.
         </p>
-        <p className="text-xs text-gray-300 max-md:hidden">
+        <p className="text-xs text-gray-300 max-lg:hidden">
           Drag the photo to reposition; pinch or Ctrl+scroll to zoom.
         </p>
       </div>
@@ -173,10 +173,10 @@ export default function StoryEditorPanel({
         role="status"
         className="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-2.5 text-sm text-emerald-100"
       >
-        <span className="max-md:hidden">
+        <span className="max-lg:hidden">
           Adjust your photo in the frame (drag / pinch / Ctrl+scroll), then tap{" "}
         </span>
-        <span className="hidden max-md:inline">
+        <span className="hidden max-lg:inline">
           Pinch and drag to frame your photo, then tap{" "}
         </span>
         <span className="font-semibold text-white">Add text</span> or{" "}
@@ -206,11 +206,11 @@ export default function StoryEditorPanel({
     />
   ) : (
     <>
-      <p className="hidden text-xs text-muted-foreground max-md:block">
+      <p className="hidden text-xs text-muted-foreground max-lg:block">
         Tap the canvas to move the photo. Drag text overlays to reposition; use
         Text size to scale.
       </p>
-      <p className="text-xs text-gray-300 max-md:hidden">
+      <p className="text-xs text-gray-300 max-lg:hidden">
         Tap the canvas to adjust the photo when no text is selected. While
         editing text, use Text size or drag the overlay; pinch or Ctrl+scroll
         also resize.

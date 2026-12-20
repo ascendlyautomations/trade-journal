@@ -18,14 +18,14 @@ export function adjacentProfileTab(
 }
 
 /**
- * Phone-only Profile section order — matches native
- * Trades → Posts → Clips → Stats → Achievements.
- * Desktop ``PROFILE_TAB_STRIP_ORDER`` (including Calendar) is unchanged.
+ * Mobile web shell profile tabs (horizontal scroll when all six do not fit).
+ * Same sections as desktop; order follows ``PROFILE_TAB_STRIP_ORDER``.
  */
 export const MOBILE_WEB_PROFILE_TAB_ORDER: readonly ProfileTab[] = [
   "trades",
-  "posts",
   "reels",
+  "posts",
+  "calendar",
   "stats",
   "achievements",
 ] as const

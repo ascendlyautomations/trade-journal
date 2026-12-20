@@ -2,6 +2,7 @@ import { CREATE_ROUTE, isCreateHubPath } from "./createRoutes.ts"
 import { isAppAddTradePath } from "./addTradePath.ts"
 import { resolveMobileWebCreateChrome } from "./mobileWebCreateChrome.ts"
 import { getMobileWebTradeTitle } from "./mobileWebTradeTitle.ts"
+import { getSettingsShellTitle } from "./settings/settingsShellTitle.ts"
 
 export type MobileWebTabId = "home" | "feed" | "create" | "messages" | "profile"
 
@@ -36,9 +37,20 @@ export type MobileWebNavChrome = {
   title: string
   backHref: string | null
   leading: MobileWebNavLeading
+  /** In-page chrome owns the visible title (e.g. dashboard account toolbar). */
+  suppressCenterTitle?: boolean
   showBell: boolean
   showCompose: boolean
   showExplore: boolean
+}
+
+export type ResolveMobileWebNavChromeOptions = {
+  /** Signed-in dashboard: calendar/trades/filter live on the page toolbar. */
+  dashboardCompactToolbar?: boolean
+  /** Signed-in trades: account/filter toolbar replaces the navbar title. */
+  tradesCompactToolbar?: boolean
+  /** Signed-in calendar: account/mode toolbar replaces duplicate chrome. */
+  calendarCompactToolbar?: boolean
 }
 
 export { shouldUseMobileWebHistoryBack } from "./mobileWebInAppHistory.ts"
@@ -50,7 +62,8 @@ export { shouldUseMobileWebHistoryBack } from "./mobileWebInAppHistory.ts"
  */
 export function resolveMobileWebNavChrome(
   pathname: string,
-  search = ""
+  search = "",
+  options: ResolveMobileWebNavChromeOptions = {}
 ): MobileWebNavChrome | null {
   if (isMobileWebMessageThreadPath(pathname)) return null
   const createChrome = resolveMobileWebCreateChrome(pathname)
@@ -66,20 +79,29 @@ export function resolveMobileWebNavChrome(
   }
   const secondary = resolveMobileWebPageHeader(pathname, search)
   if (secondary) {
+    const tradesCompact =
+      options.tradesCompactToolbar === true && pathname === "/trades"
+    const calendarCompact =
+      options.calendarCompactToolbar === true && pathname === "/calendar"
     return {
       title: secondary.title,
       backHref: secondary.backHref,
       leading: "back",
-      showBell: false,
+      ...(tradesCompact || calendarCompact
+        ? { suppressCenterTitle: true as const }
+        : {}),
+      showBell: !(tradesCompact || calendarCompact),
       showCompose: false,
       showExplore: false,
     }
   }
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+    const compact = options.dashboardCompactToolbar === true
     return {
       title: "Dashboard",
       backHref: null,
-      leading: "calendar",
+      leading: compact ? null : "calendar",
+      ...(compact ? { suppressCenterTitle: true as const } : {}),
       showBell: true,
       showCompose: false,
       showExplore: false,
@@ -90,7 +112,7 @@ export function resolveMobileWebNavChrome(
       title: "Feed",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: true,
     }
@@ -100,7 +122,7 @@ export function resolveMobileWebNavChrome(
       title: "Messages",
       backHref: null,
       leading: "settings",
-      showBell: false,
+      showBell: true,
       showCompose: true,
       showExplore: false,
     }
@@ -110,7 +132,7 @@ export function resolveMobileWebNavChrome(
       title: "Profile",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: false,
     }
@@ -196,12 +218,6 @@ export function shouldHideMobileWebTabBar(
 ): boolean {
   const match = pathname.match(/^\/messages\/([^/]+)\/?$/)
   if (match?.[1]?.trim()) return true
-  if (pathname === "/leaderboard" || pathname.startsWith("/leaderboard/")) {
-    return true
-  }
-  if (pathname === "/withdrawals" || pathname.startsWith("/withdrawals/")) {
-    return true
-  }
   if (pathname.startsWith("/room/")) return true
   if (pathname === "/community" || pathname.startsWith("/community/")) {
     const query = search.startsWith("?") ? search.slice(1) : search
@@ -210,31 +226,6 @@ export function shouldHideMobileWebTabBar(
   if (isSingleSegmentDetail(pathname, "trade")) return true
   if (isSingleSegmentDetail(pathname, "post")) return true
   if (isSingleSegmentDetail(pathname, "reel")) return true
-  if (pathname === "/backtest" || pathname.startsWith("/backtest/")) return true
-  if (
-    pathname === "/psychology/analytics" ||
-    pathname.startsWith("/psychology/analytics/")
-  ) {
-    return true
-  }
-  if (
-    pathname === "/psychology/coach" ||
-    pathname.startsWith("/psychology/coach/")
-  ) {
-    return true
-  }
-  if (
-    pathname === "/check-in-history" ||
-    pathname.startsWith("/check-in-history/")
-  ) {
-    return true
-  }
-  if (pathname === "/analytics/propfirm" || pathname.startsWith("/analytics/")) {
-    return true
-  }
-  if (pathname === "/suggestions" || pathname.startsWith("/suggestions/")) {
-    return true
-  }
   return false
 }
 
@@ -293,6 +284,12 @@ export function resolveMobileWebPageHeader(
     const query = search.startsWith("?") ? search.slice(1) : search
     if (new URLSearchParams(query).get("room")?.trim()) {
       return { title: "Trade Room", backHref: "/community" }
+    }
+  }
+  if (pathname === "/settings") {
+    return {
+      title: getSettingsShellTitle() ?? MOBILE_WEB_PAGE_HEADERS["/settings"].title,
+      backHref: MOBILE_WEB_PAGE_HEADERS["/settings"].backHref,
     }
   }
   if (MOBILE_WEB_PAGE_HEADERS[pathname]) {

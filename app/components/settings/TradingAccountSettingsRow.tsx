@@ -2,11 +2,14 @@
 
 import type { TradingAccountListItem } from "@/lib/tradingAccounts"
 import { tradingAccountDisplayTitle } from "@/lib/tradingAccounts"
+import SettingsV2ActionsMenu from "@/app/components/settings/SettingsV2ActionsMenu"
 import {
+  tradingAccountBalanceLabel,
   tradingAccountCategoryLabel,
   tradingAccountFilterStatusLabel,
   tradingAccountIdentifierLabel,
-  tradingAccountModeLabel,
+  tradingAccountModeBadgeKind,
+  tradingAccountModeBadgeLabel,
   type TradingAccountFilterStatus,
 } from "@/lib/settings/tradingAccountSettingsPresentation"
 import {
@@ -56,8 +59,11 @@ export default function TradingAccountSettingsRow({
   onSaveNote,
   onCancelNote,
 }: TradingAccountSettingsRowProps) {
-  const modeLabel = tradingAccountModeLabel(account)
+  const modeBadge = tradingAccountModeBadgeKind(account)
+  const modeLabel = tradingAccountModeBadgeLabel(account)
+  const balanceLabel = tradingAccountBalanceLabel(account)
   const identifier = tradingAccountIdentifierLabel(account)
+  const categoryLabel = tradingAccountCategoryLabel(account)
   const statusLabel = tradingAccountFilterStatusLabel(account, {
     confirmedFree,
   })
@@ -67,41 +73,15 @@ export default function TradingAccountSettingsRow({
   const savingNote = savingNoteId === account.id
   const editLocked = Boolean(account.graduated_to_account_id)
 
-  return (
-    <article
-      className={`tt-settings-v2-account-row${nested ? " tt-settings-v2-account-row--nested" : ""}`}
-      data-account-id={account.id}
-    >
-      <div className="tt-settings-v2-account-row-header">
-        <h4 className="tt-settings-v2-account-row-title">
-          {tradingAccountDisplayTitle(account)}
-        </h4>
-        {identifier ? (
-          <span className="tt-settings-v2-account-row-id">Ref {identifier}</span>
-        ) : null}
-      </div>
-      {nested ? (
-        <p className="tt-settings-v2-account-row-badge">Completed evaluation</p>
-      ) : null}
-      <dl className="tt-settings-v2-account-row-meta">
-        <div>
-          <dt>Category</dt>
-          <dd>{tradingAccountCategoryLabel(account)}</dd>
-        </div>
-        {modeLabel ? (
-          <div>
-            <dt>Mode</dt>
-            <dd>{modeLabel}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Status</dt>
-          <dd className={STATUS_CLASS[statusLabel]}>{statusLabel}</dd>
-        </div>
-      </dl>
-
-      {isEditingNote ? (
-        <div className={`${SETTINGS_V2_GROUP} mt-3`}>
+  if (isEditingNote) {
+    return (
+      <article
+        className={`tt-settings-v2-account-row tt-settings-v2-account-row--compact${
+          nested ? " tt-settings-v2-account-row--nested" : ""
+        }`}
+        data-account-id={account.id}
+      >
+        <div className={`${SETTINGS_V2_GROUP} w-full`}>
           <label className={SETTINGS_V2_LABEL} htmlFor={`note-${account.id}`}>
             Account note
           </label>
@@ -119,7 +99,7 @@ export default function TradingAccountSettingsRow({
               onClick={() => void onSaveNote()}
               className={SETTINGS_V2_BTN_SECONDARY}
             >
-              {savingNote ? "Saving…" : "Save"}
+              {savingNote ? "Saving…" : "Save note"}
             </button>
             <button
               type="button"
@@ -131,63 +111,98 @@ export default function TradingAccountSettingsRow({
             </button>
           </div>
         </div>
-      ) : (
-        <>
-          {noteText ? (
-            <div className="mt-3">
-              <p className={SETTINGS_V2_LABEL}>Note</p>
-              <p className={`${SETTINGS_V2_HELP} whitespace-pre-wrap`}>{noteText}</p>
-            </div>
+      </article>
+    )
+  }
+
+  return (
+    <article
+      className={`tt-settings-v2-account-row tt-settings-v2-account-row--compact${
+        nested ? " tt-settings-v2-account-row--nested" : ""
+      }`}
+      data-account-id={account.id}
+    >
+      <div className="tt-settings-v2-account-row-compact__main">
+        <div className="tt-settings-v2-account-row-compact__title-line">
+          <h4 className="tt-settings-v2-account-row-title truncate">
+            {tradingAccountDisplayTitle(account)}
+          </h4>
+          {modeLabel && modeBadge ? (
+            <span
+              className={`tt-settings-v2-account-mode-badge tt-settings-v2-account-mode-badge--${modeBadge}`}
+            >
+              {modeLabel}
+            </span>
           ) : null}
-          <div className="tt-settings-v2-account-row-actions">
-            {!nested && canUpgradeToFunded ? (
-              <button
-                type="button"
-                onClick={onUpgradeToFunded}
-                className="tt-settings-v2-chip tt-settings-v2-chip--success"
-              >
-                Upgrade to Funded
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={onEdit}
-              disabled={editLocked}
-              className="tt-settings-v2-chip"
-              title={
-                editLocked
-                  ? "Completed evaluations cannot be edited"
-                  : undefined
-              }
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={onNoteEditor}
-              className="tt-settings-v2-chip"
-            >
-              {noteText ? "Edit note" : "Add note"}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void onToggleFilterVisibility()}
-              className={`tt-settings-v2-chip${
-                account.show_in_account_dropdowns
-                  ? " tt-settings-v2-chip--warn"
-                  : " tt-settings-v2-chip--success"
-              }`}
-            >
-              {busy
+          {nested ? (
+            <span className="tt-settings-v2-account-row-badge">Archived eval</span>
+          ) : null}
+        </div>
+        <div className="tt-settings-v2-account-row-compact__meta">
+          <span>{categoryLabel}</span>
+          {balanceLabel ? (
+            <>
+              <span className="tt-settings-v2-account-row-compact__dot" aria-hidden>
+                ·
+              </span>
+              <span className="tabular-nums">{balanceLabel}</span>
+            </>
+          ) : null}
+          {identifier ? (
+            <>
+              <span className="tt-settings-v2-account-row-compact__dot" aria-hidden>
+                ·
+              </span>
+              <span>Ref {identifier}</span>
+            </>
+          ) : null}
+        </div>
+        {noteText ? (
+          <p className={`${SETTINGS_V2_HELP} mt-1 line-clamp-2`}>{noteText}</p>
+        ) : null}
+      </div>
+
+      <div className="tt-settings-v2-account-row-compact__aside">
+        <span className={`tt-settings-v2-account-status-pill ${STATUS_CLASS[statusLabel]}`}>
+          {statusLabel}
+        </span>
+        <SettingsV2ActionsMenu
+          ariaLabel={`Actions for ${account.name}`}
+          items={[
+            ...( !nested && canUpgradeToFunded
+              ? [
+                  {
+                    id: "upgrade",
+                    label: "Upgrade to Funded",
+                    tone: "success" as const,
+                    onSelect: onUpgradeToFunded,
+                  },
+                ]
+              : []),
+            {
+              id: "edit",
+              label: "Edit account",
+              disabled: editLocked,
+              onSelect: onEdit,
+            },
+            {
+              id: "note",
+              label: noteText ? "Edit note" : "Add note",
+              onSelect: onNoteEditor,
+            },
+            {
+              id: "visibility",
+              label: busy
                 ? "Updating…"
                 : account.show_in_account_dropdowns
                   ? "Hide from filters"
-                  : "Show in filters"}
-            </button>
-          </div>
-        </>
-      )}
+                  : "Show in filters",
+              disabled: busy,
+              onSelect: () => void onToggleFilterVisibility(),
+            },
+          ]}
+        />
+      </div>
     </article>
   )
 }

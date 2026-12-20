@@ -17,6 +17,7 @@ import { useVoiceRecorder } from "@/lib/useVoiceRecorder"
 import { formatVoiceDuration, type VoiceRecordingFormat } from "@/lib/voiceMessage"
 import { BarChart2, ImageIcon, Mic, Plus, SendHorizontal } from "lucide-react"
 import { MESSAGES_V2_COMPOSER_ACTION_CLASS } from "@/lib/messagesV2Ui"
+import { MOBILE_WEB_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
 
 export type VoiceSendPayload = {
   blob: Blob
@@ -222,7 +223,7 @@ export default function DmStyleComposer({
         messagesV2Chrome ? " tt-messages-v2-composer-shell" : ""
       }${
         mobileWebPresentation
-          ? " max-md:bg-[#0B1220] max-md:p-2.5 max-md:pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+          ? " tt-mobile-web-keyboard-composer max-lg:p-2.5 max-lg:pb-[max(0.625rem,env(safe-area-inset-bottom))]"
           : ""
       }`}
     >
@@ -288,7 +289,7 @@ export default function DmStyleComposer({
                 aria-label="Attachments"
                 aria-expanded={desktopAttachOpen}
                 onClick={() => {
-                  if (mobileWebPresentation && typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+                  if (mobileWebPresentation && typeof window !== "undefined" && window.matchMedia(MOBILE_WEB_SHELL_MEDIA).matches) {
                     setMobileAttachOpen(true)
                     return
                   }
@@ -300,7 +301,7 @@ export default function DmStyleComposer({
               </button>
               {desktopAttachOpen ? (
                 <div
-                  className="tt-messages-v2-composer-attach-menu tt-messages-v2-portaled-menu absolute bottom-full left-0 z-[120] mb-2 min-w-[11.5rem] rounded-[var(--tt-radius-md)] border p-1 shadow-lg max-md:hidden"
+                  className="tt-messages-v2-composer-attach-menu tt-messages-v2-portaled-menu absolute bottom-full left-0 z-[120] mb-2 min-w-[11.5rem] rounded-[var(--tt-radius-md)] border p-1 shadow-lg max-lg:hidden"
                   role="menu"
                 >
                   {onTradeClick ? (
@@ -349,7 +350,7 @@ export default function DmStyleComposer({
             className={
               textFieldClassName ??
               (mobileWebPresentation
-                ? `${messageFieldClass} max-md:min-h-11 max-md:rounded-[14px] max-md:px-3.5 max-md:py-2.5 max-md:text-[16px]`
+                ? `${messageFieldClass} max-lg:min-h-11 max-lg:rounded-[var(--tt-radius-md)] max-lg:px-3.5 max-lg:py-2.5 max-lg:text-[16px]`
                 : messageFieldClass)
             }
           />
@@ -360,8 +361,8 @@ export default function DmStyleComposer({
               aria-label="Share photo or trade"
               title="Share photo or trade"
               onClick={() => setMobileAttachOpen(true)}
-              className={`flex h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-blue-500 text-white shadow-md transition active:scale-95 md:hidden hover:bg-blue-600${
-                mobileWebPresentation ? " max-md:h-11 max-md:w-11 max-md:min-h-11 max-md:min-w-11" : ""
+              className={`flex h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-blue-500 text-white shadow-md transition active:scale-95 lg:hidden hover:bg-blue-600${
+                mobileWebPresentation ? " max-lg:h-11 max-lg:w-11 max-lg:min-h-11 max-lg:min-w-11" : ""
               }`}
             >
               <SharePlusIcon className="h-5 w-5" />
@@ -371,7 +372,7 @@ export default function DmStyleComposer({
             <>
               <label
                 htmlFor={fileInputId}
-                className={`${desktopActionClass} hidden cursor-pointer md:flex`}
+                className={`${desktopActionClass} hidden cursor-pointer lg:flex`}
               >
                 {messagesV2Chrome ? (
                   <ImageIcon className="h-4 w-4" aria-hidden />
@@ -386,7 +387,7 @@ export default function DmStyleComposer({
                   disabled={tradeDisabled}
                   aria-label="Send a trade"
                   title="Send a trade"
-                  className={`${desktopActionClass} hidden md:flex`}
+                  className={`${desktopActionClass} hidden lg:flex`}
                 >
                   <span aria-hidden>📊</span>
                 </button>
@@ -428,7 +429,7 @@ export default function DmStyleComposer({
               disabled={sendDisabled}
               className={`shrink-0 whitespace-nowrap rounded bg-blue-500 px-3 py-2 text-sm hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50${
                 mobileWebPresentation
-                  ? " max-md:min-h-11 max-md:rounded-[14px] max-md:px-4 max-md:text-[15px] max-md:font-semibold"
+                  ? " max-lg:min-h-11 max-lg:rounded-[var(--tt-radius-md)] max-lg:px-4 max-lg:text-[15px] max-lg:font-semibold"
                   : ""
               }`}
             >
@@ -444,7 +445,7 @@ export default function DmStyleComposer({
 
       {mobileAttachOpen ? (
         <div
-          className="fixed inset-0 z-[70] md:hidden"
+          className="fixed inset-0 z-[70] lg:hidden"
           role="presentation"
           onClick={() => setMobileAttachOpen(false)}
         >

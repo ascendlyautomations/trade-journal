@@ -93,6 +93,8 @@ export default function WithdrawalsPageContent() {
   return (
     <div
       data-tt-withdrawals-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className={`tt-withdrawals-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
     >
       <div className="tt-withdrawals-v2-stack">

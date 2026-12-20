@@ -4,6 +4,9 @@ import {
   SETTINGS_V2_NAV_SECTIONS,
   getSettingsPanelMeta,
   settingsMainPanelUsesWideLayout,
+  settingsMainPanelWidthClass,
+  settingsMainPanelWidthTier,
+  settingsGlobalHeaderTitleForTab,
 } from "./settingsNavConfig.ts"
 
 describe("SETTINGS_V2_NAV_SECTIONS", () => {
@@ -39,6 +42,44 @@ describe("SETTINGS_V2_NAV_SECTIONS", () => {
     )
     assert.equal(rules && rules.kind === "panel" ? rules.label : null, "Trading Rules")
   })
+
+  it("places Plan and Billing directly below Privacy", () => {
+    const account = SETTINGS_V2_NAV_SECTIONS.find((s) => s.id === "account")
+    const ids =
+      account?.items
+        .filter((i) => i.kind === "panel")
+        .map((i) => (i.kind === "panel" ? i.id : "")) ?? []
+    assert.deepEqual(ids.slice(0, 5), [
+      "profile",
+      "account",
+      "privacy",
+      "subscription",
+      "notifications",
+    ])
+  })
+
+  it("places Affiliate Dashboard below Story Archive in Personal", () => {
+    const personal = SETTINGS_V2_NAV_SECTIONS.find((s) => s.id === "personal")
+    const ids =
+      personal?.items
+        .filter((i) => i.kind === "panel")
+        .map((i) => (i.kind === "panel" ? i.id : "")) ?? []
+    assert.deepEqual(ids, ["vault", "story-archive", "affiliate"])
+    const affiliate = personal?.items.find(
+      (i) => i.kind === "panel" && i.id === "affiliate"
+    )
+    assert.equal(
+      affiliate && affiliate.kind === "panel" ? affiliate.label : null,
+      "Affiliate Dashboard"
+    )
+  })
+
+  it("omits the legacy Membership nav category", () => {
+    assert.equal(
+      SETTINGS_V2_NAV_SECTIONS.some((s) => s.id === "membership"),
+      false
+    )
+  })
 })
 
 describe("getSettingsPanelMeta", () => {
@@ -50,6 +91,50 @@ describe("getSettingsPanelMeta", () => {
 describe("settingsMainPanelUsesWideLayout", () => {
   it("widens broker and trading account panels", () => {
     assert.equal(settingsMainPanelUsesWideLayout("broker-integrations"), true)
-    assert.equal(settingsMainPanelUsesWideLayout("profile"), false)
+    assert.equal(settingsMainPanelUsesWideLayout("profile"), true)
+    assert.equal(settingsMainPanelUsesWideLayout("account"), false)
+  })
+})
+
+describe("settingsMainPanelWidthTier", () => {
+  it("assigns full width to broker and trading accounts", () => {
+    assert.equal(settingsMainPanelWidthTier("broker-integrations"), "full")
+    assert.equal(settingsMainPanelWidthTier("trading-accounts"), "full")
+  })
+
+  it("assigns wide to profile and privacy", () => {
+    assert.equal(settingsMainPanelWidthTier("profile"), "wide")
+    assert.equal(settingsMainPanelWidthTier("privacy"), "wide")
+  })
+
+  it("keeps account and appearance comfortable", () => {
+    assert.equal(settingsMainPanelWidthTier("account"), "comfortable")
+    assert.equal(settingsMainPanelWidthTier("appearance"), "comfortable")
+  })
+})
+
+describe("settingsGlobalHeaderTitleForTab", () => {
+  it("prefixes section titles with Settings", () => {
+    assert.equal(settingsGlobalHeaderTitleForTab("profile"), "Settings - Profile")
+    assert.equal(
+      settingsGlobalHeaderTitleForTab("account"),
+      "Settings - Account & Security"
+    )
+    assert.equal(
+      settingsGlobalHeaderTitleForTab("appearance"),
+      "Settings - Appearance"
+    )
+    assert.equal(
+      settingsGlobalHeaderTitleForTab("affiliate"),
+      "Settings - Affiliate Dashboard"
+    )
+  })
+})
+
+describe("settingsMainPanelWidthClass", () => {
+  it("uses fluid main column for every tab", () => {
+    assert.equal(settingsMainPanelWidthClass("account"), "tt-settings-v2-main--fluid")
+    assert.equal(settingsMainPanelWidthClass("profile"), "tt-settings-v2-main--fluid")
+    assert.equal(settingsMainPanelWidthClass("broker-integrations"), "tt-settings-v2-main--fluid")
   })
 })

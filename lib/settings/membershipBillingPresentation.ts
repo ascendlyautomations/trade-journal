@@ -65,5 +65,5 @@ export function membershipManagementVisibility(input: {
 /** Pro headline from plan gate only — never treat unknown as Free in membership copy. */
 export function membershipPlanHeadline(planAccess: ClientProAccess): string {
   if (planAccess === "unknown") return "Checking plan…"
-  return planAccess === "pro" ? "Pro" : "Free"
+  return planAccess === "pro" ? "TraxPro" : "Free"
 }

@@ -55,7 +55,10 @@ export default function ScorecardRulesScopeToolbar({
   )
 
   return (
-    <header className="tt-scorecard-v2-scope-toolbar-root" data-testid="scorecard.scope.toolbar">
+    <header
+      className="tt-scorecard-v2-scope-toolbar-root hidden lg:block"
+      data-testid="scorecard.scope.toolbar"
+    >
       <div
         className="tt-trades-v2-filter-bar tt-dash-v2-filter-toolbar tt-scorecard-v2-scope-filter-bar relative z-50 flex w-full max-w-full flex-wrap items-center justify-center gap-2 overflow-visible px-2 py-2.5"
         style={{ ["--tt-control-height" as string]: "34px" }}

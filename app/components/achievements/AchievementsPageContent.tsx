@@ -148,6 +148,8 @@ export default function AchievementsPageContent() {
     <>
       <div
         data-tt-achievements-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-achievements-v2-page tt-ach-page ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <div className="tt-achievements-v2-stack">

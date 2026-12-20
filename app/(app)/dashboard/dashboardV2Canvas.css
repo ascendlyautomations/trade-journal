@@ -176,7 +176,7 @@
   font-weight: var(--tt-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--tt-text-muted);
+  color: var(--tt-text);
   margin: 0 0 0.5rem;
 }
 
@@ -185,7 +185,7 @@
   font-weight: var(--tt-weight-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--tt-text-tertiary);
+  color: var(--tt-text);
   margin-bottom: 0.5rem;
 }
 
@@ -300,14 +300,8 @@
   padding: 0.875rem 1rem;
 }
 
-[data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .bg-white\/10,
-[data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .bg-white\/5,
-[data-tt-dashboard-v2] .tt-dash-v2-insights .bg-white\/10,
-[data-tt-dashboard-v2] .tt-dash-v2-insights .bg-white\/5,
-[data-tt-dashboard-v2] .tt-dash-desktop-lower .border-white\/10,
-[data-tt-dashboard-v2] .tt-dash-desktop-lower .bg-white\/10 {
-  border-color: var(--tt-border) !important;
-  background-color: var(--tt-surface-nested) !important;
+[data-tt-dashboard-v2] .tt-dash-desktop-lower .border-white\/10 {
+  border-color: var(--tt-border-subtle);
 }
 
 [data-tt-dashboard-v2] :is(.text-white, .text-gray-100):not(.tt-v2-btn-primary *):not([data-preserve-color]) {
@@ -328,7 +322,6 @@
   font-weight: var(--tt-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: var(--tt-leading-tight);
-  color: var(--tt-text);
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-perf-detail-grid {
@@ -351,7 +344,7 @@ html[data-tt-appearance="light"] [data-tt-dashboard-v2]
     [data-testid="dashboard.scorecard"],
     [data-testid="dashboard.tradingRulesCompliance"]
   ) {
-  background-color: #ffffff;
+  background-color: var(--tt-surface);
   border-color: var(--tt-border);
 }
 
@@ -386,7 +379,29 @@ html[data-tt-appearance="light"] [data-tt-dashboard-v2]
   --tt-scorecard-ring-building: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
 }
 
-/* OG — quick-action cards: match hero Net P&L / Performance surfaces (legacy tt-dash-checkin glass neutralized). */
+/* Light / OG — quick-action cards: neutralize legacy tt-dash-checkin glass + white heading text. */
+html[data-tt-appearance="light"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface) !important;
+  box-shadow: var(--tt-shadow-card);
+}
+
+html[data-tt-appearance="light"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin
+  :is(h2, h3) {
+  color: var(--tt-text) !important;
+}
+
+html[data-tt-appearance="light"]
+  [data-tt-dashboard-v2]
+  .tt-dash-v2-quick-action-card.tt-dash-checkin
+  p {
+  color: var(--tt-text-secondary) !important;
+}
+
 html[data-tt-appearance="og"]
   [data-tt-dashboard-v2]
   .tt-dash-v2-quick-action-card.tt-dash-checkin {
@@ -436,4 +451,36 @@ html[data-tt-appearance="og"]
   .tt-dash-v2-quick-action-icon-wrap[class*="tt-positive"] {
   border-color: color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border-subtle));
   background-color: var(--tt-positive-soft);
+}
+
+[data-tt-dashboard-v2] .tt-dash-insight-shell :is(h2, h3, .tt-dash-insight-title),
+[data-tt-dashboard-canvas] .tt-dash-insight-shell :is(h2, h3, .tt-dash-insight-title),
+[data-tt-dashboard-v2] :is(.rounded-xl.border.border-white\/10.bg-white\/10) > h3,
+[data-tt-dashboard-canvas] :is(.rounded-xl.border.border-white\/10.bg-white\/10) > h3 {
+  color: var(--tt-text);
+}
+
+[data-tt-dashboard-v2] :is(.text-white, .text-gray-100):not(:where(.tt-v2-btn-primary, .tt-v2-btn-primary *, [data-preserve-color], [data-preserve-color] *)),
+[data-tt-dashboard-canvas] :is(.text-white, .text-gray-100):not(:where(.tt-v2-btn-primary, .tt-v2-btn-primary *, [data-preserve-color], [data-preserve-color] *)) {
+  color: var(--tt-text);
+}
+
+[data-tt-dashboard-v2] :is(.text-gray-200, .text-gray-300),
+[data-tt-dashboard-canvas] :is(.text-gray-200, .text-gray-300) {
+  color: var(--tt-text-secondary);
+}
+
+[data-tt-dashboard-v2] :is(.text-gray-400, .text-gray-500),
+[data-tt-dashboard-canvas] :is(.text-gray-400, .text-gray-500) {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-dashboard-v2] :is(.border-white\/10, .border-white\/5, .md\:border-white\/10),
+[data-tt-dashboard-canvas] :is(.border-white\/10, .border-white\/5, .md\:border-white\/10) {
+  border-color: var(--tt-border-subtle);
+}
+
+[data-tt-dashboard-v2] .text-blue-300:not([data-preserve-color]),
+[data-tt-dashboard-canvas] .text-blue-300:not([data-preserve-color]) {
+  color: var(--tt-text-link, var(--tt-accent));
 }

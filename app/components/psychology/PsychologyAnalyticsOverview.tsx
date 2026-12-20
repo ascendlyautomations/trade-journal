@@ -11,6 +11,7 @@ import {
   type ScopePsychologyTradeMetrics,
 } from "@/lib/psychology/scopePsychologyTradeMetrics"
 import type { ReactNode } from "react"
+import { Brain, ClipboardList } from "lucide-react"
 import HelpHint from "@/app/components/ui/HelpHint"
 import {
   PSYCHOLOGY_CHECKIN_OVERVIEW_HELP,
@@ -23,6 +24,7 @@ type PsychologyAnalyticsOverviewProps = {
   journalTrades: readonly PsychologyReportTrade[]
   checkIns: readonly TraderDailyCheckIn[]
   filterRow?: ReactNode
+  statusRow?: ReactNode
   scopePsychologyMetrics: ScopePsychologyTradeMetrics
   variant?: "legacy" | "v2"
 }
@@ -39,6 +41,7 @@ export default function PsychologyAnalyticsOverview({
   journalTrades,
   checkIns,
   filterRow,
+  statusRow,
   scopePsychologyMetrics,
   variant = "legacy",
 }: PsychologyAnalyticsOverviewProps) {
@@ -59,14 +62,23 @@ export default function PsychologyAnalyticsOverview({
     return (
       <section className="tt-psych-v2-overview" data-testid="psychologyAnalytics.overview">
         {filterRow}
+        {statusRow ? <div className="tt-psych-v2-overview-status">{statusRow}</div> : null}
 
-        <div className="tt-psych-v2-overview-duo mt-2">
+        <div className="tt-psych-v2-overview-duo">
           <div className="tt-psych-v2-card tt-psych-v2-overview-card">
-            <h2 className="tt-psych-v2-overview-card-title">Trading psychology overview</h2>
-            <p className="tt-psych-v2-overview-card-support">
-              {counts.scopedTradeCount} qualifying trades in this scope
-              <HelpHint body={PSYCHOLOGY_QUALIFYING_TRADES_HELP} className="ml-1 align-middle" />
-            </p>
+            <OverviewCardHeader
+              icon={Brain}
+              title="Trading psychology"
+              support={
+                <>
+                  {counts.scopedTradeCount} qualifying trades in this scope
+                  <HelpHint
+                    body={PSYCHOLOGY_QUALIFYING_TRADES_HELP}
+                    className="ml-1 align-middle"
+                  />
+                </>
+              }
+            />
             <div className="tt-psych-v2-overview-metric-grid">
               <OverviewMetric label="Win rate" value={formatScopePsychologyMetric("winRate", scopePsychologyMetrics)} />
               <OverviewMetric
@@ -101,12 +113,20 @@ export default function PsychologyAnalyticsOverview({
             className="tt-psych-v2-card tt-psych-v2-overview-card"
             data-testid="psychologyAnalytics.checkInTrends"
           >
-            <h2 className="tt-psych-v2-overview-card-title">Daily check-in overview</h2>
-            <p className="tt-psych-v2-overview-card-support">
-              {counts.matchedDayCount} matched trading days in scope · {counts.checkInPsychDays}{" "}
-              journal check-ins (history window)
-              <HelpHint body={PSYCHOLOGY_CHECKIN_OVERVIEW_HELP} className="ml-1 align-middle" />
-            </p>
+            <OverviewCardHeader
+              icon={ClipboardList}
+              title="Daily check-in"
+              support={
+                <>
+                  {counts.matchedDayCount} matched trading days · {counts.checkInPsychDays}{" "}
+                  journal check-ins (history)
+                  <HelpHint
+                    body={PSYCHOLOGY_CHECKIN_OVERVIEW_HELP}
+                    className="ml-1 align-middle"
+                  />
+                </>
+              }
+            />
             {showMetrics && summary.checkInCount > 0 ? (
               <div className="tt-psych-v2-overview-metric-grid">
                 {summary.averageSleepHours != null ? (
@@ -163,11 +183,11 @@ export default function PsychologyAnalyticsOverview({
       </div>
 
       {showMetrics ? (
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
             Your trades in this scope
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-3 text-sm max-md:grid-cols-2">
+          <div className="mt-3 grid grid-cols-3 gap-3 text-sm max-lg:grid-cols-2">
             <MetricCell
               label="Win rate"
               value={formatScopePsychologyMetric("winRate", scopePsychologyMetrics)}
@@ -210,7 +230,7 @@ export default function PsychologyAnalyticsOverview({
 
       {showMetrics && summary.checkInCount > 0 ? (
         <div
-          className="rounded-xl border border-white/10 bg-white/5 p-4 max-md:p-3"
+          className="rounded-xl border border-white/10 bg-white/5 p-4 max-lg:p-3"
           data-testid="psychologyAnalytics.checkInTrends"
         >
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -251,6 +271,28 @@ export default function PsychologyAnalyticsOverview({
   )
 }
 
+function OverviewCardHeader({
+  icon: Icon,
+  title,
+  support,
+}: {
+  icon: typeof Brain
+  title: string
+  support: ReactNode
+}) {
+  return (
+    <div className="tt-psych-v2-overview-card-head">
+      <span className="tt-psych-v2-overview-card-icon" aria-hidden>
+        <Icon className="h-4 w-4" strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="tt-psych-v2-overview-card-title">{title}</h2>
+        <p className="tt-psych-v2-overview-card-support">{support}</p>
+      </div>
+    </div>
+  )
+}
+
 function OverviewMetric({
   label,
   value,
@@ -263,7 +305,7 @@ function OverviewMetric({
   helpBody?: string
 }) {
   return (
-    <div className="tt-psych-v2-overview-metric">
+    <div className="tt-psych-v2-overview-metric tt-psych-v2-metric-tile">
       <p className="tt-psych-v2-metric-label">
         {label}
         {helpBody ? <HelpHint body={helpBody} className="ml-0.5 inline align-middle" /> : null}
@@ -301,7 +343,7 @@ function TrendRowV2({ label, value }: { label: string; value: string }) {
 
 function CountTile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/5 px-2 py-3 text-center max-md:py-2">
+    <div className="rounded-lg border border-white/10 bg-white/5 px-2 py-3 text-center max-lg:py-2">
       <p className="text-lg font-semibold tabular-nums text-white">{value}</p>
       <p className="mt-0.5 text-[10px] leading-tight text-gray-500">{label}</p>
     </div>

@@ -36,7 +36,7 @@ function Actions({
         onClick={onDiscard}
         className={cn(
           buttonVariants({ variant: "secondary", size: "md" }),
-          "text-red-300 hover:bg-red-500/15"
+          "text-[color:var(--tt-negative)] hover:bg-[color-mix(in_srgb,var(--tt-negative)_12%,transparent)]"
         )}
       >
         Discard Changes

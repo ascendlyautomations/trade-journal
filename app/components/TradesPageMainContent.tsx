@@ -32,6 +32,7 @@ import { usePlatformPresentation } from "@/app/components/platform/usePlatformPr
 import TradesPageLayoutToggle, {
   type TradesPageLayoutView,
 } from "@/app/components/trades/TradesPageLayoutToggle"
+import TradesPageMasonryGrid from "@/app/components/trades/TradesPageMasonryGrid"
 import TradesPagePhotosGrid, {
   TradesPagePhotosGridSkeleton,
 } from "@/app/components/trades/TradesPagePhotosGrid"
@@ -211,6 +212,108 @@ function TradesPageMainContent({
   const handleLoadMorePhotos = useCallback(() => {
     setPhotosVisibleCount((prev) => prev + TRADES_PAGE_PHOTOS_LOAD_MORE_STEP)
   }, [])
+
+  const masonryTradeItems = useMemo(() => {
+    return displayedTradeItems.map((item) => {
+      const trade =
+        item.kind === "copyGroup" ? item.representative : item.trade
+      const tradeId = String(trade.id ?? "")
+      const key = item.kind === "copyGroup" ? item.batchKey : tradeId
+      const isSelected = selectedTradeId === tradeId
+      return {
+        key,
+        id: tradeId ? `trade-${tradeId}` : undefined,
+        selected: isSelected,
+        children: (
+          <TradesPageTradeCard
+            trade={trade}
+            copyGroupMembers={
+              item.kind === "copyGroup" ? item.members : undefined
+            }
+            accountRow={accountById[String(trade.account_id ?? "")]}
+            accounts={Object.values(accountById)}
+            shareProfile={gateProfile}
+            attachedReel={tradeReelsByTradeId[tradeId] ?? null}
+            onOpenReplay={
+              onOpenTradeReplay ? () => onOpenTradeReplay(trade) : undefined
+            }
+            onEdit={onEditTrade}
+            onDelete={onDeleteTrade}
+            onSendClick={onSendTrade}
+            onAnalyze={onAnalyzeTrade}
+            onImageClick={onImageClick}
+            suppressScreenshot={
+              editingTradeId === tradeId || isSelected
+            }
+          />
+        ),
+      }
+    })
+  }, [
+    accountById,
+    displayedTradeItems,
+    editingTradeId,
+    gateProfile,
+    onAnalyzeTrade,
+    onDeleteTrade,
+    onEditTrade,
+    onImageClick,
+    onOpenTradeReplay,
+    onSendTrade,
+    selectedTradeId,
+    tradeReelsByTradeId,
+  ])
+
+  const masonrySkeletonItems = useMemo(
+    () =>
+      Array.from({ length: 6 }).map((_, i) => ({
+        key: `skeleton-${i}`,
+        children: <SkeletonTradesPageTradeCard />,
+      })),
+    []
+  )
+
+  const tradesListEmptyState = (
+    <EmptyState
+      title={
+        hasAnyTrades ? "No Trades Match Your Filters" : "No Trades Yet"
+      }
+      description={
+        hasAnyTrades
+          ? "Try adjusting your account, date range, or result filters to see more trades."
+          : "Start tracking your performance by logging your first trade."
+      }
+      action={
+        hasAnyTrades || !isNativeIos
+          ? undefined
+          : (
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenQuickInput}
+              className="tt-trades-action rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
+            >
+              Add Trade
+            </button>
+            <button
+              type="button"
+              onClick={onImportCsv}
+              className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/15"
+            >
+              Import CSV
+            </button>
+            <Link
+              href="/settings#broker-integrations"
+              className="rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-gray-100 transition hover:bg-white/10"
+            >
+              Connect Broker
+            </Link>
+          </div>
+        )
+      }
+      className="py-10"
+    />
+  )
 
   const performanceShareDisabled = !hasAnyTrades
 
@@ -465,13 +568,9 @@ function TradesPageMainContent({
             <div
               aria-busy="true"
               aria-label="Loading trades"
-              className={`w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2.5 ${
-                isNativeIos ? "mt-2" : "hidden md:grid mt-2.5"
-              }`}
+              className={isNativeIos ? "mt-2" : "hidden md:block mt-2.5"}
             >
-              {Array.from({ length: 6 }).map((_, i) => (
-                <SkeletonTradesPageTradeCard key={i} />
-              ))}
+              <TradesPageMasonryGrid items={masonrySkeletonItems} />
             </div>
           )}
         </>
@@ -527,101 +626,11 @@ function TradesPageMainContent({
               )}
             </div>
           ) : (
-            <div
-              className={`w-full grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2.5 ${
-                isNativeIos ? "mt-2" : "hidden md:grid mt-2.5"
-              }`}
-            >
-              {displayedTradeItems.length === 0 ? (
-                <div className="md:col-span-2">
-                  <EmptyState
-                    title={
-                      hasAnyTrades
-                        ? "No Trades Match Your Filters"
-                        : "No Trades Yet"
-                    }
-                    description={
-                      hasAnyTrades
-                        ? "Try adjusting your account, date range, or result filters to see more trades."
-                        : "Start tracking your performance by logging your first trade."
-                    }
-                    action={
-                      hasAnyTrades || !isNativeIos
-                        ? undefined
-                        : (
-                        <div className="flex flex-wrap items-center justify-center gap-3">
-                          <button
-                            type="button"
-                            onClick={onOpenQuickInput}
-                            className="tt-trades-action rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-                          >
-                            Add Trade
-                          </button>
-                          <button
-                            type="button"
-                            onClick={onImportCsv}
-                            className="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/15"
-                          >
-                            Import CSV
-                          </button>
-                          <Link
-                            href="/settings#broker-integrations"
-                            className="rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-gray-100 transition hover:bg-white/10"
-                          >
-                            Connect Broker
-                          </Link>
-                        </div>
-                      )
-                    }
-                    className="py-10"
-                  />
-                </div>
-              ) : (
-                displayedTradeItems.map((item) => {
-                  const trade =
-                    item.kind === "copyGroup" ? item.representative : item.trade
-                  const tradeId = String(trade.id ?? "")
-                  const isSelected = selectedTradeId === tradeId
-                  return (
-                    <div
-                      key={
-                        item.kind === "copyGroup" ? item.batchKey : tradeId
-                      }
-                      id={tradeId ? `trade-${tradeId}` : undefined}
-                      className={
-                        isSelected
-                          ? "rounded-xl ring-2 ring-blue-400/80"
-                          : undefined
-                      }
-                    >
-                      <TradesPageTradeCard
-                        trade={trade}
-                        copyGroupMembers={
-                          item.kind === "copyGroup" ? item.members : undefined
-                        }
-                        accountRow={accountById[String(trade.account_id ?? "")]}
-                        accounts={Object.values(accountById)}
-                        shareProfile={gateProfile}
-                        attachedReel={tradeReelsByTradeId[tradeId] ?? null}
-                        onOpenReplay={
-                          onOpenTradeReplay
-                            ? () => onOpenTradeReplay(trade)
-                            : undefined
-                        }
-                        onEdit={onEditTrade}
-                        onDelete={onDeleteTrade}
-                        onSendClick={onSendTrade}
-                        onAnalyze={onAnalyzeTrade}
-                        onImageClick={onImageClick}
-                        suppressScreenshot={
-                          editingTradeId === tradeId || isSelected
-                        }
-                      />
-                    </div>
-                  )
-                })
-              )}
-            </div>
+            <TradesPageMasonryGrid
+              items={masonryTradeItems}
+              className={isNativeIos ? "mt-2" : "hidden md:block mt-2.5"}
+              emptyState={tradesListEmptyState}
+            />
           )}
 
           {showPhotosLayout ? (

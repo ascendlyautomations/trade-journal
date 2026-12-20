@@ -9,6 +9,7 @@ import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import ScorecardCombinedHeroCard from "./ScorecardCombinedHeroCard"
 import ScorecardRulesComplianceSection from "./ScorecardRulesComplianceSection"
 import ScorecardRulesScopeToolbar from "./ScorecardRulesScopeToolbar"
+import MobileWebScorecardScopeToolbar from "@/app/components/mobile/scorecard/MobileWebScorecardScopeToolbar"
 import ScorecardTradingScorecardEmpty, {
   resolveScorecardEmptyVariant,
 } from "./ScorecardTradingScorecardEmpty"
@@ -67,6 +68,13 @@ export default function ScorecardRulesPageView({
 
   return (
     <div className="tt-scorecard-v2-page-stack min-w-0" data-testid="scorecard.detail">
+      <MobileWebScorecardScopeToolbar
+        scopeFilters={scopeFilters}
+        onScopeChange={onScopeChange}
+        scopeLabel={scopeLabel}
+        accounts={accounts}
+        copyGroups={copyGroups}
+      />
       <ScorecardRulesScopeToolbar
         scopeFilters={scopeFilters}
         onScopeChange={onScopeChange}

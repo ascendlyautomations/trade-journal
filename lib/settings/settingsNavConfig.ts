@@ -56,7 +56,7 @@ const PANEL_META: Record<
   },
   appearance: {
     label: "Appearance",
-    description: "Dark, light, or TradeTraxs OG",
+    description: "Dark, light, OG, or custom colors",
   },
   "trading-accounts": {
     label: "Trading Accounts",
@@ -75,8 +75,8 @@ const PANEL_META: Record<
     description: "Plan, billing, and Pro access",
   },
   affiliate: {
-    label: "Affiliate Program",
-    description: "Referrals, links, and earnings",
+    label: "Affiliate Dashboard",
+    description: "Referrals, earnings, and payout setup",
   },
   vault: {
     label: "Vault",
@@ -108,6 +108,7 @@ export const SETTINGS_V2_NAV_SECTIONS: SettingsNavSection[] = [
       panel("profile"),
       panel("account"),
       panel("privacy"),
+      panel("subscription"),
       panel("notifications"),
       panel("appearance"),
     ],
@@ -122,14 +123,9 @@ export const SETTINGS_V2_NAV_SECTIONS: SettingsNavSection[] = [
     ],
   },
   {
-    id: "membership",
-    title: "Membership",
-    items: [panel("subscription"), panel("affiliate")],
-  },
-  {
     id: "personal",
     title: "Personal",
-    items: [panel("vault"), panel("story-archive")],
+    items: [panel("vault"), panel("story-archive"), panel("affiliate")],
   },
   {
     id: "support",
@@ -157,6 +153,11 @@ export function getSettingsPanelMeta(tab: SettingsTabId): SettingsNavPanelItem {
   return panel(tab)
 }
 
+/** Desktop / mobile app chrome: `Settings - Profile`, etc. */
+export function settingsGlobalHeaderTitleForTab(tab: SettingsTabId): string {
+  return `Settings - ${settingsSectionTitleForTab(tab)}`
+}
+
 export function settingsSectionTitleForTab(tab: SettingsTabId): string {
   if (tab === "notifications") {
     return (
@@ -174,7 +175,35 @@ export function settingsSectionDescriptionForTab(tab: SettingsTabId): string {
   return PANEL_META[tab].description
 }
 
-/** Broker integrations and trading accounts benefit from a wider main column. */
+export type SettingsMainWidthTier = "comfortable" | "wide" | "full"
+
+/** Responsive main-column width for settings content (nav unchanged). */
+export function settingsMainPanelWidthTier(
+  tab: SettingsTabId
+): SettingsMainWidthTier {
+  switch (tab) {
+    case "broker-integrations":
+    case "trading-accounts":
+      return "full"
+    case "profile":
+    case "privacy":
+    case "notifications":
+    case "trading-analytics":
+    case "subscription":
+    case "affiliate":
+    case "vault":
+    case "story-archive":
+      return "wide"
+    default:
+      return "comfortable"
+  }
+}
+
+/** @deprecated Use `settingsMainPanelWidthTier` — true when not comfortable-only. */
 export function settingsMainPanelUsesWideLayout(tab: SettingsTabId): boolean {
-  return tab === "broker-integrations" || tab === "trading-accounts"
+  return settingsMainPanelWidthTier(tab) !== "comfortable"
+}
+
+export function settingsMainPanelWidthClass(_tab: SettingsTabId): string {
+  return "tt-settings-v2-main--fluid"
 }

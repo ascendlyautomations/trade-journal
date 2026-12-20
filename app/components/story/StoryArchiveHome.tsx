@@ -12,6 +12,7 @@ import { deleteStoryById } from "@/lib/activeStories"
 import StoryFrame from "@/app/components/feed/StoryFrame"
 import type { StoryBarProfile } from "@/app/components/feed/FeedStoriesBar"
 import { useUserProfile } from "@/lib/useUserProfile"
+import { SETTINGS_V2_BODY_MUTED } from "@/app/components/settings/settingsV2Chrome"
 
 export default function StoryArchiveHome() {
   const { profile } = useUserProfile()
@@ -69,12 +70,12 @@ export default function StoryArchiveHome() {
   }, [loadArchive, openStory])
 
   if (loading) {
-    return <p className="text-sm text-gray-400">Loading story archive…</p>
+    return <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>Loading story archive…</p>
   }
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-gray-400">
+      <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>
         Expired stories you have not deleted will appear here.
       </p>
     )
@@ -82,7 +83,7 @@ export default function StoryArchiveHome() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-400">
+      <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>
         Stories older than 24 hours. Only you can view these.
       </p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
@@ -95,7 +96,7 @@ export default function StoryArchiveHome() {
             <button
               key={row.id}
               type="button"
-              className="relative aspect-[9/16] overflow-hidden rounded-lg bg-white/10 ring-1 ring-white/15"
+              className="tt-settings-v2-story-thumb relative aspect-[9/16] overflow-hidden"
               onClick={() => void openViewer(row)}
             >
               {thumb ? (

@@ -124,31 +124,33 @@ export default function CalendarV2Toolbar({
       </div>
 
       <div className="tt-calendar-v2-filters-row mt-3 flex w-full min-w-0 flex-wrap items-stretch gap-2 lg:flex-nowrap">
-        <TradeAccountPicker
-          accounts={[]}
-          filterLayout="v2"
-          filterValue={accountFilter}
-          onFilterChange={onAccountFilterChange}
-          filterOptions={accountOptions}
-          filterPlaceholder="All Accounts"
-          isPro={isPro}
-          copyGroups={copyGroups}
-          onPickerOpen={onAccountPickerOpen}
-          className="tt-calendar-v2-account-picker min-w-0 flex-[1_1_12rem] basis-36 lg:min-w-[11rem]"
-        />
-        <CustomSelect
-          value={selectedMode}
-          onChange={onModeChange}
-          className="tt-calendar-v2-mode-select w-[7.25rem] shrink-0 sm:w-[7.75rem]"
-          triggerClassName="tt-trades-v2-toolbar-select tt-calendar-v2-select-trigger !max-w-none"
-          menuClassName="tt-trades-v2-portaled-menu fixed z-[10070] max-h-60 overflow-x-hidden overflow-y-auto rounded-lg shadow-lg"
-          placeholder="All Modes"
-          options={[...MODE_OPTIONS]}
-        />
+        <div className="hidden min-w-0 flex-[1_1_12rem] basis-36 flex-wrap items-stretch gap-2 md:flex lg:min-w-[11rem] lg:flex-nowrap">
+          <TradeAccountPicker
+            accounts={[]}
+            filterLayout="v2"
+            filterValue={accountFilter}
+            onFilterChange={onAccountFilterChange}
+            filterOptions={accountOptions}
+            filterPlaceholder="All Accounts"
+            isPro={isPro}
+            copyGroups={copyGroups}
+            onPickerOpen={onAccountPickerOpen}
+            className="tt-calendar-v2-account-picker min-w-0 flex-1"
+          />
+          <CustomSelect
+            value={selectedMode}
+            onChange={onModeChange}
+            className="tt-calendar-v2-mode-select w-[7.25rem] shrink-0 sm:w-[7.75rem]"
+            triggerClassName="tt-trades-v2-toolbar-select tt-calendar-v2-select-trigger !max-w-none"
+            menuClassName="tt-trades-v2-portaled-menu fixed z-[10070] max-h-60 overflow-x-hidden overflow-y-auto rounded-lg shadow-lg"
+            placeholder="All Modes"
+            options={[...MODE_OPTIONS]}
+          />
+        </div>
         <ScopeToggle
           calendarScope={calendarScope}
           onCalendarScopeChange={onCalendarScopeChange}
-          className="shrink-0"
+          className="ml-auto shrink-0 md:ml-0"
         />
       </div>
     </header>

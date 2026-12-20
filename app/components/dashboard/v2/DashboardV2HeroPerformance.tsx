@@ -11,6 +11,8 @@ import {
 } from "@/lib/dashboardDailyRecordsDisplay"
 import { formatHoldDurationSeconds } from "@/lib/tradeTimingDisplay"
 import type { HoldTimeStats } from "@/lib/dashboardHoldTimeStats"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
+import { metricStatisticValueClass } from "@/lib/financialPresentation"
 import {
   dashV2Card,
   dashV2Label,
@@ -72,7 +74,14 @@ function PrimaryMetric({
   return (
     <div className="flex flex-col gap-0.5 rounded-[var(--tt-radius-md)] bg-[color:var(--tt-surface-nested)] px-2.5 py-2">
       <span className={dashV2Label}>{label}</span>
-      <span className={`tt-dash-v2-metric-primary ${tone ?? ""}`}>{value}</span>
+      <span
+        className={`tt-dash-v2-metric-primary ${tone ?? metricStatisticValueClass()}`}
+        data-testid={
+          label === "Profit factor" ? "dashboard.profit-factor-value" : undefined
+        }
+      >
+        {value}
+      </span>
     </div>
   )
 }
@@ -134,14 +143,7 @@ export default function DashboardV2HeroPerformance({
     formatCurrency
   )
 
-  const pfTone =
-    profitFactor == null
-      ? ""
-      : profitFactor >= 1
-        ? dashV2SignedPnlClass(1)
-        : profitFactor > 0
-          ? dashV2SignedPnlClass(-1)
-          : ""
+  // Profit factor is a ratio statistic, not signed P/L — keep primary metric styling.
 
   const holdLabel = (seconds: number | null) => {
     if (seconds == null) return "—"
@@ -158,9 +160,10 @@ export default function DashboardV2HeroPerformance({
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className={dashV2SectionTitle}>Net P&amp;L</p>
-            <p className={`tt-v2-metric ${dashV2SignedPnlClass(totalPnL)}`}>
-              {formatCurrency(totalPnL)}
-            </p>
+            <SignedFinancialText
+              value={totalPnL}
+              className="tt-v2-metric text-[length:var(--tt-font-kpi,1.375rem)] font-[number:var(--tt-weight-semibold)]"
+            />
             <p className={`mt-0.5 ${dashV2Label}`}>{timeframeLabel}</p>
           </div>
           {canConfigureDrawdown && onOpenDrawdownSettings ? (
@@ -201,7 +204,6 @@ export default function DashboardV2HeroPerformance({
           <PrimaryMetric
             label="Profit factor"
             value={formatProfitFactor(profitFactor)}
-            tone={pfTone}
           />
           <PrimaryMetric
             label="Expectancy"
@@ -221,7 +223,11 @@ export default function DashboardV2HeroPerformance({
               <DetailMetric label="Best trade" value={formatCurrency(bestTrade)} tone={dashV2SignedPnlClass(bestTrade)} />
               <DetailMetric label="Biggest loss" value={formatCurrency(biggestLoss)} tone={dashV2SignedPnlClass(biggestLoss)} />
               {showDrawdown ? (
-                <DetailMetric label="Max drawdown" value={formatCurrency(maxDrawdown)} tone="text-[color:var(--tt-negative)]" />
+                <DetailMetric
+                  label="Max drawdown"
+                  value={formatCurrency(maxDrawdown)}
+                  tone={dashV2SignedPnlClass(maxDrawdown)}
+                />
               ) : null}
               <DetailMetric
                 label="Worst day"

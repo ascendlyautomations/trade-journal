@@ -49,7 +49,7 @@ export default function MobileWebCalendarMonthSummary({
 
   return (
     <section
-      className={`${MOBILE_WEB_CARD_CLASS} mt-3 px-2 py-3 md:hidden`}
+      className={`${MOBILE_WEB_CARD_CLASS} mt-3 px-2 py-3 lg:hidden`}
       aria-label="Month summary"
     >
       <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted,#57606a)]">

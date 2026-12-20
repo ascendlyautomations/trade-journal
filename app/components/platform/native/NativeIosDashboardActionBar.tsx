@@ -3,11 +3,13 @@
 import PlatformPageHeader, {
   NATIVE_IOS_PAGE_HEADER_ACTION_CLASS,
 } from "@/app/components/platform/PlatformPageHeader"
+import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import TradeAccountPicker from "@/app/components/TradeAccountPicker"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import PlatformDashboardCalendarButton from "@/app/components/platform/PlatformDashboardCalendarButton"
 import PlatformDashboardTradesButton from "@/app/components/platform/PlatformDashboardTradesButton"
 import { hapticLight } from "@/lib/nativeHaptics"
+import { MOBILE_WEB_DASHBOARD_TOOLBAR_ACTION_CLASS } from "@/lib/mobileWebDashboardToolbar"
 
 type NativeIosDashboardActionBarProps = {
   accounts: Array<{ value: string; label: string; accountType?: string | null }>
@@ -18,6 +20,7 @@ type NativeIosDashboardActionBarProps = {
   onOpenQuickInput: () => void
   onOpenFilters: () => void
   onAccountPickerOpen?: () => void
+  shellNavUnreadCount?: number
 }
 
 /**
@@ -34,11 +37,20 @@ export default function NativeIosDashboardActionBar({
   onOpenQuickInput: _onOpenQuickInput,
   onOpenFilters,
   onAccountPickerOpen,
+  shellNavUnreadCount = 0,
 }: NativeIosDashboardActionBarProps) {
+  const { isNativeIos } = usePlatformPresentation()
+  const filterActionClass = isNativeIos
+    ? NATIVE_IOS_PAGE_HEADER_ACTION_CLASS
+    : MOBILE_WEB_DASHBOARD_TOOLBAR_ACTION_CLASS
+
   return (
     <PlatformPageHeader
+      shellNavActions={!isNativeIos}
+      shellNavBell={!isNativeIos}
+      shellNavUnreadCount={shellNavUnreadCount}
       leftContent={
-        <div className="min-w-0 w-full max-w-[min(100%,19rem)]">
+        <div className="min-w-0 w-full max-w-[min(100%,14rem)] flex-1">
           <TradeAccountPicker
             accounts={[]}
             isPro={isPro}
@@ -55,8 +67,6 @@ export default function NativeIosDashboardActionBar({
       }
       rightActions={
         <>
-          <PlatformDashboardCalendarButton />
-          <PlatformDashboardTradesButton />
           <button
             type="button"
             onClick={() => {
@@ -64,7 +74,7 @@ export default function NativeIosDashboardActionBar({
               onOpenFilters()
             }}
             aria-label="Filters"
-            className={NATIVE_IOS_PAGE_HEADER_ACTION_CLASS}
+            className={filterActionClass}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -89,6 +99,8 @@ export default function NativeIosDashboardActionBar({
               <line x1="18" x2="22" y1="16" y2="16" />
             </svg>
           </button>
+          <PlatformDashboardCalendarButton />
+          <PlatformDashboardTradesButton />
         </>
       }
     />

@@ -1,6 +1,8 @@
 "use client"
 
 import { formatDecimal, formatRR } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
+import { formatCurrency } from "@/lib/formatCurrency"
 import { memo, useMemo } from "react"
 
 type ProfileOverviewStatsProps = {
@@ -130,13 +132,21 @@ function ProfileOverviewStats({
         {items.map((item) => (
           <li key={item.key} className="tt-profile-v2-stat-item">
             <p className="tt-profile-v2-stat-label">{item.label}</p>
-            <p
-              className="tt-profile-v2-stat-value"
-              data-sentiment={item.sentiment}
-              data-state={item.state}
-            >
-              {item.display}
-            </p>
+            {item.key === "pnl" ? (
+              <SignedFinancialText
+                value={visible ? totalPnl : null}
+                format={formatCurrency}
+                className="tt-profile-v2-stat-value"
+              />
+            ) : (
+              <p
+                className="tt-profile-v2-stat-value"
+                data-sentiment={item.sentiment}
+                data-state={item.state}
+              >
+                {item.display}
+              </p>
+            )}
           </li>
         ))}
       </ul>

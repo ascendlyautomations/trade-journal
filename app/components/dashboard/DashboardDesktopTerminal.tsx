@@ -103,9 +103,9 @@ export type DashboardDesktopTerminalProps = {
 }
 
 function pnlClass(value: number) {
-  if (value > 0) return "text-green-400"
-  if (value < 0) return "text-red-400"
-  return "text-white"
+  if (value > 0) return "text-[color:var(--tt-positive)]"
+  if (value < 0) return "text-[color:var(--tt-negative)]"
+  return "text-[color:var(--tt-text)]"
 }
 
 function barTone(value: number) {
@@ -137,7 +137,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
 function MetricLine({
   label,
   value,
-  valueClassName = "text-white",
+  valueClassName = "tt-dash-value",
   valueTitle,
 }: {
   label: string
@@ -199,8 +199,8 @@ function HBar({
   return (
     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3">
       <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-gray-200">{label}</p>
-        {detail ? <p className="truncate text-[11px] text-gray-400">{detail}</p> : null}
+        <p className="tt-dash-label truncate text-xs font-medium">{label}</p>
+        {detail ? <p className="tt-dash-label truncate text-[11px] opacity-80">{detail}</p> : null}
       </div>
       <div className="h-2.5 overflow-hidden rounded-full bg-black/20">
         <div
@@ -209,7 +209,7 @@ function HBar({
         />
       </div>
       <span
-        className={`text-sm font-semibold tabular-nums ${neutral ? "text-white" : pnlClass(amount)}`}
+        className={`text-sm font-semibold tabular-nums ${neutral ? "text-[color:var(--tt-text)]" : pnlClass(amount)}`}
       >
         {valueLabel}
       </span>
@@ -272,10 +272,10 @@ function WinLossRing({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xl font-semibold tabular-nums text-white">
+          <span className="tt-dash-value text-xl tabular-nums">
             {winRate.toFixed(0)}%
           </span>
-          <span className="text-[10px] uppercase tracking-wide text-gray-400">
+          <span className="tt-dash-label text-[10px] uppercase tracking-wide">
             Win rate
           </span>
         </div>
@@ -283,11 +283,11 @@ function WinLossRing({
       <div className="min-w-0 flex-1 space-y-2">
         <p className="flex items-center justify-between text-sm">
           <span className="text-gray-300">Wins</span>
-          <span className="font-semibold tabular-nums text-green-400">{winCount}</span>
+          <span className="font-semibold tabular-nums text-[color:var(--tt-positive)]">{winCount}</span>
         </p>
         <p className="flex items-center justify-between text-sm">
           <span className="text-gray-300">Losses</span>
-          <span className="font-semibold tabular-nums text-red-400">{lossCount}</span>
+          <span className="font-semibold tabular-nums text-[color:var(--tt-negative)]">{lossCount}</span>
         </p>
       </div>
     </div>
@@ -389,7 +389,7 @@ export default function DashboardDesktopTerminal({
           <SectionTitle>Trading Insights</SectionTitle>
           <div className="tt-dash-2">
             <Panel>
-              <p className="mb-3 text-sm font-semibold text-white">Long vs. Short Performance</p>
+              <p className="tt-dash-section-title mb-3">Long vs. Short Performance</p>
               <div className="space-y-4">
                 <HBar
                   label="Long"
@@ -420,9 +420,7 @@ export default function DashboardDesktopTerminal({
               </div>
             </Panel>
             <Panel>
-              <p className="mb-3 text-sm font-semibold text-white">
-                Trading Session Performance
-              </p>
+              <p className="tt-dash-section-title mb-3">Trading Session Performance</p>
               {showSessions ? (
                 v2ChartsMosaic && sessionPieData.length > 0 ? (
                   <DashboardSessionV2MosaicBody
@@ -464,9 +462,7 @@ export default function DashboardDesktopTerminal({
       <div>
         <SectionTitle>Weekdays</SectionTitle>
         <Panel>
-          <p className="mb-3 text-sm font-semibold text-white md:text-[color:var(--tt-text)]">
-            Performance by Weekday
-          </p>
+          <p className="tt-dash-section-title mb-3">Performance by Weekday</p>
           <DashboardWeekdayHeatmap
             points={weekdayHeatmap.points}
             hasActivity={weekdayHeatmap.hasActivity}
@@ -484,7 +480,7 @@ export default function DashboardDesktopTerminal({
             <SectionTitle>Performance Breakdown</SectionTitle>
             <div className="tt-dash-3">
               <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Win / Loss</p>
+                <p className="tt-dash-section-title mb-3">Win / Loss</p>
                 <WinLossRing
                   winRate={winRate}
                   winCount={winCount}
@@ -492,7 +488,7 @@ export default function DashboardDesktopTerminal({
                 />
               </Panel>
               <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Long / Short</p>
+                <p className="tt-dash-section-title mb-3">Long / Short</p>
                 <div className="space-y-4">
                   <HBar
                     label="Long"
@@ -523,7 +519,7 @@ export default function DashboardDesktopTerminal({
                 </div>
               </Panel>
               <Panel>
-                <p className="mb-3 text-sm font-semibold text-white">Average Win / Loss</p>
+                <p className="tt-dash-section-title mb-3">Average Win / Loss</p>
                 <div className="space-y-4">
                   <HBar
                     label="Avg Win"
@@ -555,7 +551,7 @@ export default function DashboardDesktopTerminal({
                       : "tt-dash-span-2"
                   }
                 >
-                  <p className="mb-2 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                  <p className="tt-dash-section-title mb-2 text-[length:var(--tt-font-body)]">
                     Performance by Session
                   </p>
                   {v2ChartsMosaic && sessionPieData.length > 0 ? (
@@ -591,7 +587,7 @@ export default function DashboardDesktopTerminal({
               ) : null}
               {v2ChartsMosaic ? (
                 <Panel className="tt-dash-v2-hour-panel flex h-full min-h-0 flex-col">
-                  <p className="mb-2 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                  <p className="tt-dash-section-title mb-2 text-[length:var(--tt-font-body)]">
                     Performance by Hour
                   </p>
                   {hourData ? (
@@ -611,9 +607,7 @@ export default function DashboardDesktopTerminal({
                 <SectionTitle>Trading Hours</SectionTitle>
                 <div className="tt-dash-2">
                   <Panel className="tt-dash-span-2">
-                    <p className="mb-2 text-sm font-semibold text-white md:text-[color:var(--tt-text)]">
-                      Performance by Hour
-                    </p>
+                    <p className="tt-dash-section-title mb-2">Performance by Hour</p>
                     {hourData ? (
                       <DashboardHourTimeline
                         summary={hourData}
@@ -636,7 +630,7 @@ export default function DashboardDesktopTerminal({
                     : "tt-dash-span-2"
                 }
               >
-                <p className="mb-3 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                <p className="tt-dash-section-title mb-3 text-[length:var(--tt-font-body)]">
                   Hold Time
                 </p>
                 {v2ChartsMosaic ? (
@@ -666,7 +660,7 @@ export default function DashboardDesktopTerminal({
               </Panel>
               {v2ChartsMosaic ? (
                 <Panel className="flex h-full min-h-0 flex-col overflow-x-auto">
-                  <p className="mb-3 text-[length:var(--tt-font-body)] font-semibold text-white md:text-[color:var(--tt-text)]">
+                  <p className="tt-dash-section-title mb-3 text-[length:var(--tt-font-body)]">
                     Symbol Performance
                   </p>
                   <DashboardAnalytics
@@ -699,7 +693,7 @@ export default function DashboardDesktopTerminal({
 
       <div className="tt-dash-hero">
         <Panel className="flex flex-col">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--tt-text-secondary)]">
             Performance
           </p>
           <p className={`mt-2 text-4xl font-semibold tabular-nums tracking-tight ${pnlClass(totalPnL)}`}>
@@ -716,12 +710,12 @@ export default function DashboardDesktopTerminal({
               value={formatProfitFactor(profitFactor)}
               valueClassName={
                 profitFactor == null
-                  ? "text-white"
+                  ? "tt-dash-value"
                   : profitFactor >= 1
-                    ? "text-green-400"
+                    ? "text-[color:var(--tt-positive)]"
                     : profitFactor > 0
-                      ? "text-red-400"
-                      : "text-white"
+                      ? "text-[color:var(--tt-negative)]"
+                      : "tt-dash-value"
               }
             />
             <MetricLine label="Avg RR" value={formatRR(avgRR)} />
@@ -744,7 +738,7 @@ export default function DashboardDesktopTerminal({
                   <MetricLine
                     label="Max Drawdown"
                     value={formatCurrency(maxDrawdown)}
-                    valueClassName="text-red-400"
+                    valueClassName="text-[color:var(--tt-negative)]"
                   />
                 ) : null}
                 <MetricLine
@@ -767,12 +761,12 @@ export default function DashboardDesktopTerminal({
                 <MetricLine
                   label="Average Winning Trade"
                   value={formatCurrency(avgWin)}
-                  valueClassName={avgWin > 0 ? "text-green-400" : "text-white"}
+                  valueClassName={avgWin > 0 ? "text-[color:var(--tt-positive)]" : "tt-dash-value"}
                 />
                 <MetricLine
                   label="Average Losing Trade"
                   value={formatCurrency(avgLoss)}
-                  valueClassName={avgLoss < 0 ? "text-red-400" : "text-white"}
+                  valueClassName={avgLoss < 0 ? "text-[color:var(--tt-negative)]" : "tt-dash-value"}
                 />
                 <MetricLine
                   label="Best Trade"
@@ -794,10 +788,10 @@ export default function DashboardDesktopTerminal({
                   }
                   valueClassName={
                     streakData?.currentType === "win"
-                      ? "text-green-400"
+                      ? "text-[color:var(--tt-positive)]"
                       : streakData?.currentType === "loss"
-                        ? "text-red-400"
-                        : "text-white"
+                        ? "text-[color:var(--tt-negative)]"
+                        : "tt-dash-value"
                   }
                 />
                 <MetricLine
@@ -849,12 +843,12 @@ export default function DashboardDesktopTerminal({
           <KpiCell
             label="Avg Win"
             value={formatCurrency(avgWin)}
-            valueClassName="text-lg font-semibold tabular-nums text-green-400"
+            valueClassName="text-lg font-semibold tabular-nums text-[color:var(--tt-positive)]"
           />
           <KpiCell
             label="Avg Loss"
             value={formatCurrency(avgLoss)}
-            valueClassName="text-lg font-semibold tabular-nums text-red-400"
+            valueClassName="text-lg font-semibold tabular-nums text-[color:var(--tt-negative)]"
           />
           <KpiCell
             label="Avg Hold"
@@ -863,7 +857,7 @@ export default function DashboardDesktopTerminal({
           <KpiCell
             label="Worst Trade"
             value={formatCurrency(biggestLoss)}
-            valueClassName="text-lg font-semibold tabular-nums text-red-400"
+            valueClassName="text-lg font-semibold tabular-nums text-[color:var(--tt-negative)]"
           />
           <KpiCell
             label="Worst Day"
@@ -881,9 +875,9 @@ export default function DashboardDesktopTerminal({
               value={`${streakData.currentStreak} ${streakData.currentType ?? ""}`.trim()}
               valueClassName={
                 streakData.currentType === "win"
-                  ? "text-lg font-semibold tabular-nums text-green-400"
+                  ? "text-lg font-semibold tabular-nums text-[color:var(--tt-positive)]"
                   : streakData.currentType === "loss"
-                    ? "text-lg font-semibold tabular-nums text-red-400"
+                    ? "text-lg font-semibold tabular-nums text-[color:var(--tt-negative)]"
                     : "tt-dash-value"
               }
             />

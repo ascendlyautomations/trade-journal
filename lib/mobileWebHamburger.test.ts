@@ -10,13 +10,24 @@ describe("resolveMobileWebHamburgerSection", () => {
     assert.equal(resolveMobileWebHamburgerSection("/create/story"), "create")
   })
 
-  it("maps desktop Analytics destinations", () => {
-    assert.equal(resolveMobileWebHamburgerSection("/calendar"), "analytics")
-    assert.equal(resolveMobileWebHamburgerSection("/analytics/propfirm"), "analytics")
-    assert.equal(resolveMobileWebHamburgerSection("/analyst"), "analytics")
-    assert.equal(resolveMobileWebHamburgerSection("/achievements"), "analytics")
-    assert.equal(resolveMobileWebHamburgerSection("/backtest"), "analytics")
-    assert.equal(resolveMobileWebHamburgerSection("/streaks"), "analytics")
+  it("maps journal destinations", () => {
+    assert.equal(resolveMobileWebHamburgerSection("/dashboard"), "journal")
+    assert.equal(resolveMobileWebHamburgerSection("/trades"), "journal")
+    assert.equal(resolveMobileWebHamburgerSection("/trade/abc"), "journal")
+    assert.equal(resolveMobileWebHamburgerSection("/calendar"), "journal")
+    assert.equal(resolveMobileWebHamburgerSection("/scorecard"), "journal")
+    assert.equal(resolveMobileWebHamburgerSection("/psychology/analytics"), "journal")
+    assert.equal(resolveMobileWebHamburgerSection("/check-in-history"), "journal")
+  })
+
+  it("maps trading tools and progress destinations", () => {
+    assert.equal(resolveMobileWebHamburgerSection("/analytics/propfirm"), "trading-tools")
+    assert.equal(resolveMobileWebHamburgerSection("/analyst"), "trading-tools")
+    assert.equal(resolveMobileWebHamburgerSection("/withdrawals"), "trading-tools")
+    assert.equal(resolveMobileWebHamburgerSection("/backtest"), "trading-tools")
+    assert.equal(resolveMobileWebHamburgerSection("/vault"), "trading-tools")
+    assert.equal(resolveMobileWebHamburgerSection("/achievements"), "progress")
+    assert.equal(resolveMobileWebHamburgerSection("/streaks"), "progress")
   })
 
   it("maps desktop Community destinations and room paths", () => {
@@ -37,9 +48,7 @@ describe("resolveMobileWebHamburgerSection", () => {
     assert.equal(resolveMobileWebHamburgerSection("/feature-requests"), "support")
   })
 
-  it("leaves desktop primary destinations unsectioned", () => {
-    assert.equal(resolveMobileWebHamburgerSection("/dashboard"), null)
-    assert.equal(resolveMobileWebHamburgerSection("/trades"), null)
+  it("leaves primary tab roots unsectioned", () => {
     assert.equal(resolveMobileWebHamburgerSection("/feed"), null)
     assert.equal(resolveMobileWebHamburgerSection("/profile/ada"), null)
     assert.equal(resolveMobileWebHamburgerSection("/messages"), null)

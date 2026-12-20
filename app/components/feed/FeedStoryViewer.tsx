@@ -71,13 +71,13 @@ function subscribePhoneWebMedia(onChange: () => void) {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return () => {}
   }
-  const media = window.matchMedia("(max-width: 767px)")
+  const media = window.matchMedia("(max-width: 1023px)")
   media.addEventListener("change", onChange)
   return () => media.removeEventListener("change", onChange)
 }
 
 const STORY_FRAME_HEIGHT =
-  "h-[calc(100dvh-var(--navbar-height,4rem)-2rem)] max-h-[calc(100dvh-var(--navbar-height,4rem)-2rem)] sm:h-[min(700px,calc(100dvh-var(--navbar-height,4rem)-2rem))]"
+  "h-[calc(100dvh-var(--app-header-offset,4rem)-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1rem)] max-h-[calc(100dvh-var(--app-header-offset,4rem)-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-1rem)] lg:h-[min(700px,calc(100dvh-var(--app-header-offset,4rem)-2rem))]"
 
 function ChevronLeftIcon({ className }: { className?: string }) {
   return (
@@ -110,7 +110,7 @@ function ChevronRightIcon({ className }: { className?: string }) {
 }
 
 const userNavButtonClass =
-  "flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-black/40 backdrop-blur-sm transition duration-200 hover:scale-[1.02] hover:border-white/30 hover:bg-white/15 active:scale-95 disabled:pointer-events-none disabled:opacity-30 md:px-4 md:py-2.5"
+  "flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-black/40 backdrop-blur-sm transition duration-200 hover:scale-[1.02] hover:border-white/30 hover:bg-white/15 active:scale-95 disabled:pointer-events-none disabled:opacity-30 lg:px-4 lg:py-2.5"
 
 function NeighborStoryPreview({
   profile,
@@ -130,7 +130,7 @@ function NeighborStoryPreview({
       type="button"
       onClick={onClick}
       aria-label={`View ${username}'s story`}
-      className={`group relative hidden ${STORY_FRAME_HEIGHT} w-[100px] shrink-0 overflow-hidden rounded-xl border border-white/10 opacity-60 transition duration-300 hover:opacity-80 md:block lg:w-[120px] ${
+      className={`group relative hidden ${STORY_FRAME_HEIGHT} w-[100px] shrink-0 overflow-hidden rounded-xl border border-white/10 opacity-60 transition duration-300 hover:opacity-80 lg:block lg:w-[120px] ${
         side === "prev" ? "origin-right scale-[0.88]" : "origin-left scale-[0.88]"
       }`}
     >
@@ -425,7 +425,7 @@ function FeedStoryViewer({
   return (
     <>
       <div
-        className={`tt-feed-v2-story-viewer fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9999] flex items-start justify-center bg-black/90 px-2 pt-4 pb-[max(1rem,var(--safe-area-bottom))] backdrop-blur-sm md:px-6 md:pt-5`}
+        className={`tt-feed-v2-story-viewer fixed inset-x-0 bottom-0 ${NAVBAR_HEIGHT_CLASS} z-[9999] flex items-start justify-center bg-black/90 px-2 pt-4 pb-[max(1rem,var(--safe-area-bottom))] backdrop-blur-sm lg:px-6 lg:pt-5`}
         role="dialog"
         aria-modal="true"
         aria-label="Stories"
@@ -436,7 +436,7 @@ function FeedStoryViewer({
             aria-label="Previous user's story"
             onClick={onPrevUser}
             disabled={!allowPrevUser}
-            className={`absolute left-2 top-1/2 z-[10003] -translate-y-1/2 md:left-4 ${userNavButtonClass}`}
+            className={`absolute left-2 top-1/2 z-[10003] -translate-y-1/2 lg:left-4 ${userNavButtonClass}`}
           >
             <ChevronLeftIcon className="h-5 w-5" />
             <span className="hidden sm:inline">Previous</span>
@@ -449,14 +449,14 @@ function FeedStoryViewer({
             aria-label="Next user's story"
             onClick={onNextUser}
             disabled={!allowNextUser}
-            className={`absolute right-2 top-1/2 z-[10003] -translate-y-1/2 md:right-4 ${userNavButtonClass}`}
+            className={`absolute right-2 top-1/2 z-[10003] -translate-y-1/2 lg:right-4 ${userNavButtonClass}`}
           >
             <span className="hidden sm:inline">Next</span>
             <ChevronRightIcon className="h-5 w-5" />
           </button>
         ) : null}
 
-        <div className="flex max-w-[min(100vw,920px)] items-center justify-center gap-2 md:gap-4">
+        <div className="flex max-w-[min(100vw,920px)] items-center justify-center gap-2 lg:gap-4">
           {crossAuthor && prevProfile ? (
             <NeighborStoryPreview
               profile={prevProfile}
@@ -465,7 +465,7 @@ function FeedStoryViewer({
               side="prev"
             />
           ) : (
-            <div className="hidden w-[100px] shrink-0 md:block lg:w-[120px]" aria-hidden />
+            <div className="hidden w-[100px] shrink-0 lg:block lg:w-[120px]" aria-hidden />
           )}
 
           <StoryFrame
@@ -553,7 +553,7 @@ function FeedStoryViewer({
               side="next"
             />
           ) : (
-            <div className="hidden w-[100px] shrink-0 md:block lg:w-[120px]" aria-hidden />
+            <div className="hidden w-[100px] shrink-0 lg:block lg:w-[120px]" aria-hidden />
           )}
         </div>
       </div>

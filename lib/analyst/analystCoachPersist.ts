@@ -1,7 +1,6 @@
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import type { AnalystChatMessage } from "@/app/components/analyst/AnalystMessageThread"
-
-const INITIAL_USER_PROMPT = "Analyze this trade."
+import { ANALYST_INITIAL_ANALYSIS_PROMPT } from "@/lib/analyst/analystSuggestedPrompts"
 
 export async function openTradeCoachConversation(
   tradeId: string
@@ -70,7 +69,9 @@ export async function reconcileAnalystPersistence(input: {
     id: lastUser?.id ?? crypto.randomUUID(),
     displayContent:
       lastUser?.content?.trim() ||
-      (input.thread.length === 0 ? INITIAL_USER_PROMPT : "Follow-up question"),
+      (input.thread.length === 0
+        ? ANALYST_INITIAL_ANALYSIS_PROMPT
+        : "Follow-up question"),
   }
 
   const assistantMessage = {

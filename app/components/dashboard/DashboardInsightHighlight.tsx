@@ -25,8 +25,8 @@ function toneClass(
   value: string,
   firstMoneySign: "positive" | "negative" | "neutral"
 ): string {
-  const positive = "font-semibold text-green-400"
-  const negative = "font-semibold text-red-400"
+  const positive = "font-semibold text-[color:var(--tt-positive)]"
+  const negative = "font-semibold text-[color:var(--tt-negative)]"
 
   if (tone === "positive") return positive
   if (tone === "negative") return negative
@@ -46,10 +46,10 @@ function toneClass(
   if (kind === "entity") {
     if (firstMoneySign === "negative") return negative
     if (firstMoneySign === "positive") return positive
-    return "font-semibold text-gray-200"
+    return "font-semibold text-[color:var(--tt-text)]"
   }
 
-  return "text-gray-200"
+  return "text-[color:var(--tt-text-secondary)]"
 }
 
 function firstMoneySign(text: string): "positive" | "negative" | "neutral" {
@@ -125,7 +125,7 @@ export function highlightInsightText(
     entityTone = "auto",
     moneyTone = "auto",
     winRateTone = "auto",
-    baseClass = "text-gray-200",
+    baseClass = "text-[color:var(--tt-text-secondary)]",
     emphasisClass = "",
   } = options
 
@@ -206,22 +206,22 @@ export function SymbolInsightLine({
 }) {
   const moneyClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
-      : "font-semibold text-red-400"
+      ? "font-semibold text-[color:var(--tt-positive)]"
+      : "font-semibold text-[color:var(--tt-negative)]"
   const nameClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
-      : "font-semibold text-gray-200"
+      ? "font-semibold text-[color:var(--tt-positive)]"
+      : "font-semibold text-[color:var(--tt-text)]"
 
   return (
     <>
       <span className={nameClass}>{symbol}</span>
-      <span className="text-gray-200">
+      <span className="text-[color:var(--tt-text-secondary)]">
         {" "}
         is your most profitable symbol (
       </span>
       <span className={moneyClass}>{formatInsightMoney(avgPnL)} avg per trade</span>
-      <span className="text-gray-200">)</span>
+      <span className="text-[color:var(--tt-text-secondary)]">)</span>
     </>
   )
 }
@@ -235,20 +235,20 @@ export function WeekdayInsightLine({
 }) {
   const moneyClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
-      : "font-semibold text-red-400"
+      ? "font-semibold text-[color:var(--tt-positive)]"
+      : "font-semibold text-[color:var(--tt-negative)]"
   const dayClass =
     avgPnL >= 0
-      ? "font-semibold text-green-400"
-      : "font-semibold text-gray-200"
+      ? "font-semibold text-[color:var(--tt-positive)]"
+      : "font-semibold text-[color:var(--tt-text)]"
 
   return (
     <>
-      <span className="text-gray-200">You perform best on </span>
+      <span className="text-[color:var(--tt-text-secondary)]">You perform best on </span>
       <span className={dayClass}>{weekday}s</span>
-      <span className="text-gray-200"> (</span>
+      <span className="text-[color:var(--tt-text-secondary)]"> (</span>
       <span className={moneyClass}>{formatInsightMoney(avgPnL)} avg</span>
-      <span className="text-gray-200">)</span>
+      <span className="text-[color:var(--tt-text-secondary)]">)</span>
     </>
   )
 }
@@ -287,7 +287,7 @@ export function NegativeInsightLine({ text }: { text: string }) {
 /** Behavior Warnings — full line stays yellow. */
 export function WarningInsightLine({ text }: { text: string }) {
   return (
-    <span className="font-semibold text-yellow-300">
+    <span className="font-semibold text-[color:var(--tt-warning,var(--tt-text))]">
       {normalizeAIGeneratedText(text)}
     </span>
   )

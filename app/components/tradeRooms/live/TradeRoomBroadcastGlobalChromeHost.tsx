@@ -10,7 +10,7 @@ import {
 } from "@/lib/tradeRoomMobileSessionChrome.ts"
 import { tradeRoomBroadcastGlobalChromeVisible } from "@/lib/livekit/client/tradeRoomBroadcastGlobalChromeVisibility.ts"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useTradeRoomBroadcast } from "./useTradeRoomBroadcast.ts"
 import { useTradeRoomLiveVoice } from "./useTradeRoomLiveVoice.ts"
 import TradeRoomBroadcastGlobalChrome from "./TradeRoomBroadcastGlobalChrome.tsx"
@@ -21,7 +21,7 @@ export default function TradeRoomBroadcastGlobalChromeHost() {
   const pathnameRef = useRef(pathname)
   const broadcast = useTradeRoomBroadcast()
   const voice = useTradeRoomLiveVoice()
-  const maxMd = useMaxMdViewport()
+  const mobileWebShell = useMobileWebShellViewport()
   const nativeIos = useIsNativeIos()
   const embeddedRoomId = useSyncExternalStore(
     subscribeTradeRoomMobileSessionChrome,
@@ -32,7 +32,10 @@ export default function TradeRoomBroadcastGlobalChromeHost() {
   const suppressForEmbeddedBar =
     Boolean(embeddedRoomId) && broadcast.studioPresentation !== "studio"
   const mobileUsesPersistentBar =
-    maxMd && !nativeIos && chromeActive && broadcast.studioPresentation !== "studio"
+    mobileWebShell &&
+    !nativeIos &&
+    chromeActive &&
+    broadcast.studioPresentation !== "studio"
 
   /** Full studio → mini on route change so LiveKit/audio persist like General Voice. */
   useEffect(() => {

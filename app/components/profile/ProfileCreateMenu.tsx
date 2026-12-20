@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { Camera, MessageSquareText, PlaySquare, Zap } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
+import { CircleDashed, SquarePen, Video, Zap } from "lucide-react"
 import Button from "@/app/components/ui/Button"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import { useMobileWebSheetDismiss } from "@/lib/useMobileWebSheetDismiss"
@@ -30,35 +31,15 @@ type ProfileCreateMenuProps = {
   headerAction?: boolean
 }
 
-function StoryIcon({ className }: { className?: string }) {
-  return (
-    <span className={className} aria-hidden>
-      📖
-    </span>
-  )
-}
+const PROFILE_CREATE_ICON_CLASS = "h-[18px] w-[18px] shrink-0"
 
-function PostIcon({ className }: { className?: string }) {
+function ProfileCreateMenuIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className={className} aria-hidden>
-      📝
-    </span>
-  )
-}
-
-function ReelIcon({ className }: { className?: string }) {
-  return (
-    <span className={className} aria-hidden>
-      🎥
-    </span>
-  )
-}
-
-function QuickTradeIcon({ className }: { className?: string }) {
-  return (
-    <span className={className} aria-hidden>
-      ⚡
-    </span>
+    <Icon
+      className={PROFILE_CREATE_ICON_CLASS}
+      strokeWidth={1.75}
+      aria-hidden
+    />
   )
 }
 
@@ -98,7 +79,7 @@ function MenuOptionsList({
               className={
                 profileV2
                   ? "tt-profile-v2-create-menu-icon"
-                  : "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-base"
+                  : "flex shrink-0 items-center justify-center text-[color:var(--tt-text-muted)]"
               }
             >
               {item.icon}
@@ -139,33 +120,25 @@ export default function ProfileCreateMenu({
     {
       id: "story",
       label: "Story",
-      icon: isMobile ? <Camera className="h-4 w-4" aria-hidden /> : <StoryIcon />,
+      icon: <ProfileCreateMenuIcon icon={CircleDashed} />,
       onSelect: onCreateStory,
     },
     {
       id: "post",
       label: "Post",
-      icon: isMobile ? (
-        <MessageSquareText className="h-4 w-4" aria-hidden />
-      ) : (
-        <PostIcon />
-      ),
+      icon: <ProfileCreateMenuIcon icon={SquarePen} />,
       onSelect: onCreatePost,
     },
     {
       id: "reel",
       label: "Clip",
-      icon: isMobile ? (
-        <PlaySquare className="h-4 w-4" aria-hidden />
-      ) : (
-        <ReelIcon />
-      ),
+      icon: <ProfileCreateMenuIcon icon={Video} />,
       onSelect: onCreateReel,
     },
     {
       id: "quick-trade",
       label: "Quick Trade",
-      icon: isMobile ? <Zap className="h-4 w-4" aria-hidden /> : <QuickTradeIcon />,
+      icon: <ProfileCreateMenuIcon icon={Zap} />,
       onSelect: onCreateQuickTrade,
     },
   ]
@@ -185,7 +158,7 @@ export default function ProfileCreateMenu({
 
   useEffect(() => {
     if (typeof window === "undefined") return
-    const mq = window.matchMedia("(max-width: 767px)")
+    const mq = window.matchMedia("(max-width: 1023px)")
     const sync = () => setIsMobile(mq.matches)
     sync()
     mq.addEventListener("change", sync)

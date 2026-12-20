@@ -68,10 +68,10 @@ export default function CreatePageLayout({
       className="flex min-h-[calc(100dvh-var(--app-header-offset))] flex-col"
     >
       <div
-        className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col max-md:max-w-none max-md:px-0 md:px-6 md:pb-[max(1.5rem,var(--safe-area-bottom))] md:pt-4 xl:px-8 2xl:px-12 sm:pt-6 ${shellMaxWidth}`}
+        className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col max-lg:max-w-none max-lg:px-0 lg:px-6 lg:pb-[max(1.5rem,var(--safe-area-bottom))] lg:pt-4 xl:px-8 2xl:px-12 sm:pt-6 ${shellMaxWidth}`}
       >
         {/* Desktop / tablet header */}
-        <header className="hidden shrink-0 flex-col gap-4 border-b border-[color:var(--tt-border)] pb-4 sm:flex-row sm:items-start sm:justify-between md:flex md:gap-4 md:pb-4">
+        <header className="hidden shrink-0 flex-col gap-4 border-b border-[color:var(--tt-border)] pb-4 sm:flex-row sm:items-start sm:justify-between lg:flex lg:gap-4 lg:pb-4">
           <div className="flex min-w-0 items-start gap-2">
             <button
               type="button"
@@ -113,8 +113,8 @@ export default function CreatePageLayout({
         <div
           className={
             preview
-              ? "tt-create-mobile-scroll mt-4 grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] lg:items-start md:mt-5 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
-              : "tt-create-mobile-scroll mt-4 flex-1 md:mt-5 max-md:mt-0 max-md:px-3 max-md:pt-2 max-md:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
+              ? "tt-create-mobile-scroll mt-4 grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] lg:items-start lg:mt-5 max-lg:mt-0 max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
+              : "tt-create-mobile-scroll mt-4 flex-1 lg:mt-5 max-lg:mt-0 max-lg:px-3 max-lg:pt-2 max-lg:pb-[calc(var(--app-tab-bar-offset,0px)+4.75rem)]"
           }
         >
           <div className="tt-create-page-panel tt-create-v2-panel min-w-0 p-4 sm:p-5">
@@ -132,7 +132,7 @@ export default function CreatePageLayout({
           ) : null}
         </div>
 
-        <p className="tt-create-page-footer-link mt-6 hidden text-center text-xs text-[color:var(--tt-text-muted)] md:block">
+        <p className="tt-create-page-footer-link mt-6 hidden text-center text-xs text-[color:var(--tt-text-muted)] lg:block">
           Need full trade journaling?{" "}
           <IntentPrefetchLink
             href="/app"
@@ -145,7 +145,7 @@ export default function CreatePageLayout({
 
       {/* Phone: bottom publish bar (navbar holds title + back). */}
       <div
-        className="tt-create-mobile-publish-bar tt-mobile-web-form-submit hidden max-md:block"
+        className="tt-create-mobile-publish-bar tt-mobile-web-form-submit hidden max-lg:block"
         role="group"
         aria-label={`${primaryLabel} actions`}
       >

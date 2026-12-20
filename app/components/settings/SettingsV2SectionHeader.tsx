@@ -13,7 +13,7 @@ type Props = {
 
 export default function SettingsV2SectionHeader({ tab, className = "" }: Props) {
   return (
-    <header className={`max-md:hidden ${className}`.trim()}>
+    <header className={`max-lg:hidden ${className}`.trim()}>
       <h2 className="tt-settings-v2-section-heading">
         {settingsSectionTitleForTab(tab)}
       </h2>

@@ -62,7 +62,7 @@ body:has([data-tt-backtest-v2]) :is(
 }
 
 html[data-tt-appearance="light"] [data-tt-backtest-v2] .tt-backtest-v2-card {
-  background-color: #ffffff;
+  background-color: var(--tt-surface);
 }
 
 [data-tt-backtest-v2] .tt-backtest-v2-section-title {

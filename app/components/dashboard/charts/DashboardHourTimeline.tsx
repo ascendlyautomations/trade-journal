@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import type { DashboardChartBarPoint } from "@/lib/analytics/dashboardChartBuckets"
 import type { TradingHoursHeatmapSummary } from "@/lib/analytics/dashboardChartBuckets"
 import { formatCurrency } from "@/lib/formatCurrency"
+import { signedPnlTextClass } from "@/lib/financialPresentation"
 import {
   mobileWebHourAxisLabel,
   mobileWebHourClockLabel,
@@ -140,28 +141,26 @@ export default function DashboardHourTimeline({
               Peak hour
             </p>
             <p
-              className={`mt-0.5 text-base font-semibold tabular-nums md:text-lg ${
-                (peakPnL ?? 0) >= 0
-                  ? "text-[color:var(--tt-positive)]"
-                  : (peakPnL ?? 0) < 0
-                    ? "text-[color:var(--tt-negative)]"
-                    : "text-[color:var(--tt-text)]"
-              }`}
+              className={`mt-0.5 text-base font-semibold tabular-nums lg:text-lg ${signedPnlTextClass(peakPnL ?? 0)}`}
             >
               {peakLabel ?? "—"} · {formatCurrency(peakPnL ?? 0)}
             </p>
           </div>
 
           {(bestHour != null || worstHour != null) && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[length:var(--tt-font-caption)] md:text-[length:var(--tt-font-body)]">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[length:var(--tt-font-caption)] lg:text-[length:var(--tt-font-body)]">
               {bestHour != null ? (
-                <span className="text-[color:var(--tt-positive)]">
+                <span className={signedPnlTextClass(bestPnL ?? points[bestHour]?.value ?? 0)}>
                   Best {mobileWebHourClockLabel(bestHour)} ·{" "}
                   {formatCurrency(bestPnL ?? points[bestHour]?.value ?? 0)}
                 </span>
               ) : null}
               {worstHour != null && worstHour !== bestHour ? (
-                <span className="text-[color:var(--tt-negative)]">
+                <span
+                  className={signedPnlTextClass(
+                    worstPnL ?? points[worstHour]?.value ?? 0
+                  )}
+                >
                   Worst {mobileWebHourClockLabel(worstHour)} ·{" "}
                   {formatCurrency(worstPnL ?? points[worstHour]?.value ?? 0)}
                 </span>
@@ -236,7 +235,7 @@ export default function DashboardHourTimeline({
         </div>
 
         {inspectIndex != null && points[inspectIndex]?.tradeCount ? (
-          <div className="absolute left-1/2 top-0 z-10 hidden -translate-x-1/2 -translate-y-full pb-1 md:block">
+          <div className="absolute left-1/2 top-0 z-10 hidden -translate-x-1/2 -translate-y-full pb-1 lg:block">
             <DashboardChartBarInspectTooltip
               title={mobileWebHourClockLabel(points[inspectIndex].hourET ?? inspectIndex)}
               value={points[inspectIndex].value}
@@ -267,22 +266,18 @@ export default function DashboardHourTimeline({
             label="Best hour"
             value={bestLine}
             tone={
-              bestHour != null && (bestPnL ?? 0) >= 0
-                ? "text-[color:var(--tt-positive)]"
-                : bestHour != null
-                  ? "text-[color:var(--tt-negative)]"
-                  : undefined
+              bestHour != null
+                ? signedPnlTextClass(bestPnL ?? points[bestHour]?.value ?? 0)
+                : undefined
             }
           />
           <HourStatCell
             label="Worst hour"
             value={worstLine}
             tone={
-              worstHour != null && (worstPnL ?? 0) < 0
-                ? "text-[color:var(--tt-negative)]"
-                : worstHour != null
-                  ? "text-[color:var(--tt-text)]"
-                  : undefined
+              worstHour != null
+                ? signedPnlTextClass(worstPnL ?? points[worstHour]?.value ?? 0)
+                : undefined
             }
           />
           <HourStatCell label="Most traded" value={mostTradedLine} />

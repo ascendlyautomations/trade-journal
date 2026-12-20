@@ -36,7 +36,7 @@ import "./mobileWebTabBar.css"
 const PROFILE_TAB_AVATAR_PX = 48
 
 /**
- * Phone-only five-tab bar for mobile web. Never mounts on Capacitor or ≥768px.
+ * Five-tab bar for mobile web shell. Never mounts on Capacitor or ≥1024px.
  */
 export default function MobileWebTabBar() {
   const isNativeIos = useIsNativeIos()
@@ -173,12 +173,14 @@ export default function MobileWebTabBar() {
       <nav
         data-tt-mobile-web-tab-bar
         aria-label="Primary"
-        className="md:hidden"
+        className="lg:hidden"
       >
         <ul data-tt-mobile-web-tab-items>
           <li className="min-w-0">
             <IntentPrefetchLink
               href="/dashboard"
+              data-tt-tour-target="mainTabHome"
+              data-tt-tour-prefer="compact"
               className={tabClass("home")}
               aria-current={active === "home" ? "page" : undefined}
             >
@@ -189,6 +191,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href="/feed"
+              data-tt-tour-target="mainTabFeed"
+              data-tt-tour-prefer="compact"
               className={tabClass("feed")}
               aria-current={active === "feed" ? "page" : undefined}
             >
@@ -199,6 +203,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <button
               type="button"
+              data-tt-tour-target="mainTabCreate"
+              data-tt-tour-prefer="compact"
               className={tabClass("create")}
               aria-label="Create"
               aria-expanded={createOpen}
@@ -220,6 +226,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href="/messages"
+              data-tt-tour-target="mainTabMessages"
+              data-tt-tour-prefer="compact"
               className={tabClass("messages")}
               aria-current={active === "messages" ? "page" : undefined}
               aria-label={
@@ -249,6 +257,8 @@ export default function MobileWebTabBar() {
           <li className="min-w-0">
             <IntentPrefetchLink
               href={profileHref}
+              data-tt-tour-target="mainTabProfile"
+              data-tt-tour-prefer="compact"
               className={tabClass("profile")}
               aria-current={active === "profile" ? "page" : undefined}
             >

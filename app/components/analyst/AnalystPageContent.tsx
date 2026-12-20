@@ -86,7 +86,8 @@ export default function AnalystPageContent() {
   const analysisRunningRef = useRef(false)
   const requestGuardRef = useRef(createAnalystTradeRequestGuard())
   const coachConversationIdRef = useRef<string | null>(null)
-  const [tradePanelExpanded, setTradePanelExpanded] = useState(true)
+  const [tradePanelExpanded, setTradePanelExpanded] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
   const [mobileAnalysisOpen, setMobileAnalysisOpen] = useState(false)
   const searchParams = useSearchParams()
 
@@ -106,7 +107,8 @@ export default function AnalystPageContent() {
       setSelectedTrade(trade)
       setInput("")
       setMessages([])
-      setTradePanelExpanded(true)
+      setTradePanelExpanded(false)
+      setHistoryLoading(true)
       if (isMobileAnalystViewport()) {
         setMobileAnalysisOpen(true)
       }
@@ -115,14 +117,17 @@ export default function AnalystPageContent() {
         userId: user.id,
         tradeId,
         aiFeedback: trade.ai_feedback,
-      }).then((history) => {
-        if (!requestGuardRef.current.isCurrent(tradeId, generation)) return
-        coachConversationIdRef.current = history.conversationId
-        setMessages(history.messages)
-        if (history.messages.length > 0) {
-          setTradePanelExpanded(false)
-        }
       })
+        .then((history) => {
+          if (!requestGuardRef.current.isCurrent(tradeId, generation)) return
+          coachConversationIdRef.current = history.conversationId
+          setMessages(history.messages)
+        })
+        .finally(() => {
+          if (requestGuardRef.current.isCurrent(tradeId, generation)) {
+            setHistoryLoading(false)
+          }
+        })
     },
     [canUseAnalyst, user?.id]
   )
@@ -253,8 +258,9 @@ export default function AnalystPageContent() {
     }
   }
 
-  async function sendMessage() {
-    if (!input.trim() || !selectedTrade) return
+  async function sendMessage(textOverride?: string) {
+    const draft = (textOverride ?? input).trim()
+    if (!draft || !selectedTrade) return
     if (access === "free" && shouldGateFeature(true)) {
       presentFeature("ai_analyst")
       return
@@ -269,13 +275,15 @@ export default function AnalystPageContent() {
     const tradeId = String(trade.id)
     const generation = requestGuardRef.current.beginTrade(tradeId)
     const priorMessages = messages
+    const userId = crypto.randomUUID()
     const newMessages: AnalystChatMessage[] = [
       ...priorMessages,
-      { role: "user", content: input.trim() },
+      { role: "user", content: draft, id: userId },
     ]
 
     setMessages(newMessages)
-    setInput("")
+    if (!textOverride) setInput("")
+    setTradePanelExpanded(false)
     setLoading(true)
 
     const {
@@ -325,7 +333,11 @@ export default function AnalystPageContent() {
 
     const fullThread: AnalystChatMessage[] = [
       ...newMessages,
-      { role: "assistant", content: data.reply },
+      {
+        role: "assistant",
+        content: data.reply,
+        id: crypto.randomUUID(),
+      },
     ]
     setMessages(fullThread)
     if (user?.id) {
@@ -364,11 +376,12 @@ export default function AnalystPageContent() {
     setTradePanelExpanded,
     messages,
     loading,
+    historyLoading,
     analysisInProgress,
     input,
     setInput,
     onRunAnalysis: () => void runTradeAnalysis(),
-    onSendMessage: () => void sendMessage(),
+    onSendMessage: (text?: string) => void sendMessage(text),
     screenshotUrl,
   }
 
@@ -380,9 +393,11 @@ export default function AnalystPageContent() {
         status={progressLabel}
       />
 
-      <div
+      <main
         data-tt-analyst-v2
-        className={`tt-analyst-v2-page tt-analyst ${AUTH_PAGE_CONTAINER_CLASS}`}
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
+        className={`tt-analyst-v2-page tt-analyst-v2-page--workspace tt-analyst ${AUTH_PAGE_CONTAINER_CLASS} flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:min-h-0`}
       >
         {!pageReady ? (
           <SkeletonAnalystPanel count={4} />
@@ -403,19 +418,8 @@ export default function AnalystPageContent() {
           </div>
         ) : (
           <>
-            <header className="tt-analyst-v2-header">
-              <div className="min-w-0">
-                <h1 className="tt-analyst-v2-title lg:sr-only">AI Analyst</h1>
-                <p className="tt-analyst-v2-subtitle">
-                  Review individual trades with AI using your journal fields and
-                  screenshots. Follow-up questions stay in this session until you
-                  leave the trade.
-                </p>
-              </div>
-            </header>
-
-            <div className="tt-analyst-v2-workspace">
-              <aside className="tt-analyst-v2-panel tt-analyst-v2-sidebar">
+            <div className="tt-analyst-v2-workspace tt-analyst-v2-workspace--fill">
+              <aside className="tt-analyst-v2-panel tt-analyst-v2-sidebar hidden lg:flex">
                 <div className="tt-analyst-v2-sidebar-head">
                   <p className="tt-analyst-v2-sidebar-kicker">Your trades</p>
                   <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
@@ -441,13 +445,39 @@ export default function AnalystPageContent() {
                 </div>
               </aside>
 
+              <div className="tt-analyst-v2-panel tt-analyst-v2-mobile-trade-picker flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
+                <div className="tt-analyst-v2-sidebar-head shrink-0">
+                  <p className="tt-analyst-v2-sidebar-kicker">Select a trade</p>
+                  <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
+                    {tradeRows.length} in journal — tap to open AI review
+                  </p>
+                </div>
+                <div className="tt-analyst-v2-sidebar-scroll min-h-0 flex-1">
+                  <AnalystTradeList
+                    trades={tradeRows}
+                    selectedTradeId={selectedTrade?.id ?? null}
+                    onSelect={selectTradeForReview}
+                  />
+                  {analystCatalogV2 && catalogV2HasMore ? (
+                    <button
+                      type="button"
+                      className="tt-analyst-v2-btn-primary mt-3 w-full"
+                      disabled={catalogV2LoadingMore}
+                      onClick={() => void catalogV2LoadMore()}
+                    >
+                      {catalogV2LoadingMore ? "Loading…" : "Load more trades"}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
               <section className="tt-analyst-v2-panel tt-analyst-v2-main hidden lg:flex">
                 <AnalystWorkspace {...workspaceProps} />
               </section>
             </div>
           </>
         )}
-      </div>
+      </main>
 
       {selectedTrade && canUseAnalyst && pageReady ? (
         <AnalystMobileAnalysisSheet
@@ -458,6 +488,7 @@ export default function AnalystPageContent() {
           setTradePanelExpanded={workspaceProps.setTradePanelExpanded}
           messages={workspaceProps.messages}
           loading={workspaceProps.loading}
+          historyLoading={workspaceProps.historyLoading}
           analysisInProgress={workspaceProps.analysisInProgress}
           input={workspaceProps.input}
           setInput={workspaceProps.setInput}

@@ -1,6 +1,8 @@
 "use client"
 
 import type { ReactNode } from "react"
+import MobileWebShellNavActions from "@/app/components/mobile/MobileWebShellNavActions"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { usePlatformPresentation } from "./usePlatformPresentation"
 import NativeIosPageHeader, {
   type NativeIosPageHeaderProps,
@@ -12,6 +14,10 @@ export type PlatformPageHeaderProps = NativeIosPageHeaderProps & {
    * Native iOS always uses the standardized header chrome.
    */
   children?: ReactNode
+  /** Menu + bell on journal compact routes (global navbar hidden). */
+  shellNavActions?: boolean
+  shellNavBell?: boolean
+  shellNavUnreadCount?: number
 }
 
 /**
@@ -25,11 +31,46 @@ export default function PlatformPageHeader({
   rightActions,
   sticky,
   className,
+  shellNavActions = false,
+  shellNavBell = false,
+  shellNavUnreadCount = 0,
 }: PlatformPageHeaderProps) {
   const { isNativeIos } = usePlatformPresentation()
+  const mobileShell = useMobileWebShellViewport() && !isNativeIos
 
   if (!isNativeIos) {
-    return children != null ? <>{children}</> : null
+    if (children != null) return <>{children}</>
+    if (
+      mobileShell &&
+      (leftContent != null || rightActions != null || (title != null && title !== ""))
+    ) {
+      return (
+        <header
+          data-tt-mobile-dashboard-toolbar
+          className={`flex h-11 min-w-0 items-center gap-1 overflow-hidden lg:hidden${
+            className ? ` ${className}` : ""
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 items-center overflow-hidden">
+            {leftContent != null ? (
+              leftContent
+            ) : (
+              <h2 className="sr-only">{title}</h2>
+            )}
+          </div>
+          {rightActions ? (
+            <div className="flex shrink-0 items-center gap-0.5">{rightActions}</div>
+          ) : null}
+          {shellNavActions ? (
+            <MobileWebShellNavActions
+              showBell={shellNavBell}
+              unreadCount={shellNavUnreadCount}
+            />
+          ) : null}
+        </header>
+      )
+    }
+    return null
   }
 
   return (

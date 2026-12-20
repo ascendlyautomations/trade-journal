@@ -56,7 +56,7 @@ function FeedContentToggle({
   }, [contentType])
 
   return (
-    <div className="tt-feed-v2-filter mb-0 flex w-full min-w-0 justify-center px-1 max-md:justify-start max-md:px-0">
+    <div className="tt-feed-v2-filter mb-0 flex w-full min-w-0 justify-center px-1 max-lg:justify-start max-lg:px-0">
       {/*
         Keep options in one row. When the row is wider than the viewport,
         justify-center + ancestor overflow-x-hidden clipped the leftmost
@@ -64,7 +64,7 @@ function FeedContentToggle({
       */}
       <div
         ref={scrollerRef}
-        className="tt-feed-v2-filter-track tt-mobile-web-hscroll max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:px-1"
+        className="tt-feed-v2-filter-track tt-mobile-web-hscroll max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:px-1"
       >
         {options.map(({ id, label }) => {
           const Icon = FILTER_ICONS[id]
@@ -79,14 +79,14 @@ function FeedContentToggle({
             aria-label={label}
             title={label}
             aria-pressed={selected}
-            className="tt-feed-v2-filter-btn max-md:min-h-11 max-md:min-w-[52px] max-md:max-w-[4.75rem] max-md:flex-col max-md:gap-0.5 max-md:rounded-[10px] max-md:px-1 max-md:py-1"
+            className="tt-feed-v2-filter-btn max-lg:min-h-11 max-lg:min-w-[52px] max-lg:max-w-[4.75rem] max-lg:flex-col max-lg:gap-0.5 max-lg:rounded-[10px] max-lg:px-1 max-lg:py-1"
           >
             <Icon
-              className="mb-0.5 hidden h-5 w-5 max-md:block"
+              className="mb-0.5 hidden h-5 w-5 max-lg:block"
               strokeWidth={selected ? 2.1 : 1.75}
               aria-hidden
             />
-            <span className="max-md:max-w-full max-md:truncate max-md:text-center max-md:text-[10px] max-md:leading-tight max-md:tracking-tight">
+            <span className="max-lg:max-w-full max-lg:truncate max-lg:text-center max-lg:text-[10px] max-lg:leading-tight max-lg:tracking-tight">
               {label}
             </span>
           </button>

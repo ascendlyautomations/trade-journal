@@ -24,6 +24,8 @@ import { checkInDateKey } from "@/lib/dailyCheckIn/dateKey"
 import type { TradingReportPeriodKey } from "@/lib/tradingReports/tradingReportTypes"
 import type { DashboardRrTargetAnalysis } from "@/lib/dashboardRrTargetAnalysis"
 import DashboardRrTargetAnalysisPanel from "@/app/components/dashboard/DashboardRrTargetAnalysisPanel"
+import { dashV2Card, dashV2LinkAction } from "@/app/components/dashboard/v2/dashboardV2Styles"
+import { TT_TEXT_PRIMARY_CLASS } from "@/lib/webAppearance/semanticColorContract"
 
 const SYMBOL_PREVIEW = 5
 
@@ -85,9 +87,15 @@ export type DashboardDesktopLowerProps = {
 }
 
 function pnlClass(value: number) {
-  if (value > 0) return "text-green-400"
-  if (value < 0) return "text-red-400"
-  return "text-white"
+  if (value > 0) return "text-[color:var(--tt-positive)]"
+  if (value < 0) return "text-[color:var(--tt-negative)]"
+  return "text-[color:var(--tt-text)]"
+}
+
+function signedInsightTone(value: number): "positive" | "negative" | "default" {
+  if (value > 0) return "positive"
+  if (value < 0) return "negative"
+  return "default"
 }
 
 function Panel({
@@ -100,10 +108,10 @@ function Panel({
   className?: string
 }) {
   return (
-    <section
-      className={`rounded-xl border border-white/10 bg-white/10 p-4 ${className}`.trim()}
-    >
-      <h3 className="mb-3 text-sm font-semibold text-white">{title}</h3>
+    <section className={`${dashV2Card} ${className}`.trim()}>
+      <h3 className={`mb-3 text-sm font-semibold ${TT_TEXT_PRIMARY_CLASS}`}>
+        {title}
+      </h3>
       {children}
     </section>
   )
@@ -143,7 +151,7 @@ function buildInsightCards(props: DashboardDesktopLowerProps): InsightCard[] {
         title: "Best symbol",
         body: `${props.insightBestSymbol} has the strongest average result in this set.`,
         metric: formatCurrency(props.insightBestSymbolAvg),
-        tone: props.insightBestSymbolAvg >= 0 ? "positive" : "negative",
+        tone: signedInsightTone(props.insightBestSymbolAvg),
       })
     }
     if (
@@ -155,7 +163,7 @@ function buildInsightCards(props: DashboardDesktopLowerProps): InsightCard[] {
         title: "Best weekday",
         body: `${props.insightBestWeekday} is the strongest day in this set.`,
         metric: formatCurrency(props.insightBestWeekdayAvg),
-        tone: props.insightBestWeekdayAvg >= 0 ? "positive" : "negative",
+        tone: signedInsightTone(props.insightBestWeekdayAvg),
       })
     }
     props.combinedInsights.forEach((text, index) => {
@@ -174,7 +182,7 @@ function buildInsightCards(props: DashboardDesktopLowerProps): InsightCard[] {
       title: "Best strategy",
       body: `${props.bestSetup.strategy} is the strongest tagged strategy.`,
       metric: `${props.bestSetup.winRate.toFixed(0)}% · ${formatCurrency(props.bestSetup.totalPnL)} · ${props.bestSetup.trades} trades`,
-      tone: props.bestSetup.totalPnL >= 0 ? "positive" : "negative",
+      tone: signedInsightTone(props.bestSetup.totalPnL),
     })
   }
 
@@ -245,7 +253,7 @@ function SymbolPanel({ rows }: { rows: SymbolRow[] }) {
         <button
           type="button"
           onClick={() => setExpanded((open) => !open)}
-          className="mt-2 text-xs text-blue-300 hover:text-blue-200"
+          className={`mt-2 ${dashV2LinkAction}`}
         >
           {expanded ? "Show Less" : "Show More"}
         </button>
@@ -285,12 +293,12 @@ function DirectionPanel({ performance }: { performance: LongShortPerformance }) 
       long: sideValue(
         performance.long,
         (side) => formatDecimal(side.profitFactor),
-        (side) => (side.profitFactor >= 1 ? "text-green-400" : "text-red-400")
+        (side) => (side.profitFactor >= 1 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]")
       ),
       short: sideValue(
         performance.short,
         (side) => formatDecimal(side.profitFactor),
-        (side) => (side.profitFactor >= 1 ? "text-green-400" : "text-red-400")
+        (side) => (side.profitFactor >= 1 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]")
       ),
     },
     {
@@ -318,7 +326,7 @@ function DirectionPanel({ performance }: { performance: LongShortPerformance }) 
     <div>
       <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 border-b border-white/10 pb-2 text-[11px] uppercase tracking-wide text-gray-400">
         <span />
-        <span className="text-right text-green-400">Long</span>
+        <span className="text-right text-[color:var(--tt-positive)]">Long</span>
         <span className="text-right text-blue-300">Short</span>
       </div>
       {rows.map((row) => (
@@ -344,10 +352,10 @@ function DirectionPanel({ performance }: { performance: LongShortPerformance }) 
 
 function HoldDetail({ stats, totalTrades }: { stats: HoldTimeStats; totalTrades: number }) {
   const extremes = [
-    { label: "Fastest winner", extreme: stats.fastestWinner, tone: "text-green-400" },
-    { label: "Longest winner", extreme: stats.longestWinner, tone: "text-green-400" },
-    { label: "Fastest loser", extreme: stats.fastestLoser, tone: "text-red-400" },
-    { label: "Longest loser", extreme: stats.longestLoser, tone: "text-red-400" },
+    { label: "Fastest winner", extreme: stats.fastestWinner, tone: "text-[color:var(--tt-positive)]" },
+    { label: "Longest winner", extreme: stats.longestWinner, tone: "text-[color:var(--tt-positive)]" },
+    { label: "Fastest loser", extreme: stats.fastestLoser, tone: "text-[color:var(--tt-negative)]" },
+    { label: "Longest loser", extreme: stats.longestLoser, tone: "text-[color:var(--tt-negative)]" },
   ]
 
   if (totalTrades === 0 || !stats.hasDurationData) {
@@ -483,10 +491,10 @@ function ReportsPanel({
 
 function InsightIcon({ tone }: { tone: InsightCard["tone"] }) {
   if (tone === "negative") {
-    return <TriangleAlert className="h-3.5 w-3.5 text-red-400" aria-hidden />
+    return <TriangleAlert className="h-3.5 w-3.5 text-[color:var(--tt-negative)]" aria-hidden />
   }
   if (tone === "positive") {
-    return <Trophy className="h-3.5 w-3.5 text-green-400" aria-hidden />
+    return <Trophy className="h-3.5 w-3.5 text-[color:var(--tt-positive)]" aria-hidden />
   }
   return <Lightbulb className="h-3.5 w-3.5 text-blue-300" aria-hidden />
 }
@@ -503,7 +511,7 @@ export default function DashboardDesktopLower(
 
   if (v2Journal) {
     return (
-      <div className="tt-dash-desktop-lower hidden md:block">
+      <div className="tt-dash-desktop-lower hidden lg:block">
         <section>
           <h2 className="tt-v2-section-label">Journal &amp; reports</h2>
           <div className="tt-dash-journal mt-2">
@@ -527,7 +535,7 @@ export default function DashboardDesktopLower(
   }
 
   return (
-    <div className="tt-dash-desktop-v1 tt-dash-desktop-lower hidden md:block">
+    <div className="tt-dash-desktop-v1 tt-dash-desktop-lower hidden lg:block">
       <section>
         <h2 className="tt-dash-section-title">Deeper Analytics</h2>
         <p className="tt-dash-section-subtitle mb-3">
@@ -576,9 +584,9 @@ export default function DashboardDesktopLower(
                   <p
                   className={`mt-2 text-sm font-semibold tabular-nums ${
                     card.tone === "negative"
-                      ? "text-red-400"
+                      ? "text-[color:var(--tt-negative)]"
                       : card.tone === "positive"
-                        ? "text-green-400"
+                        ? "text-[color:var(--tt-positive)]"
                         : "text-white"
                   }`}
                 >

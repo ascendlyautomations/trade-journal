@@ -1,5 +1,6 @@
 "use client"
 
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
 import Link from "next/link"
 import Modal from "@/app/components/ui/Modal"
 import { buttonVariants, cn } from "@/app/components/ui"
@@ -38,7 +39,7 @@ export default function ProUpgradeModal({
       open={open}
       onClose={onClose}
       size={variant === "analytics" ? "md" : "sm"}
-      panelClassName="border border-white/10 bg-[#0b1f3a] p-6 text-center text-gray-100"
+      panelClassName={`tt-auth-modal-panel--flat p-6 text-center ${AUTH_MODAL_PANEL_BASE_CLASS}`}
     >
       {variant === "analytics" ? (
         <>

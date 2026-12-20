@@ -38,7 +38,7 @@ export default function BacktestLabTabs({
     <div
       role="tablist"
       aria-label="Backtest Lab sections"
-      className="backtest-lab-tabs relative mb-5 grid w-full grid-cols-4 max-md:mb-3"
+      className="backtest-lab-tabs relative mb-5 grid w-full grid-cols-4 max-lg:mb-3"
     >
       {TAB_ORDER.map((tab) => {
         const selected = value === tab

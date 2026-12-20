@@ -79,11 +79,11 @@ function FeedPostHeader({
 
   const linkClassName = tradeV2
     ? `tt-feed-v2-trade-header-link${preview ? "" : ""}${
-        phoneWeb ? " max-md:px-3 max-md:py-2" : ""
+        phoneWeb ? " max-lg:px-3 max-lg:py-2" : ""
       }`
     : "flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors" +
       (preview ? "" : " hover:bg-white/5") +
-      (phoneWeb ? " max-md:px-3 max-md:py-2" : "")
+      (phoneWeb ? " max-lg:px-3 max-lg:py-2" : "")
 
   const inner = (
     <>
@@ -92,10 +92,10 @@ function FeedPostHeader({
         className={
           tradeV2
             ? `tt-feed-v2-trade-header-avatar h-10 w-10 shrink-0${
-                phoneWeb ? " max-md:h-11 max-md:w-11" : ""
+                phoneWeb ? " max-lg:h-11 max-lg:w-11" : ""
               }`
             : `h-10 w-10 shrink-0 ring-2 ring-white/10${
-                phoneWeb ? " max-md:h-11 max-md:w-11" : ""
+                phoneWeb ? " max-lg:h-11 max-lg:w-11" : ""
               }`
         }
       />

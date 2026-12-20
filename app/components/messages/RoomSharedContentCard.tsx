@@ -7,6 +7,7 @@ import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import { ProfileUsernameLink } from "@/app/components/ProfileLink"
 import { FEED_ACHIEVEMENT_POSTS_SELECT } from "@/lib/achievementPostEngagement"
 import { formatRR, formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { FEED_REELS_SELECT } from "@/lib/reelEngagement"
 import {
   roomSharedContentLabel,
@@ -213,7 +214,6 @@ function RoomSharedPostLikeCard({
       ? profilePostPublicUrl(postRow.image_url as string | null | undefined)
       : postScreenshotSrc(postRow.image_url as string | null | undefined)
   const pnl = Number(postRow.pnl)
-  const isWin = !Number.isNaN(pnl) && pnl >= 0
   const showTradeStats =
     reference.kind === "post" && !Number.isNaN(pnl)
   const achievementTitle = isAchievement
@@ -284,9 +284,10 @@ function RoomSharedPostLikeCard({
 
           {showTradeStats ? (
             <div className="mb-2 flex justify-between text-xs">
-              <span className={isWin ? "text-green-400" : "text-red-400"}>
-                {formatSignedPnlDisplay(pnl)}
-              </span>
+              <SignedFinancialText
+                value={Number.isFinite(Number(pnl)) ? Number(pnl) : null}
+                format={(amount) => formatSignedPnlDisplay(amount)}
+              />
               <span className="text-gray-400">
                 RR {formatRR(postRow.rr as string | number | null | undefined)}
               </span>

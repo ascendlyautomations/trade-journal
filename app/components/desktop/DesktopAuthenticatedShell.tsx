@@ -24,12 +24,16 @@ export default function DesktopAuthenticatedShell({
   }, [collapsed])
 
   return (
-    <div className="flex min-h-dvh w-full min-w-0 bg-[var(--tt-page)]">
+    <div
+      data-tt-desktop-shell-root=""
+      className="flex min-h-dvh w-full min-w-0 bg-[var(--tt-page)]"
+    >
       <DesktopAppSidebar
         collapsed={collapsed}
         onSetCollapsed={setCollapsed}
       />
       <div
+        data-tt-desktop-content-column=""
         className="flex min-h-dvh min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out"
         style={{ paddingLeft: "var(--tt-sidebar-width)" }}
       >

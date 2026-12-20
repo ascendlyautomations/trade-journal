@@ -15,7 +15,7 @@ const DashboardHoldTime = dynamic(() => import("./DashboardHoldTime"), {
 })
 const DashboardWeekdayChart = dynamic(() => import("./DashboardWeekdayChart"), {
   loading: () => (
-    <div className="min-h-[260px] animate-pulse rounded-xl border border-white/10 bg-white/5 md:min-h-[300px]" />
+    <div className="min-h-[260px] animate-pulse rounded-xl border border-white/10 bg-white/5 lg:min-h-[300px]" />
   ),
 })
 
@@ -63,19 +63,19 @@ function DashboardAnalytics({
   const symbolOnly = sections === "symbol"
 
   return (
-    <div className="flex flex-col gap-2 max-md:gap-2 md:gap-3">
+    <div className="flex flex-col gap-2 max-lg:gap-2 lg:gap-3">
       <div
         className={
           symbolOnly
             ? "grid grid-cols-1"
-            : "grid grid-cols-1 gap-2 max-md:gap-2 md:gap-3 lg:grid-cols-3 lg:items-stretch"
+            : "grid grid-cols-1 gap-2 max-lg:gap-2 lg:gap-3 lg:grid-cols-3 lg:items-stretch"
         }
       >
         <div
           className={
             embedded
               ? "w-full"
-              : "h-full overflow-x-auto rounded-xl border border-white/10 bg-white/10 p-2.5 max-md:overflow-x-hidden max-md:px-2 max-md:pb-1.5 max-md:pt-1.5 md:p-4 lg:col-span-2"
+              : "h-full overflow-x-auto rounded-xl border border-white/10 bg-white/10 p-2.5 max-lg:overflow-x-hidden max-lg:px-2 max-lg:pb-1.5 max-lg:pt-1.5 lg:p-4 lg:col-span-2"
           }
         >
           {embedded ? null : (
@@ -90,7 +90,7 @@ function DashboardAnalytics({
             />
           ) : (
             <>
-              <ul className="space-y-1.5 md:hidden">
+              <ul className="space-y-1.5 lg:hidden">
                 {symbolPerformanceRows.map((row) => (
                   <li
                     key={row.ticker}
@@ -108,7 +108,7 @@ function DashboardAnalytics({
                     <div className="shrink-0 text-right">
                       <p
                         className={`text-sm font-semibold tabular-nums ${
-                          row.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+                          row.totalPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                         }`}
                       >
                         {formatCurrency(row.totalPnL)}
@@ -120,14 +120,14 @@ function DashboardAnalytics({
                   </li>
                 ))}
               </ul>
-              <table className="hidden w-full min-w-[520px] text-sm md:table">
+              <table className="hidden w-full min-w-[520px] text-sm lg:table">
               <thead>
-                <tr className="border-b border-white/10 text-gray-200 md:text-gray-400">
-                  <th className="py-1.5 text-center md:py-2">Ticker</th>
-                  <th className="py-1.5 text-center md:py-2">Trades</th>
-                  <th className="py-1.5 text-center md:py-2">Win %</th>
-                  <th className="py-1.5 text-center md:py-2">Total P&amp;L</th>
-                  <th className="py-1.5 text-center md:py-2">Avg RR</th>
+                <tr className="border-b border-white/10 text-gray-200 lg:text-gray-400">
+                  <th className="py-1.5 text-center lg:py-2">Ticker</th>
+                  <th className="py-1.5 text-center lg:py-2">Trades</th>
+                  <th className="py-1.5 text-center lg:py-2">Win %</th>
+                  <th className="py-1.5 text-center lg:py-2">Total P&amp;L</th>
+                  <th className="py-1.5 text-center lg:py-2">Avg RR</th>
                 </tr>
               </thead>
               <tbody className="text-white">
@@ -136,21 +136,21 @@ function DashboardAnalytics({
                     key={row.ticker}
                     className="border-b border-white/10 hover:bg-white/10"
                   >
-                    <td className="py-1.5 text-center md:py-2">{row.ticker}</td>
-                    <td className="py-1.5 text-center md:py-2">
+                    <td className="py-1.5 text-center lg:py-2">{row.ticker}</td>
+                    <td className="py-1.5 text-center lg:py-2">
                       {formatNumber(row.totalTrades)}
                     </td>
-                    <td className="py-1.5 text-center md:py-2">
+                    <td className="py-1.5 text-center lg:py-2">
                       {row.winRate.toFixed(1)}%
                     </td>
                     <td
-                      className={`py-1.5 text-center md:py-2 ${
-                        row.totalPnL >= 0 ? "text-green-400" : "text-red-400"
+                      className={`py-1.5 text-center lg:py-2 ${
+                        row.totalPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
                       }`}
                     >
                       {formatCurrency(row.totalPnL)}
                     </td>
-                    <td className="py-1.5 text-center md:py-2">
+                    <td className="py-1.5 text-center lg:py-2">
                       {formatRR(row.avgRR)}
                     </td>
                   </tr>
@@ -162,7 +162,7 @@ function DashboardAnalytics({
         </div>
 
         {symbolOnly ? null : (
-          <div className="hidden md:block tt-dash-hide-desktop-v1">
+          <div className="hidden lg:block tt-dash-hide-desktop-v1">
             {deferredSectionsReady ? (
               <DashboardWeekdayChart data={weekdayData} totalTrades={totalTrades} />
             ) : (
@@ -173,7 +173,7 @@ function DashboardAnalytics({
       </div>
 
       {symbolOnly ? null : (
-        <div className="grid grid-cols-1 gap-2 max-md:gap-2 md:gap-3 lg:grid-cols-3 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-2 max-lg:gap-2 lg:gap-3 lg:grid-cols-3 lg:items-stretch">
           <DashboardLongShort
             performance={longShortPerformance}
             totalTrades={totalTrades}

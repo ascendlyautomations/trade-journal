@@ -54,12 +54,12 @@ describe("shouldMountMobileWebTabBar", () => {
     assert.equal(shouldMountMobileWebTabBar("/messages/ada", true), false)
   })
 
-  it("hides the tab bar on native-pushed rooms, payouts, and leaderboard", () => {
+  it("hides the tab bar on immersive trade room detail only", () => {
     assert.equal(shouldHideMobileWebTabBar("/community"), false)
     assert.equal(shouldHideMobileWebTabBar("/community", "?room=desk"), true)
-    assert.equal(shouldHideMobileWebTabBar("/leaderboard"), true)
-    assert.equal(shouldHideMobileWebTabBar("/withdrawals"), true)
-    assert.equal(shouldHideMobileWebTabBar("/withdrawals/abc"), true)
+    assert.equal(shouldHideMobileWebTabBar("/leaderboard"), false)
+    assert.equal(shouldHideMobileWebTabBar("/withdrawals"), false)
+    assert.equal(shouldHideMobileWebTabBar("/withdrawals/abc"), false)
   })
 
   it("hides the tab bar on native-pushed detail screens", () => {
@@ -67,12 +67,12 @@ describe("shouldMountMobileWebTabBar", () => {
     assert.equal(shouldHideMobileWebTabBar("/trades"), false)
     assert.equal(shouldHideMobileWebTabBar("/post/xyz"), true)
     assert.equal(shouldHideMobileWebTabBar("/reel/clip-1"), true)
-    assert.equal(shouldHideMobileWebTabBar("/backtest"), true)
-    assert.equal(shouldHideMobileWebTabBar("/psychology/analytics"), true)
-    assert.equal(shouldHideMobileWebTabBar("/psychology/coach"), true)
-    assert.equal(shouldHideMobileWebTabBar("/check-in-history"), true)
-    assert.equal(shouldHideMobileWebTabBar("/analytics/propfirm"), true)
-    assert.equal(shouldHideMobileWebTabBar("/suggestions"), true)
+    assert.equal(shouldHideMobileWebTabBar("/backtest"), false)
+    assert.equal(shouldHideMobileWebTabBar("/psychology/analytics"), false)
+    assert.equal(shouldHideMobileWebTabBar("/psychology/coach"), false)
+    assert.equal(shouldHideMobileWebTabBar("/check-in-history"), false)
+    assert.equal(shouldHideMobileWebTabBar("/analytics/propfirm"), false)
+    assert.equal(shouldHideMobileWebTabBar("/suggestions"), false)
     assert.equal(shouldHideMobileWebTabBar("/dashboard"), false)
     assert.equal(shouldHideMobileWebTabBar("/feed"), false)
     assert.equal(shouldHideMobileWebTabBar("/calendar"), false)
@@ -166,11 +166,25 @@ describe("resolveMobileWebNavChrome", () => {
       showCompose: false,
       showExplore: false,
     })
+    assert.deepEqual(
+      resolveMobileWebNavChrome("/dashboard", "", {
+        dashboardCompactToolbar: true,
+      }),
+      {
+        title: "Dashboard",
+        backHref: null,
+        leading: null,
+        suppressCenterTitle: true,
+        showBell: true,
+        showCompose: false,
+        showExplore: false,
+      }
+    )
     assert.deepEqual(resolveMobileWebNavChrome("/feed"), {
       title: "Feed",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: true,
     })
@@ -178,7 +192,7 @@ describe("resolveMobileWebNavChrome", () => {
       title: "Messages",
       backHref: null,
       leading: "settings",
-      showBell: false,
+      showBell: true,
       showCompose: true,
       showExplore: false,
     })
@@ -186,16 +200,40 @@ describe("resolveMobileWebNavChrome", () => {
       title: "Profile",
       backHref: null,
       leading: null,
-      showBell: false,
+      showBell: true,
       showCompose: false,
       showExplore: false,
     })
   })
 
-  it("uses back chrome on secondary pages without a duplicate Activity bell", () => {
+  it("uses back chrome on secondary pages; compact toolbars use in-page bell", () => {
+    assert.deepEqual(
+      resolveMobileWebNavChrome("/trades", "", { tradesCompactToolbar: true }),
+      {
+        title: "Trades",
+        backHref: "/dashboard",
+        leading: "back",
+        suppressCenterTitle: true,
+        showBell: false,
+        showCompose: false,
+        showExplore: false,
+      }
+    )
+    assert.deepEqual(
+      resolveMobileWebNavChrome("/calendar", "", { calendarCompactToolbar: true }),
+      {
+        title: "Calendar",
+        backHref: "/dashboard",
+        leading: "back",
+        suppressCenterTitle: true,
+        showBell: false,
+        showCompose: false,
+        showExplore: false,
+      }
+    )
     assert.equal(resolveMobileWebNavChrome("/calendar")?.leading, "back")
-    assert.equal(resolveMobileWebNavChrome("/calendar")?.showBell, false)
-    assert.equal(resolveMobileWebNavChrome("/analytics/propfirm")?.showBell, false)
+    assert.equal(resolveMobileWebNavChrome("/calendar")?.showBell, true)
+    assert.equal(resolveMobileWebNavChrome("/analytics/propfirm")?.showBell, true)
     assert.equal(isMobileWebMessageThreadPath("/messages/ada"), true)
     assert.equal(resolveMobileWebNavChrome("/messages/ada"), null)
   })

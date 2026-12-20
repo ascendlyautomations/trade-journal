@@ -42,7 +42,7 @@ export default function PsychologyAnalyticsMetricsRow({
 
   return (
     <article
-      className={`flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-white/10 px-4 py-3 max-md:px-3 ${
+      className={`flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-white/10 px-4 py-3 max-lg:px-3 ${
         highlight ? "bg-blue-500/10" : "bg-white/5"
       }`}
     >

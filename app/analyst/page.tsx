@@ -9,12 +9,14 @@ export default function AnalystPage() {
   return (
     <Suspense
       fallback={
-        <div
+        <main
           data-tt-analyst-v2
-          className={`tt-analyst-v2-page tt-analyst ${AUTH_PAGE_CONTAINER_CLASS}`}
+          data-tt-presentation-root=""
+          data-tt-presentation-migrated=""
+          className={`tt-analyst-v2-page tt-analyst-v2-page--workspace tt-analyst ${AUTH_PAGE_CONTAINER_CLASS} flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:min-h-0`}
         >
           <SkeletonAnalystPanel count={4} />
-        </div>
+        </main>
       }
     >
       <AnalystPageContent />

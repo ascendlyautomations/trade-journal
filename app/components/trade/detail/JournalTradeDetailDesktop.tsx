@@ -12,7 +12,8 @@ import {
   buildJournalDetailSummaryMetrics,
   journalDetailIdentityLine,
 } from "@/lib/tradeDetailJournalPresentation"
-import { formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import { formatMoneyUnknown, formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { isCopyTradedTrade } from "@/lib/tradeCopyTrading"
 import { publicTradeCaptionFromRow } from "@/lib/tradeSocialDetailDisplay"
 import type { ReelRow } from "@/lib/reels"
@@ -40,27 +41,37 @@ function DetailMetric({
   label,
   value,
   tone,
+  financialValue,
   sub,
   sub2,
 }: {
   label: string
   value: string
   tone?: "positive" | "negative" | "neutral"
+  financialValue?: number | null
   sub?: string | null
   sub2?: string | null
 }) {
   const valueClass =
-    tone === "positive"
+    financialValue == null && tone === "positive"
       ? "tt-trade-detail-v2-metric-value--pos"
-      : tone === "negative"
+      : financialValue == null && tone === "negative"
         ? "tt-trade-detail-v2-metric-value--neg"
         : ""
   return (
     <div className="tt-trade-detail-v2-metric min-w-0">
       <p className="tt-trade-detail-v2-metric-label">{label}</p>
-      <p className={`tt-trade-detail-v2-metric-value tabular-nums ${valueClass}`}>
-        {value}
-      </p>
+      {financialValue !== undefined ? (
+        <SignedFinancialText
+          value={financialValue}
+          format={(amount) => formatMoneyUnknown(amount, { empty: "—" })}
+          className="tt-trade-detail-v2-metric-value tabular-nums"
+        />
+      ) : (
+        <p className={`tt-trade-detail-v2-metric-value tabular-nums ${valueClass}`}>
+          {value}
+        </p>
+      )}
       {sub ? <p className="tt-trade-detail-v2-metric-sub">{sub}</p> : null}
       {sub2 ? (
         <p className="tt-trade-detail-v2-metric-sub tabular-nums">{sub2}</p>
@@ -96,15 +107,7 @@ export default function JournalTradeDetailDesktop({
   const summaryMetrics = buildJournalDetailSummaryMetrics(trade)
   const executionMetrics = buildJournalDetailExecutionMetrics(trade)
   const pnl = Number(trade.pnl)
-  const pnlTone: "positive" | "negative" | "neutral" =
-    Number.isFinite(pnl) && pnl > 0
-      ? "positive"
-      : Number.isFinite(pnl) && pnl < 0
-        ? "negative"
-        : "neutral"
-  const pnlHeadline = Number.isFinite(pnl)
-    ? formatSignedPnlDisplay(pnl)
-    : "—"
+  const pnlFinancial = Number.isFinite(pnl) ? pnl : null
   const publicCaption = publicTradeCaptionFromRow(trade)
   const privateNotes =
     trade.notes != null && String(trade.notes).trim() !== ""
@@ -120,6 +123,8 @@ export default function JournalTradeDetailDesktop({
   return (
     <div
       data-tt-trade-detail-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
       className="tt-trade-detail-v2-page min-h-screen"
     >
       <div className="tt-trade-detail-v2-workspace mx-auto w-full max-w-6xl px-4 py-5 lg:px-6 lg:py-6">
@@ -170,17 +175,11 @@ export default function JournalTradeDetailDesktop({
             ) : null}
           </div>
           <div className="shrink-0 text-right">
-            <p
-              className={`tt-trade-detail-v2-pnl-headline tabular-nums ${
-                pnlTone === "positive"
-                  ? "tt-trade-detail-v2-metric-value--pos"
-                  : pnlTone === "negative"
-                    ? "tt-trade-detail-v2-metric-value--neg"
-                    : ""
-              }`}
-            >
-              {pnlHeadline}
-            </p>
+            <SignedFinancialText
+              value={pnlFinancial}
+              format={(amount) => formatSignedPnlDisplay(amount)}
+              className="tt-trade-detail-v2-pnl-headline tabular-nums"
+            />
             {identity.accountNumber ? (
               <p className="tt-trade-detail-v2-muted text-xs tabular-nums">
                 Acct #{identity.accountNumber}
@@ -199,6 +198,7 @@ export default function JournalTradeDetailDesktop({
                     label={m.label}
                     value={m.value}
                     tone={m.tone}
+                    financialValue={m.financialValue}
                     sub={m.sub}
                     sub2={m.sub2}
                   />

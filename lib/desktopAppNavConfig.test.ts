@@ -25,6 +25,7 @@ describe("desktopAppNavConfig", () => {
       "calendar",
       "scorecard",
       "psychology-analytics",
+      "check-in-history",
     ])
     const communityIds = DESKTOP_APP_NAV_SECTIONS[1].items.map((i) => i.id)
     assert.deepEqual(communityIds, [

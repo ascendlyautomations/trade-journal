@@ -72,6 +72,7 @@ type ContextualTourContextValue = {
   next: () => void
   back: () => void
   finish: () => void
+  completeTradingRulesPrompt: (configureNow: boolean) => void
 }
 
 const ContextualTourContext = createContext<ContextualTourContextValue | null>(
@@ -95,7 +96,9 @@ function spotlightTargetForStep(
 ): ContextualTourTargetId | null {
   if (!step) return null
   const role = stepRole(step)
-  if (role === "sectionContinue" || role === "finish") return null
+  if (role === "sectionContinue" || role === "finish" || role === "tradingRulesPrompt") {
+    return null
+  }
   return step.target ?? null
 }
 
@@ -145,7 +148,10 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
     return ""
   }, [definition.steps, progressTotal, visibleStepIndex])
 
-  const isFinalStep = currentStep ? stepRole(currentStep) === "finish" : false
+  const isFinalStep = currentStep
+    ? stepRole(currentStep) === "finish" ||
+      stepRole(currentStep) === "tradingRulesPrompt"
+    : false
 
   const showsExplanationCard =
     phase === "presenting" &&
@@ -200,7 +206,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       setDisplayedStepIndex(index)
       setPhase("measuring")
       const role = stepRole(step)
-      if (role === "sectionContinue" || role === "finish") {
+      if (role === "sectionContinue" || role === "finish" || role === "tradingRulesPrompt") {
         setSpotlightRect(null)
       }
       previousFrameRef.current = null
@@ -264,6 +270,16 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
   const finish = useCallback(() => {
     endTour(true)
   }, [endTour])
+
+  const completeTradingRulesPrompt = useCallback(
+    (configureNow: boolean) => {
+      if (configureNow) {
+        router.push("/settings#trading-analytics")
+      }
+      endTour(true)
+    },
+    [endTour, router]
+  )
 
   const advance = useCallback(() => {
     const nextIndex = stepIndex + 1
@@ -334,7 +350,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
     const targetId = spotlightTargetForStep(currentStep)
     const role = stepRole(currentStep)
 
-    if (role === "sectionContinue" || role === "finish") {
+    if (role === "sectionContinue" || role === "finish" || role === "tradingRulesPrompt") {
       setPhase("presenting")
       setHasPresentedStep(true)
       if (role === "sectionContinue") setSpotlightRect(null)
@@ -482,6 +498,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       next,
       back,
       finish,
+      completeTradingRulesPrompt,
     }),
     [
       acceptInvite,
@@ -489,6 +506,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       beginReplay,
       currentStep,
       declineInvite,
+      completeTradingRulesPrompt,
       finish,
       isActive,
       isFinalStep,

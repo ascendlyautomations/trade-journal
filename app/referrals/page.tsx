@@ -11,6 +11,16 @@ import {
 } from "@/lib/affiliateEarnings"
 import { useToast } from "@/app/components/ui"
 import EmptyState from "@/app/components/ui/EmptyState"
+import { submissionPageShell } from "@/lib/submissionFormStyles"
+import {
+  AUTH_UTILITY_CARD_NESTED_CLASS,
+  AUTH_UTILITY_MONO_INPUT_CLASS,
+  AUTH_UTILITY_PRIMARY_BUTTON_CLASS,
+  AUTH_UTILITY_SECTION_LABEL_CLASS,
+  AUTH_UTILITY_TITLE_CLASS,
+  AUTH_UTILITY_LINK_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
 import { SkeletonReferralsPage } from "@/app/components/ui/skeletons"
 import { LOADING_COPY } from "@/lib/loadingCopy"
 import { useUserProfile } from "@/lib/useUserProfile"
@@ -164,10 +174,13 @@ export default function ReferralsPage() {
 
   if (loading) {
     return (
-      <div className="tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] px-4 py-8 text-white sm:px-6 lg:px-8">
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+      >
         <div className="mx-auto max-w-5xl">
           <div className="mb-8">
-            <h1 className="text-2xl font-bold text-blue-300 sm:text-3xl max-md:hidden">
+            <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-md:hidden`}>
               Referral stats
             </h1>
             <p className="mt-2 text-sm text-gray-400">{LOADING_COPY.referrals}</p>
@@ -181,11 +194,14 @@ export default function ReferralsPage() {
   return (
     <>
 
-      <div className="tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] px-4 py-8 text-white sm:px-6 lg:px-8">
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+      >
         <div className="mx-auto max-w-5xl">
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-blue-300 sm:text-3xl max-md:hidden">
+              <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-md:hidden`}>
                 Referral stats
               </h1>
               <p className="mt-1 text-sm text-gray-400">
@@ -194,14 +210,14 @@ export default function ReferralsPage() {
             </div>
             <Link
               href="/affiliate/dashboard"
-              className="text-sm text-blue-300 hover:text-blue-200"
+              className={`text-sm ${AUTH_UTILITY_LINK_CLASS}`}
             >
               Affiliate dashboard →
             </Link>
           </div>
 
           <div className="mb-8 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+            <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
               <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                 Total earnings
               </p>
@@ -209,13 +225,13 @@ export default function ReferralsPage() {
                 ${totalEarnings.toFixed(2)}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+            <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
               <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                 Total referrals
               </p>
               <p className="mt-2 text-2xl font-bold text-white">{totalReferrals}</p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm">
+            <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
               <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                 Active referrals
               </p>
@@ -223,8 +239,8 @@ export default function ReferralsPage() {
             </div>
           </div>
 
-          <div className="mb-8 rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
+          <div className={`mb-8 ${AUTH_UTILITY_CARD_NESTED_CLASS}`}>
+            <h2 className={AUTH_UTILITY_SECTION_LABEL_CLASS}>
               Your referral link
             </h2>
             <p className="mt-1 text-sm text-gray-400">
@@ -243,12 +259,12 @@ export default function ReferralsPage() {
                 <input
                   readOnly
                   value={referralLink}
-                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 font-mono text-sm text-gray-200"
+                  className={AUTH_UTILITY_MONO_INPUT_CLASS}
                 />
                 <button
                   type="button"
                   onClick={() => void copyLink()}
-                  className="shrink-0 rounded-xl bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 disabled:hover:bg-blue-500"
+                  className={`shrink-0 ${AUTH_UTILITY_PRIMARY_BUTTON_CLASS}`}
                 >
                   {copyDone ? "Copied!" : "Copy link"}
                 </button>
@@ -256,8 +272,8 @@ export default function ReferralsPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
+          <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
+            <h2 className={AUTH_UTILITY_SECTION_LABEL_CLASS}>
               Referred users
             </h2>
             <p className="mt-1 text-sm text-gray-400">
@@ -274,7 +290,7 @@ export default function ReferralsPage() {
                     <button
                       type="button"
                       onClick={() => void copyLink()}
-                      className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:hover:bg-blue-500"
+                      className={AUTH_UTILITY_PRIMARY_BUTTON_CLASS}
                     >
                       {copyDone ? "Copied!" : "Copy referral link"}
                     </button>

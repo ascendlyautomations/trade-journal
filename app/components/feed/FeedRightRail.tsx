@@ -21,7 +21,7 @@ export default function FeedRightRail({
   if (!discoveryActive) return null
 
   return (
-    <>
+    <div className="tt-feed-v2-rail-stack">
       <FeedLiveNow discoveryActive={discoveryActive} />
       <FeedSuggestedTraders
         viewerId={viewerId}
@@ -30,6 +30,6 @@ export default function FeedRightRail({
         discoveryActive={discoveryActive}
       />
       <FeedPopularRooms discoveryActive={discoveryActive} />
-    </>
+    </div>
   )
 }

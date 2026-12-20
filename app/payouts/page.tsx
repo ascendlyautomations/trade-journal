@@ -29,6 +29,16 @@ import { devLog } from "@/lib/devLog"
 import { SkeletonPayoutsPage } from "@/app/components/ui/skeletons"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import { submissionPageShell } from "@/lib/submissionFormStyles"
+import {
+  AUTH_UTILITY_CARD_NESTED_CLASS,
+  AUTH_UTILITY_GHOST_BUTTON_CLASS,
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
+  AUTH_UTILITY_SECTION_LABEL_CLASS,
+  AUTH_UTILITY_TITLE_CLASS,
+  AUTH_UTILITY_LINK_UNDERLINE_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
 
 function formatMoney(n: number): string {
   return n.toFixed(2)
@@ -52,15 +62,17 @@ function statusBadgeClasses(status: AffiliatePayoutStatus): string {
     case "rejected":
       return "border-red-500/40 bg-red-500/15 text-red-100"
     default:
-      return "border-white/15 bg-white/10 text-gray-200"
+      return "border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-secondary)]"
   }
 }
 
 function PayoutRequestCard({ row }: { row: AffiliatePayoutRequestRow }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+    <div className={`${AUTH_UTILITY_CARD_NESTED_CLASS} px-4 py-3`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-lg font-semibold tabular-nums text-white">${formatMoney(row.amount)}</span>
+        <span className="text-lg font-semibold tabular-nums text-[color:var(--tt-text)]">
+          ${formatMoney(row.amount)}
+        </span>
         <span
           className={`rounded-full border px-2.5 py-0.5 text-xs font-medium uppercase tracking-wide ${statusBadgeClasses(row.status)}`}
         >
@@ -78,7 +90,7 @@ function PayoutRequestCard({ row }: { row: AffiliatePayoutRequestRow }) {
         </div>
       </dl>
       {row.status === "rejected" && row.admin_notes?.trim() ? (
-        <p className="mt-2 border-t border-white/10 pt-2 text-xs text-gray-400">
+        <p className={`mt-2 border-t border-[color:var(--tt-border)] pt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
           <span className="text-gray-400">Note: </span>
           {row.admin_notes.trim()}
         </p>
@@ -267,14 +279,17 @@ export default function AffiliatePayoutsPage() {
   return (
     <>
 
-      <div className="tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white">
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell}`}
+      >
         <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:p-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <Link href="/affiliate/dashboard" className="text-sm text-blue-300 hover:text-blue-200">
+              <Link href="/affiliate/dashboard" className={`text-sm ${AUTH_UTILITY_LINK_UNDERLINE_CLASS}`}>
                 ← Affiliate dashboard
               </Link>
-              <h1 className="mt-2 text-2xl font-bold text-blue-300 sm:text-3xl">
+              <h1 className={`mt-2 ${AUTH_UTILITY_TITLE_CLASS}`}>
                 Payouts
               </h1>
               <p className="mt-1 text-sm text-gray-400">
@@ -303,7 +318,7 @@ export default function AffiliatePayoutsPage() {
               <span>{successBanner}</span>
               <button
                 type="button"
-                className="rounded-md bg-white/10 px-3 py-1 text-xs hover:bg-white/20"
+                className={`${AUTH_UTILITY_GHOST_BUTTON_CLASS} rounded-md px-3 py-1 text-xs`}
                 onClick={() => setSuccessBanner(null)}
               >
                 Dismiss
@@ -335,7 +350,7 @@ export default function AffiliatePayoutsPage() {
               ) : null}
 
               <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Total earnings</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">
                     ${formatMoney(totalEarnings)}
@@ -343,12 +358,12 @@ export default function AffiliatePayoutsPage() {
                   <p className="mt-1 text-xs text-gray-400">
                     Cumulative commission from paid TraxPro invoices. Matches the Affiliate dashboard.
                   </p>
-                  <p className="mt-2 border-t border-white/10 pt-2 text-xs text-gray-400">
+                  <p className={`mt-2 border-t border-[color:var(--tt-border)] pt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
                     Paid out via completed requests (status paid):{" "}
                     <span className="font-semibold tabular-nums text-gray-300">${formatMoney(totalPaidOut)}</span>
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Earnings since last payout</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-blue-300">
                     ${formatMoney(earningsSinceLastPayout)}
@@ -359,7 +374,7 @@ export default function AffiliatePayoutsPage() {
                     consumed).
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Available to request</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-white">
                     ${formatMoney(availableToRequest)}
@@ -370,7 +385,7 @@ export default function AffiliatePayoutsPage() {
                     (${formatMoney(approvedReserved)}) is already deducted in “earnings since last payout”.
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
                   <p className="text-sm text-gray-400">Minimum payout</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-amber-200">
                     ${formatMoney(minimumPayout)}
@@ -392,7 +407,7 @@ export default function AffiliatePayoutsPage() {
               {!isActiveAffiliate ? (
                 <div className="mb-8 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-4 text-sm text-amber-50">
                   You need an active affiliate referral code before you can request payouts.{" "}
-                  <Link href="/affiliate/dashboard" className="font-medium text-blue-300 underline hover:text-blue-200">
+                  <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_UNDERLINE_CLASS}>
                     Open the Affiliate Dashboard
                   </Link>{" "}
                   to apply or finish setup.
@@ -400,7 +415,7 @@ export default function AffiliatePayoutsPage() {
               ) : referralCode && !affiliateRowId ? (
                 <div className="mb-8 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-4 text-sm text-amber-50">
                   Your affiliate profile isn&apos;t fully linked yet. Contact support or visit{" "}
-                  <Link href="/affiliate/dashboard" className="font-medium text-blue-300 underline hover:text-blue-200">
+                  <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_UNDERLINE_CLASS}>
                     Affiliate Dashboard
                   </Link>
                   . Payout requests unlock once your account is connected.
@@ -411,7 +426,7 @@ export default function AffiliatePayoutsPage() {
                 <div className="mb-8 rounded-xl border border-violet-500/35 bg-violet-500/10 px-4 py-3 text-sm text-violet-100">
                   Complete <strong className="text-white">Stripe payout setup</strong> before requesting a
                   payout.{" "}
-                  <Link href="/affiliate/dashboard" className="font-medium text-blue-300 underline hover:text-blue-200">
+                  <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_UNDERLINE_CLASS}>
                     Open Affiliate Dashboard
                   </Link>{" "}
                   and use <span className="font-medium text-white">Complete payout setup</span>.
@@ -470,7 +485,7 @@ export default function AffiliatePayoutsPage() {
 
               <div className="space-y-10">
                 {payoutRows.length === 0 ? (
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-10 text-center">
+                  <div className={`${AUTH_UTILITY_CARD_NESTED_CLASS} p-10 text-center`}>
                     <p className="text-sm font-medium text-gray-300">No payout requests yet</p>
                     <p className="mt-2 text-sm text-gray-400">
                       When you submit a request, it will appear here with status updates.
@@ -480,7 +495,7 @@ export default function AffiliatePayoutsPage() {
 
                 {pendingList.length > 0 ? (
                   <section>
-                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-blue-300">
+                    <h2 className={`mb-3 ${AUTH_UTILITY_SECTION_LABEL_CLASS}`}>
                       Pending
                     </h2>
                     <div className="space-y-2">
@@ -493,7 +508,7 @@ export default function AffiliatePayoutsPage() {
 
                 {approvedList.length > 0 ? (
                   <section>
-                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-blue-300">
+                    <h2 className={`mb-3 ${AUTH_UTILITY_SECTION_LABEL_CLASS}`}>
                       Approved (awaiting payout)
                     </h2>
                     <div className="space-y-2">

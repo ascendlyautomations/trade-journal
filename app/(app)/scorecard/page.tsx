@@ -1,7 +1,6 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { useRouter } from "next/navigation"
 import { useCallback, useMemo, useState } from "react"
 import "@/app/components/scorecard/scorecardV2Canvas.css"
 import "../trades/tradesV2Canvas.css"
@@ -19,7 +18,6 @@ import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
 import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
-import { usePhoneWebTouchTarget } from "@/lib/usePhoneWebTouchTarget"
 import { useCachedAccounts } from "@/lib/useAppDataCache"
 import { shouldFetchCopyTradingGroupsForFilter } from "@/lib/tradeAccountSelection"
 import { useCopyTradingGroups } from "@/lib/useCopyTradingGroups"
@@ -27,8 +25,6 @@ import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTy
 
 export default function ScorecardRulesPage() {
   useScrollPageTopOnMount()
-  const router = useRouter()
-  const phoneWeb = usePhoneWebTouchTarget()
   const { user, profile } = useUserProfile()
   const {
     restrictsTradingRulesComplianceAnalytics,
@@ -66,17 +62,10 @@ export default function ScorecardRulesPage() {
     <div
       className="tt-scorecard-v2-page min-h-screen"
       data-tt-scorecard-v2=""
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
     >
-      <div className={AUTH_PAGE_CONTAINER_CLASS}>
-        {phoneWeb ? (
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard")}
-            className="tt-scorecard-v2-link mb-4"
-          >
-            ← Dashboard
-          </button>
-        ) : null}
+      <div className={`${AUTH_PAGE_CONTAINER_CLASS} max-lg:px-3 max-lg:pb-4`}>
         {children}
       </div>
     </div>

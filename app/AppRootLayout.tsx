@@ -2,8 +2,12 @@ import { Suspense } from "react"
 import type { ReactNode } from "react"
 import "./globals.css"
 import "./components/mobile/mobileWebTouch.css"
+import "./components/mobile/mobileWebFoundation.css"
+import "./components/mobile/mobileWebDesignStandards.css"
 import "./authenticatedAppearance.css"
 import "./web-v2-appearance.css"
+import "./v2LegacyGlassSurfaceHierarchy.css"
+import "./presentation-layer.css"
 import BannedAccountShell from "./components/BannedAccountShell"
 import OnboardingGateShell from "./components/OnboardingGateShell"
 import ReferralPersistence from "./components/ReferralPersistence"
@@ -41,6 +45,7 @@ import { organizationJsonLd, websiteJsonLd } from "@/lib/structuredData"
 import { DEFAULT_WEB_THEME } from "@/lib/webTheme"
 import { webAppearanceBootScript } from "@/lib/webAppearance"
 import WebAppearanceController from "./components/WebAppearanceController"
+import WebAppearancePreferencesSync from "./components/WebAppearancePreferencesSync"
 import ContextualTourRoot from "./components/contextualTour/ContextualTourRoot"
 import ProductAnalyticsBridge from "./components/ProductAnalyticsBridge"
 import { rootDocumentFonts, rootHtmlClassName } from "./rootDocument"
@@ -64,8 +69,8 @@ export default async function AppRootLayout({
         <script dangerouslySetInnerHTML={{ __html: webAppearanceBootScript() }} />
       </head>
       <body className={`${rootDocumentFonts.bodyClassName} flex flex-col`}>
-        <MobileWebOpenAppBanner />
         <WebAppearanceController />
+        <WebAppearancePreferencesSync />
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
         <ScrollLockRouteReset />
         <MobileWebTouchRoot />
@@ -74,6 +79,7 @@ export default async function AppRootLayout({
           <UploadProgressProvider>
             <ReferralPersistence />
             <UserProfileProvider>
+              <MobileWebOpenAppBanner />
               <BillingEntitlementProvider>
                 <TraxProPriceCatalogProvider>
                   <ProUpgradeProvider>

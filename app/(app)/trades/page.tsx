@@ -2,6 +2,7 @@
 
 import "./tradesNativeTheme.css"
 import "./tradesV2Canvas.css"
+import "./tradesMobileWeb.css"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { dedupeCopyTradedTradesForMetrics } from "@/lib/copyTradePresentation"
 import { filterTradesForPerformanceSharePool } from "@/lib/performanceShare"
@@ -818,7 +819,9 @@ export default function TradesPage() {
       <div
         data-tt-native-surface="trades"
         data-tt-trades-v2=""
-        className="trade-page-native-theme w-full px-2 pb-3 pt-0 max-md:px-2 md:pb-10"
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
+        className="trade-page-native-theme w-full px-2 pb-3 pt-0 max-lg:px-2 lg:pb-10"
       >
         <PlatformTradesHeader
           accounts={accounts}
@@ -842,6 +845,9 @@ export default function TradesPage() {
           onOpenPerformanceShare={handleOpenPerformanceShare}
           sortBy={sortBy}
           onSortByChange={setSortBy}
+          advancedFilters={advancedFilters}
+          onAdvancedFiltersChange={setAdvancedFilters}
+          searchQuery={searchQuery}
           onAccountPickerOpen={requestCopyGroups}
         />
 

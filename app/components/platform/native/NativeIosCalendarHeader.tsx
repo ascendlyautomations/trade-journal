@@ -5,7 +5,7 @@ import PlatformPageHeader from "@/app/components/platform/PlatformPageHeader"
 
 /** Compact trigger — fits h-14 native header without growing it. */
 const NATIVE_CALENDAR_FILTER_TRIGGER_CLASS =
-  "flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border border-white/15 bg-white/10 px-2.5 text-left text-[13px] font-medium text-white transition active:bg-white/15 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+  "flex h-9 w-full min-w-0 cursor-pointer items-center justify-between rounded-md border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-2.5 text-left text-[13px] font-medium text-[color:var(--tt-text)] transition active:opacity-90 focus:outline-none focus:ring-2 focus:ring-[color:var(--tt-accent)]/40"
 
 export type NativeIosCalendarHeaderProps = {
   accountFilter: string
@@ -13,6 +13,9 @@ export type NativeIosCalendarHeaderProps = {
   accountOptions: Array<{ value: string; label: string }>
   selectedMode: string
   onModeChange: (value: string) => void
+  shellNavActions?: boolean
+  shellNavBell?: boolean
+  shellNavUnreadCount?: number
 }
 
 /**
@@ -25,9 +28,15 @@ export default function NativeIosCalendarHeader({
   accountOptions,
   selectedMode,
   onModeChange,
+  shellNavActions = false,
+  shellNavBell = false,
+  shellNavUnreadCount = 0,
 }: NativeIosCalendarHeaderProps) {
   return (
     <PlatformPageHeader
+      shellNavActions={shellNavActions}
+      shellNavBell={shellNavBell}
+      shellNavUnreadCount={shellNavUnreadCount}
       leftContent={
         <div className="flex w-full min-w-0 items-center gap-2">
           <CustomSelect

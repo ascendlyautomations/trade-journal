@@ -1,10 +1,13 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useState } from "react"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
+import ExploreDiscoveryTabs from "@/app/components/explore/ExploreDiscoveryTabs"
+import ExploreDiscoverPanel from "@/app/components/explore/ExploreDiscoverPanel"
 import ExploreSearchResultsPanel from "@/app/components/explore/ExploreSearchResultsPanel"
 import ExploreSuggestedRoomsSection from "@/app/components/explore/ExploreSuggestedRoomsSection"
-import MobileWebExploreDiscovery from "./MobileWebExploreDiscovery"
+import ExploreSuggestedTradersSection from "@/app/components/explore/ExploreSuggestedTradersSection"
 import EmptyState from "@/app/components/ui/EmptyState"
 import { SkeletonTraderCard } from "@/app/components/ui/skeletons"
 import {
@@ -15,6 +18,12 @@ import type { ExploreProfile } from "@/lib/exploreDiscover"
 import type { ExploreLiveTraderNow } from "@/lib/exploreLiveTradersNowClient"
 import type { PopularTradeRoom } from "@/lib/popularTradeRooms"
 import type { ExploreSearchProfileResult } from "@/app/components/explore/ExploreSearchResultsPanel"
+import type { ExploreWeeklyTopPerformer } from "@/lib/exploreWeeklyTopPerformers"
+import type { TraderTradeMeta } from "@/lib/exploreDiscover"
+import {
+  DEFAULT_EXPLORE_DISCOVERY_TAB,
+  type ExploreDiscoveryTab,
+} from "@/lib/exploreDiscoveryTabs"
 
 const SEARCH_MIN_CHARS = 2
 
@@ -52,6 +61,17 @@ type Props = {
   onToggleFilters?: () => void
   filtersOpen?: boolean
   filtersSlot?: ReactNode
+  weeklyTopPerformers: ExploreWeeklyTopPerformer[]
+  weeklyTopTitle: string
+  weeklyTopSubtitle: string
+  weeklyTopHasPeriod: boolean
+  weeklyTopLoading: boolean
+  weeklyTopError: string | null
+  onRetryWeeklyTop: () => void
+  displayedTradersTotal: number
+  hasMoreProfiles: boolean
+  tradeMetaByUserId: Record<string, TraderTradeMeta>
+  displayedTraders: ExploreProfile[]
 }
 
 export default function MobileWebExploreHome({
@@ -88,7 +108,21 @@ export default function MobileWebExploreHome({
   onToggleFilters,
   filtersOpen = false,
   filtersSlot,
+  weeklyTopPerformers,
+  weeklyTopTitle,
+  weeklyTopSubtitle,
+  weeklyTopHasPeriod,
+  weeklyTopLoading,
+  weeklyTopError,
+  onRetryWeeklyTop,
+  displayedTradersTotal,
+  hasMoreProfiles,
+  tradeMetaByUserId,
+  displayedTraders,
 }: Props) {
+  const [discoveryTab, setDiscoveryTab] = useState<ExploreDiscoveryTab>(
+    DEFAULT_EXPLORE_DISCOVERY_TAB,
+  )
   const trimmed = search.trim()
   const isSearching = trimmed.length >= SEARCH_MIN_CHARS
 
@@ -213,28 +247,62 @@ export default function MobileWebExploreHome({
             />
           ) : (
             <>
-              <MobileWebExploreDiscovery
-                traders={visibleTraders}
-                currentUserId={currentUserId}
-                followingIds={followingIds}
-                requestedIds={requestedIds}
-                followsYouIds={followsYouIds}
-                onFollowingChange={onFollowingChange}
-                onRequestedChange={onRequestedChange}
-                onLoadMore={onLoadMoreTraders}
-                loadingMore={loadingMoreTraders}
-                showLoadMore={showLoadMoreTraders}
-                liveTraders={liveTraders}
-                liveTradersLoading={liveTradersLoading}
-                liveTradersError={liveTradersError}
-                onRetryLiveTraders={onRetryLiveTraders}
+              <ExploreDiscoveryTabs
+                value={discoveryTab}
+                onChange={setDiscoveryTab}
+                className="mb-4"
               />
-              <div className="mt-5">
+              {discoveryTab === "discover" ? (
+                <ExploreDiscoverPanel
+                  weeklyTopPerformers={weeklyTopPerformers}
+                  weeklyTopTitle={weeklyTopTitle}
+                  weeklyTopSubtitle={weeklyTopSubtitle}
+                  weeklyTopHasPeriod={weeklyTopHasPeriod}
+                  weeklyTopLoading={weeklyTopLoading}
+                  weeklyTopError={weeklyTopError}
+                  onRetryWeeklyTop={onRetryWeeklyTop}
+                  liveTraders={liveTraders}
+                  liveTradersLoading={liveTradersLoading}
+                  liveTradersError={liveTradersError}
+                  onRetryLiveTraders={() => onRetryLiveTraders?.()}
+                  currentUserId={currentUserId}
+                  suggestedTraders={displayedTraders}
+                  tradeMetaByUserId={tradeMetaByUserId}
+                  followingIds={followingIds}
+                  requestedIds={requestedIds}
+                  followsYouIds={followsYouIds}
+                  onFollowingChange={onFollowingChange}
+                  onRequestedChange={onRequestedChange}
+                  seedRooms={seedSuggestedRooms}
+                  memberRoomIds={memberRoomIds}
+                  onViewAllTraders={() => setDiscoveryTab("traders")}
+                  onViewAllRooms={() => setDiscoveryTab("rooms")}
+                />
+              ) : null}
+              {discoveryTab === "traders" ? (
+                <ExploreSuggestedTradersSection
+                  displayedCount={visibleTraders.length}
+                  totalCount={displayedTradersTotal}
+                  hasMoreProfiles={hasMoreProfiles}
+                  visibleTraders={visibleTraders}
+                  tradeMetaByUserId={tradeMetaByUserId}
+                  currentUserId={currentUserId}
+                  followingIds={followingIds}
+                  requestedIds={requestedIds}
+                  followsYouIds={followsYouIds}
+                  onFollowingChange={onFollowingChange}
+                  onRequestedChange={onRequestedChange}
+                  showLoadMore={showLoadMoreTraders}
+                  loadingMore={loadingMoreTraders}
+                  onLoadMore={onLoadMoreTraders}
+                />
+              ) : null}
+              {discoveryTab === "rooms" ? (
                 <ExploreSuggestedRoomsSection
                   memberRoomIds={memberRoomIds}
                   seedRooms={seedSuggestedRooms}
                 />
-              </div>
+              ) : null}
             </>
           )}
         </div>

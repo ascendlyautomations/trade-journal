@@ -14,7 +14,7 @@ export default function DashboardPremiumPreviewSection({
 }: DashboardPremiumPreviewSectionProps) {
   return (
     <section
-      className={cn("border-t border-[color:var(--tt-border)] pt-6 md:pt-8", className)}
+      className={cn("border-t border-[color:var(--tt-border)] pt-6 lg:pt-8", className)}
       aria-labelledby="premium-dashboard-preview-title"
       data-testid="dashboard.premiumPreview.gate"
     >

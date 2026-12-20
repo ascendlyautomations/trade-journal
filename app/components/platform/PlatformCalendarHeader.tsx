@@ -5,6 +5,9 @@ import NativeIosCalendarHeader, {
   type NativeIosCalendarHeaderProps,
 } from "./native/NativeIosCalendarHeader"
 import { usePlatformPresentation } from "./usePlatformPresentation"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
+import { useUserProfile } from "@/lib/useUserProfile"
+import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
 
 export type PlatformCalendarHeaderProps = NativeIosCalendarHeaderProps
 
@@ -16,8 +19,23 @@ export default function PlatformCalendarHeader(
   props: PlatformCalendarHeaderProps
 ) {
   const { isNativeIos } = usePlatformPresentation()
-  if (!isNativeIos) return null
-  return <NativeIosCalendarHeader {...props} />
+  const phoneWeb = useMobileWebShellViewport() && !isNativeIos
+  const { user } = useUserProfile()
+  const { count: shellNavUnreadCount } = useSocialNotificationUnreadCount(user?.id)
+  if (!isNativeIos && !phoneWeb) return null
+  return (
+    <div
+      data-tt-mobile-calendar-toolbar={phoneWeb ? "" : undefined}
+      className={phoneWeb ? "lg:hidden" : undefined}
+    >
+      <NativeIosCalendarHeader
+        {...props}
+        shellNavActions={phoneWeb}
+        shellNavBell={phoneWeb}
+        shellNavUnreadCount={shellNavUnreadCount}
+      />
+    </div>
+  )
 }
 
 /**

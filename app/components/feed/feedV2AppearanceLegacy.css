@@ -1,0 +1,30 @@
+/**
+ * Feed V2 — legacy Tailwind glass/text utilities → semantic tokens (Phase 3).
+ * Scoped to [data-tt-feed-v2]; story/clip fullscreen viewers remain intentionally dark.
+ */
+
+[data-tt-feed-v2] :is(.border-white\/10, .border-white\/15, .border-white\/20) {
+  border-color: var(--tt-border) !important;
+}
+
+[data-tt-feed-v2] :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.07\], .bg-black\/30) {
+  background-color: var(--tt-surface-nested) !important;
+  backdrop-filter: none !important;
+}
+
+[data-tt-feed-v2] .tt-feed-v2-social-card :is(.text-white, .text-gray-100):not([data-preserve-color]) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-feed-v2] :is(.text-gray-200, .text-gray-300):not([data-preserve-color]) {
+  color: var(--tt-text-secondary) !important;
+}
+
+[data-tt-feed-v2] :is(.text-gray-400, .text-gray-500):not([data-preserve-color]) {
+  color: var(--tt-text-muted) !important;
+}
+
+[data-tt-feed-v2] .text-blue-300:not([data-preserve-color]),
+[data-tt-feed-v2] .text-blue-400:not([data-preserve-color]) {
+  color: var(--tt-text-link, var(--tt-accent)) !important;
+}

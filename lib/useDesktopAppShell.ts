@@ -8,8 +8,9 @@ import { isGuestExploreViewer } from "@/lib/guestExplore"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
+import { DESKTOP_APP_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
 
-const DESKTOP_SHELL_MQ = "(min-width: 768px)"
+const DESKTOP_SHELL_MQ = DESKTOP_APP_SHELL_MEDIA
 
 function subscribeMq(listener: () => void) {
   if (typeof window === "undefined") return () => {}
@@ -29,7 +30,7 @@ function getMqServerSnapshot(): boolean {
 }
 
 /**
- * True when authenticated web should use the desktop sidebar shell (md+, not native iOS).
+ * True when authenticated web should use the desktop sidebar shell (lg / 1024px+, not native iOS).
  */
 export function useDesktopAppShell(): boolean {
   const pathname = usePathname()

@@ -59,7 +59,6 @@ import {
   setMessagingRealtimeActiveConversation,
   subscribeMessagingInboxMessageInserts,
 } from "@/lib/messaging/messagingRealtimeSession.ts"
-import MessagesConversationList from "../../components/messages/MessagesConversationList"
 import MessagesDesktopInbox from "../../components/messages/MessagesDesktopInbox"
 import { MobileWebViewport } from "@/app/components/mobile/MobileWebViewport"
 import MobileWebMessagesInbox from "@/app/components/mobile/messages/MobileWebMessagesInbox"
@@ -1204,8 +1203,10 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
   return (
     <>
       <div
-        className="tt-messages mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 py-2 md:px-6 lg:h-[var(--app-viewport-height)] lg:px-6 lg:py-3 xl:px-8 2xl:px-10"
+        className="tt-messages tt-mobile-web-page-shell mx-auto flex min-h-0 w-full min-w-0 max-w-[1600px] flex-col px-4 py-2 max-lg:px-0 max-lg:py-0 lg:h-[var(--app-viewport-height)] lg:px-6 lg:py-3 xl:px-8 2xl:px-10"
         data-tt-messages-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
       >
       <div className="tt-messages-v2-workspace flex min-h-0 w-full flex-1 flex-col lg:flex-row">
       <div
@@ -1222,7 +1223,7 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
           data-tt-native-surface="messages"
           data-tt-messages-inbox
           className={`mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden px-6 pb-6 pt-0${
-            nativeIosWebview ? "" : " max-md:px-0 max-md:pb-0"
+            nativeIosWebview ? "" : " max-lg:px-0 max-lg:pb-0"
           }`}
         >
           <PlatformMessagesHeader
@@ -1240,7 +1241,7 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
 
           <div
             className={`mb-3 mt-4 flex w-full shrink-0 items-center gap-2${
-              nativeIosWebview ? "" : " hidden md:flex"
+              nativeIosWebview ? "" : " hidden lg:flex"
             }`}
           >
             <input
@@ -1336,41 +1337,6 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
                     <MessagesDesktopInbox
                       conversations={filteredConversations}
                       search={search}
-                      selectedConversationId={selectedConversationId}
-                      openConvoMenuId={openConvoMenuId}
-                      onOpen={handleOpenConversation}
-                      onToggleMenu={handleToggleConvoMenu}
-                      onPin={handlePinConversation}
-                      onMarkUnread={handleMarkConversationUnread}
-                      onDelete={handleRequestDeleteConversation}
-                    />
-                  )}
-                </div>
-                <div className={nativeIosWebview ? undefined : "hidden md:block lg:hidden"}>
-                  {showEmptyNoConversations ? (
-                    <EmptyState
-                      title="No Conversations Yet"
-                      description="Start chatting with traders in the community."
-                      action={
-                        <Link
-                          href="/explore"
-                          prefetch={false}
-                          className="text-sm font-medium text-blue-300 hover:text-blue-200"
-                        >
-                          Explore Traders →
-                        </Link>
-                      }
-                      className="py-10"
-                    />
-                  ) : showEmptySearch ? (
-                    <EmptyState
-                      title="No Conversations Found"
-                      description="Try adjusting your search."
-                      className="py-10"
-                    />
-                  ) : (
-                    <MessagesConversationList
-                      conversations={filteredConversations}
                       selectedConversationId={selectedConversationId}
                       openConvoMenuId={openConvoMenuId}
                       onOpen={handleOpenConversation}

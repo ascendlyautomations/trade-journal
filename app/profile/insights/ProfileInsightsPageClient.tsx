@@ -12,6 +12,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import {
+  chartAxisTick,
+  chartStrokePositive,
+  chartTooltipStyles,
+} from "@/lib/chartTheme"
 import { supabase } from "@/lib/supabaseClient"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
@@ -182,16 +187,10 @@ function ChartBlock({
       <div className="mt-3 h-40 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <XAxis dataKey="day" tick={{ fill: "#9ca3af", fontSize: 10 }} />
-            <YAxis tick={{ fill: "#9ca3af", fontSize: 10 }} width={28} />
-            <Tooltip
-              contentStyle={{
-                background: "#0f172a",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: 8,
-              }}
-            />
-            <Line type="monotone" dataKey="count" stroke="#34d399" dot={false} />
+            <XAxis dataKey="day" {...chartAxisTick(10)} />
+            <YAxis {...chartAxisTick(10)} width={28} />
+            <Tooltip {...chartTooltipStyles} />
+            <Line type="monotone" dataKey="count" stroke={chartStrokePositive} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

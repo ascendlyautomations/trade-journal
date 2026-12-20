@@ -26,6 +26,8 @@ export type JournalDetailMetric = {
   label: string
   value: string
   tone?: "positive" | "negative" | "neutral"
+  /** When set, UI should render signed financial presentation (e.g. realized P&L). */
+  financialValue?: number | null
   sub?: string | null
   sub2?: string | null
 }
@@ -64,6 +66,7 @@ export function buildJournalDetailSummaryMetrics(
         ? formatMoneyUnknown(pnl, { empty: "—" })
         : "—",
       tone: pnlTone,
+      financialValue: Number.isFinite(pnl) ? pnl : null,
     },
     {
       id: "contracts",

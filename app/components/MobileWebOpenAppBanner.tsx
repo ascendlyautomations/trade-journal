@@ -1,6 +1,10 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { usePathname } from "next/navigation"
+import { shouldRenderGlobalAppNavbar } from "@/lib/appNavbarShell"
+import { isAuthenticatedAppUser } from "@/lib/marketingAccess"
+import { useUserProfile } from "@/lib/useUserProfile"
 import {
   MOBILE_WEB_CLIPS_IMMERSIVE_CLASS,
   isMobileWebClipsImmersive,
@@ -39,11 +43,17 @@ export default function MobileWebOpenAppBanner() {
   const appStoreUrl = readConfiguredIosAppStoreUrl()
   const bannerRef = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState(false)
+  const pathname = usePathname() || "/"
+  const { user } = useUserProfile()
 
   useEffect(() => {
     if (!appStoreUrl) return
     const update = () => {
       const root = document.documentElement
+      const authenticatedAppShell =
+        Boolean(user) &&
+        isAuthenticatedAppUser(user) &&
+        shouldRenderGlobalAppNavbar(pathname)
       setShown(
         shouldShowMobileWebGetAppBanner({
           appStoreUrl,
@@ -58,6 +68,7 @@ export default function MobileWebOpenAppBanner() {
             isMobileWebClipsImmersive() ||
             root.classList.contains(MOBILE_WEB_CLIPS_IMMERSIVE_CLASS),
           fullscreenMedia: isFullscreenMediaOpen(document),
+          authenticatedAppShell,
         })
       )
     }
@@ -82,7 +93,7 @@ export default function MobileWebOpenAppBanner() {
       document.removeEventListener("webkitfullscreenchange", update)
       observer.disconnect()
     }
-  }, [appStoreUrl])
+  }, [appStoreUrl, pathname, user])
 
   useLayoutEffect(() => {
     const root = document.documentElement

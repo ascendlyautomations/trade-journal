@@ -3,11 +3,11 @@
 import BugReportModal from "@/app/components/BugReportModal"
 import SettingsSupportActionRow from "@/app/components/settings/SettingsSupportActionRow"
 import {
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_GROUP_DESC,
-  SETTINGS_V2_GROUP_TITLE,
+  SETTINGS_V2_CARD_PAD,
   SETTINGS_V2_LIST,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_PAGE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 import { SETTINGS_SUPPORT_DESTINATIONS } from "@/lib/settings/settingsSupportLegalDestinations"
 import { useState } from "react"
@@ -20,12 +20,11 @@ export default function SettingsSupportWorkspace({ onOpenReview }: Props) {
   const [bugReportOpen, setBugReportOpen] = useState(false)
 
   return (
-    <div className={SETTINGS_V2_STACK} data-testid="settings.support">
-      <section className={`${SETTINGS_V2_CARD} space-y-4 p-5`}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Help & support</h3>
-        <p className={SETTINGS_V2_GROUP_DESC}>
-          Get help, send feedback, or report an issue. Support does not include broker credentials,
-          payment card numbers, or access tokens in bug reports.
+    <div className={SETTINGS_V2_PAGE_STACK} data-testid="settings.support">
+      <section className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD}`}>
+        <p className={`${SETTINGS_V2_BODY_MUTED} mb-4`}>
+          Get help, send feedback, or report an issue. Do not include broker credentials or payment
+          details in bug reports.
         </p>
         <ul className={SETTINGS_V2_LIST}>
           {SETTINGS_SUPPORT_DESTINATIONS.map((row) => {

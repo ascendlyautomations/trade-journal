@@ -8,6 +8,13 @@ const CHART_LIKE_TARGETS: ReadonlySet<ContextualTourTargetId> = new Set([
 
 const NAV_CHIP_TARGETS: ReadonlySet<ContextualTourTargetId> = new Set([
   "dashboardGettingStarted",
+  "mainTabHome",
+  "mainTabFeed",
+  "mainTabCreate",
+  "mainTabMessages",
+  "mainTabProfile",
+  "profileSettings",
+  "profileInsights",
 ])
 
 export function resolveTimeoutMsForTarget(
@@ -94,8 +101,15 @@ export function isRenderableSpotlight(
 
 export function skipsTourAutoscroll(target: ContextualTourTargetId): boolean {
   switch (target) {
+    case "mainTabHome":
+    case "mainTabFeed":
+    case "mainTabCreate":
+    case "mainTabMessages":
+    case "mainTabProfile":
     case "profileIdentity":
     case "profileTradeRoom":
+    case "profileInsights":
+    case "profileSettings":
     case "dashboardTrades":
     case "dashboardNotifications":
     case "dashboardGettingStarted":

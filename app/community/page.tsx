@@ -24,9 +24,8 @@ import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import { discoverableFromBroadcastStatusPayload } from "@/lib/livekit/tradeRoomBroadcastDiscoverable.ts"
 import { openTradeRoomBroadcastViewerStudio } from "@/lib/livekit/client/tradeRoomBroadcastStudioNavigation.ts"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
+import TradeRoomsV2LoadingShell from "@/app/components/tradeRooms/TradeRoomsV2LoadingShell"
 import {
-  SkeletonCommunityPage,
   SkeletonLeaderboardRow,
   SkeletonMessage,
 } from "../components/ui/skeletons"
@@ -225,8 +224,9 @@ import {
 } from "@/lib/roomMessageReconciliation"
 import { pickInitialTradeRoomId } from "@/lib/tradeRoomsEntry"
 import { trackMobileWebAppStoreClick } from "@/lib/mobileWebAppInstallAnalytics"
+import { shouldShowTradeRoomsDiscoverView } from "@/lib/communityTradeRoomsDiscover"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useSupabaseApiAccessToken } from "@/lib/useSupabaseApiAccessToken"
 import { isAuthenticatedMemberUser } from "@/lib/supabaseBearerFetch"
 import { setTradeRoomMobileSessionChromeEmbedded } from "@/lib/tradeRoomMobileSessionChrome"
@@ -425,8 +425,8 @@ function CommunityContent() {
   const { showPopup, feedbackModalProps } = useFeedbackPopup()
   const router = useRouter()
   const nativeIos = useIsNativeIos()
-  const maxMdViewport = useMaxMdViewport()
-  const mobileWebTradeRooms = maxMdViewport && !nativeIos
+  const mobileWebShell = useMobileWebShellViewport()
+  const mobileWebTradeRooms = mobileWebShell && !nativeIos
   const phoneWeb = usePhoneWebTouchTarget()
   const viewSharedTrade = useCallback(
     (trade: { id?: string | null }) => {
@@ -962,13 +962,25 @@ function CommunityContent() {
     )
   }, [user?.id, selectedRoomId, selectedRoom?.slug, needsJoin])
 
-  const showCreateDiscoverView = useMemo(() => {
-    if (loadingRooms) return false
-    if (needsJoin) return false
-    if (roomParam?.trim()) return false
-    if (createMode) return true
-    return rooms.length === 0
-  }, [loadingRooms, needsJoin, roomParam, createMode, rooms.length])
+  const showCreateDiscoverView = useMemo(
+    () =>
+      shouldShowTradeRoomsDiscoverView({
+        loadingRooms,
+        needsJoin,
+        roomParam,
+        createMode,
+        mobileWebTradeRooms,
+        memberRoomCount: rooms.length,
+      }),
+    [
+      loadingRooms,
+      needsJoin,
+      roomParam,
+      createMode,
+      mobileWebTradeRooms,
+      rooms.length,
+    ]
+  )
 
   const memberRoomIds = useMemo(
     () => new Set(rooms.map((room) => room.id)),
@@ -4793,7 +4805,8 @@ function CommunityContent() {
           void handleToggleChannelNotification(sectionId, enabled)
         }
       />
-      <TradeRoomsV2Workspace className="tt-community py-2 max-md:py-0">
+      <TradeRoomsV2Workspace className="tt-community py-2 max-lg:py-0">
+          {mobileWebTradeRooms && mobileWebInRoomConversation ? null : (
           <TradeRoomsSidebar
             mobileWebRoomsHome={mobileWebRoomsHome}
             nativeIos={nativeIos}
@@ -4841,13 +4854,14 @@ function CommunityContent() {
             onLeaveRoom={() => void handleLeaveRoom()}
             favoriteRoomIds={favoriteRoomIds}
           />
+          )}
 
           <section
             className={`tt-trade-rooms-v2-primary-pane flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden${
               mobileWebRoomsHome
-                ? " max-md:hidden"
+                ? " max-lg:hidden"
                 : !nativeIos && !roomParam?.trim() && !showCreateDiscoverView
-                  ? " max-md:hidden"
+                  ? " max-lg:hidden"
                   : ""
             }`}
           >
@@ -4873,7 +4887,7 @@ function CommunityContent() {
             ) : (
             <>
             <div className="tt-trade-rooms-v2-main-section">
-            {!needsJoin ? (
+            {!needsJoin && !mobileWebInRoomConversation ? (
               <TradeRoomChannelsSidebar
                 showsGeneralVoice={showsGeneralVoice}
                 selectedRoomId={selectedRoomId}
@@ -4895,7 +4909,7 @@ function CommunityContent() {
             ) : null}
             <div className="tt-trade-rooms-v2-conversation-column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             {mobileWebInRoomConversation ? (
-              <div className="md:hidden">
+              <div className="lg:hidden">
                 <MobileWebRoomConversationHeader
                   roomName={
                     selectedRoom?.name ??
@@ -4938,7 +4952,7 @@ function CommunityContent() {
                 />
               </div>
             ) : (
-            <div className={`flex items-center gap-2 border-b border-white/10 px-3 py-2 md:hidden${
+            <div className={`flex items-center gap-2 border-b border-white/10 px-3 py-2 lg:hidden${
               nativeIos || !roomParam?.trim() ? " hidden" : ""
             }`}>
               <StorageImage
@@ -5041,6 +5055,7 @@ function CommunityContent() {
               ) : null}
             </div>
             )}
+            {!mobileWebInRoomConversation ? (
             <TradeRoomWorkspaceHeader
               roomImageSrc={resolveTradeRoomHeaderImageSrc({
                 roomImage,
@@ -5078,6 +5093,7 @@ function CommunityContent() {
               }
               onToggleFavorite={() => void handleToggleRoomFavorite()}
             />
+            ) : null}
 
             <TradeRoomInfoDrawer
               open={showRoomInfoDrawer}
@@ -5201,7 +5217,7 @@ function CommunityContent() {
                   </div>
                 ) : null}
                 {mobileWebInRoomConversation && selectedRoomId && !needsJoin ? (
-                  <div className="md:hidden">
+                  <div className="lg:hidden">
                     <MobileWebRoomChannelStrip
                       sections={sections}
                       selectedSectionId={selectedSectionId}
@@ -5226,6 +5242,7 @@ function CommunityContent() {
                             accessToken={liveKitAccessToken}
                             disabled={needsJoin}
                             fetchToken={fetchLiveKitVoiceToken}
+                            compactMobileWeb
                           />
                         ) : undefined
                       }
@@ -5233,7 +5250,7 @@ function CommunityContent() {
                   </div>
                 ) : null}
                 {!mobileWebInRoomConversation && sections.length > 1 ? (
-                  <div className="shrink-0 border-b border-white/10 md:hidden">
+                  <div className="shrink-0 border-b border-white/10 lg:hidden">
                     <button
                       type="button"
                       className="flex w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-white/5"
@@ -5321,7 +5338,7 @@ function CommunityContent() {
               <div className="tt-trade-rooms-v2-message-stack min-h-0 min-w-0 flex-1 overflow-hidden">
               <NativeIosPullToRefresh
                 scrollRef={messagesScrollRef}
-                className="tt-trade-rooms-chat min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 max-md:px-3"
+                className="tt-trade-rooms-chat min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 max-lg:px-3"
                 onRefresh={async () => {
                   if (!user?.id) return
                   await refreshSidebarMemberRooms(user.id)
@@ -5336,7 +5353,7 @@ function CommunityContent() {
                 </p>
               ) : null}
               {!selectedRoomId ? (
-                <p className="hidden text-sm text-gray-400 md:block">
+                <p className="hidden text-sm text-gray-400 lg:block">
                   Pick a room to start chatting.
                 </p>
               ) : roomMessagesLoadError ? (
@@ -5539,7 +5556,7 @@ function CommunityContent() {
                   ) : null}
                   <div
                     data-tt-dm-composer
-                    className="tt-trade-rooms-v2-composer-anchor max-md:pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+                    className="tt-trade-rooms-v2-composer-anchor max-lg:pb-[max(0.25rem,env(safe-area-inset-bottom))]"
                   >
                   <DmStyleComposer
                     messagesV2Chrome={!nativeIos}
@@ -5775,7 +5792,10 @@ function CommunityContent() {
               {loadingManageMembers ? (
                 <div className="space-y-2">
                   {Array.from({ length: 5 }).map((_, i) => (
-                    <SkeletonLeaderboardRow key={i} className="rounded-lg bg-white/5 px-2" />
+                    <SkeletonLeaderboardRow
+                      key={i}
+                      className="rounded-lg bg-[color:var(--tt-surface-nested)] px-2"
+                    />
                   ))}
                 </div>
               ) : (
@@ -6453,11 +6473,7 @@ export default function CommunityPage() {
   return (
     <Suspense
       fallback={
-        <>
-          <div className={`tt-community min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-4 text-white md:p-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
-            <SkeletonCommunityPage />
-          </div>
-        </>
+        <TradeRoomsV2LoadingShell className="tt-community py-2 max-lg:py-0" />
       }
     >
       <CommunityContent />

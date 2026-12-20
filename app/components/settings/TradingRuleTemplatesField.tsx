@@ -12,7 +12,6 @@ import {
   tradingRulesChrome,
   type TradingRulesPresentation,
 } from "@/lib/settings/tradingRulesSettingsChrome"
-import { SETTINGS_V2_CARD } from "@/app/components/settings/settingsV2Chrome"
 
 type Props = {
   current: TradingPreferenceGlobal
@@ -105,7 +104,7 @@ export default function TradingRuleTemplatesField({
     <div
       className={
         presentation === "settings-v2"
-          ? `${SETTINGS_V2_CARD} space-y-3 p-4`
+          ? "space-y-3"
           : "space-y-3 rounded-xl border border-white/10 bg-white/5 p-4"
       }
     >
@@ -131,11 +130,11 @@ export default function TradingRuleTemplatesField({
       )}
 
       {pending ? (
-        <div className="space-y-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3">
-          <p className="text-sm font-semibold text-amber-100">{pending.label}</p>
-          <p className="text-xs text-gray-300">{pending.description}</p>
+        <div className={chrome.templatePending}>
+          <p className={chrome.templatePendingTitle}>{pending.label}</p>
+          <p className={chrome.listRowSub}>{pending.description}</p>
           {pending.id === "custom" ? null : (
-            <ul className="list-inside list-disc text-xs text-gray-400">
+            <ul className={`list-inside list-disc ${chrome.listRowSub}`}>
               {summarizeValues(pending.values).map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -160,7 +159,7 @@ export default function TradingRuleTemplatesField({
               Cancel
             </button>
           </div>
-          <p className="text-[10px] text-gray-500">
+          <p className={chrome.templatePendingFoot}>
             Current saved rules remain on the server until you save. Review every
             field before saving{current.tradingStyle ? ` (style: ${current.tradingStyle})` : ""}.
           </p>

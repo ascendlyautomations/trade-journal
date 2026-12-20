@@ -39,7 +39,9 @@ export default function SettingsV2DesktopNav({
               ? "settingsBroker"
               : item.id === "appearance"
                 ? "settingsAppearance"
-                : undefined
+                : item.id === "trading-analytics"
+                  ? "settingsTradingRules"
+                  : undefined
           }
           className={navItemClass(selected)}
         >

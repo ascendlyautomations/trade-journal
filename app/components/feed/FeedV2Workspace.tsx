@@ -27,8 +27,8 @@ export default function FeedV2Workspace({
     isNativeIos
       ? "px-4"
       : phoneClipsImmersive
-        ? "max-md:h-[var(--app-viewport-height)] max-md:px-0 max-md:py-0 max-md:pb-0"
-        : "max-md:px-0 max-md:py-3 max-md:pb-4",
+        ? "max-lg:h-[var(--app-viewport-height)] max-lg:px-0 max-lg:py-0 max-lg:pb-0"
+        : "max-lg:px-0 max-lg:py-3 max-lg:pb-4",
   ].join(" ")
 
   const workspaceClass = [
@@ -36,7 +36,7 @@ export default function FeedV2Workspace({
     isNativeIos
       ? "w-full max-w-xl"
       : phoneClipsImmersive
-        ? "max-md:h-full max-md:max-w-none"
+        ? "max-lg:h-full max-lg:max-w-none"
         : "",
   ]
     .filter(Boolean)
@@ -48,8 +48,8 @@ export default function FeedV2Workspace({
     isNativeIos
       ? "w-full"
       : phoneClipsImmersive
-        ? "max-md:flex max-md:h-full max-md:flex-col max-md:space-y-0 max-md:gap-0"
-        : "max-md:gap-0",
+        ? "max-lg:flex max-lg:h-full max-lg:flex-col max-lg:space-y-0 max-lg:gap-0"
+        : "max-lg:gap-0",
   ]
     .filter(Boolean)
     .join(" ")

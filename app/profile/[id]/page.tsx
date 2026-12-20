@@ -167,7 +167,7 @@ import {
 } from "@/lib/profileWallPosts"
 import TradeCard from "../../components/profile/ProfileTradeCard"
 import ProfileV2TradeGalleryCard from "../../components/profile/ProfileV2TradeGalleryCard"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import PostCard from "../../components/profile/ProfilePostCard"
 import QuickTradeModal from "../../components/QuickTradeModal"
@@ -263,6 +263,11 @@ import {
   profilePostsCountFromSectionCounts,
 } from "@/lib/profileOverviewExtras.ts"
 import { canViewPrivateProfileContent } from "@/lib/profileVisibility.ts"
+import {
+  copyTradeBatchKey,
+  indexCopyTradeBatchMembers,
+  type CopyTradeWireRow,
+} from "@/lib/copyTradePresentation.ts"
 import { useProfileStatistics } from "./useProfileStatistics"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags.ts"
@@ -1177,6 +1182,11 @@ function ProfilePageContent() {
   const trades = useMemo(
     () => publicTradesByDate,
     [publicTradesByDate]
+  )
+
+  const copyTradeBatchIndex = useMemo(
+    () => indexCopyTradeBatchMembers(trades as CopyTradeWireRow[]),
+    [trades]
   )
 
   const hasMore = tradeHasMore
@@ -4244,19 +4254,13 @@ function ProfilePageContent() {
     [selectedMode, statisticsModes]
   )
 
-  const isMobileViewport = useMaxMdViewport()
+  const isMobileViewport = useMobileWebShellViewport()
   const isNativeIos = useIsNativeIos()
   const profileTabSwipe = useProfileTabSwipe({
     enabled: isMobileViewport,
     activeTab,
     onTabChange: setActiveTab,
   })
-
-  useEffect(() => {
-    if (isNativeIos || !isMobileViewport) return
-    if (activeTab !== "calendar") return
-    setActiveTab("trades")
-  }, [activeTab, isMobileViewport, isNativeIos])
 
   // Mobile grid expects ~12 tiles initially; top up when cache/desktop fetch left fewer.
   useEffect(() => {
@@ -4708,10 +4712,16 @@ function ProfilePageContent() {
                 hasMore={hasMore}
                 onLoadMore={loadMoreTrades}
                 onOpenTrade={openTradeDetailFromGrid}
-                renderTrade={(trade, index) => (
+                renderTrade={(trade, index) => {
+                  const copyKey = copyTradeBatchKey(trade as CopyTradeWireRow)
+                  const copyMembers = copyKey
+                    ? copyTradeBatchIndex.get(copyKey)
+                    : undefined
+                  return (
                   <ProfileV2TradeGalleryCard
                     trade={trade}
                     profile={profile}
+                    copyGroupMembers={copyMembers}
                     currentUserId={currentUserId}
                     shareProfile={viewerShareProfile}
                     canManageTrade={currentUserId === profile.id}
@@ -4729,7 +4739,7 @@ function ProfilePageContent() {
                     onOpenDetail={() => openTradeDetail(trade, false)}
                     onOpenComments={() => openTradeDetail(trade, true)}
                   />
-                )}
+                )}}
               />
             )}
 

@@ -14,13 +14,15 @@ import {
 } from "@/lib/commentReplyUx"
 import EngagementCountButton from "@/app/components/EngagementCountButton"
 import EngagementShareButton from "@/app/components/EngagementShareButton"
+import { PostInteractionsEngagement } from "@/app/components/PostInteractions"
+import { Pin } from "lucide-react"
 import {
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
   DETAIL_MODAL_MEDIA_COLUMN_STACK_CLASS,
   DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS,
   detailModalEngagementInPanel,
 } from "@/app/components/ui/detailModalEngagement"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { VaultEngagementTrailing } from "@/app/components/vault/VaultEngagementButton"
 import { profileEngagementVaultRef } from "@/lib/vault/refs"
 import { CommentFocusCompactStrip } from "@/app/components/comments/CommentFocusCompactStrip"
@@ -128,7 +130,7 @@ export default function ProfilePostCard({
   const [commentsFocused, setCommentsFocused] = useState(
     Boolean(scrollToCommentsOnMount && showCommentsPanel)
   )
-  const isMobile = useMaxMdViewport()
+  const isMobile = useMobileWebShellViewport()
   const imgSrc = profileWallImageSrc(post.image_url)
   const hasPostMedia = isRoomSharePost(post) || imgSrc != null
   const postCommentInputId = `profile-comment-input-${post.id}`
@@ -268,10 +270,10 @@ export default function ProfilePostCard({
 
   const cardShellClass = inDetailModal
     ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent md:flex-row"
-    : `h-fit w-full overflow-hidden rounded-xl border shadow-lg ${
+    : `w-full overflow-hidden rounded-xl border shadow-lg ${
         galleryV2
-          ? "tt-profile-v2-post-card border-[var(--tt-border)]"
-          : "border-white/10 bg-white/5 shadow-black/20"
+          ? "tt-profile-v2-post-card flex h-full min-h-0 flex-col border-[var(--tt-border)]"
+          : "h-fit border-white/10 bg-white/5 shadow-black/20"
       } ${
         onOpenDetail && !disableOpen
           ? galleryV2
@@ -281,28 +283,50 @@ export default function ProfilePostCard({
       }`
 
   const postAuthorHeader = (
-    <div className="tt-profile-post-header flex shrink-0 items-center justify-between gap-3 border-b border-white/5 px-3 py-2 md:p-4">
+    <div
+      className={
+        galleryV2
+          ? "tt-profile-v2-post-header tt-profile-post-header flex shrink-0 items-center justify-between gap-3 border-b border-[var(--tt-border-subtle)] px-3 py-2.5"
+          : "tt-profile-post-header flex shrink-0 items-center justify-between gap-3 border-b border-white/5 px-3 py-2 md:p-4"
+      }
+    >
       <div className="flex min-w-0 items-center gap-2.5 md:gap-3">
         <ProfileCardAuthorIdentity
           username={profile.username}
           avatarUrl={profile.avatar_url}
-          avatarClassName="h-9 w-9 ring-2 ring-white/10 md:h-10 md:w-10"
+          avatarClassName={
+            galleryV2
+              ? "h-9 w-9 shrink-0 ring-2 ring-[var(--tt-border)] md:h-10 md:w-10"
+              : "h-9 w-9 ring-2 ring-white/10 md:h-10 md:w-10"
+          }
+          usernameClassName={
+            galleryV2
+              ? "truncate text-sm font-semibold text-[color:var(--tt-text)]"
+              : undefined
+          }
           meta={
             <FeedPostMetaRow
               label="Post"
               createdAt={post.created_at}
+              labelClassName={
+                galleryV2 ? "tt-profile-v2-post-type-label font-medium" : undefined
+              }
               suffix={
                 post.is_pinned ? (
-                  <span
-                    className={
-                      galleryV2
-                        ? "tt-profile-v2-pin-badge ml-1"
-                        : "ml-2 text-yellow-400"
-                    }
-                    aria-label="Pinned"
-                  >
-                    📌
-                  </span>
+                  galleryV2 ? (
+                    <Pin
+                      className="tt-profile-v2-pin-icon ml-1 inline-block h-3.5 w-3.5 align-text-bottom text-[var(--tt-accent)]"
+                      strokeWidth={2}
+                      aria-label="Pinned"
+                    />
+                  ) : (
+                    <span
+                      className="ml-2 text-yellow-400"
+                      aria-label="Pinned"
+                    >
+                      📌
+                    </span>
+                  )
                 ) : null
               }
             />
@@ -403,48 +427,65 @@ export default function ProfilePostCard({
   }
 
   const postEngagementRow = showInteractions ? (
-    <div
-      className="flex w-full items-center gap-3 text-sm"
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <EngagementCountButton
-        variant="boxed"
-        icon={<span>{likeMeta?.liked ? "❤️" : "🤍"}</span>}
-        count={likeMeta?.count ?? 0}
-        ariaLabel={likeMeta?.liked ? "Unlike" : "Like"}
-        disabled={likeBusy}
-        syncing={likeBusy}
-        likedPop={!!likeMeta?.liked}
-        onClick={(e) => {
-          e.stopPropagation()
-          onLike?.()
-        }}
-        className={
-          likeMeta?.liked ? "text-red-400 hover:text-red-300" : undefined
-        }
+    galleryV2 ? (
+      <PostInteractionsEngagement
+        post={post}
+        user={currentUserId ? { id: currentUserId } : null}
+        comments={comments}
+        commentCount={comments.length}
+        likeMeta={likeMeta ?? { count: 0, liked: false }}
+        likeBusy={likeBusy}
+        onToggleLike={() => onLike?.()}
+        onOpenComments={() => openPostComments()}
+        onSharePost={onSharePost}
+        vaultContentRef={postVaultRef}
+        stopPropagation
+        surface="profile-v2"
       />
-      <EngagementCountButton
-        variant="boxed"
-        icon={<span>💬</span>}
-        count={comments?.length ?? 0}
-        ariaLabel="View comments"
-        onClick={(e) => {
-          e.stopPropagation()
-          openPostComments()
-        }}
-      />
-      {onSharePost ? (
-        <EngagementShareButton
-          ariaLabel="Share post"
+    ) : (
+      <div
+        className="flex w-full items-center gap-3 text-sm"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <EngagementCountButton
+          variant="boxed"
+          icon={<span>{likeMeta?.liked ? "❤️" : "🤍"}</span>}
+          count={likeMeta?.count ?? 0}
+          ariaLabel={likeMeta?.liked ? "Unlike" : "Like"}
+          disabled={likeBusy}
+          syncing={likeBusy}
+          likedPop={!!likeMeta?.liked}
           onClick={(e) => {
             e.stopPropagation()
-            onSharePost(post)
+            onLike?.()
+          }}
+          className={
+            likeMeta?.liked ? "text-red-400 hover:text-red-300" : undefined
+          }
+        />
+        <EngagementCountButton
+          variant="boxed"
+          icon={<span>💬</span>}
+          count={comments?.length ?? 0}
+          ariaLabel="View comments"
+          onClick={(e) => {
+            e.stopPropagation()
+            openPostComments()
           }}
         />
-      ) : null}
-      <VaultEngagementTrailing contentRef={postVaultRef} />
-    </div>
+        {onSharePost ? (
+          <EngagementShareButton
+            ariaLabel="Share post"
+            onClick={(e) => {
+              e.stopPropagation()
+              onSharePost(post)
+            }}
+          />
+        ) : null}
+        <VaultEngagementTrailing contentRef={postVaultRef} />
+      </div>
+    )
   ) : null
 
   const postEngagementUnderMedia =
@@ -473,12 +514,12 @@ export default function ProfilePostCard({
           </p>
         </div>
       ) : null}
-      {showInteractions && !hasPostMedia ? (
+      {!galleryV2 && showInteractions && !hasPostMedia ? (
         <div className="border-t border-white/10 pt-2 md:pt-3">
           {postEngagementRow}
           {!inDetailModal ? commentsPanel : null}
         </div>
-      ) : showInteractions && !inDetailModal ? (
+      ) : !galleryV2 && showInteractions && !inDetailModal ? (
         <div className="border-t border-white/10 pt-2 md:pt-3">
           {commentsPanel}
         </div>
@@ -680,9 +721,37 @@ export default function ProfilePostCard({
         </div>
       ) : null}
 
-      {hasPostMedia && showInteractions ? postEngagementUnderMedia : null}
+      {hasPostMedia && showInteractions && !galleryV2
+        ? postEngagementUnderMedia
+        : null}
 
-      {postContentBlock}
+      {galleryV2 ? (
+        <>
+          {hasPostMedia && post.content ? (
+            <div className="tt-profile-v2-post-caption">
+              <ExpandableText
+                className="min-w-0 text-sm leading-snug"
+                textClassName="break-words text-[color:var(--tt-text)]"
+                collapsedLines={4}
+                stopPropagation
+              >
+                {post.content}
+              </ExpandableText>
+            </div>
+          ) : null}
+          {showInteractions ? (
+            <div
+              className="tt-profile-v2-post-engagement"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              {postEngagementRow}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        postContentBlock
+      )}
     </article>
       {deleteModal}
     </>

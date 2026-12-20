@@ -1,9 +1,8 @@
 /*
- * Phone-only web tab bar (max-width: 767px).
- * Desktop, tablet, and Capacitor native iOS must not inherit these values.
- * :root defaults in globals.css stay 0 on web ≥768px.
+ * Mobile web shell tab bar (max-width: 1023px).
+ * Desktop sidebar shell (≥1024px) and Capacitor native iOS must not inherit these values.
  */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   html:not(.tt-native-ios):has(.tt-app-navbar) {
     --navbar-height: 2.75rem;
   }
@@ -87,7 +86,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   html:not(.tt-native-ios) [data-tt-mobile-web-tab-bar] {
     display: none !important;
   }

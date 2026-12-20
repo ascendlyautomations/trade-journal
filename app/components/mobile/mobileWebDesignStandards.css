@@ -1,0 +1,52 @@
+/*
+ * Phase 2 mobile web design standards (max-width: 1023px, not native iOS).
+ * Semantic colors from appearance tokens — spacing and type only here.
+ */
+
+@media (max-width: 1023px) {
+  html:not(.tt-native-ios) {
+    --tt-mobile-page-pad: max(0.75rem, env(safe-area-inset-left, 0px));
+    --tt-mobile-section-gap: 1rem;
+    --tt-mobile-card-pad: 0.75rem;
+    --tt-mobile-control-gap: 0.5rem;
+  }
+
+  html:not(.tt-native-ios) .tt-mobile-web-page-inset {
+    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  html:not(.tt-native-ios) .tt-mobile-web-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html:not(.tt-native-ios) .tt-mobile-web-form select,
+  html:not(.tt-native-ios) .tt-mobile-web-form textarea,
+  html:not(.tt-native-ios) .tt-mobile-web-form .tt-mobile-web-form-input {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  html:not(.tt-native-ios) .tt-mobile-web-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--tt-mobile-control-gap);
+    min-width: 0;
+  }
+
+  /* Compact journal toolbar on narrow phones (375–390). */
+  @media (max-width: 390px) {
+    html:not(.tt-native-ios) [data-tt-mobile-dashboard-toolbar] {
+      gap: 0.125rem;
+    }
+
+    html:not(.tt-native-ios) [data-tt-mobile-shell-nav-actions] button {
+      width: 2.5rem;
+      height: 2.5rem;
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+    }
+
+    html:not(.tt-native-ios) [data-tt-mobile-dashboard-toolbar] .tt-mobile-web-dashboard-toolbar-btn {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 "use client"
 
+import "../utilityDesktopTheme.css"
 import { Card, EmptyState } from "@/app/components/ui"
 import { useState } from "react"
 import { supabase } from "../../lib/supabaseClient"
@@ -7,6 +8,11 @@ import { useRouter } from "next/navigation"
 import { profilePath } from "@/lib/profileRoutes"
 import { devLog } from "@/lib/devLog"
 import { buildExploreProfileSearchFilter } from "@/lib/exploreSearchQuery"
+import {
+  AUTH_UTILITY_INPUT_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
+import { submissionPageShell } from "@/lib/submissionFormStyles"
 
 export default function SearchPage() {
   const [search, setSearch] = useState("")
@@ -59,71 +65,72 @@ export default function SearchPage() {
   }
 
   return (
-    <>
+    <div
+      {...authUtilityPresentationRootProps}
+      className={`tt-phase4-dark ${submissionPageShell}`}
+    >
+      <div className="mx-auto max-w-2xl p-6">
+        <h1 className="mb-4 text-2xl font-semibold text-[color:var(--tt-accent)]">
+          Search Users
+        </h1>
 
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white p-6">
+        <input
+          value={search}
+          onChange={(e) => handleSearch(e.target.value)}
+          placeholder="Search usernames..."
+          className={`${AUTH_UTILITY_INPUT_CLASS} mb-6`}
+        />
 
-        <div className="max-w-2xl mx-auto">
+        {loading ? (
+          <p className="text-[color:var(--tt-text-muted)]">Searching...</p>
+        ) : null}
 
-          <h1 className="mb-4 text-2xl font-semibold text-blue-300">
-            Search Users
-          </h1>
-
-          <input
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Search usernames..."
-            className="w-full p-3 mb-6 bg-black border border-white/10 rounded focus:outline-none focus:border-emerald-400"
-          />
-
-          {loading ? <p className="text-gray-400">Searching...</p> : null}
-
-          {!loading && search.trim() && users.length === 0 ? (
-            <EmptyState
-              title={searchError ? "Couldn't Search Users" : "No users found"}
-              description={searchError ?? "Try a different username."}
-              action={
-                searchError ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleSearch(search)}
-                    className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600"
-                  >
-                    Retry
-                  </button>
-                ) : undefined
-              }
-            />
-          ) : null}
-
-          {!loading && !search.trim() ? (
-            <EmptyState
-              title="Search traders"
-              description="Enter a username to find profiles."
-              className="py-8"
-            />
-          ) : null}
-
-          {users.length > 0 ? (
-            <div className="space-y-2">
-              {users.map((u) => (
-                <Card
-                  key={u.id}
-                  padding="sm"
-                  interactive
-                  onClick={() => {
-                    router.push(profilePath(u))
-                  }}
+        {!loading && search.trim() && users.length === 0 ? (
+          <EmptyState
+            title={searchError ? "Couldn't Search Users" : "No users found"}
+            description={searchError ?? "Try a different username."}
+            action={
+              searchError ? (
+                <button
+                  type="button"
+                  onClick={() => void handleSearch(search)}
+                  className="rounded-lg bg-[color:var(--tt-accent)] px-4 py-2 text-sm font-semibold text-[color:var(--tt-on-accent)] transition hover:bg-[color:var(--tt-accent-hover)]"
                 >
-                  @{u.username}
-                </Card>
-              ))}
-            </div>
-          ) : null}
+                  Retry
+                </button>
+              ) : undefined
+            }
+          />
+        ) : null}
 
+        {!loading && !search.trim() ? (
+          <EmptyState
+            title="Search for traders"
+            description="Enter a username to find people on TradeTraxs."
+          />
+        ) : null}
+
+        <div className="mt-4 space-y-2">
+          {users.map((user) => (
+            <Card
+              key={user.id}
+              variant="solid"
+              padding="sm"
+              interactive
+              onClick={() => router.push(profilePath(user.username ?? user.id))}
+            >
+              <p className="font-semibold text-[color:var(--tt-text)]">
+                {user.username}
+              </p>
+              {user.name ? (
+                <p className="text-sm text-[color:var(--tt-text-muted)]">
+                  {user.name}
+                </p>
+              ) : null}
+            </Card>
+          ))}
         </div>
-
       </div>
-    </>
+    </div>
   )
 }

@@ -8,6 +8,7 @@ import {
 import {
   dashboardMobileHelperClass,
   dashboardMobileNestedLabelClass,
+  dashboardWidgetHeadingClass,
 } from "@/app/components/dashboard/dashboardInsightStyles"
 import { formatCurrency } from "@/lib/formatCurrency"
 import type { DurationExtreme, HoldTimeStats } from "@/lib/dashboardHoldTimeStats"
@@ -26,7 +27,7 @@ type ExtremeRowProps = {
 
 function ExtremeRow({ label, extreme, pnlClass }: ExtremeRowProps) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 text-[11px] md:p-3 md:text-sm">
+    <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 text-[11px] lg:p-3 lg:text-sm">
       <p className="mb-2 font-medium text-gray-300">{label}</p>
       {extreme ? (
         <div className="space-y-1 text-gray-200">
@@ -106,22 +107,22 @@ function MobileHoldTimeCompact({ stats }: { stats: HoldTimeStats }) {
         <MobileExtremeCell
           label="Fastest Winner"
           extreme={stats.fastestWinner}
-          pnlClass="text-green-400"
+          pnlClass="text-[color:var(--tt-positive)]"
         />
         <MobileExtremeCell
           label="Longest Winner"
           extreme={stats.longestWinner}
-          pnlClass="text-green-400"
+          pnlClass="text-[color:var(--tt-positive)]"
         />
         <MobileExtremeCell
           label="Fastest Loser"
           extreme={stats.fastestLoser}
-          pnlClass="text-red-400"
+          pnlClass="text-[color:var(--tt-negative)]"
         />
         <MobileExtremeCell
           label="Longest Loser"
           extreme={stats.longestLoser}
-          pnlClass="text-red-400"
+          pnlClass="text-[color:var(--tt-negative)]"
         />
       </div>
     </div>
@@ -147,12 +148,12 @@ export default function DashboardHoldTime({
       className={
         embedded
           ? "w-full"
-          : `flex h-full min-h-[180px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md max-md:h-auto max-md:min-h-0 md:min-h-[200px] md:p-4 ${DASHBOARD_MOBILE_CARD_PAD_CLASS}`
+          : `flex h-full min-h-[180px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md max-lg:h-auto max-lg:min-h-0 lg:min-h-[200px] lg:p-4 ${DASHBOARD_MOBILE_CARD_PAD_CLASS}`
       }
     >
       {embedded ? null : (
         <h2
-          className={`mb-2 text-xs font-semibold text-blue-300 md:mb-3 md:text-base ${DASHBOARD_MOBILE_CARD_TITLE_CLASS}`}
+          className={`${dashboardWidgetHeadingClass} ${DASHBOARD_MOBILE_CARD_TITLE_CLASS}`}
         >
           Hold Time
         </h2>
@@ -162,16 +163,16 @@ export default function DashboardHoldTime({
         <DashboardWidgetEmptyState
           variant="no-trades"
           showImportCsv
-          className="py-5 md:py-8"
+          className="py-5 lg:py-8"
         />
       ) : !stats.hasDurationData ? (
         <DashboardWidgetEmptyState variant="needs-duration" className="py-8" />
       ) : (
         <>
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <MobileHoldTimeCompact stats={stats} />
           </div>
-          <div className="hidden space-y-3 md:block md:space-y-4">
+          <div className="hidden space-y-3 lg:block lg:space-y-4">
             <div className="flex min-h-[90px] flex-col items-center justify-center rounded-xl border border-white/10 bg-white/5 p-3 text-center">
               <p className="mb-1 text-sm text-gray-400">Average Hold Time</p>
               <p className="text-xl font-semibold tabular-nums text-white">
@@ -190,13 +191,13 @@ export default function DashboardHoldTime({
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm">
                   <p className="text-gray-400">Winning Trades Avg Hold</p>
-                  <p className="mt-1 font-semibold tabular-nums text-green-400">
+                  <p className="mt-1 font-semibold tabular-nums text-[color:var(--tt-positive)]">
                     {formatDuration(stats.winningAvgHoldSeconds)}
                   </p>
                 </div>
                 <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm">
                   <p className="text-gray-400">Losing Trades Avg Hold</p>
-                  <p className="mt-1 font-semibold tabular-nums text-red-400">
+                  <p className="mt-1 font-semibold tabular-nums text-[color:var(--tt-negative)]">
                     {formatDuration(stats.losingAvgHoldSeconds)}
                   </p>
                 </div>
@@ -211,22 +212,22 @@ export default function DashboardHoldTime({
                 <ExtremeRow
                   label="Fastest Winner"
                   extreme={stats.fastestWinner}
-                  pnlClass="text-green-400"
+                  pnlClass="text-[color:var(--tt-positive)]"
                 />
                 <ExtremeRow
                   label="Longest Winner"
                   extreme={stats.longestWinner}
-                  pnlClass="text-green-400"
+                  pnlClass="text-[color:var(--tt-positive)]"
                 />
                 <ExtremeRow
                   label="Fastest Loser"
                   extreme={stats.fastestLoser}
-                  pnlClass="text-red-400"
+                  pnlClass="text-[color:var(--tt-negative)]"
                 />
                 <ExtremeRow
                   label="Longest Loser"
                   extreme={stats.longestLoser}
-                  pnlClass="text-red-400"
+                  pnlClass="text-[color:var(--tt-negative)]"
                 />
               </div>
             </div>

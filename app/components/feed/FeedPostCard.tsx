@@ -164,14 +164,14 @@ function FeedPostCard({
   const articleClass = useFeedV2
     ? `tt-feed-v2-trade-card${preview ? " tt-feed-v2-trade-card--preview" : ""}${
         !hasScreenshot ? " tt-feed-v2-trade-card--no-media" : ""
-      }${phoneWeb ? " max-md:rounded-none max-md:border-x-0" : ""}`
+      }${phoneWeb ? " max-lg:rounded-none max-lg:border-x-0" : ""}`
     : `${
         preview
           ? "bg-white/5 border border-white/10 rounded-xl overflow-hidden shadow-lg shadow-black/20"
           : "bg-white/5 border border-white/10 rounded-xl overflow-hidden shadow-lg shadow-black/20 cursor-pointer transition-all duration-200 hover:border-white/20 hover:shadow-xl hover:bg-white/[0.07]"
       }${
         phoneWeb
-          ? " max-md:rounded-none max-md:border-x-0 max-md:shadow-none"
+          ? " max-lg:rounded-none max-lg:border-x-0 max-lg:shadow-none"
           : ""
       }`
 

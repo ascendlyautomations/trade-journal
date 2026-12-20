@@ -2,6 +2,10 @@
  * Readable text hierarchy for dark navy surfaces.
  * Matches Prop Firm Mode / Explore — prefer these over ad-hoc gray-500 / white/40.
  *
+ * On routes with `html[data-tt-appearance]`, authenticatedAppearance.css remaps
+ * many of these Tailwind utilities to `--tt-*`. Prefer semanticColorContract
+ * literals for new authenticated UI.
+ *
  * Primary → white | Secondary → gray-300 | Label / muted / placeholder → gray-400
  */
 export const READABLE_PRIMARY_CLASS = "text-white"
@@ -40,8 +44,9 @@ export const READABLE_FIELD_LABEL_CLASS = "text-xs text-gray-400"
 /** Compact helper under a field. */
 export const READABLE_FIELD_HELPER_CLASS = "mt-1 text-xs text-gray-400"
 
-/** Widget / insight section titles (Prop Firm / Equity Curve). */
-export const READABLE_SECTION_TITLE_CLASS = "text-blue-300"
+/** Widget / insight section titles — primary text (hierarchy via weight/size). */
+export const READABLE_SECTION_TITLE_CLASS =
+  "font-semibold text-[color:var(--tt-text,#ffffff)]"
 
 /** Table header / metric label row on dark panels. */
 export const READABLE_TABLE_HEADER_CLASS = "text-gray-400"
@@ -61,7 +66,10 @@ export const READABLE_ICON_CLASS = "text-gray-400"
 /* —— Recharts tokens — CSS vars follow authenticated dark/light; fallbacks for OG / legacy. —— */
 export const READABLE_CHART_TICK = "var(--tt-chart-tick, #cbd5e1)"
 export const READABLE_CHART_GRID = "var(--tt-chart-grid, #334155)"
-export const READABLE_CHART_TOOLTIP_BG = "var(--tt-tooltip-bg, #0f172a)"
-export const READABLE_CHART_TOOLTIP_BORDER = "1px solid rgba(255,255,255,0.12)"
+export const READABLE_CHART_TOOLTIP_BG =
+  "var(--tt-chart-tooltip-bg, var(--tt-surface, #0f172a))"
+export const READABLE_CHART_TOOLTIP_BORDER =
+  "1px solid var(--tt-chart-tooltip-border, var(--tt-border, rgba(255,255,255,0.12)))"
 export const READABLE_CHART_TOOLTIP_LABEL = "var(--tt-text-muted, #cbd5e1)"
-export const READABLE_CHART_TOOLTIP_ITEM = "var(--tt-tooltip-text, #ffffff)"
+export const READABLE_CHART_TOOLTIP_ITEM =
+  "var(--tt-chart-tooltip-text, var(--tt-text, #ffffff))"

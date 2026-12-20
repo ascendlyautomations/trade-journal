@@ -109,15 +109,15 @@ export default function TradeRoomsSidebar({
   favoriteRoomIds = new Set<string>(),
 }: Props) {
   const asideClass = cn(
-    "tt-trade-rooms-v2-rooms-column shrink-0 border-b border-[color:var(--tt-border)] md:border-b-0",
+    "tt-trade-rooms-v2-rooms-column shrink-0 border-b border-[color:var(--tt-border)] lg:border-b-0",
     mobileWebInRoomConversation
-      ? "max-md:hidden"
+      ? "max-lg:hidden"
       : mobileWebRoomsHome
-        ? "max-md:flex max-md:min-h-0 max-md:w-full max-md:flex-1 max-md:flex-col max-md:border-b-0"
+        ? "max-lg:flex max-lg:min-h-0 max-lg:w-full max-lg:flex-1 max-lg:flex-col max-lg:border-b-0"
         : !nativeIos && (roomParam?.trim() || showCreateDiscoverView)
-          ? "max-md:hidden"
+          ? "max-lg:hidden"
           : !nativeIos
-            ? "max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col max-md:border-b-0"
+            ? "max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col max-lg:border-b-0"
             : "",
     className
   )
@@ -149,13 +149,16 @@ export default function TradeRoomsSidebar({
             className="tt-trade-rooms-v2-column-header"
           >
             <h1 className="sr-only">Trade Rooms</h1>
-            <p className="tt-trade-rooms-v2-column-title hidden md:block">
+            <p className="tt-trade-rooms-v2-column-title hidden lg:block">
               {rooms.length > 0 ? "My Trade Rooms" : "Trade Rooms"}
             </p>
             <div
               className={cn(
-                "flex items-center gap-1 md:hidden",
-                !nativeIos && !roomParam?.trim() ? "hidden" : ""
+                "flex items-center gap-1 lg:hidden",
+                mobileWebInRoomConversation ||
+                  (!nativeIos && !roomParam?.trim())
+                  ? "hidden"
+                  : ""
               )}
             >
               <button
@@ -238,21 +241,21 @@ export default function TradeRoomsSidebar({
           <div
             id="trade-rooms-list"
             className={cn(
-              "grid min-h-0 grid-rows-[1fr] overflow-hidden md:min-h-0 md:flex-1",
-              "max-md:transition-[grid-template-rows] max-md:duration-200 max-md:ease-out",
-              mobileRoomsOpen ? "max-md:grid-rows-[1fr]" : "max-md:grid-rows-[0fr]",
-              !nativeIos ? "max-md:min-h-0 max-md:flex-1" : ""
+              "grid min-h-0 grid-rows-[1fr] overflow-hidden lg:min-h-0 lg:flex-1",
+              "max-lg:transition-[grid-template-rows] max-lg:duration-200 max-lg:ease-out",
+              mobileRoomsOpen ? "max-lg:grid-rows-[1fr]" : "max-lg:grid-rows-[0fr]",
+              !nativeIos ? "max-lg:min-h-0 max-lg:flex-1" : ""
             )}
           >
             <div className="min-h-0 overflow-hidden">
               <div
                 className={cn(
-                  "tt-trade-rooms-v2-scroll max-h-[min(50svh,280px)] p-2 md:max-h-none",
-                  !nativeIos ? "max-md:max-h-none max-md:h-full" : ""
+                  "tt-trade-rooms-v2-scroll max-h-[min(50svh,280px)] p-2 lg:max-h-none",
+                  !nativeIos ? "max-lg:max-h-none max-lg:h-full" : ""
                 )}
               >
                 {!nativeIos ? (
-                  <div className="mb-2 px-1 md:hidden">
+                  <div className="mb-2 px-1 lg:hidden">
                     <input
                       type="search"
                       value={mobileRoomQuery}
@@ -404,7 +407,7 @@ function RoomsListBody({
             type="button"
             onClick={() => onSelectRoom(room)}
             className={cn(
-              "tt-trade-rooms-v2-room-row mb-1 max-md:mb-2 max-md:min-h-[72px] max-md:rounded-[14px] max-md:px-3 max-md:py-3",
+              "tt-trade-rooms-v2-room-row mb-1 max-lg:mb-2 max-lg:min-h-[72px] max-lg:rounded-[14px] max-lg:px-3 max-lg:py-3",
               selected && "tt-trade-rooms-v2-room-row--selected",
               isOwnRoom && "tt-trade-rooms-v2-room-row--owned"
             )}
@@ -416,9 +419,9 @@ function RoomsListBody({
               alt=""
               intrinsicWidth={32}
               intrinsicHeight={32}
-              className="h-8 w-8 shrink-0 rounded-full object-cover max-md:h-[52px] max-md:w-[52px]"
+              className="h-8 w-8 shrink-0 rounded-full object-cover max-lg:h-[52px] max-lg:w-[52px]"
             />
-            <div className="flex min-w-0 flex-1 items-center max-md:hidden">
+            <div className="flex min-w-0 flex-1 items-center max-lg:hidden">
               <span className="tt-trade-rooms-v2-room-row-name">
                 {room.name || "Room"}
               </span>
@@ -435,7 +438,7 @@ function RoomsListBody({
                 />
               ) : null}
             </div>
-            <div className="hidden min-w-0 flex-1 flex-col md:hidden max-md:flex">
+            <div className="hidden min-w-0 flex-1 flex-col lg:hidden max-lg:flex">
               <div className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[color:var(--tt-text)]">
                   {room.name || "Room"}

@@ -3,9 +3,14 @@
 import EngagementShareButton, {
   ENGAGEMENT_SHARE_BUTTON_CLASS,
   FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
+  PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
 } from "@/app/components/EngagementShareButton"
 import { Heart, MessageCircle } from "lucide-react"
-import type { FeedEngagementSurface } from "@/lib/feedEngagementPresentation"
+import {
+  engagementUiPrefix,
+  isTokenEngagementSurface,
+  type FeedEngagementSurface,
+} from "@/lib/feedEngagementPresentation"
 import FeedCommentItem from "@/app/components/feed/FeedCommentItem"
 import EngagementCountButton from "@/app/components/EngagementCountButton"
 import ActionButton from "@/app/components/ui/ActionButton"
@@ -74,16 +79,28 @@ export function PostInteractionsEngagement({
   const hydrationReady = useHydrationReady()
   // Prevent double-taps while syncing, but keep full opacity (pulse instead of gray-out).
   const likeDisabled = !hydrationReady || !user
-  const feedV2 = surface === "feed-v2"
-  const boxedClass = feedV2 ? "tt-feed-v2-engagement-btn" : undefined
-  const countClass = feedV2
-    ? "tt-feed-v2-engagement-count text-xs tabular-nums"
+  const tokenSurface = isTokenEngagementSurface(surface)
+  const uiPrefix = engagementUiPrefix(surface)
+  const boxedClass = tokenSurface ? `${uiPrefix}-engagement-btn` : undefined
+  const countClass = tokenSurface
+    ? `${uiPrefix}-engagement-count text-xs tabular-nums`
     : "text-xs tabular-nums"
-  const rootClass = feedV2
-    ? `tt-feed-v2-engagement-row text-sm ${className}`.trim()
+  const rootClass = tokenSurface
+    ? `${uiPrefix}-engagement-row text-sm ${className}`.trim()
     : `text-sm ${className}`.trim()
+  const likedBtnClass = tokenSurface
+    ? `${uiPrefix}-engagement-btn--liked`
+    : undefined
+  const vaultBtnClass = tokenSurface
+    ? `${uiPrefix}-engagement-btn ${uiPrefix}-engagement-btn--icon-only`
+    : undefined
+  const shareBtnClass = tokenSurface
+    ? surface === "profile-v2"
+      ? PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS
+      : FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS
+    : ENGAGEMENT_SHARE_BUTTON_CLASS
 
-  const likeIcon = feedV2 ? (
+  const likeIcon = tokenSurface ? (
     <Heart
       className={`h-[18px] w-[18px] shrink-0 ${
         likeMeta.liked
@@ -97,7 +114,7 @@ export function PostInteractionsEngagement({
     <span>{likeMeta.liked ? "❤️" : "🤍"}</span>
   )
 
-  const commentIcon = feedV2 ? (
+  const commentIcon = tokenSurface ? (
     <MessageCircle
       className="h-[18px] w-[18px] shrink-0 text-[var(--tt-text-secondary)]"
       strokeWidth={1.75}
@@ -126,9 +143,9 @@ export function PostInteractionsEngagement({
             onToggleLike(post)
           }}
           className={
-            feedV2
+            tokenSurface
               ? likeMeta.liked
-                ? "tt-feed-v2-engagement-btn--liked"
+                ? likedBtnClass
                 : undefined
               : likeMeta.liked
                 ? "text-red-400 hover:text-red-300"
@@ -150,11 +167,7 @@ export function PostInteractionsEngagement({
         {onSharePost ? (
           <EngagementShareButton
             ariaLabel="Share post"
-            className={
-              feedV2
-                ? FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS
-                : ENGAGEMENT_SHARE_BUTTON_CLASS
-            }
+            className={shareBtnClass}
             onClick={(e) => {
               if (stopPropagation) e.stopPropagation()
               onSharePost(post)
@@ -164,11 +177,7 @@ export function PostInteractionsEngagement({
         <VaultEngagementTrailing
           contentRef={vaultContentRef}
           variant="boxed"
-          vaultButtonClassName={
-            feedV2
-              ? "tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
-              : undefined
-          }
+          vaultButtonClassName={vaultBtnClass}
         />
       </div>
     </div>

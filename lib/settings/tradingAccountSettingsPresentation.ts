@@ -1,6 +1,17 @@
 import type { TradingAccountListItem } from "../tradingAccounts.ts"
-import { formatTradingAccountMode } from "../tradingAccounts.ts"
+import {
+  formatTradingAccountMode,
+  formatTradingAccountSize,
+} from "../tradingAccounts.ts"
 import { safeAccountNumberLabel } from "../tradeAccountDisplay.ts"
+
+export type TradingAccountModeBadgeKind =
+  | "live"
+  | "funded"
+  | "evaluation"
+  | "sim"
+  | "other"
+  | null
 
 export type TradingAccountFilterStatus = "Active" | "View Only" | "Hidden"
 
@@ -30,4 +41,36 @@ export function tradingAccountModeLabel(account: TradingAccountListItem): string
 
 export function tradingAccountCategoryLabel(account: TradingAccountListItem): string {
   return account.category?.trim() || "Personal"
+}
+
+export function tradingAccountModeBadgeKind(
+  account: Pick<TradingAccountListItem, "mode">,
+): TradingAccountModeBadgeKind {
+  const raw = String(account.mode ?? "").trim().toLowerCase()
+  if (!raw) return null
+  if (raw === "live") return "live"
+  if (raw === "funded") return "funded"
+  if (raw === "eval" || raw === "evaluation") return "evaluation"
+  if (raw === "sim") return "sim"
+  return "other"
+}
+
+export function tradingAccountModeBadgeLabel(
+  account: Pick<TradingAccountListItem, "mode">,
+): string | null {
+  const kind = tradingAccountModeBadgeKind(account)
+  if (kind === "live") return "Live"
+  if (kind === "funded") return "Funded"
+  if (kind === "evaluation") return "Evaluation"
+  if (kind === "sim") return "Sim"
+  const formatted = formatTradingAccountMode(account.mode)
+  return formatted
+}
+
+export function tradingAccountBalanceLabel(
+  account: Pick<TradingAccountListItem, "size">,
+): string | null {
+  const formatted = formatTradingAccountSize(account.size).trim()
+  if (!formatted || formatted === "—") return null
+  return formatted
 }

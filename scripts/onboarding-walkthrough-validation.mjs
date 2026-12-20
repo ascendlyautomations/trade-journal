@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { createClient } from "@supabase/supabase-js"
 import { loadStagingDotEnv, stagingRootPath } from "../supabase/staging/scripts/lib/load-staging-env.mjs"
+import { walkFullTour } from "./lib/contextualTourWalkthroughExpectations.mjs"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT = resolve(__dirname, "../docs/validation-screenshots/onboarding-20261217")
@@ -70,10 +71,20 @@ async function loginDashboard(_context, page) {
     timeout: 120000,
   })
   await page.waitForFunction(
-    () =>
-      Boolean(
-        document.querySelector('[data-tt-tour-target="dashboardAccountAndDates"]')
-      ),
+    () => {
+      const selectors = [
+        '[data-tt-tour-target="dashboardAccountAndDates"]',
+        '[data-tt-tour-target="dashboardGettingStarted"]',
+        '[data-testid="dailyCheckIn.card"]',
+      ]
+      for (const sel of selectors) {
+        const el = document.querySelector(sel)
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        if (r.width > 2 && r.height > 2) return true
+      }
+      return false
+    },
     { timeout: 180000 }
   )
 }
@@ -102,10 +113,18 @@ async function runTour(page, label, options = {}) {
   await page.reload({ waitUntil: "domcontentloaded" })
   await page.waitForFunction(
     () => {
-      const el = document.querySelector('[data-tt-tour-target="dashboardAccountAndDates"]')
-      if (!el) return false
-      const r = el.getBoundingClientRect()
-      return r.width > 1 && r.height > 1
+      const selectors = [
+        '[data-tt-tour-target="dashboardAccountAndDates"]',
+        '[data-tt-tour-target="dashboardGettingStarted"]',
+        '[data-testid="dailyCheckIn.card"]',
+      ]
+      for (const sel of selectors) {
+        const el = document.querySelector(sel)
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        if (r.width > 2 && r.height > 2) return true
+      }
+      return false
     },
     { timeout: 180000 }
   )
@@ -124,41 +143,8 @@ async function runTour(page, label, options = {}) {
   await page.waitForTimeout(1500)
   await shot(page, `${label}-02-dashboard-spotlight`)
 
-  const stepTitles = [
-    /accounts & timeframe/i,
-    /dashboard analytics/i,
-    /trading journal/i,
-    /calendar/i,
-    /getting started checklist/i,
-    /social feed/i,
-    /trade rooms/i,
-    /settings & integrations/i,
-    /you're all set/i,
-  ]
-
-  for (let i = 0; i < stepTitles.length; i++) {
-    const title = stepTitles[i]
-    await page
-      .locator("#tt-contextual-tour-title")
-      .filter({ hasText: title })
-      .waitFor({ timeout: 60000 })
-    if (i === 4) {
-      await shot(page, `${label}-05-getting-started-spotlight`)
-    }
-    if (i === 5) await shot(page, `${label}-03-feed-spotlight`)
-    const modalGs = page.getByRole("dialog", { name: /getting started progress/i })
-    if (await modalGs.isVisible().catch(() => false)) {
-      throw new Error("Blocking Getting Started modal appeared during tour")
-    }
-    if (i === stepTitles.length - 1) {
-      await shot(page, `${label}-04-completion`)
-      await page.getByRole("button", { name: /got it/i }).click()
-      await page.waitForTimeout(800)
-      continue
-    }
-    await page.getByRole("button", { name: /^next$/i }).click()
-    await page.waitForTimeout(1200)
-  }
+  await walkFullTour(page)
+  await shot(page, `${label}-04-completion`)
 }
 
 async function captureGettingStartedDrawer(page, label) {

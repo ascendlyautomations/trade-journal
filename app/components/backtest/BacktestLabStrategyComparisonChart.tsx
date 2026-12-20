@@ -21,6 +21,8 @@ import {
 } from "@/lib/backtestLabAnalytics"
 import {
   chartAxisTick,
+  chartBarFillCategorical,
+  chartBarFillForSignedValue,
   chartCartesianGridProps,
   chartTooltipStyles,
 } from "@/lib/chartTheme"
@@ -145,10 +147,8 @@ export default function BacktestLabStrategyComparisonChart({
                       key={entry.key}
                       fill={
                         metric === "netPnl" || metric === "expectancy"
-                          ? entry.value >= 0
-                            ? "#34d399"
-                            : "#f87171"
-                          : "#38bdf8"
+                          ? chartBarFillForSignedValue(entry.value)
+                          : chartBarFillCategorical()
                       }
                     />
                   ))}

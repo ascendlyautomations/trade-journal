@@ -4,7 +4,10 @@ import { ConnectionState } from "livekit-client"
 import { Headphones } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { TRADE_ROOM_GENERAL_VOICE_LABEL } from "@/lib/livekit/tradeRoomSharedLiveVoice.ts"
-import { formatGeneralVoicePresenceLabel } from "@/lib/livekit/client/formatGeneralVoicePresenceLabel.ts"
+import {
+  formatGeneralVoicePresenceLabel,
+  formatJoinVoiceOccupancySuffix,
+} from "@/lib/livekit/client/formatGeneralVoicePresenceLabel.ts"
 import { useTradeRoomLiveVoice } from "./useTradeRoomLiveVoice.ts"
 import { useTradeRoomGeneralVoicePresence } from "./useTradeRoomGeneralVoicePresence.ts"
 import TradeRoomGeneralVoiceParticipantList from "./TradeRoomGeneralVoiceParticipantList.tsx"
@@ -17,6 +20,7 @@ type Props = {
   roomName: string | null
   accessToken?: string | null
   disabled?: boolean
+  compactMobileWeb?: boolean
   fetchToken: () => Promise<{
     token: string
     livekitUrl: string
@@ -29,6 +33,7 @@ export default function TradeRoomGeneralVoiceSidebarSection({
   roomName,
   accessToken,
   disabled,
+  compactMobileWeb = false,
   fetchToken,
 }: Props) {
   const router = useRouter()
@@ -49,30 +54,45 @@ export default function TradeRoomGeneralVoiceSidebarSection({
     (voice.isConnected || voice.isBusy)
 
   const presenceLabel = formatGeneralVoicePresenceLabel(presence.connectedCount)
+  const occupancyCount = connectedHere
+    ? voice.participants.length
+    : presence.connectedCount
+  const joinOccupancySuffix = formatJoinVoiceOccupancySuffix(occupancyCount)
   const active = connectedHere || engagedElsewhere
 
   return (
     <section
       className={cn(
         "tt-trade-rooms-v2-general-voice mb-2 flex min-w-0 flex-col gap-2 rounded-lg border px-2 py-2",
+        compactMobileWeb && "tt-trade-rooms-v2-general-voice--mobile-compact",
         active && "tt-trade-rooms-v2-general-voice--active"
       )}
       aria-label={TRADE_ROOM_GENERAL_VOICE_LABEL}
     >
-      <div className="flex items-start gap-2 px-0.5">
+      <div
+        className={cn(
+          "flex gap-2 px-0.5",
+          compactMobileWeb ? "items-center" : "items-start"
+        )}
+      >
         <Headphones
-          className="tt-trade-rooms-v2-general-voice-icon mt-0.5 h-4 w-4 shrink-0"
+          className={cn(
+            "tt-trade-rooms-v2-general-voice-icon h-4 w-4 shrink-0",
+            !compactMobileWeb && "mt-0.5"
+          )}
           aria-hidden
         />
         <div className="min-w-0 flex-1">
           <span className="tt-trade-rooms-v2-general-voice-title block text-sm font-semibold">
             {TRADE_ROOM_GENERAL_VOICE_LABEL}
           </span>
-          <span className="tt-trade-rooms-v2-general-voice-status block text-[11px]">
-            {connectedHere
-              ? `${voice.participants.length} in voice`
-              : presenceLabel || "Not connected"}
-          </span>
+          {!compactMobileWeb ? (
+            <span className="tt-trade-rooms-v2-general-voice-status block text-[11px]">
+              {connectedHere
+                ? `${voice.participants.length} in voice`
+                : presenceLabel || "Not connected"}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -124,6 +144,9 @@ export default function TradeRoomGeneralVoiceSidebarSection({
             roomName={roomName}
             disabled={disabled}
             fetchToken={fetchToken}
+            occupancySuffix={
+              compactMobileWeb ? joinOccupancySuffix : undefined
+            }
           />
         </div>
       )}

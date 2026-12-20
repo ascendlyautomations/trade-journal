@@ -10,6 +10,17 @@ import { useToast } from "@/app/components/ui"
 import { rpcTradesOwnerRows } from "@/lib/tradeOwnerRead"
 import { mapProjectedRows } from "@/lib/supabaseProjectedQuery"
 import { useUserProfile } from "@/lib/useUserProfile"
+import { submissionPageShell } from "@/lib/submissionFormStyles"
+import {
+  AUTH_UTILITY_CARD_NESTED_CLASS,
+  AUTH_UTILITY_GHOST_BUTTON_CLASS,
+  AUTH_UTILITY_TITLE_CLASS,
+  AUTH_UTILITY_BODY_CLASS,
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
+import { formatSignedTradeCardPnl } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 
 const TRADES_PER_PAGE = 50
 
@@ -103,7 +114,7 @@ export default function ReviewPage() {
   if (loading) {
     return (
       <>
-        <div className="tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white p-10">
+        <div className={`tt-phase4-dark ${submissionPageShell} p-10`}>
           Loading trades...
         </div>
       </>
@@ -113,9 +124,11 @@ export default function ReviewPage() {
   if (!trades.length) {
     return (
       <>
-        <div className="tt-phase4-dark min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white">
+        <div
+          className={`tt-phase4-dark ${submissionPageShell} flex items-center justify-center`}
+        >
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-blue-300">No trades left to review 🎉</h1>
+            <h1 className={AUTH_UTILITY_TITLE_CLASS}>No trades left to review 🎉</h1>
             <button
               type="button"
               onClick={() => router.push("/app")}
@@ -132,11 +145,14 @@ export default function ReviewPage() {
   return (
     <>
 
-      <div className="tt-phase4-dark min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white">
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell}`}
+      >
         <div className="mx-auto w-full min-w-0 max-w-[1600px] p-4 md:p-8 md:px-6 xl:px-8 2xl:px-12">
           <div className="mb-6 md:flex md:items-center md:justify-between md:gap-3">
             <div className="md:hidden">
-              <h1 className="text-2xl font-bold leading-tight text-blue-300">
+              <h1 className={`${AUTH_UTILITY_TITLE_CLASS} leading-tight`}>
                 Review CSV Import
               </h1>
               <p className="mt-1 text-sm font-medium text-gray-300">
@@ -146,7 +162,7 @@ export default function ReviewPage() {
                 <button
                   type="button"
                   onClick={() => router.push("/app")}
-                  className="h-10 min-w-0 rounded-lg bg-white/10 px-3 text-sm font-medium hover:bg-white/20"
+                  className={`${AUTH_UTILITY_GHOST_BUTTON_CLASS} h-10 min-w-0 px-3`}
                 >
                   Back
                 </button>
@@ -161,7 +177,7 @@ export default function ReviewPage() {
               </div>
             </div>
 
-            <h1 className="hidden text-2xl font-bold text-blue-300 md:block">
+            <h1 className={`hidden ${AUTH_UTILITY_TITLE_CLASS} md:block`}>
               Review CSV Inputs ({trades.length} pending)
             </h1>
             <div className="hidden items-center gap-2 md:flex">
@@ -176,7 +192,7 @@ export default function ReviewPage() {
               <button
                 type="button"
                 onClick={() => router.push("/app")}
-                className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
+                className={AUTH_UTILITY_GHOST_BUTTON_CLASS}
               >
                 Back
               </button>
@@ -189,29 +205,20 @@ export default function ReviewPage() {
                 key={trade.id}
                 type="button"
                 onClick={() => setEditingTrade(trade)}
-                className="rounded-xl border border-white/10 bg-white/5 p-4 text-left transition hover:border-white/20 hover:bg-white/10"
+                className={`${AUTH_UTILITY_CARD_NESTED_CLASS} p-4 text-left transition hover:bg-[color:var(--tt-surface-hover)]`}
               >
                 <div className="flex items-center justify-between">
                   <p className="font-semibold">
                     {(currentPage - 1) * TRADES_PER_PAGE + i + 1}.{" "}
                     {trade.ticker || "—"} • {trade.direction || "—"}
                   </p>
-                  <span
-                    className={`font-semibold ${
-                      Number(trade.pnl) >= 0 ? "text-emerald-400" : "text-red-400"
-                    }`}
-                  >
-                    {Number.isFinite(Number(trade.pnl))
-                      ? `${Number(trade.pnl) >= 0 ? "$" : "-$"}${Math.abs(
-                          Number(trade.pnl)
-                        ).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}`
-                      : "—"}
-                  </span>
+                  <SignedFinancialText
+                    value={Number(trade.pnl)}
+                    format={(amount) => formatSignedTradeCardPnl(amount)}
+                    className="font-semibold tabular-nums"
+                  />
                 </div>
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-[color:var(--tt-text-tertiary)]">
                   {formatEST(trade.created_at)}
                 </p>
                 <p className="mt-3 inline-flex rounded bg-emerald-500 px-3 py-1 text-xs font-semibold text-white">
@@ -233,7 +240,7 @@ export default function ReviewPage() {
                   window.scrollTo({ top: 0, behavior: "smooth" })
                 }}
                 disabled={currentPage === 1}
-                className="h-10 rounded-lg bg-white/10 px-4 text-sm font-medium hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+                className={`${AUTH_UTILITY_GHOST_BUTTON_CLASS} h-10 px-4`}
               >
                 Previous
               </button>
@@ -251,7 +258,7 @@ export default function ReviewPage() {
                   window.scrollTo({ top: 0, behavior: "smooth" })
                 }}
                 disabled={currentPage === pageCount}
-                className="h-10 rounded-lg bg-white/10 px-4 text-sm font-medium hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+                className={`${AUTH_UTILITY_GHOST_BUTTON_CLASS} h-10 px-4`}
               >
                 Next
               </button>
@@ -275,7 +282,9 @@ export default function ReviewPage() {
 
       {showApproveAllConfirm ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-xl border border-white/10 bg-[#0f172a] p-5 text-white shadow-xl">
+          <div
+            className={`w-full max-w-md ${AUTH_UTILITY_CARD_NESTED_CLASS} shadow-[var(--tt-shadow-card,0_25px_50px_-12px_rgb(0_0_0/0.25))]`}
+          >
             <h2 className="text-lg font-semibold">Approve All Imported Trades</h2>
             <p className="mt-3 text-sm text-gray-300">
               Are you sure you want to approve all imported trades?
@@ -288,7 +297,7 @@ export default function ReviewPage() {
                 type="button"
                 onClick={() => setShowApproveAllConfirm(false)}
                 disabled={bulkApproving}
-                className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20 disabled:opacity-60"
+                className={`${AUTH_UTILITY_GHOST_BUTTON_CLASS} disabled:opacity-60`}
               >
                 Cancel
               </button>

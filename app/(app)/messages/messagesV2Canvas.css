@@ -5,6 +5,16 @@
 
 [data-tt-messages-v2].tt-messages {
   color: var(--tt-text);
+  background-color: var(--tt-page);
+  background-image: none;
+}
+
+body:has([data-tt-messages-v2]) :is(
+  .pt-\[var\(--app-header-offset\)\],
+  :has(> [data-tt-messages-v2])
+) {
+  background-color: var(--tt-page);
+  background-image: none;
 }
 
 /* Unified desktop workspace — inbox + thread in one surface */
@@ -44,6 +54,21 @@
 @media (max-width: 1023px) {
   [data-tt-messages-v2] .tt-messages-pane {
     background-color: transparent;
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-tt-messages-v2] .tt-messages-v2-row-time {
+    flex-shrink: 0;
+    min-width: 3.25rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-tt-messages-v2] .tt-messages-v2-row-meta {
+    flex-shrink: 0;
+    min-width: 3.5rem;
+    text-align: right;
   }
 }
 
@@ -143,21 +168,18 @@
   color: var(--tt-text-accent, var(--tt-accent));
 }
 
+/* Inbox Trade Room rows — match DM list rows (no card chrome). */
 [data-tt-messages-v2] .tt-messages-v2-trade-room-row {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: var(--tt-radius-md);
-  border: 1px solid var(--tt-border-subtle);
-  background-color: var(--tt-surface-nested);
-  color: var(--tt-text);
-  transition: background-color 0.12s ease;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: inherit;
 }
 
-[data-tt-messages-v2] .tt-messages-v2-trade-room-row:hover {
-  background-color: var(--tt-surface-hover);
+[data-tt-messages-v2] a.tt-messages-v2-trade-room-row:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 2px;
 }
 
 [data-tt-messages-v2] .tt-messages-v2-empty-pane {
@@ -178,10 +200,25 @@ body:has([data-tt-messages-v2]) [data-tt-dm-thread] > div {
   backdrop-filter: none !important;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   body:has([data-tt-messages-v2]) [data-tt-dm-thread] > div {
     border: none !important;
     background-color: transparent !important;
+  }
+
+  body:has([data-tt-messages-v2]) [data-tt-dm-messages="web-v2"] {
+    padding-inline: 0.75rem;
+    padding-bottom: 0.5rem;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body:has([data-tt-messages-v2]) [data-tt-dm-thread] .tt-messages-v2-composer-field {
+    border: 1px solid var(--tt-border);
+    background-color: var(--tt-surface-nested);
+    color: var(--tt-text);
+    min-height: 2.75rem;
+    border-radius: var(--tt-radius-md);
   }
 }
 
@@ -306,8 +343,9 @@ html[data-tt-appearance="light"] [data-tt-messages-v2] .tt-messages-v2-bubble-in
   color: var(--tt-text);
 }
 
-html[data-tt-appearance="dark"] [data-tt-messages-v2] .tt-messages-v2-bubble-outgoing,
-html[data-tt-appearance="tradetraxs-og"] [data-tt-messages-v2] .tt-messages-v2-bubble-outgoing {
+html[data-tt-appearance]:not([data-tt-appearance="light"])
+  [data-tt-messages-v2]
+  .tt-messages-v2-bubble-outgoing {
   background-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
 }
 

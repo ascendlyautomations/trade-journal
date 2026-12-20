@@ -2,6 +2,7 @@
 
 import { formatCurrency } from "@/lib/formatCurrency"
 import { formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import { signedPnlTextClass } from "@/lib/financialPresentation"
 
 type MobileWebDashboardHeroProps = {
   title: string
@@ -21,7 +22,6 @@ export default function MobileWebDashboardHero({
   const heroText =
     displayValue == null ? "—" : formatCurrency(displayValue)
   const netText = formatSignedPnlDisplay(netPnL)
-  const netPositive = netPnL >= 0
   const tradeLabel = `${tradeCount.toLocaleString()} ${
     tradeCount === 1 ? "trade" : "trades"
   }`
@@ -41,9 +41,7 @@ export default function MobileWebDashboardHero({
       </p>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span
-          className={`text-[19px] font-semibold tabular-nums leading-none ${
-            netPositive ? "text-emerald-400" : "text-red-400"
-          }`}
+          className={`text-[19px] font-semibold tabular-nums leading-none ${signedPnlTextClass(netPnL)}`}
         >
           {netText}
         </span>

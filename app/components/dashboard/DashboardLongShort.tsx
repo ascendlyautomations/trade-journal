@@ -1,11 +1,13 @@
 "use client"
 
 import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidgetEmptyState"
+import { dashboardWidgetHeadingClass } from "@/app/components/dashboard/dashboardInsightStyles"
 import {
   DASHBOARD_MOBILE_CARD_PAD_CLASS,
   DASHBOARD_MOBILE_CARD_TITLE_CLASS,
 } from "@/app/components/dashboard/dashboardMobileUi"
 import { formatCurrency } from "@/lib/formatCurrency"
+import { signedPnlTextClass } from "@/lib/financialPresentation"
 import { formatDecimal, formatRR } from "@/lib/formatDisplay"
 import {
   CATEGORICAL_BALANCED_LABEL_CLASS,
@@ -47,36 +49,30 @@ type SideCardProps = {
 
 function SideCard({ label, accentClass, stats }: SideCardProps) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 text-[11px] md:p-4 md:text-sm">
-      <p className={`mb-2 font-semibold md:mb-3 ${accentClass}`}>{label}</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-x-4 md:gap-3">
-        <div className="space-y-1 text-gray-300 md:space-y-1.5">
+    <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 text-[11px] lg:p-4 lg:text-sm">
+      <p className={`mb-2 font-semibold lg:mb-3 ${accentClass}`}>{label}</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-x-4 lg:gap-3">
+        <div className="space-y-1 text-gray-300 lg:space-y-1.5">
           <p>
             <span className="text-gray-400">Trades:</span>{" "}
             {formatNumber(stats.totalTrades)}
           </p>
-          <p
-            className={`font-semibold tabular-nums ${
-              stats.totalPnL >= 0 ? "text-green-400" : "text-red-400"
-            }`}
-          >
+          <p className="font-semibold tabular-nums">
             <span className="font-normal text-gray-400">Total P&amp;L:</span>{" "}
-            {formatCurrency(stats.totalPnL)}
+            <span className={signedPnlTextClass(stats.totalPnL)}>
+              {formatCurrency(stats.totalPnL)}
+            </span>
           </p>
           <p>
             <span className="text-gray-400">Avg P&amp;L:</span>{" "}
-            <span
-              className={
-                stats.avgPnL >= 0 ? "text-green-400" : "text-red-400"
-              }
-            >
+            <span className={signedPnlTextClass(stats.avgPnL)}>
               {formatCurrency(stats.avgPnL)}
             </span>
           </p>
           {stats.bestTrade != null ? (
             <p>
               <span className="text-gray-400">Best trade:</span>{" "}
-              <span className="text-green-400 tabular-nums">
+              <span className={`tabular-nums ${signedPnlTextClass(stats.bestTrade)}`}>
                 {formatCurrency(stats.bestTrade)}
               </span>
             </p>
@@ -84,14 +80,16 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
           {stats.worstTrade != null ? (
             <p>
               <span className="text-gray-400">Worst trade:</span>{" "}
-              <span className="text-red-400 tabular-nums">
+              <span
+                className={`tabular-nums ${signedPnlTextClass(stats.worstTrade)}`}
+              >
                 {formatCurrency(stats.worstTrade)}
               </span>
             </p>
           ) : null}
         </div>
 
-        <div className="space-y-1 text-gray-300 md:space-y-1.5">
+        <div className="space-y-1 text-gray-300 lg:space-y-1.5">
           <p>
             <span className="text-gray-400">Win rate:</span>{" "}
             {stats.winRate.toFixed(1)}%
@@ -104,7 +102,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
             <span className="text-gray-400">Profit factor:</span>{" "}
             <span
               className={
-                stats.profitFactor >= 1 ? "text-green-400" : "text-red-400"
+                stats.profitFactor >= 1 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
               }
             >
               {formatDecimal(stats.profitFactor)}
@@ -112,11 +110,7 @@ function SideCard({ label, accentClass, stats }: SideCardProps) {
           </p>
           <p>
             <span className="text-gray-400">Expectancy:</span>{" "}
-            <span
-              className={
-                stats.expectancy >= 0 ? "text-green-400" : "text-red-400"
-              }
-            >
+            <span className={signedPnlTextClass(stats.expectancy)}>
               {formatCurrency(stats.expectancy)}
             </span>
           </p>
@@ -141,14 +135,14 @@ function DirectionEdgePanel({ edge }: { edge: DirectionEdge }) {
           : CATEGORICAL_NEUTRAL_LABEL_CLASS
 
   return (
-    <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 md:p-4">
-      <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-200 md:mb-2 md:text-xs md:text-gray-400">
+    <div className="rounded-lg border border-white/10 bg-white/5 p-2.5 lg:p-4">
+      <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-200 lg:mb-2 lg:text-xs lg:text-gray-400">
         Direction Edge
       </h3>
-      <p className={`text-xs font-medium leading-snug md:text-sm ${verdictClass}`}>
+      <p className={`text-xs font-medium leading-snug lg:text-sm ${verdictClass}`}>
         {edge.message}
       </p>
-      <div className="mt-3 space-y-1 text-[11px] text-gray-200 md:text-xs md:text-gray-400">
+      <div className="mt-3 space-y-1 text-[11px] text-gray-200 lg:text-xs lg:text-gray-400">
         <p>
           <span className="font-medium text-gray-200">Expectancy:</span>{" "}
           Long {formatExpectancy(edge.longExpectancy)} · Short{" "}
@@ -166,9 +160,7 @@ function DirectionEdgePanel({ edge }: { edge: DirectionEdge }) {
 
 function pnlClass(value: number | null | undefined) {
   if (value == null) return "text-[color:var(--tt-text-muted)]"
-  return value >= 0
-    ? "text-[color:var(--tt-positive)]"
-    : "text-[color:var(--tt-negative)]"
+  return signedPnlTextClass(value)
 }
 
 function pfClass(value: number | null | undefined) {
@@ -340,7 +332,7 @@ function LongShortStackedCards({
   performance: LongShortPerformance
 }) {
   return (
-    <div className="grid grid-cols-1 gap-2 md:gap-3">
+    <div className="grid grid-cols-1 gap-2 lg:gap-3">
       {performance.long ? (
         <SideCard
           label="Long"
@@ -348,7 +340,7 @@ function LongShortStackedCards({
           stats={performance.long}
         />
       ) : (
-        <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-400 md:p-4">
+        <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-400 lg:p-4">
           No long trades in current filters.
         </div>
       )}
@@ -359,7 +351,7 @@ function LongShortStackedCards({
           stats={performance.short}
         />
       ) : (
-        <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-400 md:p-4">
+        <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-xs text-gray-400 lg:p-4">
           No short trades in current filters.
         </div>
       )}
@@ -393,12 +385,12 @@ export default function DashboardLongShort({
       className={
         embedded
           ? "w-full"
-          : `flex h-full min-h-[180px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md max-md:h-auto max-md:min-h-0 md:min-h-[200px] md:p-4 ${DASHBOARD_MOBILE_CARD_PAD_CLASS}`
+          : `flex h-full min-h-[180px] flex-col rounded-xl border border-white/10 bg-white/10 p-2.5 backdrop-blur-md max-lg:h-auto max-lg:min-h-0 lg:min-h-[200px] lg:p-4 ${DASHBOARD_MOBILE_CARD_PAD_CLASS}`
       }
     >
       {embedded ? null : (
         <h2
-          className={`mb-2 text-xs font-semibold text-blue-300 md:mb-3 md:text-base ${DASHBOARD_MOBILE_CARD_TITLE_CLASS}`}
+          className={`${dashboardWidgetHeadingClass} ${DASHBOARD_MOBILE_CARD_TITLE_CLASS}`}
         >
           Long vs Short
         </h2>
@@ -407,7 +399,7 @@ export default function DashboardLongShort({
         <DashboardWidgetEmptyState
           variant="no-trades"
           showImportCsv
-          className="py-5 md:py-8"
+          className="py-5 lg:py-8"
         />
       ) : !performance.hasDirectionData ? (
         <DashboardWidgetEmptyState
@@ -425,7 +417,7 @@ export default function DashboardLongShort({
       ) : (
         <>
           {/* Mobile: comparison table across full card width */}
-          <div className="block w-full min-w-0 md:hidden">
+          <div className="block w-full min-w-0 lg:hidden">
             <LongShortCompareTable
               long={performance.long}
               short={performance.short}
@@ -433,7 +425,7 @@ export default function DashboardLongShort({
             />
           </div>
           {/* Desktop: original stacked cards */}
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <LongShortStackedCards performance={performance} />
           </div>
         </>

@@ -100,14 +100,16 @@ import {
   MobileWebViewport,
 } from "@/app/components/mobile/MobileWebViewport"
 import MobileWebSettingsHome from "@/app/components/mobile/settings/MobileWebSettingsHome"
-import MobileWebSettingsSectionHeader from "@/app/components/mobile/settings/MobileWebSettingsSectionHeader"
 import { useContextualTourOptional } from "@/lib/contextualTour/ContextualTourProvider"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import SettingsPrivacySection from "@/app/components/settings/SettingsPrivacySection"
 import SettingsProfileEditor from "@/app/components/settings/SettingsProfileEditor"
 import SettingsAccountSecurity from "@/app/components/settings/SettingsAccountSecurity"
 import SettingsAppearancePanel from "@/app/components/settings/SettingsAppearancePanel"
-import { SETTINGS_V2_CARD } from "@/app/components/settings/settingsV2Chrome"
+import {
+  SETTINGS_V2_CARD,
+  SETTINGS_V2_EMBED,
+} from "@/app/components/settings/settingsV2Chrome"
 import VaultHome from "../components/vault/VaultHome"
 import StoryArchiveHome from "../components/story/StoryArchiveHome"
 import { readSettingsProfileCache } from "@/lib/settingsProfileCache"
@@ -126,12 +128,15 @@ import {
 } from "@/lib/settings/settingsHash"
 import {
   SETTINGS_V2_NAV_SECTIONS,
-  settingsMainPanelUsesWideLayout,
+  settingsMainPanelWidthClass,
   settingsSectionTitleForTab,
 } from "@/lib/settings/settingsNavConfig"
 import SettingsV2DesktopNav from "@/app/components/settings/SettingsV2DesktopNav"
-import SettingsV2SectionHeader from "@/app/components/settings/SettingsV2SectionHeader"
 import "@/app/components/settings/settingsV2Canvas.css"
+import {
+  MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT,
+  setSettingsShellTitleFromTab,
+} from "@/lib/settings/settingsShellTitle"
 
 type TabId = SettingsTabId
 
@@ -494,6 +499,15 @@ export default function SettingsPage() {
     }
   }, [applyCloseMobileSettingsSection, applySelectSettingsPanel])
 
+  useLayoutEffect(() => {
+    if (isNativeIos) {
+      setSettingsShellTitleFromTab(activeTab)
+    } else {
+      setSettingsShellTitleFromTab(mobileSectionOpen ? activeTab : null)
+    }
+    return () => setSettingsShellTitleFromTab(null)
+  }, [activeTab, isNativeIos, mobileSectionOpen])
+
   useEffect(() => {
     if (skipScrollOnInitialTab.current) {
       skipScrollOnInitialTab.current = false
@@ -538,6 +552,18 @@ export default function SettingsPage() {
   function closeMobileSettingsSection() {
     runAfterTradingRulesGuard(() => applyCloseMobileSettingsSection())
   }
+
+  useEffect(() => {
+    if (isNativeIos) return
+    const onSectionBack = () => {
+      if (!mobileSectionOpen) return
+      closeMobileSettingsSection()
+    }
+    window.addEventListener(MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT, onSectionBack)
+    return () => {
+      window.removeEventListener(MOBILE_WEB_SETTINGS_SECTION_BACK_EVENT, onSectionBack)
+    }
+  }, [isNativeIos, mobileSectionOpen])
 
   function clearTradingRulesUnsavedDialog() {
     pendingTradingRulesNavRef.current = null
@@ -1139,13 +1165,15 @@ export default function SettingsPage() {
       <div
         className="tt-settings-v2-page min-h-screen p-4 md:p-6"
         data-tt-settings-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
       >
         <SkeletonSettingsPage />
       </div>
     )
   }
 
-  const mainPanelWide = settingsMainPanelUsesWideLayout(activeTab)
+  const mainPanelWidthClass = settingsMainPanelWidthClass(activeTab)
   const recognizedPro = planGate.access === "pro"
   const planHeadline =
     planGate.access === "unknown" ? "Checking plan…" : recognizedPro ? "Pro" : "Free"
@@ -1175,9 +1203,11 @@ export default function SettingsPage() {
 
       <div
         className={`tt-settings-v2-page min-h-screen${
-          isNativeIos ? " p-4 md:p-6" : " max-md:p-0"
+          isNativeIos ? " p-4 lg:p-6" : " max-lg:p-0"
         }`}
         data-tt-settings-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
       >
         <div className="tt-settings-v2-workspace">
           <div className="tt-settings-v2-layout">
@@ -1215,22 +1245,12 @@ export default function SettingsPage() {
           </MobileWebViewport>
 
           <div
-            className={`tt-settings-v2-main${
-              mainPanelWide ? " tt-settings-v2-main--wide" : ""
-            }${isNativeIos ? "" : " max-md:px-3 max-md:pb-6"}${
-              !isNativeIos && !mobileSectionOpen ? " max-md:hidden" : ""
+            className={`tt-settings-v2-main ${mainPanelWidthClass}${
+              isNativeIos ? "" : " max-lg:px-3 max-lg:pb-6"
+            }${
+              !isNativeIos && !mobileSectionOpen ? " max-lg:hidden" : ""
             }`}
           >
-            {mobileSectionOpen ? (
-              <MobileWebViewport>
-                <MobileWebSettingsSectionHeader
-                  title={settingsSectionTitleForTab(activeTab)}
-                  onBack={closeMobileSettingsSection}
-                />
-              </MobileWebViewport>
-            ) : null}
-            <SettingsV2SectionHeader tab={activeTab} className="mb-6" />
-
             <div className="tt-settings-v2-section-stack">
 
             {activeTab === "appearance" && <SettingsAppearancePanel />}
@@ -1262,13 +1282,13 @@ export default function SettingsPage() {
             ) : null}
 
             {activeTab === "vault" && (
-              <div className={SETTINGS_V2_CARD}>
+              <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--vault`}>
                 <VaultHome />
               </div>
             )}
 
             {activeTab === "story-archive" && (
-              <div className={SETTINGS_V2_CARD}>
+              <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--story-archive`}>
                 <StoryArchiveHome />
               </div>
             )}

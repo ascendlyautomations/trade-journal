@@ -14,10 +14,10 @@ export function DashboardPlanIndicator({
   className = "",
 }: DashboardPlanIndicatorProps) {
   return (
-    <div className={`shrink-0 text-xs text-gray-400 md:text-sm ${className}`}>
+    <div className={`shrink-0 text-xs text-gray-400 lg:text-sm ${className}`}>
       Plan:{" "}
       <span
-        className={`font-medium ${isPro ? "text-green-400" : "text-gray-300"}`}
+        className={`font-medium ${isPro ? "text-[color:var(--tt-positive)]" : "text-gray-300"}`}
       >
         {isPro ? "Pro" : "Free"}
       </span>
@@ -29,6 +29,6 @@ export default function DashboardHeader({
   showFreePlanAccountBanner,
 }: DashboardHeaderProps) {
   return (
-    <h1 className="sr-only max-md:hidden">Dashboard</h1>
+    <h1 className="sr-only max-lg:hidden">Dashboard</h1>
   )
 }

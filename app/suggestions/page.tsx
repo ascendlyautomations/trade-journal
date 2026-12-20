@@ -1,5 +1,6 @@
 "use client"
 
+import "../utilityDesktopTheme.css"
 import { useState } from "react"
 import { supabase } from "../../lib/supabaseClient"
 import { prepareImageForUpload } from "@/lib/imagePreparation"
@@ -10,6 +11,14 @@ import { useUserProfile } from "@/lib/useUserProfile"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
 import type { TableInsert } from "@/lib/supabaseTypes"
 import { USER_FACING_ERROR_MESSAGES } from "@/lib/userFacingError"
+import {
+  submissionFormCard,
+  submissionInput,
+  submissionPageShell,
+  submissionSubmitButton,
+  submissionTextarea,
+} from "@/lib/submissionFormStyles"
+import { authUtilityPresentationRootProps } from "@/lib/authenticatedUtilityPageShell"
 
 export default function SuggestionsPage() {
   const toast = useToast()
@@ -90,17 +99,17 @@ export default function SuggestionsPage() {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] px-6 py-10 text-white">
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} px-6 py-10`}
+      >
         <div className="mx-auto w-full max-w-xl">
-          <form
-            onSubmit={handleSubmit}
-            className="rounded-2xl border border-white/10 bg-white/10 p-8 shadow-2xl backdrop-blur-xl"
-          >
-            <h1 className="mb-6 text-center text-2xl font-semibold text-blue-300 max-md:hidden">
+          <form onSubmit={handleSubmit} className={`${submissionFormCard} p-8`}>
+            <h1 className="mb-6 text-center text-2xl font-semibold text-[color:var(--tt-accent)] max-md:hidden">
               Submit a Suggestion
             </h1>
 
-            <label className="mb-2 block text-sm text-gray-300">
+            <label className="mb-2 block text-sm text-[color:var(--tt-text-muted)]">
               Screenshot
             </label>
             <input
@@ -121,10 +130,10 @@ export default function SuggestionsPage() {
                 }
                 setImage(file)
               }}
-              className="mb-4 w-full rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-white file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-black"
+              className={`${submissionInput} mb-4 file:mr-3 file:rounded-lg file:border-0 file:bg-[color:var(--tt-accent)] file:px-3 file:py-2 file:text-[color:var(--tt-on-accent)]`}
             />
 
-            <label className="mb-2 block text-sm text-gray-300">
+            <label className="mb-2 block text-sm text-[color:var(--tt-text-muted)]">
               Feedback Is Greatly Appreciated
             </label>
             <textarea
@@ -132,13 +141,13 @@ export default function SuggestionsPage() {
               onChange={(e) => setNote(e.target.value)}
               placeholder="Tell us what to improve..."
               rows={5}
-              className="mb-6 w-full resize-none rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className={`${submissionTextarea} mb-6`}
             />
 
             <button
               type="submit"
               disabled={loading || !note.trim() || !image}
-              className="w-full rounded-xl bg-blue-500 py-3 font-semibold text-white transition hover:bg-blue-600 hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-blue-500 disabled:hover:scale-100"
+              className={submissionSubmitButton}
             >
               {loading ? "Submitting..." : "Submit"}
             </button>

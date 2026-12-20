@@ -3,19 +3,34 @@ import { isAppAddTradePath } from "./addTradePath.ts"
 
 export type MobileWebHamburgerSection =
   | "create"
-  | "analytics"
+  | "journal"
   | "community"
+  | "trading-tools"
+  | "progress"
   | "account"
   | "support"
 
-const ANALYTICS_PREFIXES = [
+const JOURNAL_PREFIXES = [
+  "/dashboard",
+  "/trades",
+  "/trade/",
   "/calendar",
-  "/analytics",
-  "/backtest",
-  "/streaks",
-  "/achievements",
-  "/analyst",
+  "/scorecard",
+  "/psychology/analytics",
+  "/check-in-history",
 ] as const
+
+const TRADING_TOOLS_PREFIXES = [
+  "/analytics",
+  "/withdrawals",
+  "/prop-firm-expenses",
+  "/analyst",
+  "/psychology/coach",
+  "/backtest",
+  "/vault",
+] as const
+
+const PROGRESS_PREFIXES = ["/achievements", "/streaks"] as const
 
 const COMMUNITY_PREFIXES = [
   "/community",
@@ -59,8 +74,10 @@ export function resolveMobileWebHamburgerSection(
   if (isCreateHubPath(pathname) || isAppAddTradePath(pathname)) {
     return "create"
   }
-  if (matchesPrefix(pathname, ANALYTICS_PREFIXES)) return "analytics"
+  if (matchesPrefix(pathname, JOURNAL_PREFIXES)) return "journal"
   if (matchesPrefix(pathname, COMMUNITY_PREFIXES)) return "community"
+  if (matchesPrefix(pathname, TRADING_TOOLS_PREFIXES)) return "trading-tools"
+  if (matchesPrefix(pathname, PROGRESS_PREFIXES)) return "progress"
   if (matchesPrefix(pathname, ACCOUNT_PREFIXES)) return "account"
   if (matchesPrefix(pathname, SUPPORT_PREFIXES)) return "support"
   return null

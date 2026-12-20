@@ -6,11 +6,17 @@ import type {
   PsychologyInsightCard,
 } from "@/lib/psychology/reports/types"
 import { psychologyInsightsDisclaimerText } from "./PsychologyAnalyticsOverview"
+import PsychologyAnalyticsInsightsEmptyState from "./PsychologyAnalyticsInsightsEmptyState"
+import type { PsychologyInsightsUnlockProgress } from "@/lib/psychology/unlockProgress"
+import type { PsychologyAnalyticsReport, PsychologyReportTrade } from "@/lib/psychology/reports/types"
 
 type Props = {
   insightCards: readonly PsychologyInsightCard[]
   behavioralPatternCards: readonly PsychologyInsightCard[]
   comparisonSections: readonly PsychologyAnalyticsSection[]
+  unlock?: PsychologyInsightsUnlockProgress
+  report?: PsychologyAnalyticsReport
+  journalTrades?: readonly PsychologyReportTrade[]
 }
 
 const MIN_TRADES = 5
@@ -53,6 +59,9 @@ export default function PsychologyAnalyticsInsightList({
   insightCards,
   behavioralPatternCards,
   comparisonSections,
+  unlock,
+  report,
+  journalTrades = [],
 }: Props) {
   const headlines = new Set<string>()
   const items: PsychologyInsightCard[] = []
@@ -70,6 +79,16 @@ export default function PsychologyAnalyticsInsightList({
     if (headlines.has(key)) continue
     headlines.add(key)
     items.push(card)
+  }
+
+  if (items.length === 0 && unlock && report) {
+    return (
+      <PsychologyAnalyticsInsightsEmptyState
+        unlock={unlock}
+        report={report}
+        journalTrades={journalTrades}
+      />
+    )
   }
 
   if (items.length === 0) {

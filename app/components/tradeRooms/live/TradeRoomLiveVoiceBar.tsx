@@ -50,7 +50,7 @@ export default function TradeRoomLiveVoiceBar({
   const inFlow = placement === "embedded" || placement === "shell"
   const panelPositionClasses = inFlow
     ? "relative z-auto w-full pointer-events-auto"
-    : "fixed right-[max(0.5rem,env(safe-area-inset-right))] z-[9990] pointer-events-auto max-md:bottom-[calc(var(--app-tab-bar-offset,0px)+0.5rem)] md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]"
+    : "fixed right-[max(0.5rem,env(safe-area-inset-right))] z-[9990] pointer-events-auto max-lg:bottom-[calc(var(--app-tab-bar-offset,0px)+0.5rem)] lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))]"
 
   const openVoiceRoom = () => {
     const roomId = voice.session?.roomId

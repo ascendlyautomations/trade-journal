@@ -602,10 +602,25 @@ html[data-tt-appearance="light"] [data-tt-psychology-coach-v2] .tt-psych-v2-card
   min-width: 0;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   [data-tt-psychology-coach-v2] .tt-psych-coach-v2-workspace {
     grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
     gap: 0.875rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-tt-psychology-coach-v2] .tt-psych-coach-v2-stack--fill {
+    min-height: calc(
+      100dvh - var(--app-header-offset, 4rem) - var(--app-tab-bar-offset, 0px) - 1.5rem
+    );
+  }
+
+  [data-tt-psychology-coach-v2] .tt-psych-coach-v2-workspace-main {
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
 }
 

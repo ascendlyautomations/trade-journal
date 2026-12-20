@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import { cn } from "@/app/components/ui/cn"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
@@ -76,7 +77,7 @@ export default function CopyTradingGroupEditorModal({
       closeDisabled={saving}
       overlayClassName="bg-black/60 backdrop-blur-sm"
       backdropClassName="bg-transparent"
-      panelClassName="max-w-lg rounded-2xl border-white/10 bg-[#152238] sm:max-w-xl"
+      panelClassName={`max-w-lg sm:max-w-xl ${AUTH_MODAL_PANEL_BASE_CLASS}`}
       headerClassName="border-white/10 px-6 pb-4 pt-6"
       bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden px-6"
       footerClassName="border-white/10 px-6 py-4"

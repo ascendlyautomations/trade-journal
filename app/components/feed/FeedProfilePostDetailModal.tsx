@@ -31,7 +31,7 @@ import {
   detailModalEngagementInPanel,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
 import type { FeedLikeMeta } from "./FeedPostCard"
@@ -95,7 +95,7 @@ export default function FeedProfilePostDetailModal({
   const [commentsFocused, setCommentsFocused] = useState(
     () => Boolean(openCommentsRef.current[pid])
   )
-  const isMobile = useMaxMdViewport()
+  const isMobile = useMobileWebShellViewport()
   const isNativeIos = useIsNativeIos()
   const engagementSurface = feedEngagementSurfaceForWeb(isNativeIos)
   const feedCommentsV2 = engagementSurface === "feed-v2"

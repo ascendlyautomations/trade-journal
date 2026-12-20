@@ -7,12 +7,21 @@ import {
   isMarketingRoute,
   isPublicLegalRoute,
   isStandaloneFlowRoute,
-} from "@/lib/authRoutes"
+} from "./authRoutes.ts"
+import { applyCssVarsToElement } from "./webAppearance/deriveTokens.ts"
+import {
+  ensureDerivedCustomVars,
+  readDerivedCustomVars,
+  readWebAppearancePreferences,
+  writeWebAppearancePreferencesLocal,
+} from "./webAppearance/preferences.ts"
+import { parseWebAppearanceMode } from "./webAppearance/validate.ts"
+import type { WebAppearanceMode } from "./webAppearance/types.ts"
 
 /** Authenticated web appearance. Independent of html[data-theme]. */
-export const WEB_APPEARANCES = ["dark", "light", "og"] as const
+export const WEB_APPEARANCES = ["dark", "light", "og", "custom"] as const
 
-export type WebAppearance = (typeof WEB_APPEARANCES)[number]
+export type WebAppearance = WebAppearanceMode
 
 export const DEFAULT_WEB_APPEARANCE: WebAppearance = "dark"
 
@@ -22,7 +31,7 @@ export const WEB_APPEARANCE_CHANGE_EVENT = "tt-appearance-change"
 
 const PUBLIC_THEME_COLOR = "#0b1f3a"
 
-const APPEARANCE_THEME_COLOR: Record<WebAppearance, string> = {
+const APPEARANCE_THEME_COLOR: Record<Exclude<WebAppearance, "custom">, string> = {
   dark: "#0d1117",
   light: "#f6f8fa",
   og: "#0b1f3a",
@@ -46,13 +55,25 @@ const APPEARANCE_OPT_OUT_PREFIXES = [
 ] as const
 
 export function parseWebAppearance(value: string | null | undefined): WebAppearance {
-  if (value === "light" || value === "og" || value === "dark") return value
-  return DEFAULT_WEB_APPEARANCE
+  return parseWebAppearanceMode(value)
 }
+
+const AUTHENTICATED_APPEARANCE_FLOW_EXACT = [
+  "/banned",
+  "/choose-plan",
+  "/finish-trial",
+] as const
 
 export function shouldApplyWebAppearance(pathname: string | null | undefined): boolean {
   if (!pathname) return false
   if (pathname === "/copyright") return false
+  if (
+    AUTHENTICATED_APPEARANCE_FLOW_EXACT.includes(
+      pathname as (typeof AUTHENTICATED_APPEARANCE_FLOW_EXACT)[number],
+    )
+  ) {
+    return true
+  }
   if (isStandaloneFlowRoute(pathname)) return false
   if (isMarketingRoute(pathname)) return false
   if (isPublicLegalRoute(pathname)) return false
@@ -74,24 +95,37 @@ export function appearanceForPath(
 }
 
 export function readWebAppearance(): WebAppearance {
-  if (typeof window === "undefined") return DEFAULT_WEB_APPEARANCE
-  try {
-    return parseWebAppearance(window.localStorage.getItem(WEB_APPEARANCE_STORAGE_KEY))
-  } catch {
-    return DEFAULT_WEB_APPEARANCE
-  }
+  return readWebAppearancePreferences().mode
 }
 
-function themeColorFor(appearance: WebAppearance | null): string {
+function themeColorFor(appearance: WebAppearance | null, pageOverride?: string): string {
   if (!appearance) return PUBLIC_THEME_COLOR
+  if (appearance === "custom") return pageOverride ?? APPEARANCE_THEME_COLOR.dark
   return APPEARANCE_THEME_COLOR[appearance]
 }
 
-function syncThemeColor(appearance: WebAppearance | null) {
+function syncThemeColor(appearance: WebAppearance | null, pageOverride?: string) {
   if (typeof document === "undefined") return
   const meta = document.querySelector('meta[name="theme-color"]')
   if (!meta) return
-  meta.setAttribute("content", themeColorFor(appearance))
+  meta.setAttribute("content", themeColorFor(appearance, pageOverride))
+}
+
+function clearCustomInlineTokens(root: HTMLElement) {
+  const vars = readDerivedCustomVars()
+  if (!vars) return
+  for (const key of Object.keys(vars)) {
+    if (key === "colorScheme") root.style.removeProperty("color-scheme")
+    else root.style.removeProperty(key)
+  }
+}
+
+function applyCustomInlineTokens(root: HTMLElement) {
+  const vars = ensureDerivedCustomVars(undefined, { persist: true })
+  if (!vars) return
+  applyCssVarsToElement(root, vars)
+  const page = vars["--tt-page"]
+  syncThemeColor("custom", page)
 }
 
 export function applyWebAppearanceForPath(pathname: string | null | undefined) {
@@ -101,28 +135,39 @@ export function applyWebAppearanceForPath(pathname: string | null | undefined) {
     root.classList.contains("tt-native") || root.classList.contains("tt-native-ios")
   if (native) {
     root.removeAttribute("data-tt-appearance")
+    clearCustomInlineTokens(root)
     syncThemeColor(null)
     return
   }
-  // A missing pathname must not wipe the pre-paint attribute. The boot
-  // script already applied the correct value from location.pathname.
   if (!pathname) return
   const next = appearanceForPath(pathname, readWebAppearance())
-  if (next == null) root.removeAttribute("data-tt-appearance")
-  else root.setAttribute("data-tt-appearance", next)
+  clearCustomInlineTokens(root)
+  if (next == null) {
+    root.removeAttribute("data-tt-appearance")
+    syncThemeColor(null)
+    return
+  }
+  root.setAttribute("data-tt-appearance", next)
+  if (next === "custom") {
+    applyCustomInlineTokens(root)
+    return
+  }
   syncThemeColor(next)
 }
 
 export function writeWebAppearance(value: WebAppearance) {
   if (typeof window === "undefined") return
-  try {
-    window.localStorage.setItem(WEB_APPEARANCE_STORAGE_KEY, value)
-  } catch {
-    /* preference still applies for this view */
-  }
+  const prefs = readWebAppearancePreferences()
+  writeWebAppearancePreferencesLocal({ ...prefs, mode: value })
   applyWebAppearanceForPath(window.location.pathname)
   window.dispatchEvent(new Event(WEB_APPEARANCE_CHANGE_EVENT))
 }
+
+export {
+  readWebAppearancePreferences,
+  writeWebAppearancePreferencesLocal,
+} from "./webAppearance/preferences.ts"
+export type { WebAppearancePreferencesV1 } from "./webAppearance/types.ts"
 
 /**
  * Blocking boot script. Runs before the authenticated shell paints.
@@ -131,6 +176,9 @@ export function writeWebAppearance(value: WebAppearance) {
 export function webAppearanceBootScript(): string {
   const exact = JSON.stringify(APPEARANCE_OPT_OUT_EXACT)
   const prefixes = JSON.stringify(APPEARANCE_OPT_OUT_PREFIXES)
+  const flowExact = JSON.stringify(AUTHENTICATED_APPEARANCE_FLOW_EXACT)
   const key = JSON.stringify(WEB_APPEARANCE_STORAGE_KEY)
-  return `(function(){try{var root=document.documentElement;if(root.classList.contains("tt-native")||root.classList.contains("tt-native-ios"))return;var path=location.pathname||"/";var exact=${exact};var prefixes=${prefixes};function optedOut(p){if(exact.indexOf(p)!==-1)return true;for(var i=0;i<prefixes.length;i++){var pre=prefixes[i];if(p===pre||p.indexOf(pre+"/")===0)return true;}return false;}var meta=document.querySelector('meta[name="theme-color"]');if(optedOut(path)){root.removeAttribute("data-tt-appearance");if(meta)meta.setAttribute("content","${PUBLIC_THEME_COLOR}");return;}var raw=null;try{raw=localStorage.getItem(${key});}catch(e){}var next=raw==="light"||raw==="og"||raw==="dark"?raw:"dark";root.setAttribute("data-tt-appearance",next);if(meta)meta.setAttribute("content",next==="light"?"${APPEARANCE_THEME_COLOR.light}":next==="og"?"${APPEARANCE_THEME_COLOR.og}":"${APPEARANCE_THEME_COLOR.dark}");}catch(e){}})();`
+  const derivedKey = JSON.stringify("tt-web-appearance-custom-derived")
+  const prefsKey = JSON.stringify("tt-web-appearance-prefs")
+  return `(function(){try{var root=document.documentElement;if(root.classList.contains("tt-native")||root.classList.contains("tt-native-ios"))return;var path=location.pathname||"/";var exact=${exact};var prefixes=${prefixes};var flowExact=${flowExact};function optedOut(p){if(flowExact.indexOf(p)!==-1)return false;if(exact.indexOf(p)!==-1)return true;for(var i=0;i<prefixes.length;i++){var pre=prefixes[i];if(p===pre||p.indexOf(pre+"/")===0)return true;}return false;}function applyCustomVars(vars){var ok=vars&&vars["--tt-page"]&&vars["--tt-text"];if(!ok)return false;for(var k in vars){if(!Object.prototype.hasOwnProperty.call(vars,k))continue;if(k==="colorScheme")root.style.colorScheme=vars[k]==="light"?"light":"dark";else root.style.setProperty(k,vars[k]);}if(meta&&vars["--tt-page"])meta.setAttribute("content",vars["--tt-page"]);return true;}var meta=document.querySelector('meta[name="theme-color"]');if(optedOut(path)){root.removeAttribute("data-tt-appearance");if(meta)meta.setAttribute("content","${PUBLIC_THEME_COLOR}");return;}var raw=null;try{raw=localStorage.getItem(${key});}catch(e){}var next=raw==="light"||raw==="og"||raw==="dark"||raw==="custom"?raw:"dark";root.setAttribute("data-tt-appearance",next);if(next==="custom"){try{var applied=false;var dj=localStorage.getItem(${derivedKey});if(dj){var vars=JSON.parse(dj);applied=applyCustomVars(vars);}if(!applied){var pr=localStorage.getItem(${prefsKey});if(pr){var p=JSON.parse(pr);if(p&&p.mode==="custom"&&p.custom&&p.custom.tokens){var t=p.custom.tokens;var bootstrap={"--tt-page":t.page,"--tt-surface":t.surface,"--tt-accent":t.accent,"--tt-text":t.text,"--tt-text-secondary":t.textSecondary,"--tt-border":t.border,"--tt-positive":t.positive,"--tt-negative":t.negative,"--foreground":t.text,"--background":t.page,"--card":t.surface,"colorScheme":"light"};applyCustomVars(bootstrap);}}}}catch(e){}}else if(meta)meta.setAttribute("content",next==="light"?"${APPEARANCE_THEME_COLOR.light}":next==="og"?"${APPEARANCE_THEME_COLOR.og}":"${APPEARANCE_THEME_COLOR.dark}");}catch(e){}})();`
 }

@@ -54,12 +54,12 @@ function MyStoryItem({
             profile={profile}
             hasActiveStory={hasActiveStory}
             ringHighlighted={ringHighlighted}
-            sizeClassName="h-16 w-16 max-md:h-[68px] max-md:w-[68px]"
+            sizeClassName="h-16 w-16 max-lg:h-[68px] max-lg:w-[68px]"
           />
         </button>
         <StoryPlusBadge onClick={openStoryUpload} />
       </div>
-      <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-md:max-w-[72px]">
+      <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-lg:max-w-[72px]">
         {hasActiveStory
           ? profile.username?.trim() || "Your story"
           : "Add Story"}
@@ -93,7 +93,7 @@ function FeedStoriesBar({
         className="hidden"
         onChange={(e) => void onStoryUpload(e)}
       />
-      <div className="tt-feed-v2-stories-row tt-mobile-web-hscroll max-md:px-1">
+      <div className="tt-feed-v2-stories-row tt-mobile-web-hscroll max-lg:px-1">
         {currentUser ? (
           <MyStoryItem
             profile={currentUser}
@@ -116,9 +116,9 @@ function FeedStoriesBar({
               profile={u}
               hasActiveStory
               ringHighlighted={authorHasUnviewedStories(storiesByUser[u.id])}
-              sizeClassName="h-16 w-16 max-md:h-[68px] max-md:w-[68px]"
+              sizeClassName="h-16 w-16 max-lg:h-[68px] max-lg:w-[68px]"
             />
-            <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-md:max-w-[72px]">
+            <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-lg:max-w-[72px]">
               {u.username?.trim() || "User"}
             </p>
           </button>

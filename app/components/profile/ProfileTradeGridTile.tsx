@@ -3,7 +3,8 @@
 import { memo } from "react"
 import TradeScreenshotImage from "@/app/components/trade/TradeScreenshotImage"
 import { postImageSrc } from "@/app/components/feed/feedPostHelpers"
-import { formatRR } from "@/lib/formatDisplay"
+import { formatRR, formatSignedTradeCardPnl } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import type { ProfileTradeRow } from "./profileTypes"
 
 type ProfileTradeGridTileProps = {
@@ -67,10 +68,11 @@ function ProfileTradeGridTile({
   const pnl = Number(trade.pnl)
   const pnlFinite = Number.isFinite(pnl)
   const ticker = trade.ticker != null ? String(trade.ticker).trim() || "—" : "—"
-  const pnlLabel = pnlFinite
-    ? `${pnl >= 0 ? "+" : ""}${formatTileMoney(pnl)}`
-    : "—"
-  const sentiment = pnlFinite ? (pnl >= 0 ? "positive" : "negative") : undefined
+  const pnlAria = pnlFinite ? formatSignedTradeCardPnl(pnl) : "—"
+  const formatTilePnl = (amount: number) => {
+    const base = formatTileMoney(amount)
+    return amount > 0 ? `+${base}` : base
+  }
   const secondary = secondaryMetric(trade, pnl, pnlFinite)
   const dateLabel = formatTileDate(trade.created_at)
 
@@ -78,28 +80,44 @@ function ProfileTradeGridTile({
     <button
       type="button"
       onClick={() => onOpenTrade(trade)}
-      aria-label={`${ticker} ${pnlLabel} ${secondary} ${dateLabel}`}
+      aria-label={`${ticker} ${pnlAria} ${secondary} ${dateLabel}`}
       className="tt-profile-v2-trade-grid-tile focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tt-ring)]"
     >
-      {imageSrc ? (
-        <div className="tt-profile-v2-trade-grid-tile-media tt-profile-v2-trade-grid-tile-media--shot relative">
-          <TradeScreenshotImage
-            src={imageSrc}
-            preset="feed-thumb"
-            objectFit="cover"
-            className="h-full w-full"
-            logContext="profile-trade-grid-tile"
-          />
-          {trade.is_pinned ? (
-            <span
-              className="absolute left-1 top-1 text-[10px]"
-              aria-label="Pinned"
-            >
-              📌
+      <div className="tt-profile-v2-trade-grid-tile-media tt-profile-v2-trade-grid-tile-media--shot relative">
+        {imageSrc ? (
+          <>
+            <TradeScreenshotImage
+              src={imageSrc}
+              preset="feed-thumb"
+              objectFit="cover"
+              className=""
+              logContext="profile-trade-grid-tile"
+            />
+            {trade.is_pinned ? (
+              <span
+                className="absolute left-1 top-1 text-[10px]"
+                aria-label="Pinned"
+              >
+                📌
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <div className="tt-profile-v2-trade-grid-tile-placeholder">
+            <span className="w-full truncate text-[11px] font-semibold text-[color:var(--tt-text)]">
+              {ticker}
             </span>
-          ) : null}
-        </div>
-      ) : null}
+            <SignedFinancialText
+              value={pnlFinite ? pnl : null}
+              format={formatTilePnl}
+              className="text-sm font-bold tabular-nums leading-none"
+            />
+            <span className="w-full truncate text-[10px] text-[color:var(--tt-text-muted)]">
+              {secondary}
+            </span>
+          </div>
+        )}
+      </div>
       <div className="tt-profile-v2-trade-grid-tile-footer">
         <div className="flex min-w-0 items-baseline justify-between gap-1">
           <span className="truncate font-medium">
@@ -110,20 +128,11 @@ function ProfileTradeGridTile({
               </span>
             ) : null}
           </span>
-          <span
+          <SignedFinancialText
+            value={pnlFinite ? pnl : null}
+            format={formatTilePnl}
             className="shrink-0 font-semibold tabular-nums"
-            data-sentiment={sentiment}
-            style={{
-              color:
-                sentiment === "positive"
-                  ? "var(--tt-positive)"
-                  : sentiment === "negative"
-                    ? "var(--tt-negative)"
-                    : undefined,
-            }}
-          >
-            {pnlLabel}
-          </span>
+          />
         </div>
         <div className="flex min-w-0 items-baseline justify-between gap-1 opacity-80">
           <span className="truncate">{secondary}</span>

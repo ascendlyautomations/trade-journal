@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import type { VaultItem } from "@/lib/vault/types"
 import { formatRR, formatSignedTradeCardPnl } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import type { VaultContentPreview } from "@/lib/vault/vaultContentPreview"
 import { vaultPreviewImagePreset } from "@/lib/vault/vaultPreviewMediaUrl"
 import TradeScreenshotImage from "@/app/components/trade/TradeScreenshotImage"
@@ -62,15 +63,6 @@ export default function VaultItemGridCard({
 
   const headline = ready?.headline ?? fallbackTypeLabel(item)
   const subline = ready?.subline ?? fallbackTypeLabel(item)
-
-  const pnlClass =
-    ready?.pnl != null
-      ? ready.pnl > 0
-        ? "tt-vault-v2-pnl--pos"
-        : ready.pnl < 0
-          ? "tt-vault-v2-pnl--neg"
-          : ""
-      : ""
 
   const showPlaceholder =
     !previewPending && !showMedia && !unavailable
@@ -159,9 +151,10 @@ export default function VaultItemGridCard({
           (ready.pnl != null || ready.direction || ready.rrLabel) ? (
             <div className="tt-vault-v2-card-stats">
               {ready.pnl != null ? (
-                <span className={pnlClass}>
-                  {formatSignedTradeCardPnl(ready.pnl)}
-                </span>
+                <SignedFinancialText
+                  value={Number(ready.pnl)}
+                  format={(amount) => formatSignedTradeCardPnl(amount)}
+                />
               ) : null}
               {ready.direction ? (
                 <span className="text-[color:var(--tt-text-secondary)]">

@@ -156,11 +156,6 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
   color: var(--tt-text-muted) !important;
 }
 
-[data-tt-scorecard-v2] :is(.bg-white\/5, .bg-white\/10) {
-  background-color: var(--tt-surface-nested) !important;
-  border-color: var(--tt-border-subtle) !important;
-}
-
 [data-tt-scorecard-v2] .text-blue-400,
 [data-tt-dashboard-v2] .tt-scorecard-v2-link-accent {
   color: var(--tt-accent) !important;

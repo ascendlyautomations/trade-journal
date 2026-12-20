@@ -64,7 +64,7 @@ export default function StoryComposeModal({
         onClose={requestClose}
         title="Create Story"
         size="lg"
-        panelClassName="max-w-4xl border-[color:var(--tt-border)] bg-[color:var(--tt-surface,#0f172a)] p-4 sm:p-6"
+        panelClassName="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[var(--app-header-offset,0px)] max-lg:max-h-none max-lg:max-w-none max-lg:rounded-none max-lg:border-0 max-lg:p-3 max-lg:pb-[max(0.75rem,var(--safe-area-bottom))] max-w-4xl border-[color:var(--tt-border)] bg-[color:var(--tt-surface,#0f172a)] p-4 sm:p-6"
         footer={null}
       >
         <StoryCreateWorkspace

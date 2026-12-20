@@ -1,6 +1,10 @@
 "use client"
 
-import { ChevronLeft } from "lucide-react"
+import { Bell, BellOff, ChevronLeft, Settings } from "lucide-react"
+import {
+  TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS,
+  TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS,
+} from "@/app/components/tradeRooms/tradeRoomsV2Chrome"
 import StorageImage from "@/app/components/ui/StorageImage"
 import ShareRoomMenu from "@/app/components/ShareRoomMenu"
 import type { TradeRoomRow } from "@/lib/tradeRoomClient"
@@ -74,10 +78,26 @@ export default function MobileWebRoomConversationHeader({
           <button
             type="button"
             onClick={onOpenNotifications}
-            aria-label="Notification settings"
-            className={ICON}
+            aria-label={
+              roomBellEnabled ? "Notifications enabled" : "Notifications muted"
+            }
+            className={`${TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS} shrink-0 ${
+              roomBellEnabled
+                ? "text-[color:var(--tt-accent)]"
+                : "text-[color:var(--tt-text-muted)]"
+            }`}
           >
-            <span aria-hidden>{roomBellEnabled ? "🔔" : "🔕"}</span>
+            {roomBellEnabled ? (
+              <Bell
+                className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+                aria-hidden
+              />
+            ) : (
+              <BellOff
+                className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+                aria-hidden
+              />
+            )}
           </button>
           {isOwner && selectedRoom && inviteLink ? (
             <>
@@ -85,9 +105,12 @@ export default function MobileWebRoomConversationHeader({
                 type="button"
                 aria-label="Room settings"
                 onClick={onOpenSettings}
-                className={ICON}
+                className={TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS}
               >
-                <span aria-hidden>⚙️</span>
+                <Settings
+                  className={TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS}
+                  aria-hidden
+                />
               </button>
               <ShareRoomMenu
                 room={selectedRoom}

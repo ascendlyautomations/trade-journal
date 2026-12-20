@@ -21,10 +21,9 @@ export type MobileWebDashboardChip = {
 }
 
 function profitFactorTone(
-  profitFactor: number | null | undefined
+  _profitFactor: number | null | undefined
 ): MobileWebDashboardTone {
-  if (profitFactor == null || !Number.isFinite(profitFactor)) return "neutral"
-  return profitFactor >= 1 ? "positive" : "negative"
+  return "neutral"
 }
 
 /** Native KPI strip order: Win Rate, Profit Factor, Avg RR, Avg Max R, Trades, Expectancy. */
@@ -94,25 +93,25 @@ export function buildMobileWebDashboardPerformanceCards(input: {
       id: "avgWin",
       label: "Avg Win",
       value: formatCurrency(input.avgWin),
-      tone: "positive",
+      tone: moneyTone(input.avgWin),
     },
     {
       id: "avgLoss",
       label: "Avg Loss",
       value: formatCurrency(input.avgLoss),
-      tone: "negative",
+      tone: moneyTone(input.avgLoss),
     },
     {
       id: "best",
       label: "Best Trade",
       value: formatCurrency(input.bestTrade),
-      tone: "positive",
+      tone: moneyTone(input.bestTrade),
     },
     {
       id: "worst",
       label: "Biggest Loss",
       value: formatCurrency(input.biggestLoss),
-      tone: "negative",
+      tone: moneyTone(input.biggestLoss),
     },
     {
       id: "dd",

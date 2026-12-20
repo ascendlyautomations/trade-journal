@@ -5,67 +5,147 @@ import { countsTowardProgress, stepRole } from "./types"
 export const CONTEXTUAL_TOUR_ACCOUNT_CREATED_AT_CUTOFF_ISO =
   "2026-09-23T00:00:00Z"
 
-/** First-run web walkthrough — focused core surfaces (no expense-tracker detour). */
+/**
+ * Web walkthrough — step order, titles, and surfaces aligned with
+ * `ContextualTourCatalog.walkthroughSteps` on iOS (21 informational steps).
+ */
 const walkthroughSteps: ContextualTourStep[] = [
   {
-    target: "dashboardAccountAndDates",
-    title: "Accounts & timeframe",
+    target: "mainTabHome",
+    title: "Home tab — Your Dashboard",
     message:
-      "Choose which accounts and date range power your dashboard analytics.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardPerformance",
-    title: "Dashboard analytics",
-    message:
-      "Track net P&L, equity, and performance trends for the period you selected.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardTrades",
-    title: "Trading journal",
-    message:
-      "Open Trades to review entries. Use Add Trade or Import CSV on the dashboard to build your journal.",
-    surface: "dashboard",
-  },
-  {
-    target: "dashboardCalendar",
-    title: "Calendar",
-    message: "See daily P&L and drill into specific trading days.",
+      "View your trading performance, journal, and analytics in one place.",
     surface: "dashboard",
   },
   {
     target: "dashboardGettingStarted",
-    title: "Getting Started checklist",
+    title: "Getting Started",
     message:
-      "Open Onboarding in the top nav anytime for guided tasks — log trades, follow traders, join rooms, and more.",
+      "Complete these quick tasks to set up your trading journal, explore TradeTraxs, and get the most out of your experience.",
+    surface: "dashboard",
+    presentsIfUnmeasured: true,
+  },
+  {
+    target: "dashboardAccountAndDates",
+    title: "Accounts & Timeframe",
+    message: "Choose which trading accounts and dates to analyze.",
+    surface: "dashboard",
+  },
+  {
+    target: "dashboardTrades",
+    title: "Your Trade Journal",
+    message: "Review and manage your recorded trades.",
+    surface: "dashboard",
+  },
+  {
+    target: "dashboardReports",
+    title: "Performance Reports",
+    message: "Review weekly and monthly trading performance.",
+    surface: "dashboard",
+  },
+  {
+    target: "dashboardWithdrawals",
+    title: "Withdrawals & Expenses",
+    message: "Track payouts, prop firm expenses, and business expenses.",
+    surface: "dashboard",
+  },
+  {
+    target: "dashboardCalendar",
+    title: "Trading Calendar",
+    message: "Review your trading performance day by day.",
+    surface: "dashboard",
+  },
+  {
+    target: "mainTabFeed",
+    title: "Feed tab — Trading Community",
+    message:
+      "Connect with traders and discover shared trades, posts, and clips.",
     surface: "dashboard",
   },
   {
     target: "feedContentFilters",
-    title: "Social feed",
-    message: "Filter the feed by trades, posts, clips, and community activity.",
+    title: "Feed Filters",
+    message: "Choose which types of content appear in your feed.",
     surface: "feed",
   },
   {
     target: "feedTradeRooms",
-    title: "Trade rooms",
-    message: "Join live communities to discuss markets, ideas, and setups.",
+    title: "Trade Rooms",
+    message: "Join trading communities, voice chats, and live streams.",
     surface: "feed",
   },
   {
-    target: "settingsBroker",
-    title: "Settings & integrations",
+    target: "feedExplore",
+    title: "Explore",
+    message: "Discover traders, content, and leaderboards.",
+    surface: "feed",
+  },
+  {
+    target: "mainTabCreate",
+    title: "Create tab — Create & Journal",
     message:
-      "Manage your profile, broker connections, appearance, and account preferences here.",
+      "Log trades, record withdrawals, and share posts, clips, and stories.",
+    surface: "feed",
+  },
+  {
+    target: "mainTabMessages",
+    title: "Messages tab — Messages",
+    message:
+      "Access private messages, group conversations, and Trade Room chats.",
+    surface: "feed",
+  },
+  {
+    target: "mainTabProfile",
+    title: "Profile tab — Your Profile",
+    message: "Access your personal trading profile.",
+    surface: "feed",
+  },
+  {
+    target: "profileIdentity",
+    title: "Profile header — Your Trading Identity",
+    message:
+      "Display your bio, trading statistics, and social information.",
+    surface: "profile",
+  },
+  {
+    target: "profileTradeRoom",
+    title: "Your Trade Room",
+    message: "Build your own trading community.",
+    surface: "profile",
+  },
+  {
+    target: "profileInsights",
+    title: "Profile Insights",
+    message:
+      "Track your profile visits, content views, follower growth, and engagement to see how your trading community is growing.",
+    surface: "profile",
+    presentsIfUnmeasured: true,
+  },
+  {
+    target: "profileSettings",
+    title: "Settings button — Settings",
+    message: "Manage your accounts, preferences, and TradeTraxs experience.",
+    surface: "profile",
+  },
+  {
+    target: "settingsAppearance",
+    title: "Appearance",
+    message: "Choose System, Light, or Dark mode.",
     surface: "settings",
   },
   {
-    title: "You're all set",
-    message:
-      "Explore at your own pace. Replay this walkthrough anytime from Settings or Help.",
+    target: "settingsTradingRules",
+    title: "Trading Rules",
+    message: "Set trading limits and measure how consistently you follow them.",
     surface: "settings",
-    role: "finish",
+    presentsIfUnmeasured: true,
+  },
+  {
+    title: "Trading Rules",
+    message:
+      "Would you like to configure your trading rules now? Replay this walkthrough anytime in Settings.",
+    surface: "settings",
+    role: "tradingRulesPrompt",
   },
 ]
 

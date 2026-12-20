@@ -30,7 +30,7 @@ html.tt-native-ios .tt-notifications-prefs-panel {
  * with a fixed 32px gutter (column 3) between the feed and sidebar.
  */
 @media (min-width: 1280px) {
-  html:not(.tt-native-ios) [data-tt-feed-workspace] {
+  html:not(.tt-native-ios):not(:has([data-tt-feed-v2])) [data-tt-feed-workspace] {
     display: grid;
     width: 100%;
     max-width: none;
@@ -44,13 +44,13 @@ html.tt-native-ios .tt-notifications-prefs-panel {
       minmax(40px, 1fr);
   }
 
-  html:not(.tt-native-ios) [data-tt-feed-main] {
+  html:not(.tt-native-ios):not(:has([data-tt-feed-v2])) [data-tt-feed-main] {
     grid-column: 2;
     width: 720px;
     max-width: 720px;
   }
 
-  html:not(.tt-native-ios) [data-tt-feed-rail] {
+  html:not(.tt-native-ios):not(:has([data-tt-feed-v2])) [data-tt-feed-rail] {
     grid-column: 4;
     width: 280px;
     display: flex;

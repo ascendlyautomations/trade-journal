@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom"
 import { useEffect } from "react"
 import { formatRR, formatSignedTradeCardPnl } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import { UI_MODAL_BACKDROP } from "@/lib/uiPrimitiveStyles"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 
@@ -27,14 +28,6 @@ function directionLabel(direction: unknown): string {
   const raw = direction != null ? String(direction).trim() : ""
   if (!raw) return "—"
   return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
-}
-
-function pnlToneClass(pnl: unknown): string {
-  const n = Number(pnl)
-  if (!Number.isFinite(n)) return "text-[color:var(--tt-text-muted)]"
-  return n >= 0
-    ? "text-[color:var(--tt-positive)]"
-    : "text-[color:var(--tt-negative)]"
 }
 
 export default function DmSendTradePickerModal({
@@ -101,11 +94,11 @@ export default function DmSendTradePickerModal({
                 {trade.ticker ?? "—"} • {directionLabel(trade.direction)}
               </p>
               <p className="mt-0.5 text-sm text-[color:var(--tt-text-secondary)]">
-                <span
-                  className={`font-semibold tabular-nums ${pnlToneClass(trade.pnl)}`}
-                >
-                  {formatSignedTradeCardPnl(trade.pnl)}
-                </span>
+                <SignedFinancialText
+                  value={Number(trade.pnl)}
+                  format={(amount) => formatSignedTradeCardPnl(amount)}
+                  className="font-semibold tabular-nums"
+                />
                 <span className="text-[color:var(--tt-text-muted)]">
                   {" "}
                   • RR {formatRR(trade.rr)}

@@ -9,6 +9,11 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { createClient } from "@supabase/supabase-js"
 import { loadStagingDotEnv, stagingRootPath } from "../supabase/staging/scripts/lib/load-staging-env.mjs"
+import {
+  advanceTourToStep,
+  GETTING_STARTED_STEP_INDEX,
+  WALKTHROUGH_STEP_TITLE_PATTERNS,
+} from "./lib/contextualTourWalkthroughExpectations.mjs"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT = resolve(__dirname, "../docs/validation-screenshots/onboarding-20261217-targeted")
@@ -133,29 +138,6 @@ async function waitDashboardReady(page) {
   })
 }
 
-async function advanceTourToStep(page, targetIndex) {
-  const stepTitles = [
-    /accounts & timeframe/i,
-    /dashboard analytics/i,
-    /trading journal/i,
-    /calendar/i,
-    /getting started checklist/i,
-    /social feed/i,
-    /trade rooms/i,
-    /settings & integrations/i,
-    /you're all set/i,
-  ]
-  for (let i = 0; i <= targetIndex; i++) {
-    await page
-      .locator("#tt-contextual-tour-title")
-      .filter({ hasText: stepTitles[i] })
-      .waitFor({ timeout: 60000 })
-    if (i === targetIndex) break
-    await page.getByRole("button", { name: /^next$/i }).click()
-    await page.waitForTimeout(1000)
-  }
-}
-
 const browser = await chromium.launch({ headless: true })
 
 // —— 1. Navbar + incomplete drawer ——
@@ -197,7 +179,7 @@ const browser = await chromium.launch({ headless: true })
   await waitDashboardReady(page)
   await page.getByRole("button", { name: /start walkthrough/i }).click()
   await page.waitForTimeout(1200)
-  await advanceTourToStep(page, 4)
+  await advanceTourToStep(page, GETTING_STARTED_STEP_INDEX)
   for (let attempt = 0; attempt < 24; attempt++) {
     const lit = await page.evaluate(() => {
       const ring = document.querySelector("[data-tt-contextual-tour-ring]")
@@ -284,7 +266,7 @@ const browser = await chromium.launch({ headless: true })
   await page.waitForTimeout(1500)
   report.checks.replayStartsTour = await page
     .locator("#tt-contextual-tour-title")
-    .filter({ hasText: /accounts & timeframe/i })
+    .filter({ hasText: WALKTHROUGH_STEP_TITLE_PATTERNS[0] })
     .isVisible()
   await page.getByRole("button", { name: /skip/i }).click()
   await ctx.close()
@@ -406,7 +388,7 @@ async function runMobileTour(ctx, page, label) {
   await waitDashboardReady(page)
   await page.getByRole("button", { name: /start walkthrough/i }).click({ timeout: 45000 })
   await shot(page, `${label}-welcome`)
-  await advanceTourToStep(page, 4)
+  await advanceTourToStep(page, GETTING_STARTED_STEP_INDEX)
   await shot(page, `${label}-step5`)
   await page.getByRole("button", { name: /skip/i }).click()
 }

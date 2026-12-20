@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
 import TraxProBillingIntervalPicker from "@/app/components/TraxProBillingIntervalPicker"
 import TraxProSelectedPlanPrice from "@/app/components/TraxProSelectedPlanPrice"
@@ -17,6 +18,11 @@ import {
   shouldShowTrialInfo,
 } from "@/lib/getMembershipStatus"
 import {
+  membershipLifecycleDetail,
+  membershipLifecycleLabel,
+  resolveMembershipLifecycleState,
+} from "@/lib/membershipLifecycle"
+import {
   membershipManagementVisibility,
   membershipPlanHeadline,
   shouldShowRenewsOn,
@@ -30,11 +36,22 @@ import {
 } from "@/lib/tradeTraxsPlans"
 import type { TraxProBillingIntervalId } from "@/lib/traxProBillingPlans"
 import {
+  SETTINGS_V2_BODY,
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_GROUP_TITLE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_CARD_PAD_COMPACT,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_COLUMNS,
+  SETTINGS_V2_PROFILE_COLUMNS_FLUSH,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_INLINE_ACTIONS,
+  SETTINGS_V2_PROFILE_PANEL_SECTION,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
+  SETTINGS_V2_STATUS_NEGATIVE,
+  SETTINGS_V2_STATUS_POSITIVE,
+  SETTINGS_V2_STATUS_WARNING,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type PurchaseCopy = {
@@ -61,6 +78,21 @@ type Props = {
   onOpenStripePortal: () => void
 }
 
+function MembershipDetailRow({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <div className="tt-settings-v2-membership-detail-row">
+      <p className={`${SETTINGS_V2_BODY_MUTED} text-xs`}>{label}</p>
+      <p className={`${SETTINGS_V2_BODY} mt-0.5 text-sm font-medium`}>{children}</p>
+    </div>
+  )
+}
+
 export default function SettingsMembershipWorkspace({
   profile,
   planAccess,
@@ -81,6 +113,11 @@ export default function SettingsMembershipWorkspace({
 }: Props) {
   const recognizedPro = planAccess === "pro"
   const planHeadline = membershipPlanHeadline(planAccess)
+  const lifecycle = resolveMembershipLifecycleState({
+    planAccess,
+    profile: profile as Record<string, unknown> | null,
+  })
+  const lifecycleDetail = membershipLifecycleDetail(lifecycle)
   const management = membershipManagementVisibility({
     recognizedPro,
     billingProvider: recognizedPro ? billingProvider : "unknown",
@@ -89,109 +126,18 @@ export default function SettingsMembershipWorkspace({
     appleSubscriptionLive,
   })
 
+  const features = recognizedPro
+    ? TRADETRAXS_PRO_PLAN.features
+    : TRADETRAXS_FREE_PLAN.features
+
+  const featuresHeading = recognizedPro
+    ? TRADETRAXS_PRO_FEATURES_HEADING
+    : getPlanFeaturesSectionHeading("free")
+
+  const shell = `${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`
+
   return (
-    <div className={SETTINGS_V2_STACK} data-testid="settings.membership">
-      <section className={`${SETTINGS_V2_CARD} space-y-4 p-5`}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Current plan</h3>
-        {proPlanDisplay ? (
-          <div>
-            <p className="text-base font-semibold text-white">{proPlanDisplay.productName}</p>
-            {proPlanDisplay.planLabel ? (
-              <p className="mt-0.5 text-sm font-medium text-gray-300">
-                {proPlanDisplay.planLabel}
-              </p>
-            ) : null}
-            {proPlanDisplay.billedLabel ? (
-              <p className="mt-2 text-sm text-gray-400">
-                <span className="text-gray-400">Billed: </span>
-                {proPlanDisplay.billedLabel}
-              </p>
-            ) : null}
-            <p className="mt-2 text-sm leading-relaxed text-gray-400">
-              {TRADETRAXS_PRO_PLAN.description}
-            </p>
-          </div>
-        ) : (
-          <div>
-            <p className="text-base font-semibold text-white">{TRADETRAXS_FREE_PLAN.name}</p>
-            <p className="mt-2 text-sm leading-relaxed text-gray-400">
-              {TRADETRAXS_FREE_PLAN.description}
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className={`${SETTINGS_V2_CARD} space-y-3 p-5`}>
-        <h3 className={SETTINGS_V2_GROUP_TITLE}>Membership status</h3>
-        <div>
-          <p className="text-xs text-gray-400">Access</p>
-          <p className="mt-1 text-sm text-gray-300">
-            Plan: {planHeadline}
-            {billingLabel && recognizedPro ? ` · ${billingLabel}` : ""}
-          </p>
-          {profile ? (
-            <p className="mt-1 text-sm text-gray-300">
-              Membership:{" "}
-              {formatMembershipStatusLabel(getMembershipStatus(profile))}
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-gray-400">Loading membership details…</p>
-          )}
-        </div>
-
-        {profile && shouldShowTrialInfo(profile) ? (
-          <div className="border-t border-white/10 pt-3">
-            <p className="text-xs text-gray-400">Trial ends</p>
-            <p className="mt-1 text-sm font-medium text-amber-200">
-              {formatSubscriptionDateTime(profile.trial_end)}
-            </p>
-          </div>
-        ) : null}
-
-        {profile && shouldShowRenewsOn(profile) ? (
-          <div className="border-t border-white/10 pt-3">
-            <p className="text-xs text-gray-400">Renews on</p>
-            <p className="mt-1 text-sm font-medium text-emerald-200">
-              {formatSubscriptionDateTime(profile.current_period_end)}
-            </p>
-          </div>
-        ) : null}
-
-        {profile && shouldShowScheduledCancellation(profile) ? (
-          <div className="border-t border-white/10 pt-3">
-            <p className="text-xs text-gray-400">Cancellation scheduled</p>
-            <p className="mt-1 text-sm font-medium text-red-200">
-              {formatScheduledCancellation(profile)}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">
-              You keep Pro access until this date unless you resume the subscription.
-            </p>
-          </div>
-        ) : null}
-      </section>
-
-      <section className={`${SETTINGS_V2_CARD} p-5`}>
-        {recognizedPro ? (
-          <p className="text-sm font-medium text-gray-200">{TRADETRAXS_PRO_FEATURES_HEADING}</p>
-        ) : (
-          <p className={`${SETTINGS_V2_GROUP_TITLE} mb-3`}>
-            {getPlanFeaturesSectionHeading("free")}
-          </p>
-        )}
-        <ul className="mt-3 space-y-2">
-          {(recognizedPro ? TRADETRAXS_PRO_PLAN.features : TRADETRAXS_FREE_PLAN.features).map(
-            (feature) => (
-              <li key={feature} className="flex items-start gap-3 text-sm text-gray-200">
-                <span className="mt-0.5 shrink-0 text-emerald-400" aria-hidden>
-                  ✓
-                </span>
-                <span>{feature}</span>
-              </li>
-            )
-          )}
-        </ul>
-      </section>
-
+    <article className={shell} data-testid="settings.membership">
       {planAccess === "unknown" ? (
         <EntitlementStatusNotice
           status={entitlementStatus}
@@ -199,65 +145,158 @@ export default function SettingsMembershipWorkspace({
         />
       ) : null}
 
-      {planAccess === "free" ? (
-        <section className={`${SETTINGS_V2_CARD} space-y-4 p-5`}>
-          <div>
-            <p className={SETTINGS_V2_GROUP_TITLE}>{TRADETRAXS_PRO_PLAN.name}</p>
-            <p className="mt-2 text-sm leading-relaxed text-gray-300">
-              {TRADETRAXS_PRO_PLAN.description}
-            </p>
+      <div
+        className={`${SETTINGS_V2_PROFILE_COLUMNS} ${SETTINGS_V2_PROFILE_COLUMNS_FLUSH}`}
+      >
+        <div className="min-w-0">
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Membership</h3>
+          <div className="tt-settings-v2-membership-details">
+            {proPlanDisplay ? (
+              <MembershipDetailRow label="Product">
+                {proPlanDisplay.productName}
+                {proPlanDisplay.planLabel ? ` · ${proPlanDisplay.planLabel}` : ""}
+              </MembershipDetailRow>
+            ) : (
+              <MembershipDetailRow label="Product">
+                {TRADETRAXS_FREE_PLAN.name}
+              </MembershipDetailRow>
+            )}
+            <MembershipDetailRow label="Access">{planHeadline}</MembershipDetailRow>
+            {billingLabel && recognizedPro ? (
+              <MembershipDetailRow label="Billing">{billingLabel}</MembershipDetailRow>
+            ) : null}
+            {proPlanDisplay?.billedLabel ? (
+              <MembershipDetailRow label="Interval">
+                {proPlanDisplay.billedLabel}
+              </MembershipDetailRow>
+            ) : null}
+            <MembershipDetailRow label="Lifecycle">
+              {membershipLifecycleLabel(lifecycle)}
+            </MembershipDetailRow>
+            {lifecycleDetail ? (
+              <p className={`${SETTINGS_V2_BODY} mt-1 text-sm ${SETTINGS_V2_STATUS_WARNING}`}>
+                {lifecycleDetail}
+              </p>
+            ) : null}
+            {profile ? (
+              <MembershipDetailRow label="Stripe status">
+                {formatMembershipStatusLabel(getMembershipStatus(profile))}
+              </MembershipDetailRow>
+            ) : (
+              <MembershipDetailRow label="Stripe status">
+                <span className={SETTINGS_V2_BODY_MUTED}>Loading…</span>
+              </MembershipDetailRow>
+            )}
+            {profile && shouldShowTrialInfo(profile) ? (
+              <MembershipDetailRow label="Trial ends">
+                <span className={SETTINGS_V2_STATUS_WARNING}>
+                  {formatSubscriptionDateTime(profile.trial_end)}
+                </span>
+              </MembershipDetailRow>
+            ) : null}
+            {profile && shouldShowRenewsOn(profile) ? (
+              <MembershipDetailRow label="Renews on">
+                <span className={SETTINGS_V2_STATUS_POSITIVE}>
+                  {formatSubscriptionDateTime(profile.current_period_end)}
+                </span>
+              </MembershipDetailRow>
+            ) : null}
+            {profile && shouldShowScheduledCancellation(profile) ? (
+              <MembershipDetailRow label="Access until">
+                <span className={SETTINGS_V2_STATUS_NEGATIVE}>
+                  {formatScheduledCancellation(profile)}
+                </span>
+              </MembershipDetailRow>
+            ) : null}
           </div>
-          <TraxProSelectedPlanPrice interval={upgradeBillingInterval} className="text-white" />
-          <TraxProBillingIntervalPicker
-            value={upgradeBillingInterval}
-            onChange={onUpgradeBillingIntervalChange}
-            disabled={checkoutLoading}
-            name="settings-upgrade-billing"
-          />
-          <button
-            type="button"
-            onClick={() => void onStartCheckout()}
-            disabled={checkoutLoading || purchase.purchaseDisabled}
-            className={`${SETTINGS_V2_BTN_PRIMARY} w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50`}
-          >
-            {checkoutLoading ? "Redirecting…" : purchase.buttonTitle}
-          </button>
+        </div>
+
+        <div className="min-w-0">
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>{featuresHeading}</h3>
+          <ul className="tt-settings-v2-membership-features">
+            {features.map((feature) => (
+              <li key={feature} className={`text-sm ${SETTINGS_V2_BODY}`}>
+                <span className={`${SETTINGS_V2_STATUS_POSITIVE} mr-2`} aria-hidden>
+                  ✓
+                </span>
+                {feature}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {planAccess === "free" ? (
+        <section className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>
+            {TRADETRAXS_PRO_PLAN.name}
+          </h3>
+          <div className="tt-settings-v2-membership-upgrade">
+            <TraxProSelectedPlanPrice
+              interval={upgradeBillingInterval}
+              className={`${SETTINGS_V2_BODY} text-sm font-semibold`}
+            />
+            <TraxProBillingIntervalPicker
+              value={upgradeBillingInterval}
+              onChange={onUpgradeBillingIntervalChange}
+              disabled={checkoutLoading}
+              name="settings-upgrade-billing"
+            />
+          </div>
+          <div className={SETTINGS_V2_PROFILE_INLINE_ACTIONS}>
+            <button
+              type="button"
+              onClick={() => void onStartCheckout()}
+              disabled={checkoutLoading || purchase.purchaseDisabled}
+              className={`${SETTINGS_V2_BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
+            >
+              {checkoutLoading ? "Redirecting…" : purchase.buttonTitle}
+            </button>
+          </div>
         </section>
       ) : null}
 
       {management.showAppleBilling ? (
-        <section className={`${SETTINGS_V2_CARD} p-5`}>
-          <p className="text-sm font-medium text-white">Managed by the App Store</p>
-          <p className="mt-2 text-sm leading-relaxed text-gray-300">
-            This TraxPro subscription renews through Apple. On your iPhone, open Settings, tap
-            your name, then Subscriptions.
+        <section className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>App Store billing</h3>
+          <p className={`${SETTINGS_V2_BODY_MUTED} text-sm`}>
+            This TraxPro subscription renews through Apple. On your iPhone, open Settings → your
+            name → Subscriptions.
           </p>
         </section>
       ) : null}
 
       {management.showGrantedMessaging ? (
-        <section className={`${SETTINGS_V2_CARD} p-5`}>
-          <p className="text-sm leading-relaxed text-gray-300">
+        <section className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+          <p className={`${SETTINGS_V2_BODY_MUTED} text-sm`}>
             TraxPro is included on this account. There is no separate subscription to manage here.
           </p>
         </section>
       ) : null}
 
       {management.showStripePortal ? (
-        <section className={`${SETTINGS_V2_CARD} space-y-3 p-5`}>
-          <button
-            type="button"
-            onClick={() => void onOpenStripePortal()}
-            disabled={manageLoading}
-            className={`${SETTINGS_V2_BTN_SECONDARY} w-full py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
-          >
-            {manageLoading ? "Opening…" : "Manage subscription"}
-          </button>
-          <p className="text-center text-xs text-gray-400">
-            Stripe subscription changes and cancellation are handled in the Stripe Customer Portal.
+        <section className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+          <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Subscription management</h3>
+          <p className={`${SETTINGS_V2_BODY_MUTED} mb-2 text-sm`}>
+            Plan changes, payment methods, and cancellation are handled in the Stripe Customer
+            Portal.
           </p>
+          <div className={SETTINGS_V2_PROFILE_INLINE_ACTIONS}>
+            <button
+              type="button"
+              onClick={() => void onOpenStripePortal()}
+              disabled={manageLoading}
+              className={`${SETTINGS_V2_BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-60`}
+            >
+              {manageLoading
+                ? "Opening…"
+                : lifecycle === "payment_problem"
+                  ? "Fix payment in Stripe"
+                  : "Manage TraxPro billing"}
+            </button>
+          </div>
         </section>
       ) : null}
-    </div>
+    </article>
   )
 }

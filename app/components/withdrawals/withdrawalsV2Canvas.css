@@ -11,7 +11,7 @@
   padding-top: 0.5rem;
 }
 
-html[data-tt-appearance="tradetraxs-og"] [data-tt-withdrawals-v2].tt-withdrawals-v2-page {
+html[data-tt-appearance="og"] [data-tt-withdrawals-v2].tt-withdrawals-v2-page {
   background-image: linear-gradient(
     135deg,
     #0f172a 0%,
@@ -29,7 +29,7 @@ body:has([data-tt-withdrawals-v2]) :is(
   background-image: none;
 }
 
-html[data-tt-appearance="tradetraxs-og"] body:has([data-tt-withdrawals-v2])
+html[data-tt-appearance="og"] body:has([data-tt-withdrawals-v2])
   :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-withdrawals-v2])) {
   background-image: linear-gradient(
     135deg,
@@ -434,10 +434,6 @@ html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-his
   .border-white\/15
 ) {
   border-color: var(--tt-border) !important;
-}
-
-[data-tt-withdrawals-v2] :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.03\], .bg-white\/\[0\.06\]) {
-  background-color: var(--tt-surface) !important;
 }
 
 [data-tt-withdrawals-v2] .text-white:not([data-preserve-color]) {

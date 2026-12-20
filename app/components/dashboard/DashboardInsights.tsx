@@ -1,26 +1,18 @@
 "use client"
 
 import { memo } from "react"
+import type {
+  DashboardClientInsightsResult,
+  DashboardInsightItem,
+} from "@/lib/analytics/dashboardClientInsights"
+import { COMPARATIVE_MIN_PER_SIDE } from "@/lib/analytics/knownPnl"
 import {
-  NegativeInsightLine,
-  PerformanceInsightLine,
-  PositiveInsightLine,
-  SymbolInsightLine,
-  WarningInsightLine,
-  WeekdayInsightLine,
-} from "./DashboardInsightHighlight"
-import {
-  dashboardInsightBodyClass,
-  dashboardInsightCardClass,
-  dashboardInsightEmptyClass,
-  dashboardInsightHelperClass,
-  dashboardInsightLabelClass,
-  dashboardInsightMetricNegativeClass,
-  dashboardInsightMetricNeutralClass,
-  dashboardInsightMetricPositiveClass,
-  dashboardInsightTitleClass,
-} from "./dashboardInsightStyles"
-import { formatCurrency } from "@/lib/formatCurrency"
+  DashboardBestStrategyCard,
+  DashboardInsightBodyFromText,
+  DashboardInsightEmpty,
+  DashboardInsightRow,
+  DashboardInsightSection,
+} from "./DashboardInsightUi"
 
 type BestSetup = {
   strategy: string
@@ -36,6 +28,7 @@ type DashboardInsightsProps = {
   showWarnings: boolean
   totalTrades: number
   hasTradingDayTimeSource: boolean
+  clientInsights: DashboardClientInsightsResult
   insights: string[]
   combinedInsights: string[]
   worstInsight: string | null
@@ -45,139 +38,22 @@ type DashboardInsightsProps = {
   insightBestWeekday: string | null
   insightBestWeekdayAvg: number
   bestSetup: BestSetup | null
-  /**
-   * Mobile tab split. Desktop / default keeps `"all"`.
-   * - performance: Performance Insights card only
-   * - records: setups, advanced edge, risk, warnings
-   */
   sections?: "all" | "performance" | "records"
 }
 
-function PerformanceInsightsCard({
-  totalTrades,
-  hasTradingDayTimeSource,
-  insights,
-  insightBestSymbol,
-  insightBestSymbolAvg,
-  insightBestWeekday,
-  insightBestWeekdayAvg,
-}: Pick<
-  DashboardInsightsProps,
-  | "totalTrades"
-  | "hasTradingDayTimeSource"
-  | "insights"
-  | "insightBestSymbol"
-  | "insightBestSymbolAvg"
-  | "insightBestWeekday"
-  | "insightBestWeekdayAvg"
->) {
-  return (
-    <div className={dashboardInsightCardClass}>
-      <h3 className={dashboardInsightTitleClass}>Performance Insights</h3>
-      <p className={dashboardInsightHelperClass}>
-        Data-driven highlights (min. 3 trades per session, symbol, or direction).
-        Respects current filters.
-      </p>
-      {totalTrades > 0 && !hasTradingDayTimeSource ? (
-        <p className="mb-3 text-xs md:text-sm leading-relaxed text-amber-200/90">
-          Trading day stats use entry/exit times with a 6PM EST session rollover.
-          Add entry/exit times to unlock these insights.
-        </p>
-      ) : null}
-      {insights.length > 0 || insightBestSymbol || insightBestWeekday ? (
-        <div className="space-y-2">
-          {insights.map((text, index) => (
-            <p
-              key={`${index}-${text.slice(0, 24)}`}
-              className={dashboardInsightBodyClass}
-            >
-              • <PerformanceInsightLine text={text} />
-            </p>
-          ))}
-          {insightBestSymbol ? (
-            <p className={dashboardInsightBodyClass}>
-              •{" "}
-              <SymbolInsightLine
-                symbol={insightBestSymbol}
-                avgPnL={insightBestSymbolAvg}
-              />
-            </p>
-          ) : null}
-          {insightBestWeekday ? (
-            <p className={dashboardInsightBodyClass}>
-              •{" "}
-              <WeekdayInsightLine
-                weekday={insightBestWeekday}
-                avgPnL={insightBestWeekdayAvg}
-              />
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <p className={dashboardInsightEmptyClass}>
-          Not enough sample size yet. Need at least 3 trades in a session,
-          symbol, or direction bucket (with current filters).
-        </p>
-      )}
-    </div>
-  )
-}
+const SAMPLE_MIN = COMPARATIVE_MIN_PER_SIDE
 
-function BestSetupCard({
-  bestSetup,
-  wide,
-}: {
-  bestSetup: BestSetup | null
-  wide?: boolean
-}) {
+function renderItems(items: DashboardInsightItem[]) {
   return (
-    <div className={`${dashboardInsightCardClass} ${wide ? "md:col-span-2" : ""}`}>
-      <h3 className={dashboardInsightTitleClass}>Best Performing Strategy</h3>
-      {bestSetup ? (
-        <div className={`space-y-2 ${dashboardInsightBodyClass}`}>
-          <p>
-            <span className={dashboardInsightLabelClass}>Strategy:</span>{" "}
-            <span className={dashboardInsightMetricPositiveClass}>
-              {bestSetup.strategy}
-            </span>
-          </p>
-          <p>
-            <span className={dashboardInsightLabelClass}>Win rate:</span>{" "}
-            <span
-              className={
-                bestSetup.winRate > 50
-                  ? dashboardInsightMetricPositiveClass
-                  : dashboardInsightMetricNegativeClass
-              }
-            >
-              {bestSetup.winRate.toFixed(1)}%
-            </span>
-          </p>
-          <p>
-            <span className={dashboardInsightLabelClass}>Total P&amp;L:</span>{" "}
-            <span
-              className={`tabular-nums ${
-                bestSetup.totalPnL >= 0
-                  ? dashboardInsightMetricPositiveClass
-                  : dashboardInsightMetricNegativeClass
-              }`}
-            >
-              {formatCurrency(bestSetup.totalPnL)}
-            </span>
-          </p>
-          <p>
-            <span className={dashboardInsightLabelClass}>Trades:</span>{" "}
-            <span className={dashboardInsightMetricNeutralClass}>
-              {bestSetup.trades}
-            </span>
-          </p>
-        </div>
-      ) : (
-        <p className={dashboardInsightEmptyClass}>
-          Need at least 3 trades with the same strategy to rank setups.
-        </p>
-      )}
-    </div>
+    <ul className="tt-dash-insight-list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <DashboardInsightRow title={item.title} tone={item.tone} metric={item.metric}>
+            <DashboardInsightBodyFromText text={item.body} tone={item.tone} />
+          </DashboardInsightRow>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -188,14 +64,7 @@ function DashboardInsights({
   showWarnings,
   totalTrades,
   hasTradingDayTimeSource,
-  insights,
-  combinedInsights,
-  worstInsight,
-  warnings,
-  insightBestSymbol,
-  insightBestSymbolAvg,
-  insightBestWeekday,
-  insightBestWeekdayAvg,
+  clientInsights,
   bestSetup,
   sections = "all",
 }: DashboardInsightsProps) {
@@ -204,113 +73,107 @@ function DashboardInsights({
 
   const showPerformanceCard = includePerformance && showInsights
   const showBestSetupCard = includeRecords && showBestSetup
-  const showNarrativeRow =
-    includeRecords && (showInsights || showWorstSetup || showWarnings)
+  const showAdvanced = includeRecords && showInsights
+  const showRisk = includeRecords && showWorstSetup
+  const showBehavior = includeRecords && showWarnings
+
+  const hasPerformance = clientInsights.performanceItems.length > 0
+  const hasAdvanced = clientInsights.advancedEdgeItems.length > 0
+  const hasRisk = clientInsights.riskItems.length > 0
+  const hasBehavior = clientInsights.behaviorWarningItems.length > 0
 
   return (
-    <>
+    <div className="tt-dash-insights-stack" data-testid="dashboard.insights">
       {showPerformanceCard || (sections === "all" && showBestSetupCard) ? (
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
+        <div className="tt-dash-insights-primary-grid">
           {showPerformanceCard ? (
-            <PerformanceInsightsCard
-              totalTrades={totalTrades}
-              hasTradingDayTimeSource={hasTradingDayTimeSource}
-              insights={insights}
-              insightBestSymbol={insightBestSymbol}
-              insightBestSymbolAvg={insightBestSymbolAvg}
-              insightBestWeekday={insightBestWeekday}
-              insightBestWeekdayAvg={insightBestWeekdayAvg}
-            />
+            <DashboardInsightSection title="Performance Insights">
+              {totalTrades > 0 && !hasTradingDayTimeSource ? (
+                <DashboardInsightEmpty compact>
+                  Add entry/exit times to unlock trading-day weekday insights (6PM EST
+                  rollover).
+                </DashboardInsightEmpty>
+              ) : null}
+              {hasPerformance ? (
+                renderItems(clientInsights.performanceItems)
+              ) : (
+                <DashboardInsightEmpty compact>
+                  Not enough sample yet — need at least {SAMPLE_MIN} priced trades in
+                  two comparable session, symbol, or direction buckets (current filters).
+                </DashboardInsightEmpty>
+              )}
+            </DashboardInsightSection>
           ) : null}
 
           {sections === "all" && showBestSetupCard ? (
-            <BestSetupCard bestSetup={bestSetup} wide={!showInsights} />
+            <DashboardInsightSection title="Best Performing Strategy">
+              {bestSetup ? (
+                <DashboardBestStrategyCard {...bestSetup} />
+              ) : (
+                <DashboardInsightEmpty compact>
+                  Need at least {SAMPLE_MIN} priced trades on two strategies with positive
+                  net P&amp;L.
+                </DashboardInsightEmpty>
+              )}
+            </DashboardInsightSection>
           ) : null}
         </div>
       ) : null}
 
-      {/* Mobile Records tab: Best Setup sits with narrative insights. */}
       {sections === "records" && showBestSetupCard ? (
-        <div className="grid grid-cols-1 gap-2">
-          <BestSetupCard bestSetup={bestSetup} />
-        </div>
+        <DashboardInsightSection title="Best Performing Strategy">
+          {bestSetup ? (
+            <DashboardBestStrategyCard {...bestSetup} />
+          ) : (
+            <DashboardInsightEmpty compact>
+              Need at least {SAMPLE_MIN} priced trades on two strategies with positive net
+              P&amp;L.
+            </DashboardInsightEmpty>
+          )}
+        </DashboardInsightSection>
       ) : null}
 
-      {showNarrativeRow ? (
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
-          {showInsights ? (
-            <div className={dashboardInsightCardClass}>
-              <h3 className={dashboardInsightTitleClass}>Advanced Edge</h3>
-              <p className={dashboardInsightHelperClass}>
-                Strongest combined setup (pairs or triples, min. 3 trades). Same
-                filters as above.
-              </p>
-              {combinedInsights.length > 0 ? (
-                <div className="space-y-2">
-                  {combinedInsights.map((text, index) => (
-                    <p
-                      key={`combo-${index}-${text.slice(0, 20)}`}
-                      className={`${dashboardInsightBodyClass} font-semibold`}
-                    >
-                      ⭐ <PositiveInsightLine text={text} />
-                    </p>
-                  ))}
-                </div>
+      {(showAdvanced || showRisk || showBehavior) && (
+        <div className="tt-dash-insights-secondary-grid">
+          {showAdvanced ? (
+            <DashboardInsightSection title="Advanced Edge">
+              {hasAdvanced ? (
+                renderItems(clientInsights.advancedEdgeItems)
               ) : (
-                <p className={dashboardInsightEmptyClass}>
-                  No qualifying combined setup yet. Need 3+ trades with consistent
-                  session, symbol, and direction data.
-                </p>
+                <DashboardInsightEmpty compact>
+                  No qualifying combined setup — need {SAMPLE_MIN}+ trades on two
+                  comparable session/symbol/direction combos.
+                </DashboardInsightEmpty>
               )}
-            </div>
+            </DashboardInsightSection>
           ) : null}
 
-          {showWorstSetup ? (
-            <div className={dashboardInsightCardClass}>
-              <h3 className={dashboardInsightTitleClass}>Risk Insights</h3>
-              <p className={dashboardInsightHelperClass}>
-                Lowest-performing combined setup (same 3+ trade rule as Advanced
-                Edge).
-              </p>
-              {worstInsight ? (
-                <p className={`${dashboardInsightBodyClass} font-semibold`}>
-                  ⚠️ <NegativeInsightLine text={worstInsight} />
-                </p>
+          {showRisk ? (
+            <DashboardInsightSection title="Risk Insights">
+              {hasRisk ? (
+                renderItems(clientInsights.riskItems)
               ) : (
-                <p className={dashboardInsightEmptyClass}>
-                  No combined setup to rank yet, or filters removed too much data.
-                </p>
+                <DashboardInsightEmpty compact>
+                  No weakest combined setup with enough sample for this filter.
+                </DashboardInsightEmpty>
               )}
-            </div>
-          ) : null}
-
-          {showWarnings ? (
-            <div className={`${dashboardInsightCardClass} md:col-span-2`}>
-              <h3 className={dashboardInsightTitleClass}>Behavior Warnings</h3>
-              <p className={dashboardInsightHelperClass}>
-                Post–loss streak win rate (next 5 trades) and RR sample comparison.
-              </p>
-              {warnings.length > 0 ? (
-                <div className="space-y-2">
-                  {warnings.map((warning, index) => (
-                    <p
-                      key={`warn-${index}-${warning.slice(0, 16)}`}
-                      className={dashboardInsightBodyClass}
-                    >
-                      🚨 <WarningInsightLine text={warning} />
-                    </p>
-                  ))}
-                </div>
-              ) : (
-                <p className={dashboardInsightEmptyClass}>
-                  No behavioral flags for the current trade set.
-                </p>
-              )}
-            </div>
+            </DashboardInsightSection>
           ) : null}
         </div>
+      )}
+
+      {showBehavior ? (
+        <DashboardInsightSection title="Behavior Warnings" className="tt-dash-insight-span">
+          {hasBehavior ? (
+            renderItems(clientInsights.behaviorWarningItems)
+          ) : (
+            <DashboardInsightEmpty compact>
+              No behavioral flags for the current trade set.
+            </DashboardInsightEmpty>
+          )}
+        </DashboardInsightSection>
       ) : null}
-    </>
+    </div>
   )
 }
 

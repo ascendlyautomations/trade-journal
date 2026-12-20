@@ -16,6 +16,11 @@ import DashboardWidgetEmptyState from "@/app/components/dashboard/DashboardWidge
 import {
   chartAxisTick,
   chartCartesianGridProps,
+  chartReferenceNegativeLabelFill,
+  chartStrokeAccent,
+  chartStrokeEquity,
+  chartStrokeNegative,
+  chartStrokePositive,
   chartTooltipStyles,
 } from "@/lib/chartTheme"
 import { READABLE_SECONDARY_CLASS } from "@/lib/readableTextStyles"
@@ -81,14 +86,14 @@ function DrawdownLimitReferenceLine({ y }: { y: number }) {
   return (
     <ReferenceLine
       y={y}
-      stroke="#ef4444"
+      stroke={chartStrokeNegative}
       strokeDasharray="6 4"
       strokeWidth={1.5}
       ifOverflow="extendDomain"
       label={{
         value: DRAWDOWN_LIMIT_LINE_LABEL,
         position: "insideTopRight",
-        fill: "#f87171",
+        fill: chartReferenceNegativeLabelFill,
         fontSize: 10,
       }}
     />
@@ -201,13 +206,13 @@ export default function DashboardEquityCurve({
 
   if (variant === "mobile") {
     return (
-      <div className="relative w-full overflow-visible md:hidden">
+      <div className="relative w-full min-w-0 overflow-hidden lg:hidden">
         {showDrawdownSettingsButton && onOpenDrawdownSettings ? (
           <button
             type="button"
             onClick={onOpenDrawdownSettings}
             aria-label="Equity curve settings"
-            className="absolute right-0 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white md:hidden"
+            className="absolute right-0 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text)] lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" strokeWidth={2} aria-hidden />
           </button>
@@ -220,8 +225,11 @@ export default function DashboardEquityCurve({
         {showEmpty ? (
           <ChartEmptyState />
         ) : (
-        <ChartWhenSized height={MOBILE_WEB_CHART.equityHeight} className="w-full">
-          <ResponsiveContainer width="100%" height={MOBILE_WEB_CHART.equityHeight}>
+        <div
+          className="w-full min-w-0"
+          style={{ height: MOBILE_WEB_CHART.equityHeight }}
+        >
+          <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={data}
               margin={MOBILE_WEB_CHART.equityMargin}
@@ -255,7 +263,7 @@ export default function DashboardEquityCurve({
                 type="monotone"
                 dataKey="equity"
                 name="equity"
-                stroke="#22c55e"
+                stroke={chartStrokePositive}
                 strokeWidth={2}
                 dot={false}
               />
@@ -264,7 +272,7 @@ export default function DashboardEquityCurve({
                   type="monotone"
                   dataKey="drawdownFloor"
                   name="drawdownFloor"
-                  stroke="#ef4444"
+                  stroke={chartStrokeNegative}
                   strokeDasharray="6 4"
                   strokeWidth={1.5}
                   dot={false}
@@ -276,7 +284,7 @@ export default function DashboardEquityCurve({
               ) : null}
             </LineChart>
           </ResponsiveContainer>
-        </ChartWhenSized>
+        </div>
         )}
         </div>
       </div>
@@ -296,7 +304,7 @@ export default function DashboardEquityCurve({
               : { top: 16, right: 12, left: 4, bottom: 8 }
           }
         >
-          <CartesianGrid stroke="rgba(125,133,144,0.18)" vertical={false} />
+          <CartesianGrid {...chartCartesianGridProps} vertical={false} />
           <XAxis
             dataKey="date"
             {...chartAxisTick(heroAxisTick)}
@@ -343,7 +351,7 @@ export default function DashboardEquityCurve({
             type="monotone"
             dataKey="equity"
             name="equity"
-            stroke="#38bdf8"
+            stroke={chartStrokeEquity}
             strokeWidth={2.5}
             dot={false}
             activeDot={{ r: 3, strokeWidth: 0 }}
@@ -353,7 +361,7 @@ export default function DashboardEquityCurve({
               type="monotone"
               dataKey="drawdownFloor"
               name="drawdownFloor"
-              stroke="#ef4444"
+              stroke={chartStrokeNegative}
               strokeDasharray="6 4"
               strokeWidth={1.5}
               dot={false}
@@ -419,8 +427,8 @@ export default function DashboardEquityCurve({
   }
 
   return (
-    <div className="hidden md:block overflow-visible rounded-xl border border-white/10 bg-white/10 p-3 md:p-4 backdrop-blur-md">
-      <h2 className="text-sm md:text-base font-semibold mb-3 text-blue-300">
+    <div className="hidden lg:block overflow-visible rounded-xl border border-white/10 bg-white/10 p-3 lg:p-4 backdrop-blur-md">
+      <h2 className="tt-dash-section-title mb-3 text-sm lg:text-base">
         Equity Curve
       </h2>
 
@@ -489,7 +497,7 @@ export default function DashboardEquityCurve({
               type="monotone"
               dataKey="equity"
               name="equity"
-              stroke="#22c55e"
+              stroke={chartStrokePositive}
               strokeWidth={2}
               dot={false}
             />
@@ -498,7 +506,7 @@ export default function DashboardEquityCurve({
                 type="monotone"
                 dataKey="drawdownFloor"
                 name="drawdownFloor"
-                stroke="#ef4444"
+                stroke={chartStrokeNegative}
                 strokeDasharray="6 4"
                 strokeWidth={1.5}
                 dot={false}
@@ -515,12 +523,8 @@ export default function DashboardEquityCurve({
       {isPro ? (
       <div className="flex flex-wrap gap-3 mt-4">
         <div
-          className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
-            profitFactor == null
-              ? "text-white bg-white/5 border border-white/10"
-              : profitFactor >= 1
-                ? "text-green-400 bg-green-500/10 border border-green-500/20"
-                : "text-red-400 bg-red-500/10 border border-red-500/20"
+          className={`px-3 py-2 rounded-lg border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] text-sm font-medium tabular-nums text-[color:var(--tt-text)] backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
+            profitFactor == null ? "text-[color:var(--tt-text-muted)]" : ""
           }`}
         >
           Profit Factor: {formatProfitFactor(profitFactor)}
@@ -529,8 +533,8 @@ export default function DashboardEquityCurve({
         <div
           className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
             currentStreak > 0
-              ? "text-green-400 bg-green-500/10 border border-green-500/20"
-              : "text-red-400 bg-red-500/10 border border-red-500/20"
+              ? "tt-v2-fin-pill--pos"
+              : "tt-v2-fin-pill--neg"
           }`}
         >
           Streak:{" "}
@@ -542,10 +546,10 @@ export default function DashboardEquityCurve({
         <div
           className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
             avgDay > 0
-              ? "text-green-400 bg-green-500/10 border border-green-500/20"
+              ? "tt-v2-fin-pill--pos"
               : avgDay < 0
-                ? "text-red-400 bg-red-500/10 border border-red-500/20"
-                : "text-gray-300 bg-white/10 border border-white/10"
+                ? "tt-v2-fin-pill--neg"
+                : "text-[color:var(--tt-text-secondary)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]"
           }`}
         >
           Avg Day: {formatCurrency(avgDay)}
@@ -554,10 +558,10 @@ export default function DashboardEquityCurve({
         <div
           className={`px-3 py-2 rounded-lg text-sm font-medium backdrop-blur-md transition-all duration-200 hover:scale-[1.03] ${
             consistency >= 60
-              ? "text-green-400 bg-green-500/10 border border-green-500/20"
+              ? "tt-v2-fin-pill--pos"
               : consistency >= 30
-                ? "text-yellow-400 bg-yellow-500/10 border border-yellow-500/20"
-                : "text-red-400 bg-red-500/10 border border-red-500/20"
+                ? "text-[color:var(--tt-warning)] bg-[color:var(--tt-warning-soft)] border border-[color:color-mix(in_srgb,var(--tt-warning)_35%,transparent)]"
+                : "tt-v2-fin-pill--neg"
           }`}
         >
           Consistency: {consistency.toFixed(0)}%

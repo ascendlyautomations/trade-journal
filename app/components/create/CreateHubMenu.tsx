@@ -9,16 +9,17 @@ import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import { useMobileWebSheetDismiss } from "@/lib/useMobileWebSheetDismiss"
 import { usePhoneWebDialogFocus } from "@/lib/usePhoneWebDialogFocus"
 import { isAppAddTradePath } from "@/lib/addTradePath"
+import type { LucideIcon } from "lucide-react"
 import {
-  Camera,
-  CirclePlus,
-  Plus,
-  MessageSquareText,
-  PlaySquare,
-  Trophy,
-  ArrowDownCircle,
-  Zap,
+  Banknote,
+  CircleDashed,
   FileSpreadsheet,
+  Plus,
+  PlusCircle,
+  SquarePen,
+  Trophy,
+  Video,
+  Zap,
 } from "lucide-react"
 import { openMobileWebQuickTrade } from "@/lib/mobileWebQuickTrade"
 import {
@@ -52,42 +53,17 @@ type CreateHubMenuProps = {
   onOpenChange?: (open: boolean) => void
 }
 
-function TradeIcon() {
-  return <span aria-hidden>➕</span>
-}
-function PostIcon() {
-  return <span aria-hidden>📝</span>
-}
-function ClipIcon() {
-  return <span aria-hidden>🎥</span>
-}
-function AchievementIcon() {
-  return <span aria-hidden>🏆</span>
-}
-function StoryIcon() {
-  return <span aria-hidden>📖</span>
-}
-function WithdrawalIcon() {
-  return <span aria-hidden>💸</span>
-}
+const CREATE_HUB_ICON_CLASS = "h-[18px] w-[18px] shrink-0"
+const CREATE_HUB_ICON_STROKE = 1.75
 
-function TradeLucideIcon() {
-  return <CirclePlus className="h-5 w-5" aria-hidden />
-}
-function PostLucideIcon() {
-  return <MessageSquareText className="h-5 w-5" aria-hidden />
-}
-function ClipLucideIcon() {
-  return <PlaySquare className="h-5 w-5" aria-hidden />
-}
-function AchievementLucideIcon() {
-  return <Trophy className="h-5 w-5" aria-hidden />
-}
-function StoryLucideIcon() {
-  return <Camera className="h-5 w-5" aria-hidden />
-}
-function WithdrawalLucideIcon() {
-  return <ArrowDownCircle className="h-5 w-5" aria-hidden />
+function CreateHubMenuIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <Icon
+      className={CREATE_HUB_ICON_CLASS}
+      strokeWidth={CREATE_HUB_ICON_STROKE}
+      aria-hidden
+    />
+  )
 }
 
 function MenuOptionsList({
@@ -108,15 +84,11 @@ function MenuOptionsList({
             type="button"
             role="menuitem"
             onClick={() => onItemAction(item)}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${
+            className={`group flex w-full items-center gap-3 rounded-lg px-3 text-left text-sm ${
               dense ? "py-2" : "min-h-11 py-2.5"
             } ${NAV_ITEM_INACTIVE_HOVER_SURFACE}`}
           >
-            <span
-              className={`flex shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-base ${
-                dense ? "h-8 w-8" : "h-10 w-10"
-              }`}
-            >
+            <span className="tt-create-hub-menu-icon flex shrink-0 items-center justify-center text-[color:var(--tt-text-muted)] group-hover:text-[color:var(--tt-text)]">
               {item.icon}
             </span>
             <span className="min-w-0 flex-1">
@@ -165,113 +137,84 @@ export default function CreateHubMenu({
   const sheetDismiss = useMobileWebSheetDismiss(close)
   const sheetRef = useRef<HTMLDivElement>(null)
   usePhoneWebDialogFocus(open && (isMobile || isController), sheetRef)
-  const useNativeIcons = isMobile || isController
-
-  const desktopMenuItems: CreateMenuEntry[] = [
+  const coreCreateItems: CreateMenuEntry[] = [
     {
       id: "add-trade",
       label: "Add Trade",
       subtitle: "Log a completed trade",
       href: CREATE_ROUTE.addTrade,
-      icon: <TradeIcon />,
+      icon: <CreateHubMenuIcon icon={PlusCircle} />,
     },
     {
       id: "post",
       label: "Create Post",
       subtitle: "Share with the community",
       href: CREATE_ROUTE.post,
-      icon: <PostIcon />,
+      icon: <CreateHubMenuIcon icon={SquarePen} />,
     },
     {
       id: "clip",
       label: "Create Clip",
       subtitle: "Upload a short video",
       href: CREATE_ROUTE.clip,
-      icon: <ClipIcon />,
+      icon: <CreateHubMenuIcon icon={Video} />,
     },
     {
       id: "achievement",
       label: "Create Achievement",
       subtitle: "Share a milestone",
       href: CREATE_ROUTE.achievement,
-      icon: <AchievementIcon />,
+      icon: <CreateHubMenuIcon icon={Trophy} />,
     },
     {
       id: "withdrawal",
       label: "Record Withdrawal",
       subtitle: "Record a Live or prop-firm payout",
       href: CREATE_ROUTE.withdrawal,
-      icon: <WithdrawalIcon />,
+      icon: <CreateHubMenuIcon icon={Banknote} />,
     },
     {
       id: "story",
       label: "Create Story",
       subtitle: "Photo for 24 hours",
       href: CREATE_ROUTE.story,
-      icon: <StoryIcon />,
+      icon: <CreateHubMenuIcon icon={CircleDashed} />,
     },
   ]
 
   const phoneMenuItems: CreateMenuEntry[] = [
-    {
-      id: "add-trade",
-      label: "Add Trade",
-      subtitle: "Log a completed trade",
-      href: CREATE_ROUTE.addTrade,
-      icon: <TradeLucideIcon />,
-    },
+    coreCreateItems[0],
     {
       id: "quick-trade",
       label: "Quick Trade",
       subtitle: "Fast journal entry",
       onSelect: () => openMobileWebQuickTrade(),
-      icon: <Zap className="h-5 w-5" aria-hidden />,
+      icon: <CreateHubMenuIcon icon={Zap} />,
     },
     {
       id: "import-csv",
       label: "Import CSV",
       subtitle: "Bulk import from a file",
       href: "/import",
-      icon: <FileSpreadsheet className="h-5 w-5" aria-hidden />,
+      icon: <CreateHubMenuIcon icon={FileSpreadsheet} />,
     },
+    { ...coreCreateItems[1] },
     {
-      id: "post",
-      label: "Create Post",
-      subtitle: "Share with the community",
-      href: CREATE_ROUTE.post,
-      icon: <PostLucideIcon />,
-    },
-    {
-      id: "clip",
-      label: "Create Clip",
+      ...coreCreateItems[2],
       subtitle: "Share a short trading video",
-      href: CREATE_ROUTE.clip,
-      icon: <ClipLucideIcon />,
     },
+    coreCreateItems[3],
     {
-      id: "achievement",
-      label: "Create Achievement",
-      subtitle: "Share a milestone",
-      href: CREATE_ROUTE.achievement,
-      icon: <AchievementLucideIcon />,
-    },
-    {
-      id: "story",
-      label: "Create Story",
+      ...coreCreateItems[5],
       subtitle: "Share a photo for 24 hours",
-      href: CREATE_ROUTE.story,
-      icon: <StoryLucideIcon />,
     },
     {
-      id: "withdrawal",
-      label: "Record Withdrawal",
+      ...coreCreateItems[4],
       subtitle: "Record money withdrawn from a Live account",
-      href: CREATE_ROUTE.withdrawal,
-      icon: <WithdrawalLucideIcon />,
     },
   ]
 
-  const menuItems = useNativeIcons ? phoneMenuItems : desktopMenuItems
+  const menuItems = isMobile || isController ? phoneMenuItems : coreCreateItems
 
   const menuActive =
     isCreateHubPath(pathname) || isAppAddTradePath(pathname)
@@ -331,6 +274,8 @@ export default function CreateHubMenu({
     variant === "navbar" ? (
       <button
         type="button"
+        data-tt-tour-target="mainTabCreate"
+        data-tt-tour-prefer="compact"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -361,7 +306,7 @@ export default function CreateHubMenu({
     open && mounted && (isMobile || isController)
       ? createPortal(
           <div
-            className="fixed inset-0 z-[10050] md:hidden"
+            className="fixed inset-0 z-[10050] lg:hidden"
             role="presentation"
             onClick={close}
           >

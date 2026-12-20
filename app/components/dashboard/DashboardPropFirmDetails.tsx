@@ -86,7 +86,7 @@ function DetailsBody({ snapshot }: { snapshot: DashboardPropFirmSnapshot }) {
           <Metric
             label="Profit Target"
             value={snapshot.profitTarget.remainingLabel}
-            valueClassName="text-emerald-300"
+            valueClassName="text-[color:var(--tt-positive)]"
           />
         ) : null}
         {snapshot.drawdown ? (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useSupabaseApiAccessToken } from "@/lib/useSupabaseApiAccessToken"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import {
   getTradeRoomMobileSessionChromeEmbeddedRoomId,
   setTradeRoomMobileSessionChromeBottomInset,
@@ -19,7 +19,7 @@ import TradeRoomMobileSessionChromeStack from "./TradeRoomMobileSessionChromeSta
  */
 export default function TradeRoomMobileTabShellSessionChromeHost() {
   const nativeIos = useIsNativeIos()
-  const maxMd = useMaxMdViewport()
+  const mobileWebShell = useMobileWebShellViewport()
   const embeddedRoomId = useSyncExternalStore(
     subscribeTradeRoomMobileSessionChrome,
     getTradeRoomMobileSessionChromeEmbeddedRoomId,
@@ -38,7 +38,7 @@ export default function TradeRoomMobileTabShellSessionChromeHost() {
   const showBroadcastShell = broadcastChrome
   /** iOS: tab-shell accessory hidden while room conversation embeds session chrome. */
   const showShell =
-    maxMd &&
+    mobileWebShell &&
     !nativeIos &&
     !embeddedRoomId &&
     (showVoiceShell || showBroadcastShell)
@@ -68,7 +68,7 @@ export default function TradeRoomMobileTabShellSessionChromeHost() {
   return (
     <div
       ref={shellRef}
-      className="pointer-events-auto fixed inset-x-0 z-[9985] max-md:bottom-[var(--app-tab-bar-offset,env(safe-area-inset-bottom,0px))] md:hidden"
+      className="pointer-events-auto fixed inset-x-0 z-[9985] max-lg:bottom-[var(--app-tab-bar-offset,env(safe-area-inset-bottom,0px))] lg:hidden"
       data-tt-mobile-tab-shell-session-chrome
     >
       <TradeRoomMobileSessionChromeStack

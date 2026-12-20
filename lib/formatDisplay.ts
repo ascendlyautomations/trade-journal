@@ -1,4 +1,5 @@
 import { formatPnlCurrency, type PnlFormatOptions } from "./formatMoney"
+import { signedPnlTextClass } from "./financialPresentation"
 import { formatHoldDurationFromTimes } from "./tradeTimingDisplay.ts"
 import {
   resolveTradePoints,
@@ -121,12 +122,12 @@ export function pnlTextClassName(
     invalidClass?: string
   }
 ): string {
-  const sign = pnlIsPositive(value)
-  if (sign === null) {
-    return opts?.invalidClass ?? opts?.zeroClass ?? "text-gray-300"
+  if (value === null || value === undefined) {
+    return opts?.invalidClass ?? "text-[color:var(--tt-text-muted)]"
   }
-  if (sign) {
-    return opts?.variant === "green" ? "text-green-400" : "text-emerald-400"
+  const n = Number(value)
+  if (!Number.isFinite(n)) {
+    return opts?.invalidClass ?? "text-[color:var(--tt-text-muted)]"
   }
-  return "text-red-400"
+  return signedPnlTextClass(n, { zeroClass: opts?.zeroClass })
 }

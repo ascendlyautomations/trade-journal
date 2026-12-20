@@ -10,6 +10,7 @@ import {
   formatSignedPnlDisplay,
 } from "@/lib/formatDisplay"
 import { cn } from "@/app/components/ui/cn"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 
 type MonthActivity = "future" | "inactive" | "win" | "loss" | "breakeven"
 
@@ -124,18 +125,14 @@ export default function CalendarV2YearView({
               <span className="tt-calendar-v2-year-month-name">
                 {card.abbreviation}
               </span>
-              <span
+              <SignedFinancialText
+                value={inactive ? 0 : card.netPnl}
+                format={(amount) => formatSignedTradeCardPnl(amount)}
                 className={cn(
                   "tt-calendar-v2-year-month-pnl tabular-nums",
-                  inactive && "tt-calendar-v2-year-month-pnl--muted",
-                  activity === "win" && "tt-calendar-v2-year-month-pnl--pos",
-                  activity === "loss" && "tt-calendar-v2-year-month-pnl--neg"
+                  inactive && "tt-calendar-v2-year-month-pnl--muted"
                 )}
-              >
-                {inactive
-                  ? "$0.00"
-                  : formatSignedTradeCardPnl(card.netPnl)}
-              </span>
+              />
               <span className="tt-calendar-v2-year-month-meta">
                 {activityLabel(card)}
               </span>

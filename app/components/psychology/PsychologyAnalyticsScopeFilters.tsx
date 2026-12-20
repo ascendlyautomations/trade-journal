@@ -34,7 +34,7 @@ export default function PsychologyAnalyticsScopeFilters({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 max-md:flex-col max-md:items-stretch"
+      className="flex flex-wrap items-center gap-2 max-lg:flex-col max-lg:items-stretch"
       data-testid="psychologyAnalytics.filterBar"
     >
       <div className="min-w-0 flex-1">

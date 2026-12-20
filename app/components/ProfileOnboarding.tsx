@@ -62,7 +62,7 @@ const FIELD_HINT = "text-xs leading-snug text-gray-400"
 
 /** Matches NativeDateInput grey field chrome. */
 const CONTROL_BASE =
-  "w-full min-w-0 rounded-lg border border-white/10 bg-black/30 text-sm text-white transition-colors placeholder:text-gray-400 focus:border-blue-400/45 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
+  "w-full min-w-0 rounded-lg border border-white/10 bg-black/30 text-base text-white transition-colors placeholder:text-gray-400 focus:border-blue-400/45 focus:outline-none focus:ring-2 focus:ring-blue-500/25 max-lg:text-[16px]"
 
 const CONTROL_HEIGHT = "h-10 px-3"
 

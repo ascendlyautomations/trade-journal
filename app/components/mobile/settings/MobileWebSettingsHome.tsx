@@ -100,20 +100,13 @@ type MobileWebSettingsHomeProps = {
   onSignOut: () => void
 }
 
-function RowIcon({ id, destructive }: { id: string; destructive?: boolean }) {
+function RowIcon({ id }: { id: string }) {
   const Icon = ICONS[id] ?? ChevronRight
-  return (
-    <Icon
-      className={`h-5 w-5 ${destructive ? "text-red-400" : "text-[#4EC4E0]"}`}
-      strokeWidth={1.9}
-      aria-hidden
-    />
-  )
+  return <Icon className="h-5 w-5" strokeWidth={1.9} aria-hidden />
 }
 
-const ROW_LABEL = "min-w-0 flex-1 text-[16px] text-[color:var(--tt-text,#1f2328)]"
-const CHEVRON_CLASS =
-  "h-5 w-5 shrink-0 text-[color:var(--tt-text-muted,#57606a)]"
+const NAV_ITEM = "tt-settings-v2-nav-item"
+const NAV_ROW = "tt-settings-mobile-nav-row"
 
 function SettingsRow({
   label,
@@ -130,19 +123,26 @@ function SettingsRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left"
+      className={`${NAV_ITEM} ${NAV_ROW}`}
     >
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center">
-        <RowIcon id={id} destructive={destructive} />
+      <span
+        className={`tt-settings-mobile-nav-row-icon${
+          destructive ? " tt-settings-mobile-nav-row-icon--destructive" : ""
+        }`}
+      >
+        <RowIcon id={id} />
       </span>
       <span
-        className={`min-w-0 flex-1 text-[16px] ${
-          destructive ? "text-red-400" : "text-[color:var(--tt-text,#1f2328)]"
+        className={`tt-settings-mobile-nav-row-label${
+          destructive ? " tt-settings-mobile-nav-row-label--destructive" : ""
         }`}
       >
         {label}
       </span>
-      <ChevronRight className={CHEVRON_CLASS} aria-hidden />
+      <ChevronRight
+        className="tt-settings-mobile-nav-row-chevron"
+        aria-hidden
+      />
     </button>
   )
 }
@@ -169,7 +169,6 @@ export default function MobileWebSettingsHome({
             label="Create Account"
             onClick={onCreateAccount}
           />
-          <Separator />
           <SettingsRow
             id="exit-demo"
             label="Exit Demo"
@@ -181,62 +180,66 @@ export default function MobileWebSettingsHome({
 
       {isAdmin && !isDemo ? (
         <SettingsGroup title="Internal">
-          <Link
-            href="/admin"
-            className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center">
+          <Link href="/admin" className={`${NAV_ITEM} ${NAV_ROW}`}>
+            <span className="tt-settings-mobile-nav-row-icon">
               <RowIcon id="admin" />
             </span>
-            <span className={ROW_LABEL}>Admin</span>
-            <ChevronRight className={CHEVRON_CLASS} aria-hidden />
+            <span className="tt-settings-mobile-nav-row-label">Admin</span>
+            <ChevronRight
+              className="tt-settings-mobile-nav-row-chevron"
+              aria-hidden
+            />
           </Link>
         </SettingsGroup>
       ) : null}
 
       {sections.map((section) => (
         <SettingsGroup key={section.id} title={section.title}>
-          {section.items.map((item, index) => (
-            <div key={item.id}>
-              {index > 0 ? <Separator /> : null}
-                  {item.kind === "panel" ? (
-                <SettingsRow
-                  id={item.id}
-                  label={item.id === "affiliate" ? "Affiliate" : item.label}
-                  onClick={() => onSelectPanel(item.id)}
+          {section.items.map((item) =>
+            item.kind === "panel" ? (
+              <SettingsRow
+                key={item.id}
+                id={item.id}
+                label={item.label}
+                onClick={() => onSelectPanel(item.id)}
+              />
+            ) : item.kind === "review" ? (
+              <SettingsRow
+                key={item.id}
+                id={item.id}
+                label="Leave a Rating"
+                onClick={onReview}
+              />
+            ) : item.kind === "action" ? (
+              <SettingsRow
+                key={item.id}
+                id={item.id}
+                label={item.label}
+                onClick={
+                  item.id === "walkthrough" ? onWalkthrough : undefined
+                }
+              />
+            ) : (
+              <Link
+                key={item.id}
+                href={item.href}
+                target={item.newTab ? "_blank" : undefined}
+                rel={item.newTab ? "noopener noreferrer" : undefined}
+                className={`${NAV_ITEM} ${NAV_ROW}`}
+              >
+                <span className="tt-settings-mobile-nav-row-icon">
+                  <RowIcon id={item.id} />
+                </span>
+                <span className="tt-settings-mobile-nav-row-label">
+                  {item.id === "withdrawals" ? "Payouts" : item.label}
+                </span>
+                <ChevronRight
+                  className="tt-settings-mobile-nav-row-chevron"
+                  aria-hidden
                 />
-              ) : item.kind === "review" ? (
-                <SettingsRow
-                  id={item.id}
-                  label="Leave a Rating"
-                  onClick={onReview}
-                />
-              ) : item.kind === "action" ? (
-                <SettingsRow
-                  id={item.id}
-                  label={item.label}
-                  onClick={
-                    item.id === "walkthrough" ? onWalkthrough : undefined
-                  }
-                />
-              ) : (
-                <Link
-                  href={item.href}
-                  target={item.newTab ? "_blank" : undefined}
-                  rel={item.newTab ? "noopener noreferrer" : undefined}
-                  className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5"
-                >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center">
-                    <RowIcon id={item.id} />
-                  </span>
-                  <span className={ROW_LABEL}>
-                    {item.id === "withdrawals" ? "Payouts" : item.label}
-                  </span>
-                  <ChevronRight className={CHEVRON_CLASS} aria-hidden />
-                </Link>
-              )}
-            </div>
-          ))}
+              </Link>
+            )
+          )}
         </SettingsGroup>
       ))}
 
@@ -253,22 +256,22 @@ export default function MobileWebSettingsHome({
       {!isDemo ? (
         <SettingsGroup>
           {confirmLogout ? (
-            <div className="px-4 py-3">
-              <p className="text-[15px] text-[color:var(--tt-text,#1f2328)]">
+            <div className="tt-settings-mobile-nav-confirm-card">
+              <p className="text-[15px] text-[color:var(--tt-text)]">
                 Log out of TradeTraxs?
               </p>
-              <div className="mt-3 flex gap-2">
+              <div className="tt-settings-mobile-nav-confirm-actions">
                 <button
                   type="button"
                   onClick={() => setConfirmLogout(false)}
-                  className="min-h-11 flex-1 rounded-[14px] border border-white/15 text-[14px] font-semibold text-[color:var(--tt-text,#1f2328)]"
+                  className="tt-settings-mobile-nav-confirm-btn tt-settings-mobile-nav-confirm-btn--secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="min-h-11 flex-1 rounded-[14px] bg-red-500/90 text-[14px] font-semibold text-white"
+                  className="tt-settings-mobile-nav-confirm-btn tt-settings-mobile-nav-confirm-btn--destructive"
                 >
                   Log Out
                 </button>
@@ -296,17 +299,11 @@ function SettingsGroup({
   children: ReactNode
 }) {
   return (
-    <section className="mb-8">
+    <section className="tt-settings-mobile-nav-section">
       {title ? (
-        <p className="px-4 pb-1.5 text-[13px] font-semibold text-[color:var(--tt-text-muted,#57606a)]">
-          {title}
-        </p>
+        <p className="tt-settings-v2-nav-category">{title}</p>
       ) : null}
-      <div className="overflow-hidden rounded-[10px] bg-white/5">{children}</div>
+      <div className="tt-settings-mobile-nav-stack">{children}</div>
     </section>
   )
-}
-
-function Separator() {
-  return <div className="ml-[3.25rem] h-px bg-white/10" aria-hidden />
 }

@@ -12,9 +12,17 @@ import {
 } from "@/lib/notificationPreferencesCache"
 import SettingsV2Toggle from "@/app/components/settings/SettingsV2Toggle"
 import {
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_CARD,
-  SETTINGS_V2_GROUP_TITLE,
-  SETTINGS_V2_STACK,
+  SETTINGS_V2_CARD_PAD_COMPACT,
+  SETTINGS_V2_NOTIFICATION_CATEGORY,
+  SETTINGS_V2_PROFILE_CARD,
+  SETTINGS_V2_PROFILE_COLUMNS,
+  SETTINGS_V2_PROFILE_COLUMNS_FLUSH,
+  SETTINGS_V2_PROFILE_FORM,
+  SETTINGS_V2_PROFILE_PANEL_SECTION,
+  SETTINGS_V2_PROFILE_SECTION_HEADING,
+  SETTINGS_V2_TOGGLE_STACK,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type ToggleItem = {
@@ -237,7 +245,7 @@ export default function NotificationPreferencesSettingsSection({
   if (loading && !preferences) {
     return (
       <div
-        className={`${panelShellClass} text-sm text-gray-400 ${
+        className={`${panelShellClass} ${SETTINGS_V2_BODY_MUTED} text-sm ${
           layout === "sidebar" ? "tt-notifications-prefs-panel" : ""
         }`}
       >
@@ -247,6 +255,8 @@ export default function NotificationPreferencesSettingsSection({
   }
 
   if (!preferences) return null
+
+  const prefs = preferences
 
   const masterToggle =
     layout === "sidebar" ? (
@@ -283,7 +293,7 @@ export default function NotificationPreferencesSettingsSection({
             key={item.key}
             label={item.label}
             description={item.description}
-            checked={Boolean(preferences[item.key])}
+            checked={Boolean(prefs[item.key])}
             disabled={controlsDisabled || savingKey === item.key}
             onChange={(next) => void handleToggle(item.key, next)}
           />
@@ -324,30 +334,53 @@ export default function NotificationPreferencesSettingsSection({
     )
   }
 
+  const notificationColumnSplit = Math.ceil(PREFERENCE_SECTIONS.length / 2)
+  const notificationColumns = [
+    PREFERENCE_SECTIONS.slice(0, notificationColumnSplit),
+    PREFERENCE_SECTIONS.slice(notificationColumnSplit),
+  ]
+
+  function renderSettingsCategory(section: ToggleSection) {
+    return (
+      <div key={section.title} className={SETTINGS_V2_NOTIFICATION_CATEGORY}>
+        <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>{section.title}</h3>
+        <div className={SETTINGS_V2_TOGGLE_STACK}>
+          {section.items.map((item) => (
+            <SettingsV2Toggle
+              key={item.key}
+              label={item.label}
+              description={item.description}
+              checked={Boolean(prefs[item.key])}
+              disabled={controlsDisabled || savingKey === item.key}
+              onChange={(next) => void handleToggle(item.key, next)}
+            />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div
-      className={SETTINGS_V2_STACK}
+    <article
+      className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_CARD_PAD_COMPACT} ${SETTINGS_V2_PROFILE_CARD} ${SETTINGS_V2_PROFILE_FORM}`}
       data-testid="settings.notifications"
     >
-      <section className={panelShellClass}>{masterToggle}</section>
+      {masterToggle}
 
-      {PREFERENCE_SECTIONS.map((section) => (
-        <section key={section.title} className={panelShellClass}>
-          <h3 className={SETTINGS_V2_GROUP_TITLE}>{section.title}</h3>
-          <div className="tt-settings-v2-toggle-stack">
-            {section.items.map((item) => (
-              <SettingsV2Toggle
-                key={item.key}
-                label={item.label}
-                description={item.description}
-                checked={Boolean(preferences[item.key])}
-                disabled={controlsDisabled || savingKey === item.key}
-                onChange={(next) => void handleToggle(item.key, next)}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+        <div
+          className={`${SETTINGS_V2_PROFILE_COLUMNS} ${SETTINGS_V2_PROFILE_COLUMNS_FLUSH}`}
+        >
+          {notificationColumns.map((columnSections, columnIndex) => (
+            <div
+              key={columnIndex === 0 ? "notifications-col-a" : "notifications-col-b"}
+              className="min-w-0"
+            >
+              {columnSections.map((section) => renderSettingsCategory(section))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </article>
   )
 }

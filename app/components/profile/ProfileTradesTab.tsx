@@ -16,8 +16,9 @@ import {
   type ProfileTradesViewMode,
 } from "./useProfileTradesViewMode"
 import type { ProfileTradeRow } from "./profileTypes"
+import { MOBILE_WEB_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
 
-const MAX_MD_QUERY = "(max-width: 767px)"
+const MAX_MD_QUERY = MOBILE_WEB_SHELL_MEDIA
 
 type ProfileTradesTabProps = {
   trades: ProfileTradeRow[]
@@ -64,9 +65,13 @@ function TradesViewToggle({
 
 function ProfileTradeGridSkeletonTile() {
   return (
-    <div className="tt-profile-v2-trade-grid-tile">
-      <div className="tt-profile-v2-grid-skeleton aspect-square w-full" />
-      <div className="tt-profile-v2-grid-skeleton h-10 w-full" />
+    <div className="tt-profile-v2-trade-grid-tile" aria-hidden>
+      <div className="tt-profile-v2-trade-grid-tile-media tt-profile-v2-trade-grid-tile-media--shot">
+        <div className="tt-profile-v2-grid-skeleton absolute inset-0" />
+      </div>
+      <div className="tt-profile-v2-trade-grid-tile-footer">
+        <div className="tt-profile-v2-grid-skeleton h-2.5 w-full" />
+      </div>
     </div>
   )
 }
@@ -207,7 +212,9 @@ export default function ProfileTradesTab({
           <div className="tt-profile-v2-trade-grid-compact">
             {Array.from({ length: PROFILE_TRADES_PAGE_SIZE_MOBILE }).map(
               (_, i) => (
-                <ProfileTradeGridSkeletonTile key={i} />
+                <div key={i} className="tt-profile-v2-trade-grid-cell">
+                  <ProfileTradeGridSkeletonTile />
+                </div>
               )
             )}
           </div>
@@ -225,7 +232,11 @@ export default function ProfileTradesTab({
       ) : showMobileGrid ? (
         <div className="tt-profile-v2-trade-grid-compact">
           {displayedTrades.map((trade) => (
-            <div key={trade.id} id={`trade-${trade.id}`}>
+            <div
+              key={trade.id}
+              id={`trade-${trade.id}`}
+              className="tt-profile-v2-trade-grid-cell"
+            >
               <ProfileTradeGridTile
                 trade={trade}
                 onOpenTrade={onOpenTrade}
@@ -234,7 +245,9 @@ export default function ProfileTradesTab({
           ))}
           {loading
             ? Array.from({ length: skeletonCount }).map((_, i) => (
-                <ProfileTradeGridSkeletonTile key={`sk-${i}`} />
+                <div key={`sk-${i}`} className="tt-profile-v2-trade-grid-cell">
+                  <ProfileTradeGridSkeletonTile />
+                </div>
               ))
             : null}
         </div>

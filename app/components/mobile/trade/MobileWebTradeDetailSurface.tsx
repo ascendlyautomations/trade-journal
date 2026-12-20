@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { MoreHorizontal } from "lucide-react"
 import CopyTradedBadge from "@/app/components/trade/CopyTradedBadge"
 import TradeCopyTradingDetails from "@/app/components/trade/TradeCopyTradingDetails"
@@ -13,38 +13,28 @@ import {
 import FeedPostHeader from "@/app/components/feed/FeedPostHeader"
 import TradeDetailAuthorSubline from "@/app/components/trade/TradeDetailAuthorSubline"
 import DropdownMenu from "@/app/components/ui/DropdownMenu"
+import ExpandableText from "@/app/components/ui/ExpandableText"
 import VaultDestinationModal from "@/app/components/vault/VaultDestinationModal"
 import { MOBILE_WEB_CARD_CLASS } from "@/lib/mobileWebPageSurface"
 import type { VaultContentRef } from "@/lib/vault/types"
 import { useVault } from "@/lib/vault/VaultProvider"
-import {
-  formatRR,
-  formatMoneyUnknown,
-  formatNumberUnknown,
-  formatSignedPnlDisplay,
-} from "@/lib/formatDisplay"
+import { formatMoneyUnknown, formatSignedPnlDisplay } from "@/lib/formatDisplay"
+import SignedFinancialText from "@/app/components/presentation/SignedFinancialText"
 import TradeDetailMediaWithClipOverlay from "@/app/components/trade/TradeDetailMediaWithClipOverlay"
-import {
-  publicSocialHeaderAccountBadge,
-  publicTradeCaptionFromRow,
-  tradeExecutionClockLabel,
-  tradeExecutionDateLabel,
-} from "@/lib/tradeSocialDetailDisplay"
-import {
-  computeActualPoints,
-  formatSignedPoints,
-  resolveRealizedRr,
-} from "@/lib/tradePointsAndRealizedRr"
-import { hasStoredTradePoints } from "@/lib/resolveTradePoints"
-import { hasStoredRr } from "@/lib/tradeRr"
+import { publicTradeCaptionFromRow } from "@/lib/tradeSocialDetailDisplay"
 import { isCopyTradedTrade } from "@/lib/tradeCopyTrading"
-import { resolveTradeDurationLabel } from "@/lib/tradeTimingDisplay"
-import { storedPlannedDollarRisk } from "@/lib/plannedTradeRisk"
 import { profilePath } from "@/lib/profileRoutes"
 import { profileSeoDisplayName } from "@/lib/publicSeo"
 import type { ReelRow } from "@/lib/reels"
 import JournalTradeDetailPsychology from "@/app/components/trade/detail/JournalTradeDetailPsychology"
 import JournalTradeDetailComparison from "@/app/components/trade/detail/JournalTradeDetailComparison"
+import {
+  buildJournalDetailExecutionMetrics,
+  buildJournalDetailSummaryMetrics,
+  journalDetailIdentityLine,
+  tradeHasJournalPsychology,
+  type JournalDetailMetric,
+} from "@/lib/tradeDetailJournalPresentation"
 
 type OwnerProfile = {
   id: string
@@ -70,40 +60,50 @@ type MobileWebTradeDetailSurfaceProps = {
   onAnalyze?: () => void
 }
 
-function StatCell({
-  label,
-  value,
-  tone,
-  subtitle,
-  subtitleLine2,
-}: {
-  label: string
-  value: string
-  tone?: string
-  subtitle?: string | null
-  subtitleLine2?: string | null
-}) {
+function metricToneClass(tone?: JournalDetailMetric["tone"]) {
+  if (tone === "positive") return "text-[color:var(--tt-positive)]"
+  if (tone === "negative") return "text-[color:var(--tt-negative)]"
+  return "text-foreground"
+}
+
+function DetailMetricCell({ metric }: { metric: JournalDetailMetric }) {
   return (
     <div className="min-w-0">
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        {label}
+        {metric.label}
       </p>
-      <p
-        className={`truncate text-[13px] font-semibold tabular-nums ${
-          tone ?? "text-foreground"
-        }`}
-      >
-        {value}
-      </p>
-      {subtitle ? (
-        <p className="truncate text-[10px] text-muted-foreground">{subtitle}</p>
+      {metric.financialValue !== undefined ? (
+        <SignedFinancialText
+          value={metric.financialValue}
+          format={(amount) => formatMoneyUnknown(amount, { empty: "—" })}
+          className="truncate text-[13px] font-semibold tabular-nums"
+        />
+      ) : (
+        <p
+          className={`truncate text-[13px] font-semibold tabular-nums ${metricToneClass(
+            metric.tone
+          )}`}
+        >
+          {metric.value}
+        </p>
+      )}
+      {metric.sub ? (
+        <p className="truncate text-[10px] text-muted-foreground">{metric.sub}</p>
       ) : null}
-      {subtitleLine2 ? (
+      {metric.sub2 ? (
         <p className="truncate text-[10px] text-muted-foreground tabular-nums">
-          {subtitleLine2}
+          {metric.sub2}
         </p>
       ) : null}
     </div>
+  )
+}
+
+function JournalSectionTitle({ children }: { children: string }) {
+  return (
+    <h2 className="tt-trade-detail-v2-section-title px-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      {children}
+    </h2>
   )
 }
 
@@ -124,29 +124,48 @@ export default function MobileWebTradeDetailSurface({
   onAnalyze,
 }: MobileWebTradeDetailSurfaceProps) {
   const isOwner = Boolean(userId && trade.user_id && String(trade.user_id) === userId)
-  const ticker = String(trade.ticker ?? "").trim() || "—"
-  const side = String(trade.direction ?? "").trim() || "—"
+  const accountRow = useMemo(() => {
+    const aid = trade.account_id ?? trade.trading_account_id
+    if (!aid || !ownerAccounts.length) return null
+    return (
+      ownerAccounts.find((row) => String(row.id) === String(aid)) ?? null
+    )
+  }, [ownerAccounts, trade.account_id, trade.trading_account_id])
+
+  const identity = useMemo(
+    () => journalDetailIdentityLine(trade, accountRow),
+    [trade, accountRow]
+  )
+  const summaryMetrics = useMemo(
+    () => buildJournalDetailSummaryMetrics(trade),
+    [trade]
+  )
+  const executionMetrics = useMemo(
+    () => buildJournalDetailExecutionMetrics(trade),
+    [trade]
+  )
+
   const pnl = Number(trade.pnl)
-  const pnlPositive = Number.isFinite(pnl) ? pnl >= 0 : true
-  const pnlLabel = Number.isFinite(pnl) ? formatSignedPnlDisplay(pnl) : "—"
-  const rrLabel = hasStoredRr(trade.rr) ? formatRR(trade.rr) : null
-  const accountBadge = publicSocialHeaderAccountBadge(trade)
+  const pnlFinancial = Number.isFinite(pnl) ? pnl : null
+
   const publicCaption = publicTradeCaptionFromRow(trade)
-  const entryDate = tradeExecutionDateLabel(trade.entry_time ?? trade.created_at)
-  const entryClock = tradeExecutionClockLabel(trade.entry_time)
-  const exitDate = tradeExecutionDateLabel(trade.exit_time)
-  const exitClock = tradeExecutionClockLabel(trade.exit_time)
-  const pointsTargeted = hasStoredTradePoints(trade.points)
-    ? Number(trade.points)
-    : null
-  const actualPoints = computeActualPoints(trade)
-  const realizedRr = resolveRealizedRr(trade)
-  const plannedRisk = storedPlannedDollarRisk(trade.dollar_risk)
-  const plannedRiskLabel =
-    plannedRisk != null
-      ? formatMoneyUnknown(plannedRisk, { empty: "—" })
+  const privateNotes =
+    isOwner && trade.notes != null && String(trade.notes).trim() !== ""
+      ? String(trade.notes)
       : null
-  const duration = resolveTradeDurationLabel(trade)
+  const setupNotes =
+    isOwner &&
+    trade.setup_description != null &&
+    String(trade.setup_description).trim() !== ""
+      ? String(trade.setup_description)
+      : null
+
+  const sideClass = /^long$/i.test(identity.side)
+    ? "text-emerald-400"
+    : /^short$/i.test(identity.side)
+      ? "text-red-400"
+      : "text-muted-foreground"
+
   const vaultRef: VaultContentRef = {
     contentType: "trade",
     contentID: tradeId,
@@ -194,54 +213,57 @@ export default function MobileWebTradeDetailSurface({
       attachedReel={attachedReel}
       onOpenImage={(url) => onOpenLightbox(url)}
       onOpenClip={attachedReel ? onViewReel : undefined}
+      imageClassName="overflow-hidden rounded-[14px]"
     />
   )
 
-  const headline = (
+  const ownerIdentityHeader = (
     <div className="px-0.5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <p className="text-[20px] font-semibold tracking-tight text-foreground">
-              {ticker}
+            <p className="tt-trade-detail-v2-ticker text-[20px] font-semibold tracking-tight text-foreground">
+              {identity.ticker}
             </p>
-            {accountBadge ? (
+            {identity.accountLine ? (
               <>
                 <span className="text-[15px] font-medium text-muted-foreground/80">
                   |
                 </span>
-                <span className="text-[14px] font-medium text-muted-foreground">
-                  {accountBadge}
+                <span className="tt-trade-detail-v2-account text-[14px] font-medium">
+                  {identity.accountLine}
                 </span>
               </>
             ) : null}
+            {identity.modeBadge ? (
+              <span className="tt-trade-detail-v2-mode-badge">
+                {identity.modeBadge}
+              </span>
+            ) : null}
           </div>
           <p
-            className={`text-[11px] font-semibold uppercase tracking-wide ${
-              /^long$/i.test(side)
-                ? "text-emerald-400"
-                : /^short$/i.test(side)
-                  ? "text-red-400"
-                  : "text-muted-foreground"
-            }`}
+            className={`tt-trade-detail-v2-side text-[11px] font-semibold uppercase tracking-wide ${sideClass}`}
           >
-            {side}
+            {identity.side}
           </p>
+          {identity.timingLine ? (
+            <p className="tt-trade-detail-v2-timing text-[12px] tabular-nums text-muted-foreground">
+              {identity.timingLine}
+            </p>
+          ) : null}
           {isCopyTradedTrade(trade) ? (
             <CopyTradedBadge trade={trade} className="mt-1" />
           ) : null}
         </div>
         <div className="shrink-0 text-right">
-          <p
-            className={`text-[20px] font-semibold tabular-nums ${
-              pnlPositive ? "text-emerald-400" : "text-red-400"
-            }`}
-          >
-            {pnlLabel}
-          </p>
-          {rrLabel ? (
-            <p className="text-[13px] font-semibold tabular-nums text-muted-foreground">
-              {rrLabel} R:R
+          <SignedFinancialText
+            value={pnlFinancial}
+            format={(amount) => formatSignedPnlDisplay(amount)}
+            className="tt-trade-detail-v2-pnl-headline text-[20px] font-semibold tabular-nums"
+          />
+          {identity.accountNumber ? (
+            <p className="tt-trade-detail-v2-muted text-[11px] tabular-nums">
+              Acct #{identity.accountNumber}
             </p>
           ) : null}
         </div>
@@ -249,87 +271,71 @@ export default function MobileWebTradeDetailSurface({
     </div>
   )
 
-  const caption = publicCaption ? (
-    <p className="whitespace-pre-wrap px-0.5 text-[14px] leading-relaxed text-foreground">
-      {publicCaption}
-    </p>
-  ) : null
-
-  const stats = (
+  const quickStats = (
     <div className={`${MOBILE_WEB_CARD_CLASS} rounded-[18px] px-3 py-3`}>
-      <div className="grid grid-cols-3 gap-3">
-        <StatCell
-          label="P&L"
-          value={pnlLabel}
-          tone={pnlPositive ? "text-emerald-400" : "text-red-400"}
-        />
-        <StatCell label="Targeted R:R" value={rrLabel ?? "—"} />
-        <StatCell
-          label="Contracts"
-          value={formatNumberUnknown(
-            trade.contracts ?? trade.quantity ?? trade.size,
-            "—"
-          )}
-        />
-      </div>
-      <div className="my-2.5 h-px bg-white/10" />
-      <div className="grid grid-cols-3 gap-3">
-        <StatCell
-          label="Points Targeted"
-          value={formatSignedPoints(pointsTargeted)}
-        />
-        <StatCell label="Actual Points" value={formatSignedPoints(actualPoints)} />
-        <StatCell
-          label="Realized R:R"
-          value={realizedRr != null ? formatRR(realizedRr) : "—"}
-        />
-      </div>
-      {hasStoredRr(trade.max_rr_reached) ? (
-        <>
-          <div className="my-2.5 h-px bg-white/10" />
-          <StatCell label="Max R:R Reached" value={formatRR(trade.max_rr_reached)} />
-        </>
-      ) : null}
-      {plannedRiskLabel ? (
-        <>
-          <div className="my-2.5 h-px bg-white/10" />
-          <StatCell label="Planned Risk ($)" value={plannedRiskLabel} />
-        </>
-      ) : null}
-      <div className="my-2.5 h-px bg-white/10" />
-      <div className="grid grid-cols-3 gap-3">
-        <StatCell
-          label="Entry"
-          value={formatMoneyUnknown(trade.entry_price ?? trade.entry, {
-            empty: "—",
-          })}
-          subtitle={entryDate}
-          subtitleLine2={entryClock}
-        />
-        <StatCell
-          label="Exit"
-          value={formatMoneyUnknown(trade.exit_price ?? trade.exit, {
-            empty: "—",
-          })}
-          subtitle={exitDate}
-          subtitleLine2={exitClock}
-        />
-        <StatCell label="Duration" value={duration ?? "—"} />
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3">
+        {summaryMetrics.map((metric) => (
+          <DetailMetricCell key={metric.id} metric={metric} />
+        ))}
       </div>
     </div>
   )
 
-  const ownerPrivateNotes =
-    isOwner && trade.notes && String(trade.notes).trim() !== "" ? (
-      <div className={`${MOBILE_WEB_CARD_CLASS} space-y-2 rounded-[18px] px-3 py-3`}>
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Private notes
-        </p>
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          {String(trade.notes)}
-        </p>
+  const hasJournalNotes = Boolean(publicCaption || privateNotes)
+  const hasJournalContent =
+    hasJournalNotes || setupNotes || tradeHasJournalPsychology(trade)
+
+  const journalBlock =
+    isOwner && hasJournalContent ? (
+      <div className="flex flex-col gap-2.5">
+        {hasJournalNotes ? (
+          <div
+            className={`${MOBILE_WEB_CARD_CLASS} space-y-2 rounded-[18px] px-3 py-3`}
+          >
+            <JournalSectionTitle>Notes</JournalSectionTitle>
+            {publicCaption ? (
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
+                {publicCaption}
+              </p>
+            ) : null}
+            {publicCaption && privateNotes ? (
+              <div className="my-2 h-px bg-[color:var(--tt-border)]" />
+            ) : null}
+            {privateNotes ? (
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
+                {privateNotes}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {setupNotes ? (
+          <div
+            className={`${MOBILE_WEB_CARD_CLASS} space-y-2 rounded-[18px] px-3 py-3`}
+          >
+            <JournalSectionTitle>Setup</JournalSectionTitle>
+            <ExpandableText className="text-[13px] leading-relaxed">
+              {setupNotes}
+            </ExpandableText>
+          </div>
+        ) : null}
+        {tradeHasJournalPsychology(trade) ? (
+          <div className={`${MOBILE_WEB_CARD_CLASS} rounded-[18px] px-3 py-3`}>
+            <JournalTradeDetailPsychology trade={trade} />
+          </div>
+        ) : null}
       </div>
     ) : null
+
+  const executionBlock = isOwner ? (
+    <div className={`${MOBILE_WEB_CARD_CLASS} space-y-3 rounded-[18px] px-3 py-3`}>
+      <JournalSectionTitle>Trade details</JournalSectionTitle>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+        {executionMetrics.map((metric) => (
+          <DetailMetricCell key={metric.id} metric={metric} />
+        ))}
+      </div>
+    </div>
+  ) : null
 
   const tradeAi = onAnalyze ? (
     <button
@@ -349,8 +355,55 @@ export default function MobileWebTradeDetailSurface({
     </button>
   ) : null
 
+  const sideClassVisitor = /^long$/i.test(identity.side)
+    ? "text-emerald-400"
+    : /^short$/i.test(identity.side)
+      ? "text-red-400"
+      : "text-muted-foreground"
+
+  const visitorHeadline = (
+    <div className="px-0.5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-[20px] font-semibold tracking-tight text-foreground">
+            {identity.ticker}
+          </p>
+          <p
+            className={`text-[11px] font-semibold uppercase tracking-wide ${sideClassVisitor}`}
+          >
+            {identity.side}
+          </p>
+          {isCopyTradedTrade(trade) ? (
+            <CopyTradedBadge trade={trade} className="mt-1" />
+          ) : null}
+        </div>
+        <SignedFinancialText
+          value={pnlFinancial}
+          format={(amount) => formatSignedPnlDisplay(amount)}
+          className="shrink-0 text-[20px] font-semibold tabular-nums"
+        />
+      </div>
+    </div>
+  )
+
+  const visitorStats = (
+    <div className={`${MOBILE_WEB_CARD_CLASS} rounded-[18px] px-3 py-3`}>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3">
+        {summaryMetrics.map((metric) => (
+          <DetailMetricCell key={metric.id} metric={metric} />
+        ))}
+      </div>
+    </div>
+  )
+
+  const visitorCaption = publicCaption ? (
+    <p className="whitespace-pre-wrap px-0.5 text-[14px] leading-relaxed text-foreground">
+      {publicCaption}
+    </p>
+  ) : null
+
   return (
-    <div className="flex flex-col gap-3 pb-6 text-foreground">
+    <div className="flex min-w-0 flex-col gap-2.5 overflow-x-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground">
       {!isOwner && ownerProfile ? (
         <FeedPostHeader
           userId={String(ownerProfile.id)}
@@ -372,7 +425,7 @@ export default function MobileWebTradeDetailSurface({
       {isOwner ? (
         <>
           <div className="flex items-start gap-1">
-            <div className="min-w-0 flex-1">{headline}</div>
+            <div className="min-w-0 flex-1">{ownerIdentityHeader}</div>
             {overflowItems.length > 0 ? (
               <DropdownMenu
                 align="right"
@@ -386,16 +439,12 @@ export default function MobileWebTradeDetailSurface({
               />
             ) : null}
           </div>
-          {caption}
-          {stats}
+          {quickStats}
+          {journalBlock}
           {media}
-          {ownerPrivateNotes}
-          <JournalTradeDetailPsychology trade={trade} />
+          {executionBlock}
           <JournalTradeDetailComparison trade={trade} />
-          <TradeCopyTradingDetails
-            trade={trade}
-            accounts={ownerAccounts}
-          />
+          <TradeCopyTradingDetails trade={trade} accounts={ownerAccounts} />
           {tradeAi}
           <VaultDestinationModal
             open={vaultOpen}
@@ -410,10 +459,10 @@ export default function MobileWebTradeDetailSurface({
           tradeOwnerUserId={trade.user_id}
           enableRealtime
         >
-          <div className="flex flex-col gap-3">
-            {headline}
-            {caption}
-            {stats}
+          <div className="flex flex-col gap-2.5">
+            {visitorHeadline}
+            {visitorCaption}
+            {visitorStats}
             {media}
             <TradeSocialEngagementBar className="px-1 py-1" />
             {ownerProfile ? (

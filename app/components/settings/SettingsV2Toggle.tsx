@@ -9,6 +9,10 @@ type SettingsV2ToggleProps = {
   /** Privacy panel immediate on/off; default switch control */
   variant?: "switch" | "button"
   buttonBusyLabel?: string
+  /** Denser row (e.g. Trading Rules clusters) */
+  compact?: boolean
+  /** Visually hide label when a parent field supplies it */
+  hideLabel?: boolean
 }
 
 export default function SettingsV2Toggle({
@@ -19,6 +23,8 @@ export default function SettingsV2Toggle({
   onChange,
   variant = "switch",
   buttonBusyLabel,
+  compact = false,
+  hideLabel = false,
 }: SettingsV2ToggleProps) {
   if (variant === "button") {
     return (
@@ -44,9 +50,9 @@ export default function SettingsV2Toggle({
 
   return (
     <div
-      className={`tt-settings-v2-toggle-row${disabled ? " opacity-45" : ""}`}
+      className={`tt-settings-v2-toggle-row${compact ? " tt-settings-v2-toggle-row--compact" : ""}${disabled ? " opacity-45" : ""}`}
     >
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1${hideLabel ? " sr-only" : ""}`}>
         <p className="tt-settings-v2-toggle-label">{label}</p>
         {description ? (
           <p className="tt-settings-v2-toggle-desc">{description}</p>

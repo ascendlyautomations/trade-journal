@@ -42,7 +42,6 @@ import EmptyState from "../components/ui/EmptyState"
 import { SkeletonLeaderboardPage } from "../components/ui/skeletons"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import MobileWebLeaderboardSurface from "@/app/components/mobile/leaderboard/MobileWebLeaderboardSurface"
-import MobileWebLeaderboardFilters from "@/app/components/mobile/leaderboard/MobileWebLeaderboardFilters"
 import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
 import { chartAxisTick, chartCartesianGridProps } from "@/lib/chartTheme"
 import {
@@ -93,10 +92,10 @@ const LEADERBOARD_EMPTY_HINT = "Try another timeframe or account filter."
 const EMPTY_RANKED_TRADERS: LeaderboardPayload["rankedTraders"] = []
 
 const LEADERBOARD_CHART_STROKE = {
-  average: "#3b82f6",
-  best: "#22c55e",
-  worst: "#ef4444",
-  you: "var(--tt-leaderboard-you-line, #ffffff)",
+  average: "var(--tt-chart-series-secondary, var(--tt-accent, #3b82f6))",
+  best: "var(--tt-chart-positive, var(--tt-positive, #22c55e))",
+  worst: "var(--tt-chart-negative, var(--tt-negative, #ef4444))",
+  you: "var(--tt-leaderboard-you-line, var(--tt-text))",
 } as const
 
 const LEADERBOARD_CHART_SERIES: {
@@ -631,6 +630,8 @@ export default function Leaderboard() {
     return (
       <div
         data-tt-leaderboard-v2
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-leaderboard-v2-page min-h-screen w-full px-3 py-4 md:px-6 md:py-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       >
         <div className="tt-leaderboard-v2-inner">
@@ -649,44 +650,28 @@ export default function Leaderboard() {
       <div
         data-tt-leaderboard-v2
         data-tt-native-surface="leaderboard"
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
         className={`tt-leaderboard-v2-page min-h-screen w-full px-3 py-4 md:px-6 md:py-6 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       >
         <div className="tt-leaderboard-v2-inner tt-leaderboard-v2-stack">
-          <div className="max-md:hidden">
-            <h1 className="tt-leaderboard-v2-page-title">Leaderboard</h1>
-          </div>
+          <h1 className="tt-leaderboard-v2-page-title md:sr-only">Leaderboard</h1>
 
-          <div className="max-md:hidden">
-            <LeaderboardV2Toolbar
-              pageTimeframe={pageTimeframe}
-              onPageTimeframeChange={setPageTimeframe}
-              category={category}
-              onCategoryChange={setCategory}
-              audience={audience}
-              onAudienceChange={setAudience}
-              accountTypeFilter={accountTypeFilter}
-              onAccountTypeFilterChange={setAccountTypeFilter}
-              usesRpcRankings={usesRpcRankings}
-              customRangeStart={customRangeStart}
-              customRangeEnd={customRangeEnd}
-              onCustomRangeStartChange={setCustomRangeStart}
-              onCustomRangeEndChange={setCustomRangeEnd}
-            />
-          </div>
-
-          <div className="md:hidden">
-            <MobileWebLeaderboardFilters
-              audience={audience}
-              onAudienceChange={setAudience}
-              pageTimeframe={pageTimeframe}
-              onPageTimeframeChange={setPageTimeframe}
-              category={category}
-              onCategoryChange={setCategory}
-              accountTypeFilter={accountTypeFilter}
-              onAccountTypeFilterChange={setAccountTypeFilter}
-              usesRpcRankings={usesRpcRankings}
-            />
-          </div>
+          <LeaderboardV2Toolbar
+            pageTimeframe={pageTimeframe}
+            onPageTimeframeChange={setPageTimeframe}
+            category={category}
+            onCategoryChange={setCategory}
+            audience={audience}
+            onAudienceChange={setAudience}
+            accountTypeFilter={accountTypeFilter}
+            onAccountTypeFilterChange={setAccountTypeFilter}
+            usesRpcRankings={usesRpcRankings}
+            customRangeStart={customRangeStart}
+            customRangeEnd={customRangeEnd}
+            onCustomRangeStartChange={setCustomRangeStart}
+            onCustomRangeEndChange={setCustomRangeEnd}
+          />
 
           {!usesRpcRankings ? (
             <p className="tt-leaderboard-v2-legacy-note">{rankingsModeLabel}</p>
@@ -713,110 +698,8 @@ export default function Leaderboard() {
             />
           ) : null}
 
-          {chartSidecarEligible ? (
-          <div className="tt-leaderboard-v2-panel hidden md:block">
-            <h2 className="tt-leaderboard-v2-section-title">
-              Community performance
-            </h2>
-            <p className="tt-leaderboard-v2-section-sub mb-3">
-              Daily P&amp;L comparison (PnL · All audience · All accounts).
-            </p>
-
-            {customRangeInvalid ? (
-              <EmptyState
-                title="Invalid Date Range"
-                description="Start date must be on or before end date. Adjust the range to view performance data."
-                className="border-0 bg-transparent py-10"
-              />
-            ) : !showChart ? (
-              <EmptyState
-                title="No Performance Data Available"
-                description={leaderboardEmptyDescription()}
-                className="border-0 bg-transparent py-10"
-              />
-            ) : (
-              <div className="tt-leaderboard-chart min-w-0">
-                <ResponsiveContainer width="100%" height={320}>
-                  <LineChart data={chartPlotData}>
-                    <CartesianGrid strokeDasharray="3 3" {...chartCartesianGridProps} />
-                    <XAxis dataKey="label" {...chartAxisTick(12)} />
-                    <YAxis
-                      {...chartAxisTick(12)}
-                      tickFormatter={yAxisTickFormatter}
-                      width={72}
-                    />
-                    <Tooltip
-                      content={(props) => (
-                        <LeaderboardTooltip
-                          active={props.active}
-                          payload={
-                            Array.isArray(props.payload)
-                              ? (props.payload as TooltipPayload[])
-                              : undefined
-                          }
-                          label={
-                            typeof props.label === "string"
-                              ? props.label
-                              : undefined
-                          }
-                          showYou={Boolean(userId)}
-                        />
-                      )}
-                    />
-                    <Legend content={<LeaderboardChartLegend showYou={Boolean(userId)} />} />
-
-                    <Line
-                      type="monotone"
-                      name="Best"
-                      dataKey="bestPlot"
-                      stroke={LEADERBOARD_CHART_STROKE.best}
-                      dot={false}
-                      connectNulls={false}
-                      activeDot={{ r: 4, stroke: LEADERBOARD_CHART_STROKE.best, fill: LEADERBOARD_CHART_STROKE.best }}
-                    />
-                    <Line
-                      type="monotone"
-                      name="Worst"
-                      dataKey="worstPlot"
-                      stroke={LEADERBOARD_CHART_STROKE.worst}
-                      dot={false}
-                      connectNulls={false}
-                      activeDot={{ r: 4, stroke: LEADERBOARD_CHART_STROKE.worst, fill: LEADERBOARD_CHART_STROKE.worst }}
-                    />
-                    <Line
-                      type="monotone"
-                      name="Average"
-                      dataKey="averagePlot"
-                      stroke={LEADERBOARD_CHART_STROKE.average}
-                      dot={false}
-                      connectNulls={false}
-                      activeDot={{ r: 4, stroke: LEADERBOARD_CHART_STROKE.average, fill: LEADERBOARD_CHART_STROKE.average }}
-                    />
-                    {userId ? (
-                      <Line
-                        type="monotone"
-                        name="You"
-                        dataKey="youPlot"
-                        stroke={LEADERBOARD_CHART_STROKE.you}
-                        strokeWidth={3}
-                        dot={false}
-                        connectNulls={false}
-                        activeDot={{
-                          r: 4,
-                          stroke: LEADERBOARD_CHART_STROKE.you,
-                          fill: LEADERBOARD_CHART_STROKE.you,
-                        }}
-                      />
-                    ) : null}
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-          ) : null}
-
-          <div className="tt-leaderboard-v2-panel max-md:border-0 max-md:bg-transparent max-md:p-0">
-            <div className="mb-2 max-md:hidden">
+          <div className="tt-leaderboard-v2-panel max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
+            <div className="mb-2 max-lg:hidden">
               <h2 className="tt-leaderboard-v2-section-title">
                 Top Traders — {leaderboardCategoryLabel(displayCategory)}
               </h2>
@@ -865,7 +748,7 @@ export default function Leaderboard() {
               />
             ) : (
               <>
-                <div className="max-md:hidden">
+                <div className="max-lg:hidden">
                   <LeaderboardV2Podium
                     podiumRows={podiumRows}
                     profilesById={profilesById}
@@ -909,6 +792,108 @@ export default function Leaderboard() {
               </>
             )}
           </div>
+
+          {chartSidecarEligible ? (
+            <div className="tt-leaderboard-v2-panel hidden md:block">
+              <h2 className="tt-leaderboard-v2-section-title">
+                Community performance
+              </h2>
+              <p className="tt-leaderboard-v2-section-sub mb-3">
+                Daily P&amp;L comparison (PnL · All audience · All accounts).
+              </p>
+
+              {customRangeInvalid ? (
+                <EmptyState
+                  title="Invalid Date Range"
+                  description="Start date must be on or before end date. Adjust the range to view performance data."
+                  className="border-0 bg-transparent py-10"
+                />
+              ) : !showChart ? (
+                <EmptyState
+                  title="No Performance Data Available"
+                  description={leaderboardEmptyDescription()}
+                  className="border-0 bg-transparent py-10"
+                />
+              ) : (
+                <div className="tt-leaderboard-chart min-w-0">
+                  <ResponsiveContainer width="100%" height={320}>
+                    <LineChart data={chartPlotData}>
+                      <CartesianGrid strokeDasharray="3 3" {...chartCartesianGridProps} />
+                      <XAxis dataKey="label" {...chartAxisTick(12)} />
+                      <YAxis
+                        {...chartAxisTick(12)}
+                        tickFormatter={yAxisTickFormatter}
+                        width={72}
+                      />
+                      <Tooltip
+                        content={(props) => (
+                          <LeaderboardTooltip
+                            active={props.active}
+                            payload={
+                              Array.isArray(props.payload)
+                                ? (props.payload as TooltipPayload[])
+                                : undefined
+                            }
+                            label={
+                              typeof props.label === "string"
+                                ? props.label
+                                : undefined
+                            }
+                            showYou={Boolean(userId)}
+                          />
+                        )}
+                      />
+                      <Legend content={<LeaderboardChartLegend showYou={Boolean(userId)} />} />
+
+                      <Line
+                        type="monotone"
+                        name="Best"
+                        dataKey="bestPlot"
+                        stroke={LEADERBOARD_CHART_STROKE.best}
+                        dot={false}
+                        connectNulls={false}
+                        activeDot={{ r: 4, stroke: LEADERBOARD_CHART_STROKE.best, fill: LEADERBOARD_CHART_STROKE.best }}
+                      />
+                      <Line
+                        type="monotone"
+                        name="Worst"
+                        dataKey="worstPlot"
+                        stroke={LEADERBOARD_CHART_STROKE.worst}
+                        dot={false}
+                        connectNulls={false}
+                        activeDot={{ r: 4, stroke: LEADERBOARD_CHART_STROKE.worst, fill: LEADERBOARD_CHART_STROKE.worst }}
+                      />
+                      <Line
+                        type="monotone"
+                        name="Average"
+                        dataKey="averagePlot"
+                        stroke={LEADERBOARD_CHART_STROKE.average}
+                        dot={false}
+                        connectNulls={false}
+                        activeDot={{ r: 4, stroke: LEADERBOARD_CHART_STROKE.average, fill: LEADERBOARD_CHART_STROKE.average }}
+                      />
+                      {userId ? (
+                        <Line
+                          type="monotone"
+                          name="You"
+                          dataKey="youPlot"
+                          stroke={LEADERBOARD_CHART_STROKE.you}
+                          strokeWidth={3}
+                          dot={false}
+                          connectNulls={false}
+                          activeDot={{
+                            r: 4,
+                            stroke: LEADERBOARD_CHART_STROKE.you,
+                            fill: LEADERBOARD_CHART_STROKE.you,
+                          }}
+                        />
+                      ) : null}
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </div>
+          ) : null}
         </div>
       </div>
     </NativeIosPullToRefresh>

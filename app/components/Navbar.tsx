@@ -4,6 +4,7 @@ import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
   useRef,
   useSyncExternalStore,
@@ -63,7 +64,20 @@ import CreateHubMenu from "@/app/components/create/CreateHubMenu"
 import MobileWebHamburgerMenu, {
   MobileWebHamburgerHeader,
 } from "@/app/components/mobile/MobileWebHamburgerMenu"
+import MobileWebShellNavActions from "@/app/components/mobile/MobileWebShellNavActions"
 import { resolveMobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
+import { buildMobileWebNavSections } from "@/lib/mobileWebNavConfig"
+import { isMobileWebCompactToolbarRoute } from "@/lib/mobileWebCompactToolbar"
+import { publishMobileWebHamburgerOpen } from "@/lib/mobileWebHamburgerOpen"
+import {
+  MOBILE_WEB_TOGGLE_HAMBURGER_EVENT,
+  type MobileWebHamburgerToggleDetail,
+} from "@/lib/mobileWebShellEvents"
+import {
+  backMobileWebHamburgerHistoryState,
+  pushMobileWebHamburgerHistoryState,
+  stripMobileWebHamburgerHistoryState,
+} from "@/lib/mobileWebHamburgerHistory"
 import {
   isMobileWebMessageThreadPath,
   MOBILE_WEB_HIDE_NAVBAR_CLASS,
@@ -71,15 +85,21 @@ import {
   resolveMobileWebNavChrome,
 } from "@/lib/mobileWebTabBar"
 import { followMobileWebBack } from "@/lib/mobileWebInAppHistory"
+import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import {
   getMobileWebTradeTitle,
   subscribeMobileWebTradeTitle,
 } from "@/lib/mobileWebTradeTitle"
 import {
+  emitMobileWebSettingsSectionBack,
+  getSettingsShellTitle,
+  subscribeSettingsShellTitle,
+} from "@/lib/settings/settingsShellTitle"
+import {
   isMobileWebClipsImmersive,
   subscribeMobileWebClipsImmersive,
 } from "@/lib/mobileWebClips"
-import { Calendar, ChevronLeft, Menu, PenSquare, Search, Settings } from "lucide-react"
+import { Calendar, ChevronLeft, PenSquare, Search, Settings } from "lucide-react"
 import {
   NAV_ACCOUNT_DROPDOWN_PANEL,
   NAV_CHROME_BAR,
@@ -248,6 +268,11 @@ export default function Navbar() {
     getMobileWebTradeTitle,
     () => null
   )
+  useSyncExternalStore(
+    subscribeSettingsShellTitle,
+    getSettingsShellTitle,
+    () => null
+  )
   const phoneClipsImmersive = useSyncExternalStore(
     subscribeMobileWebClipsImmersive,
     isMobileWebClipsImmersive,
@@ -255,14 +280,25 @@ export default function Navbar() {
   )
   const phoneWebNavChrome =
     !isNativeIos()
-      ? resolveMobileWebNavChrome(pathname, searchParams.toString())
+      ? resolveMobileWebNavChrome(pathname, searchParams.toString(), {
+          dashboardCompactToolbar:
+            Boolean(user) &&
+            (pathname === "/dashboard" || pathname.startsWith("/dashboard/")),
+          tradesCompactToolbar: Boolean(user) && pathname === "/trades",
+          calendarCompactToolbar: Boolean(user) && pathname === "/calendar",
+        })
       : null
-  const showPhoneWebHamburger =
-    !isNativeIos() &&
-    (!phoneWebNavChrome || phoneWebNavChrome.leading === "back")
   const hidePhoneWebNavbar =
     !isNativeIos() &&
-    (isMobileWebMessageThreadPath(pathname) || phoneClipsImmersive)
+    (isMobileWebMessageThreadPath(pathname) ||
+      phoneClipsImmersive ||
+      isMobileWebCompactToolbarRoute(pathname, Boolean(user) || demoActive))
+  const showPhoneWebShellNav =
+    !isNativeIos() && showMobileNav && !hidePhoneWebNavbar
+  const showPhoneWebShellBell =
+    Boolean(user) &&
+    phoneWebNavChrome?.showBell !== false &&
+    !isHomePage
 
   useModalScrollLock(mobileMenuOpen)
 
@@ -294,6 +330,49 @@ export default function Navbar() {
     }
   }, [hidePhoneWebNavbar])
 
+  useEffect(() => {
+    if (isNativeIos()) return
+    const onToggleHamburger = (event: Event) => {
+      const detail = (event as CustomEvent<MobileWebHamburgerToggleDetail>).detail
+      setIsOpen((prev) => {
+        if (detail?.open === true) return true
+        if (detail?.open === false) return false
+        return !prev
+      })
+    }
+    window.addEventListener(MOBILE_WEB_TOGGLE_HAMBURGER_EVENT, onToggleHamburger)
+    return () => {
+      window.removeEventListener(
+        MOBILE_WEB_TOGGLE_HAMBURGER_EVENT,
+        onToggleHamburger
+      )
+    }
+  }, [])
+
+  useEffect(() => {
+    publishMobileWebHamburgerOpen(mobileMenuOpen)
+    return () => {
+      if (!mobileMenuOpen) publishMobileWebHamburgerOpen(false)
+    }
+  }, [mobileMenuOpen])
+
+  useEffect(() => {
+    if (isNativeIos()) return
+    setIsOpen(false)
+    setOpenSection(null)
+  }, [pathname])
+
+  useEffect(() => {
+    if (isNativeIos() || !showMobileNav || !isOpen) return
+    pushMobileWebHamburgerHistoryState()
+    const onPopState = () => {
+      setIsOpen(false)
+      setOpenSection(null)
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [isOpen, showMobileNav])
+
   // CLOSE ON OUTSIDE CLICK (nav + slide menu + desktop dropdowns)
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -301,6 +380,14 @@ export default function Navbar() {
       if (!el) return
 
       if (el.closest("[data-native-ios-bottom-nav]")) {
+        return
+      }
+
+      if (el.closest("[data-tt-mobile-web-shell-nav-actions]")) {
+        return
+      }
+
+      if (el.closest(".tt-mobile-web-hamburger-panel")) {
         return
       }
 
@@ -593,9 +680,20 @@ export default function Navbar() {
     </span>
   )
 
-  const closeMobile = () => {
+  const dismissMobileMenu = (options?: { navigating?: boolean }) => {
+    if (!isNativeIos() && isOpen) {
+      if (options?.navigating) {
+        stripMobileWebHamburgerHistoryState()
+      } else {
+        backMobileWebHamburgerHistoryState()
+      }
+    }
     setIsOpen(false)
     setOpenSection(null)
+  }
+
+  const closeMobile = () => {
+    dismissMobileMenu()
   }
 
   function analyticsLinkLabel(item: { label: string; beta?: boolean }) {
@@ -694,6 +792,22 @@ export default function Navbar() {
   const affiliateMenuItem = hasAffiliateAccess
     ? { label: "Affiliate Dashboard", href: "/affiliate/dashboard" }
     : { label: "Become an Affiliate", href: "/affiliate" }
+
+  const mobileNavBuildContext = useMemo(
+    () => ({
+      pathname,
+      ownProfileHref: profileHref,
+      isAdmin,
+      affiliateMenuItem,
+    }),
+    [pathname, profileHref, isAdmin, affiliateMenuItem]
+  )
+
+  const mobileWebNavSections = useMemo(
+    () => buildMobileWebNavSections(mobileNavBuildContext),
+    [mobileNavBuildContext]
+  )
+
 
   const notificationBellControl = (
     iconClassName: string,
@@ -911,27 +1025,34 @@ export default function Navbar() {
     <div
       ref={navRef}
       className={`tt-app-navbar ${NAV_CHROME_FIXED_ROOT} transition-transform duration-200 ease-out will-change-transform ${
-        hidePhoneWebNavbar ? "max-md:hidden" : ""
+        hidePhoneWebNavbar ? "max-lg:hidden" : ""
       } ${
-        mobileNavbarHidden ? "max-md:-translate-y-full md:translate-y-0" : "translate-y-0"
+        mobileNavbarHidden ? "max-lg:-translate-y-full lg:translate-y-0" : "translate-y-0"
       } ${
-        mobileMenuOpen
+        mobileMenuOpen && isNativeIos()
           ? "flex max-h-[100dvh] flex-col overflow-hidden md:block md:max-h-none md:overflow-visible"
           : "overflow-visible"
       }`}
     >
       <div className={NAV_CHROME_BAR}>
-        <div className="flex h-full w-full items-center gap-2 px-4 max-md:px-1 md:gap-3 md:px-6">
+        <div className="flex h-full w-full items-center gap-2 px-4 max-lg:px-1 lg:gap-3 lg:px-6">
         {/* LEFT */}
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {phoneWebNavChrome ? (
-            <div className="flex min-w-0 flex-1 items-center gap-0.5 md:hidden">
+            <div className="flex min-w-0 flex-1 items-center gap-0.5 lg:hidden">
               {phoneWebNavChrome.leading === "back" ? (
                 <button
                   type="button"
                   aria-label="Back"
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-chrome-foreground"
                   onClick={() => {
+                    if (
+                      (pathname === "/settings" ||
+                        pathname.startsWith("/settings/")) &&
+                      emitMobileWebSettingsSectionBack()
+                    ) {
+                      return
+                    }
                     const fallback = phoneWebNavChrome.backHref
                     if (!fallback) return
                     followMobileWebBack(fallback, router)
@@ -958,19 +1079,27 @@ export default function Navbar() {
                   <Settings className="h-6 w-6" strokeWidth={1.9} aria-hidden />
                 </IntentPrefetchLink>
               ) : null}
-              {phoneWebNavChrome.leading == null ? (
+              {phoneWebNavChrome.leading == null &&
+              !phoneWebNavChrome.suppressCenterTitle ? (
                 <span className="inline-flex h-11 w-11 shrink-0" aria-hidden />
               ) : null}
-              <h1 className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold tracking-tight">
-                {phoneWebNavChrome.title}
-              </h1>
+              {phoneWebNavChrome.suppressCenterTitle ? (
+                <>
+                  <span className="min-w-0 flex-1" aria-hidden />
+                  <h1 className="sr-only">{phoneWebNavChrome.title}</h1>
+                </>
+              ) : (
+                <h1 className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold tracking-tight">
+                  {phoneWebNavChrome.title}
+                </h1>
+              )}
             </div>
           ) : null}
           <IntentPrefetchLink
             href="/"
             onClick={handleLogoClick}
             className={`${NAVBAR_BRAND_LINK_CLASS}${
-              phoneWebNavChrome ? " hidden md:inline" : ""
+              phoneWebNavChrome ? " hidden lg:inline" : ""
             }`}
           >
             TradeTraxs
@@ -983,7 +1112,7 @@ export default function Navbar() {
           ) : null}
 
           {isHomePage && user ? (
-            <div className="hidden min-w-0 items-center gap-3 text-sm md:flex">
+            <div className="hidden min-w-0 items-center gap-3 text-sm lg:flex">
               <IntentPrefetchLink
                 href="/faq"
                 className={`shrink-0 rounded px-2 py-1 transition ${
@@ -1012,7 +1141,7 @@ export default function Navbar() {
           {!isHomePage && user ? (
             <div
               ref={desktopNavContainerRef}
-              className="relative hidden min-w-0 flex-1 items-center gap-3 text-sm md:flex"
+              className="relative hidden min-w-0 flex-1 items-center gap-3 text-sm lg:flex"
             >
               {/* Off-screen measurers — keep widths in sync without affecting layout */}
               <div
@@ -1061,6 +1190,8 @@ export default function Navbar() {
               <span ref={setPinnedRef("dashboard")} className="shrink-0">
                 <IntentPrefetchLink
                   href="/dashboard"
+                  data-tt-tour-target="mainTabHome"
+                  data-tt-tour-prefer="compact"
                   className={navTriggerClass(isActive("/dashboard"))}
                 >
                   Dashboard
@@ -1081,6 +1212,8 @@ export default function Navbar() {
               <span ref={setPinnedRef("feed")} className="shrink-0">
                 <IntentPrefetchLink
                   href="/feed"
+                  data-tt-tour-target="mainTabFeed"
+                  data-tt-tour-prefer="compact"
                   className={navTriggerClass(isActive("/feed"))}
                 >
                   Feed
@@ -1090,6 +1223,8 @@ export default function Navbar() {
                 {profileHref ? (
                   <IntentPrefetchLink
                     href={profileHref}
+                    data-tt-tour-target="mainTabProfile"
+                    data-tt-tour-prefer="compact"
                     className={navTriggerClass(isGroupActive(["/profile"]))}
                   >
                     Profile
@@ -1104,6 +1239,8 @@ export default function Navbar() {
               {!isOverflowing("messages") ? (
                 <IntentPrefetchLink
                   href="/messages"
+                  data-tt-tour-target="mainTabMessages"
+                  data-tt-tour-prefer="compact"
                   className={`inline-flex shrink-0 items-center gap-2 rounded px-2 py-1 transition ${
                     isMessagesSectionActive
                       ? NAV_ITEM_ACTIVE
@@ -1234,7 +1371,7 @@ export default function Navbar() {
             {user && isAdmin ? (
               <IntentPrefetchLink
                 href="/admin"
-                className={`md:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                className={`lg:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                   isGroupActive(["/admin"])
                     ? NAV_ITEM_ACTIVE
                     : `${NAV_LINK_SECONDARY_HOVER_ACCENT}`
@@ -1244,7 +1381,7 @@ export default function Navbar() {
               </IntentPrefetchLink>
             ) : null}
 
-            <div className="flex shrink-0 items-center gap-0.5 md:hidden">
+            <div className="flex shrink-0 items-center gap-0.5 lg:hidden">
               {phoneWebNavChrome?.showCompose ? (
                 <button
                   type="button"
@@ -1264,45 +1401,23 @@ export default function Navbar() {
                   <Search className="h-6 w-6" strokeWidth={1.9} aria-hidden />
                 </IntentPrefetchLink>
               ) : null}
-              {!isHomePage &&
-              user &&
-              (phoneWebNavChrome?.showBell ?? false)
-                ? notificationBellControl(
-                    "text-lg leading-none",
-                    "inline-flex h-11 w-11 items-center justify-center",
-                    `absolute right-1.5 top-1.5 min-w-[1rem] px-1 py-px text-center text-[10px] leading-tight ${NAV_UNREAD_BADGE}`
-                  )
-                : null}
-              {showPhoneWebHamburger ? (
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-2xl leading-none text-chrome-foreground"
-                  aria-expanded={isOpen}
-                  aria-label={isOpen ? "Close menu" : "Open menu"}
-                  onClick={() => {
+              {showPhoneWebShellNav ? (
+                <MobileWebShellNavActions
+                  showBell={showPhoneWebShellBell}
+                  unreadCount={unreadCount}
+                  onOpenNotifications={() => {
+                    void handleToggleNotifications()
+                    setAccountMenuOpen(false)
                     setActiveMenu(null)
-                    if (isOpen) {
-                      setOpenSection(null)
-                      setIsOpen(false)
-                    } else {
-                      void import("@/lib/nativeHaptics").then(({ hapticLight }) => {
-                        hapticLight("menu")
-                      })
-                      setIsOpen(true)
-                    }
+                    setMoreSubmenu(null)
+                    router.push("/notifications")
                   }}
-                >
-                  {isNativeIos() ? (
-                    "☰"
-                  ) : (
-                    <Menu className="h-6 w-6" strokeWidth={2} aria-hidden />
-                  )}
-                </button>
+                />
               ) : null}
             </div>
 
             {!isHomePage && user ? (
-              <div className="hidden items-center gap-3 md:flex">
+              <div className="hidden items-center gap-3 lg:flex">
                 {isAdmin ? (
                   <IntentPrefetchLink href="/admin" className="text-sm hover:text-nav-link-hover">
                     Admin
@@ -1416,11 +1531,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {mobileMenuOpen ? (
+      {mobileMenuOpen && isNativeIos() ? (
         <div className={`${NAV_CHROME_MOBILE_SCROLL} [webkit-overflow-scrolling:touch]`}>
           <div className="flex w-full flex-col gap-1 px-4 pb-[calc(0.75rem+var(--safe-area-bottom)+var(--app-tab-bar-height))] pt-1.5 text-sm text-chrome-foreground md:px-6">
-          {isNativeIos() ? (
-            <>
               {/* Native iOS: primary tabs live in the bottom bar — this is More. */}
               {showReturnToApp ? (
                 <button
@@ -1716,50 +1829,6 @@ export default function Navbar() {
                   Sign Out
                 </button>
               </div>
-            </>
-          ) : (
-            <MobileWebHamburgerMenu
-              header={
-                <MobileWebHamburgerHeader
-                  showReturnToApp={showReturnToApp}
-                  onReturnToApp={handleReturnToApp}
-                  gettingStarted={
-                    user ? <GettingStartedMobileEntry placement="menu" /> : null
-                  }
-                />
-              }
-              pathname={pathname}
-              openSection={openSection}
-              onToggleSection={toggleSection}
-              onNavigate={() => {
-                queueMicrotask(closeMobile)
-              }}
-              unreadCount={unreadCount}
-              badgeText={badgeText}
-              isActive={isActive}
-              isGroupActive={isGroupActive}
-              analyticsItems={renderAnalyticsDropdown("phone")}
-              communityLinks={communityLinks}
-              affiliateMenuItem={affiliateMenuItem}
-              isAdmin={isAdmin}
-              onOpenNotifications={() => {
-                void handleToggleNotifications()
-                closeMobile()
-                router.push("/notifications")
-              }}
-              onOpenReview={() => {
-                closeMobile()
-                setReviewModalOpen(true)
-              }}
-              onOpenBugReport={() => {
-                closeMobile()
-                setBugReportModalOpen(true)
-              }}
-              onSignOut={() => {
-                void handleSignOut()
-              }}
-            />
-          )}
           </div>
         </div>
       ) : null}
@@ -1776,7 +1845,67 @@ export default function Navbar() {
     </div>
   )
 
+  const phoneWebHamburgerPortal =
+    mobileMenuOpen && !isNativeIos() && mounted ? (
+      <>
+        <button
+          type="button"
+          className="tt-mobile-web-hamburger-backdrop fixed inset-0 z-[9997] bg-black/45 lg:hidden"
+          aria-label="Close menu"
+          onClick={closeMobile}
+        />
+        <div
+          className="tt-mobile-web-hamburger-panel fixed inset-x-0 z-[9998] overflow-y-auto overscroll-y-contain border-t border-chrome-border bg-chrome text-chrome-foreground lg:hidden"
+          style={{
+            top: "var(--app-header-offset)",
+            bottom: "var(--app-tab-bar-offset)",
+          }}
+        >
+          <div className="px-3 py-2 text-sm">
+            <MobileWebHamburgerMenu
+              header={
+                <MobileWebHamburgerHeader
+                  showReturnToApp={showReturnToApp}
+                  onReturnToApp={handleReturnToApp}
+                  gettingStarted={
+                    user ? <GettingStartedMobileEntry placement="menu" /> : null
+                  }
+                />
+              }
+              navSections={mobileWebNavSections}
+              openSection={openSection}
+              onToggleSection={toggleSection}
+              onNavigate={() => {
+                queueMicrotask(() => dismissMobileMenu({ navigating: true }))
+              }}
+              isActive={isActive}
+              isGroupActive={isGroupActive}
+              isAdmin={isAdmin}
+              onOpenReview={() => {
+                closeMobile()
+                setReviewModalOpen(true)
+              }}
+              onOpenBugReport={() => {
+                closeMobile()
+                setBugReportModalOpen(true)
+              }}
+              onSignOut={() => {
+                void handleSignOut()
+              }}
+            />
+          </div>
+        </div>
+      </>
+    ) : null
+
   if (!mounted) return null
 
-  return createPortal(navbar, document.body)
+  return (
+    <>
+      {createPortal(navbar, document.body)}
+      {phoneWebHamburgerPortal
+        ? createPortal(phoneWebHamburgerPortal, document.body)
+        : null}
+    </>
+  )
 }

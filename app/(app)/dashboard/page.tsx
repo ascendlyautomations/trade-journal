@@ -101,10 +101,7 @@ import {
   dispatchGettingStartedSignalsRefresh,
   notifyGettingStartedChecklistMaybeCompleted,
 } from "@/lib/gettingStartedProgressSync"
-import {
-  markStripeReconciliationPending,
-  subscribeStripeReconciliationComplete,
-} from "@/lib/stripeReconciliation"
+import { subscribeStripeReconciliationComplete } from "@/lib/stripeReconciliation"
 import { auditLogDashboardMounted } from "@/lib/onboardingChecklistAudit"
 import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 import { useUserProfile } from "@/lib/UserProfileProvider"
@@ -149,17 +146,21 @@ import {
 import { fetchProfilePayoutTotal } from "@/lib/profileOverviewExtras.ts"
 import "./dashboardCanvas.css"
 import "./dashboardV2Canvas.css"
+import "./dashboardMobileWeb.css"
 import "../trades/tradesV2Canvas.css"
 
 function DashboardPremiumPreviewSkeleton() {
   return (
-    <div className="border-t border-white/10 pt-6 md:pt-8" aria-hidden>
-      <div className="mb-4 h-6 w-64 animate-pulse rounded-md bg-white/10 md:mb-6" />
+    <div
+      className="border-t border-[color:var(--tt-border)] pt-6 md:pt-8"
+      aria-hidden
+    >
+      <div className="mb-4 h-6 w-64 animate-pulse rounded-md bg-[color:var(--tt-surface-nested)] md:mb-6" />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <div
             key={index}
-            className="min-h-[220px] animate-pulse rounded-xl border border-white/10 bg-white/5 md:min-h-[260px]"
+            className="min-h-[220px] animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] md:min-h-[260px]"
           />
         ))}
       </div>
@@ -174,10 +175,10 @@ const DashboardPremiumPreviewSection = dynamic(
 function DashboardDeferredSectionsSkeleton() {
   return (
     <div className="space-y-3" aria-hidden>
-      <div className="h-72 animate-pulse rounded-xl border border-white/10 bg-white/5" />
+      <div className="h-72 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="h-48 animate-pulse rounded-xl border border-white/10 bg-white/5" />
-        <div className="h-48 animate-pulse rounded-xl border border-white/10 bg-white/5" />
+        <div className="h-48 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
+        <div className="h-48 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
       </div>
     </div>
   )
@@ -631,15 +632,8 @@ export default function Dashboard() {
     if (typeof window === "undefined") return
     const params = new URLSearchParams(window.location.search)
     if (params.get("checkout") !== "success") return
-
-    if (user?.id) {
-      markStripeReconciliationPending(user.id)
-    }
-
-    const url = new URL(window.location.href)
-    url.searchParams.delete("checkout")
-    window.history.replaceState({}, "", `${url.pathname}${url.search}`)
-  }, [user?.id])
+    window.location.replace("/checkout/success")
+  }, [])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -899,6 +893,7 @@ export default function Dashboard() {
     insightBestWeekday,
     insightBestWeekdayAvg,
     hasTradingDayTimeSource,
+    clientInsights,
     legacyAnalyticsHistoryPending,
     analyticsV3Loading,
   } = useDashboardAnalyticsSource({
@@ -1432,7 +1427,7 @@ export default function Dashboard() {
   )
 
   const recentTradesJournal = (
-    <div className="tt-dash-desktop-v1">
+    <div className="tt-dash-desktop-v1 hidden md:block">
       <DashboardRecentTrades
         presentation="journal"
         trades={recentTradesList}
@@ -1501,7 +1496,7 @@ export default function Dashboard() {
 
   const mobileTradingRulesSection =
     user?.id && totalTrades > 0 && deferredSectionsReady ? (
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <DashboardV2TradingRulesSection
           userId={user.id}
           trades={filteredTrades}
@@ -1624,6 +1619,7 @@ export default function Dashboard() {
         showWarnings={showWarnings}
         totalTrades={totalTrades}
         hasTradingDayTimeSource={hasTradingDayTimeSource}
+        clientInsights={clientInsights}
         insights={insights}
         combinedInsights={combinedInsights}
         worstInsight={worstInsight}
@@ -1662,7 +1658,9 @@ export default function Dashboard() {
         data-tt-native-surface="dashboard"
         data-tt-dashboard-canvas=""
         data-tt-dashboard-v2=""
-        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-md:px-2 max-md:pb-2 max-md:pt-2 md:pb-10 md:pt-0"
+        data-tt-presentation-root=""
+        data-tt-presentation-migrated=""
+        className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-[color:var(--tt-text)] max-lg:px-2 max-lg:pb-2 max-lg:pt-1 lg:pb-10 lg:pt-0"
       >
 
         <div className="tt-dash-workspace relative z-50 mx-auto w-full min-w-0 max-w-[1600px] md:px-6 xl:px-8 2xl:px-12">
@@ -1723,7 +1721,7 @@ export default function Dashboard() {
           />
         </div>
 
-          <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-2 overflow-x-hidden max-md:gap-2 md:gap-3 md:px-6 xl:px-8 2xl:px-12">
+          <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-2 overflow-x-hidden max-lg:gap-2 lg:gap-3 lg:px-6 xl:px-8 2xl:px-12">
 
   {user?.id ? (
     <div className="tt-dash-v2-quick-actions">
@@ -1781,7 +1779,7 @@ export default function Dashboard() {
         <DashboardJournalEmptyState
           onAddTrade={handleEmptyJournalAddTrade}
           onImportCsv={handleEmptyJournalImport}
-          className="max-md:mt-0"
+          className="max-lg:mt-0"
         />
       ) : null}
       {dashboardShowsPremiumLayout ? (
@@ -1808,7 +1806,7 @@ export default function Dashboard() {
         {psychologyGuardrailsSection}
         {dashboardDesktopInsights}
       </div>
-      <div className="md:hidden">{tradingScorecardSection}</div>
+      <div className="lg:hidden">{tradingScorecardSection}</div>
       {mobileTradingRulesSection}
   <DashboardCharts
     isPro
@@ -1867,6 +1865,7 @@ export default function Dashboard() {
         showWarnings,
         totalTrades,
         hasTradingDayTimeSource,
+        clientInsights,
         insights,
         combinedInsights,
         worstInsight,
@@ -1931,7 +1930,7 @@ export default function Dashboard() {
             {psychologyGuardrailsSection}
             {dashboardDesktopInsights}
           </div>
-          <div className="md:hidden">{tradingScorecardSection}</div>
+          <div className="lg:hidden">{tradingScorecardSection}</div>
           {mobileTradingRulesSection}
           <DashboardCharts
             isPro={false}
@@ -1975,7 +1974,7 @@ export default function Dashboard() {
             showEquityDrawdownSettings={canConfigureEquityDrawdownSettings}
             onOpenEquityDrawdownSettings={openEquityDrawdownSettings}
           />
-          <div className="tt-dash-hide-desktop-v1">{recentTradesSection}</div>
+          <div className="tt-dash-hide-desktop-v1 lg:hidden">{recentTradesSection}</div>
           {recentTradesJournal}
           {showsEntitlementVerification ? (
             <EntitlementStatusNotice

@@ -43,7 +43,7 @@ export default function ExploreLiveTradersNowSection({
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className="h-[148px] w-[168px] shrink-0 animate-pulse rounded-[10px] bg-white/10"
+              className="h-[148px] w-[168px] shrink-0 animate-pulse rounded-[10px] bg-[color:var(--tt-surface-hover)]"
             />
           ))}
         </div>

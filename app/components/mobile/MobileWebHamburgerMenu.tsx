@@ -4,16 +4,17 @@ import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
 import { CREATE_ROUTE } from "@/lib/createRoutes"
 import type { MobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
 import {
+  MOBILE_WEB_HAMBURGER_CREATE_SECTION_ID,
+  MOBILE_WEB_HAMBURGER_SUPPORT_SECTION_ID,
+  type MobileWebNavSectionModel,
+} from "@/lib/mobileWebNavConfig"
+import {
   NAV_CTA_PRIMARY,
   NAV_ITEM_ACTIVE,
   NAV_ITEM_INACTIVE,
   NAV_ITEM_INACTIVE_HOVER_SURFACE,
-  NAV_UNREAD_BADGE,
 } from "@/lib/navChromeStyles"
 import {
-  ArrowLeftRight,
-  BarChart3,
-  Bell,
   ChevronDown,
   ChevronUp,
   CircleHelp,
@@ -22,7 +23,6 @@ import {
   LogOut,
   Settings,
   Shield,
-  Users,
   type LucideIcon,
 } from "lucide-react"
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
@@ -41,6 +41,7 @@ const ROW =
 const SECTION_PANEL =
   "overflow-hidden transition-[max-height] duration-200 ease-out"
 const ICON = "h-5 w-5 shrink-0"
+const DIVIDER = "my-1 border-t border-[color:var(--tt-border)]"
 
 function rowClass(active: boolean, muted = false) {
   if (active) return `${ROW} ${NAV_ITEM_ACTIVE}`
@@ -57,12 +58,12 @@ function AccordionSection({
   onToggle,
   children,
 }: {
-  id: MobileWebHamburgerSection
+  id: MobileWebHamburgerSection | typeof MOBILE_WEB_HAMBURGER_SUPPORT_SECTION_ID
   label: string
   icon: LucideIcon
   open: boolean
   childActive: boolean
-  onToggle: (id: MobileWebHamburgerSection) => void
+  onToggle: (id: string) => void
   children: ReactNode
 }) {
   return (
@@ -83,9 +84,9 @@ function AccordionSection({
           <span className="font-medium">{label}</span>
         </span>
         {open ? (
-          <ChevronUp className="h-4 w-4 shrink-0" aria-hidden />
+          <ChevronUp className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         ) : (
-          <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         )}
       </button>
       <div
@@ -95,7 +96,7 @@ function AccordionSection({
         aria-hidden={!open}
         inert={open ? undefined : true}
         className={SECTION_PANEL}
-        style={{ maxHeight: open ? "48rem" : 0 }}
+        style={{ maxHeight: open ? "64rem" : 0 }}
       >
         <div className="flex flex-col gap-0.5 pb-1 pl-3">{children}</div>
       </div>
@@ -103,96 +104,62 @@ function AccordionSection({
   )
 }
 
-export type MobileWebHamburgerCommunityLink = {
-  label: string
-  href: string
+function ProLockBadge() {
+  return (
+    <span className="shrink-0 text-[10px] font-medium tracking-wide text-[color:var(--tt-warning)]">
+      PRO
+    </span>
+  )
 }
 
 type MobileWebHamburgerMenuProps = {
   header?: ReactNode
-  pathname: string
+  navSections: MobileWebNavSectionModel[]
   openSection: string | null
   onToggleSection: (section: string) => void
   onNavigate: () => void
-  unreadCount: number
-  badgeText: (count: number) => string
   isActive: (path: string) => boolean
   isGroupActive: (paths: string[]) => boolean
-  analyticsItems: ReactNode
-  communityLinks: MobileWebHamburgerCommunityLink[]
-  affiliateMenuItem: { label: string; href: string }
   isAdmin: boolean
-  onOpenNotifications: () => void
   onOpenReview: () => void
   onOpenBugReport: () => void
   onSignOut: () => void
 }
 
 /**
- * Phone-web hamburger (≤767px). Mirrors desktop Navbar order with accordions.
- * Capacitor and desktop chrome never mount this.
+ * Phone-web hamburger (mobile shell viewport). Sections mirror `desktopAppNavConfig`.
  */
 export default function MobileWebHamburgerMenu({
   header,
-  pathname,
+  navSections,
   openSection,
   onToggleSection,
   onNavigate,
-  unreadCount,
-  badgeText,
   isActive,
   isGroupActive,
-  analyticsItems,
-  communityLinks,
-  affiliateMenuItem,
   isAdmin,
-  onOpenNotifications,
   onOpenReview,
   onOpenBugReport,
   onSignOut,
 }: MobileWebHamburgerMenuProps) {
-  const createActive = openSection === "create"
-  const analyticsActive = openSection === "analytics"
-  const communityActive = openSection === "community"
-  const accountActive = openSection === "account"
-  const supportActive = openSection === "support"
-
+  const createActive = openSection === MOBILE_WEB_HAMBURGER_CREATE_SECTION_ID
+  const supportActive = openSection === MOBILE_WEB_HAMBURGER_SUPPORT_SECTION_ID
   const createChildActive = CREATE_ENTRIES.some((entry) => isActive(entry.href))
-  const analyticsChildActive = isGroupActive([
-    "/analytics",
-    "/backtest",
-    "/calendar",
-    "/streaks",
-    "/achievements",
-    "/analyst",
-  ])
-  const communityChildActive = isGroupActive([
-    "/community",
-    "/trade-rooms",
-    "/leaderboard",
-    "/explore",
-    "/room/",
-  ])
-  const accountChildActive = isGroupActive([
-    "/settings",
-    "/notifications",
-    "/referrals",
-    "/affiliate",
-    "/payouts",
-  ])
   const supportChildActive = isGroupActive([
     "/help",
     "/privacy",
     "/terms",
     "/feature-requests",
   ])
+  const settingsActive =
+    isActive("/settings") || isGroupActive(["/settings"])
 
   return (
-    <nav aria-label="App" className="flex w-full flex-col gap-0.5">
+    <nav aria-label="App" className="flex w-full flex-col gap-0.5 pb-1">
       {header}
 
       <AccordionSection
-        id="create"
+        id={MOBILE_WEB_HAMBURGER_CREATE_SECTION_ID}
         label="Create"
         icon={CirclePlus}
         open={createActive}
@@ -211,61 +178,41 @@ export default function MobileWebHamburgerMenu({
         ))}
       </AccordionSection>
 
-      <IntentPrefetchLink
-        href="/trades"
-        data-tt-tour-target="dashboardTrades"
-        className={rowClass(isActive("/trades"))}
-        onClick={onNavigate}
-      >
-        <ArrowLeftRight className={ICON} aria-hidden />
-        Trades
-      </IntentPrefetchLink>
+      {navSections.map((section) => (
+        <AccordionSection
+          key={section.id}
+          id={section.id as MobileWebHamburgerSection}
+          label={section.label}
+          icon={section.icon}
+          open={openSection === section.id}
+          childActive={section.childActive}
+          onToggle={onToggleSection}
+        >
+          {section.items.map((item) => (
+            <IntentPrefetchLink
+              key={item.id}
+              href={item.href}
+              data-tt-tour-target={
+                item.href === "/community"
+                  ? "feedTradeRooms"
+                  : item.href === "/explore"
+                    ? "feedExplore"
+                    : item.href === "/trades"
+                      ? "dashboardTrades"
+                      : undefined
+              }
+              className={rowClass(item.active)}
+              onClick={onNavigate}
+            >
+              <item.icon className={ICON} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {item.proOnly ? <ProLockBadge /> : null}
+            </IntentPrefetchLink>
+          ))}
+        </AccordionSection>
+      ))}
 
-      <div className="mt-1 border-t border-border pt-1" role="presentation" />
-
-      <AccordionSection
-        id="analytics"
-        label="Analytics"
-        icon={BarChart3}
-        open={analyticsActive}
-        childActive={analyticsChildActive}
-        onToggle={onToggleSection}
-      >
-        {analyticsItems}
-      </AccordionSection>
-
-      <AccordionSection
-        id="community"
-        label="Community"
-        icon={Users}
-        open={communityActive}
-        childActive={communityChildActive}
-        onToggle={onToggleSection}
-      >
-        {communityLinks.map((item) => (
-          <IntentPrefetchLink
-            key={item.href}
-            href={item.href}
-            data-tt-tour-target={
-              item.href === "/community"
-                ? "feedTradeRooms"
-                : item.href === "/explore"
-                  ? "feedExplore"
-                  : undefined
-            }
-            className={rowClass(
-              item.href === "/community"
-                ? isActive(item.href) || pathname.startsWith("/room/")
-                : isActive(item.href)
-            )}
-            onClick={onNavigate}
-          >
-            {item.label}
-          </IntentPrefetchLink>
-        ))}
-      </AccordionSection>
-
-      <div className="mt-1 border-t border-border pt-1" role="presentation" />
+      <div className={DIVIDER} role="presentation" />
 
       <IntentPrefetchLink
         href="/"
@@ -277,67 +224,7 @@ export default function MobileWebHamburgerMenu({
       </IntentPrefetchLink>
 
       <AccordionSection
-        id="account"
-        label="Account"
-        icon={Settings}
-        open={accountActive}
-        childActive={accountChildActive}
-        onToggle={onToggleSection}
-      >
-        <IntentPrefetchLink
-          href="/settings#account"
-          className={rowClass(isGroupActive(["/settings"]))}
-          onClick={onNavigate}
-        >
-          Settings
-        </IntentPrefetchLink>
-        <IntentPrefetchLink
-          href={affiliateMenuItem.href}
-          className={rowClass(
-            isGroupActive([
-              "/affiliate",
-              "/affiliate/dashboard",
-              "/affiliate/payout-setup",
-              "/payouts",
-            ])
-          )}
-          onClick={onNavigate}
-        >
-          {affiliateMenuItem.label}
-        </IntentPrefetchLink>
-        <IntentPrefetchLink
-          href="/settings#subscription"
-          className={rowClass(false)}
-          onClick={onNavigate}
-        >
-          Billing / Subscription
-        </IntentPrefetchLink>
-        <button
-          type="button"
-          className={`${rowClass(isActive("/notifications"))} justify-between`}
-          onClick={onOpenNotifications}
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <Bell className={ICON} aria-hidden />
-            Notifications
-          </span>
-          {unreadCount > 0 ? (
-            <span className={`px-2 py-0.5 text-xs tabular-nums ${NAV_UNREAD_BADGE}`}>
-              {badgeText(unreadCount)}
-            </span>
-          ) : null}
-        </button>
-        <IntentPrefetchLink
-          href="/referrals"
-          className={rowClass(isActive("/referrals"))}
-          onClick={onNavigate}
-        >
-          Referrals
-        </IntentPrefetchLink>
-      </AccordionSection>
-
-      <AccordionSection
-        id="support"
+        id={MOBILE_WEB_HAMBURGER_SUPPORT_SECTION_ID}
         label="Support"
         icon={CircleHelp}
         open={supportActive}
@@ -399,16 +286,25 @@ export default function MobileWebHamburgerMenu({
         </IntentPrefetchLink>
       ) : null}
 
-      <div className="mt-1 border-t border-border pt-1.5">
-        <button
-          type="button"
-          className={`${ROW} text-sm text-red-400 hover:text-red-300`}
-          onClick={onSignOut}
-        >
-          <LogOut className={ICON} aria-hidden />
-          Sign Out
-        </button>
-      </div>
+      <div className={DIVIDER} role="presentation" />
+
+      <IntentPrefetchLink
+        href="/settings"
+        className={rowClass(settingsActive)}
+        onClick={onNavigate}
+      >
+        <Settings className={ICON} aria-hidden />
+        Settings
+      </IntentPrefetchLink>
+
+      <button
+        type="button"
+        className={`${ROW} text-[color:var(--tt-negative)] hover:opacity-90`}
+        onClick={onSignOut}
+      >
+        <LogOut className={ICON} aria-hidden />
+        Sign Out
+      </button>
     </nav>
   )
 }

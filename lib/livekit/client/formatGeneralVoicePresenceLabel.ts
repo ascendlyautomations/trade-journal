@@ -6,3 +6,10 @@ export function formatGeneralVoicePresenceLabel(
   if (connectedCount === 0) return "No one in voice"
   return connectedCount === 1 ? "1 in voice" : `${connectedCount} in voice`
 }
+
+/** Occupancy phrase for compact mobile Join Voice button label. */
+export function formatJoinVoiceOccupancySuffix(
+  connectedCount: number | null | undefined
+): string {
+  return formatGeneralVoicePresenceLabel(connectedCount) ?? "No one in voice"
+}

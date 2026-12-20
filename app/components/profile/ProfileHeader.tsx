@@ -11,7 +11,7 @@ import ProfileTradeRoomSection from "./ProfileTradeRoomSection"
 import ProfileVisitorModerationMenu from "./ProfileVisitorModerationMenu"
 import type { ProfileHeaderData } from "./profileTypes"
 import Link from "next/link"
-import { BarChart3 } from "lucide-react"
+import { BarChart3, Settings } from "lucide-react"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import EngagementShareButton from "@/app/components/EngagementShareButton"
 
@@ -226,6 +226,8 @@ export default function ProfileHeader({
                 <Link
                   href="/profile/insights"
                   prefetch={false}
+                  data-tt-tour-target="profileInsights"
+                  data-tt-tour-prefer="compact"
                   className="tt-profile-v2-insights-link shrink-0"
                   aria-label="Insights"
                 >
@@ -233,6 +235,17 @@ export default function ProfileHeader({
                   Insights
                 </Link>
               ) : null}
+              <Link
+                href="/settings"
+                prefetch={false}
+                data-tt-tour-target="profileSettings"
+                data-tt-tour-prefer="compact"
+                className="tt-profile-v2-btn-secondary tt-profile-v2-owner-action-btn inline-flex shrink-0 items-center justify-center"
+                aria-label="Settings"
+              >
+                <Settings className="h-4 w-4" aria-hidden />
+                <span className="sr-only">Settings</span>
+              </Link>
               <button
                 type="button"
                 onClick={onEditProfile}

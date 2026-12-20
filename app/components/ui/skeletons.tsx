@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
+import { AUTH_LOADING_PAGE_SURFACE_CLASS } from "@/lib/authenticatedLoadingShell"
+import { EXPLORE_V2_PANEL_CLASS } from "@/lib/exploreUi"
 import { UI_SKELETON_CARD } from "@/lib/uiPrimitiveStyles"
 import Skeleton from "./Skeleton"
 import { cn } from "./cn"
@@ -91,7 +93,12 @@ export function SkeletonComment({ className }: { className?: string }) {
 
 export function SkeletonLeaderboardRow({ className }: { className?: string }) {
   return (
-    <div className={cn("flex items-center gap-3 border-b border-white/10 py-3", className)}>
+    <div
+      className={cn(
+        "flex items-center gap-3 border-b border-[color:var(--tt-border)] py-3",
+        className
+      )}
+    >
       <Skeleton className="h-5 w-8 shrink-0" />
       <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2">
@@ -107,7 +114,12 @@ export function SkeletonLeaderboardRow({ className }: { className?: string }) {
 
 export function SkeletonMessage({ className }: { className?: string }) {
   return (
-    <div className={cn("rounded-xl bg-white/5 p-3", className)}>
+    <div
+      className={cn(
+        "rounded-xl bg-[color:var(--tt-surface-nested)] p-3",
+        className
+      )}
+    >
       <div className="mb-2 flex items-center gap-2">
         <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
         <Skeleton className="h-4 w-24" />
@@ -123,7 +135,7 @@ export function SkeletonNotificationRow({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3",
+        "flex items-start gap-3 rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-3",
         className
       )}
     >
@@ -278,7 +290,7 @@ function DashboardPulse({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-xl border border-white/10 bg-white/5",
+        "animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]",
         className
       )}
     />
@@ -290,9 +302,13 @@ export function SkeletonDashboardPage() {
   return (
     <div
       data-tt-dashboard-canvas=""
+      data-tt-dashboard-v2=""
       aria-busy="true"
       aria-label="Loading dashboard"
-      className="w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 text-white max-md:px-2 max-md:pb-2 max-md:pt-2 md:pb-10 md:pt-0"
+      className={cn(
+        AUTH_LOADING_PAGE_SURFACE_CLASS,
+        "max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 max-md:px-2 max-md:pb-2 max-md:pt-2 md:pb-10 md:pt-0"
+      )}
     >
       <div className={cn("tt-dash-workspace relative z-50", AUTH_PAGE_CONTAINER_CLASS)}>
         <DashboardPulse className="h-11 w-full" />
@@ -452,9 +468,9 @@ export function SkeletonAnalystPanel({ count = 4 }: { count?: number }) {
       aria-label="Loading AI analyst"
       className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6"
     >
-      <div className="max-h-[80vh] space-y-3 overflow-hidden rounded-xl border border-white/10 bg-white/5 p-4">
+      <div className="max-h-[80vh] space-y-3 overflow-hidden rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-4">
         {Array.from({ length: count }).map((_, i) => (
-          <SkeletonTradeCard key={i} className="border-white/10" />
+          <SkeletonTradeCard key={i} className="border-[color:var(--tt-border)]" />
         ))}
       </div>
       <SkeletonCard className="min-h-[400px]">
@@ -471,7 +487,7 @@ export function SkeletonAnalystPanel({ count = 4 }: { count?: number }) {
 
 export function SkeletonProfilePage() {
   return (
-    <div className="w-full text-gray-100">
+    <div className={cn("w-full", AUTH_LOADING_PAGE_SURFACE_CLASS)}>
       <div className={cn(AUTH_PAGE_CONTAINER_CLASS, "space-y-4 py-6 max-md:px-4")}>
         <SkeletonProfileHeader />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 md:gap-4">
@@ -479,7 +495,7 @@ export function SkeletonProfilePage() {
             <SkeletonStatsCard key={i} />
           ))}
         </div>
-        <div className="flex justify-around border-b border-white/10 pb-2 sm:justify-start sm:gap-6">
+        <div className="flex justify-around border-b border-[color:var(--tt-border)] pb-2 sm:justify-start sm:gap-6">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-5 w-16" />
           ))}
@@ -515,7 +531,7 @@ export function SkeletonFeedPage({ count = 3 }: { count?: number }) {
 
 export function SkeletonExplorePage() {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 backdrop-blur-md md:p-3">
+    <div className={cn(EXPLORE_V2_PANEL_CLASS, "p-2.5 md:p-3")}>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <SkeletonTraderCard key={i} />
@@ -586,6 +602,46 @@ export function SkeletonCommunityPage() {
         </div>
       </SkeletonCard>
     </div>
+  )
+}
+
+/** Trade Rooms V2 three-column workspace (rooms · channels · conversation). */
+export function SkeletonTradeRoomsV2Page() {
+  return (
+    <>
+      <div className="tt-trade-rooms-v2-rooms-column flex min-h-0 min-w-0 shrink-0 flex-col border-[color:var(--tt-border)] max-md:max-h-[min(50svh,280px)] max-md:border-b md:max-h-none md:border-r md:border-b-0">
+        <div className="tt-trade-rooms-v2-scroll min-h-0 flex-1 space-y-2 p-2">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-2 py-2">
+              <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+              <Skeleton className="h-4 min-w-0 flex-1 max-w-[140px]" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="tt-trade-rooms-v2-channels-column hidden min-h-0 shrink-0 flex-col border-[color:var(--tt-border)] md:flex md:border-r">
+        <div className="tt-trade-rooms-v2-scroll min-h-0 flex-1 space-y-2 p-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+      <div className="tt-trade-rooms-v2-conversation-column flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="hidden border-b border-[color:var(--tt-border)] px-4 py-3 md:block">
+          <Skeleton className="h-5 w-48" />
+        </div>
+        <div className="tt-trade-rooms-v2-message-stack min-h-0 flex-1 overflow-hidden p-4">
+          <div className="space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <SkeletonMessage key={i} />
+            ))}
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-[color:var(--tt-border)] p-3">
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
+      </div>
+    </>
   )
 }
 

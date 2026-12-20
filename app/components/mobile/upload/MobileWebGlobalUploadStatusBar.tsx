@@ -37,7 +37,7 @@ export default function MobileWebGlobalUploadStatusBar() {
   return (
     <>
       <div
-        className="fixed inset-x-0 top-[var(--app-header-offset)] z-[9996] border-b border-white/10 bg-[color:var(--tt-navbar,#0b1f3a)]/98 md:hidden"
+        className="fixed inset-x-0 top-[var(--app-header-offset)] z-[9996] border-b border-white/10 bg-[color:var(--tt-navbar,#0b1f3a)]/98 lg:hidden"
         data-tt-mobile-web-upload-bar=""
         role="status"
         aria-live="polite"

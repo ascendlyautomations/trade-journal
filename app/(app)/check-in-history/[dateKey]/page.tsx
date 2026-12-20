@@ -22,8 +22,8 @@ export default function CheckInDayPage() {
   )
 
   return (
-    <main className={`tt-psych-experience mx-auto max-w-2xl px-4 py-8 md:py-10 max-md:px-3 max-md:py-3 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
-      <div className="mb-6 max-md:hidden">
+    <main className={`tt-psych-experience mx-auto max-w-2xl px-4 py-8 lg:py-10 max-lg:px-3 max-lg:py-3 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}>
+      <div className="mb-6 max-lg:hidden">
         <Link
           href="/check-in-history"
           className="text-sm text-blue-400 hover:text-blue-300"
