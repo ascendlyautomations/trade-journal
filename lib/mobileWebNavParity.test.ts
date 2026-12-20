@@ -26,13 +26,13 @@ describe("mobile web navigation parity", () => {
     }
   })
 
-  it("includes journal scorecard and check-in history links", () => {
+  it("includes journal scorecard and omits check-in history from nav", () => {
     const sections = buildMobileWebNavSections(baseCtx)
     const journal = sections.find((s) => s.id === "journal")
     assert.ok(journal)
     const ids = journal.items.map((i) => i.id)
     assert.ok(ids.includes("scorecard"))
-    assert.ok(ids.includes("check-in-history"))
+    assert.equal(ids.includes("check-in-history"), false)
   })
 
   it("includes settings as a standalone hamburger destination", () => {

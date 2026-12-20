@@ -106,32 +106,12 @@
   }
 }
 
-html[data-tt-appearance="og"] [data-tt-analyst-v2].tt-analyst-v2-page {
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1e3a8a 45%,
-    #065f46 100%
-  );
-  color: #f3f4f6;
-}
-
 body:has([data-tt-analyst-v2]) :is(
   .pt-\[var\(--app-header-offset\)\],
   :has(> [data-tt-analyst-v2])
 ) {
   background-color: var(--tt-page);
   background-image: none;
-}
-
-html[data-tt-appearance="og"] body:has([data-tt-analyst-v2])
-  :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-analyst-v2])) {
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1e3a8a 45%,
-    #065f46 100%
-  );
 }
 
 [data-tt-analyst-v2] .tt-analyst-v2-header {
@@ -679,11 +659,6 @@ html[data-tt-appearance="light"]
 .tt-analyst-v2-mobile-sheet .tt-analyst-v2-main-inner {
   min-height: 0;
   height: 100%;
-}
-
-html[data-tt-appearance="og"] [data-tt-analyst-v2] .tt-analyst-v2-mobile-sheet {
-  background-color: #0f172a;
-  color: #f3f4f6;
 }
 
 body:has([data-tt-analyst-v2]) .tt-analyst-v2-progress-dialog {

@@ -11,30 +11,10 @@
   padding-top: 0.5rem;
 }
 
-html[data-tt-appearance="og"] [data-tt-streaks-v2].tt-streaks-v2-page {
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1e3a8a 45%,
-    #065f46 100%
-  );
-  color: #f3f4f6;
-}
-
 body:has([data-tt-streaks-v2])
   :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-streaks-v2])) {
   background-color: var(--tt-page);
   background-image: none;
-}
-
-html[data-tt-appearance="og"] body:has([data-tt-streaks-v2])
-  :is(.pt-\[var\(--app-header-offset\)\], :has(> [data-tt-streaks-v2])) {
-  background-image: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1e3a8a 45%,
-    #065f46 100%
-  );
 }
 
 [data-tt-streaks-v2] .tt-streaks-v2-stack {

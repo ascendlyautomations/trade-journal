@@ -7,6 +7,7 @@ import {
   buildCheckInDayDetail,
   formatCheckInDayProfitFactor,
   formatCheckInHistoryDayTitle,
+  formatCheckInHistoryTradeCountLabel,
 } from "@/lib/psychology/checkInHistory"
 import type { TraderDailyCheckIn } from "@/lib/dailyCheckIn/types"
 import type { PsychologyReportTrade } from "@/lib/psychology/reports/types"
@@ -82,23 +83,32 @@ export default function CheckInDayDetail({
     }
   }
 
+  const totalPnlClass =
+    detail.metrics.tradeCount === 0
+      ? ""
+      : detail.metrics.totalPnL > 0
+        ? "text-[color:var(--tt-positive)]"
+        : detail.metrics.totalPnL < 0
+          ? "text-[color:var(--tt-negative)]"
+          : ""
+
   return (
-    <div className="space-y-4" data-testid="checkInDay.detail">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-blue-200">
+    <div className="tt-psych-v2-page-stack min-w-0" data-testid="checkInDay.detail">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-lg font-semibold text-[color:var(--tt-text)] max-lg:hidden">
           {formatCheckInHistoryDayTitle(dateKey)}
         </h1>
         <button
           type="button"
           onClick={openEdit}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/10"
+          className="tt-psych-v2-link-btn"
         >
           Edit Check-In
         </button>
       </div>
 
-      <section className="rounded-xl border border-white/10 bg-white/5 p-4">
-        <h2 className="text-sm font-semibold text-white">Daily Check-In</h2>
+      <section className="tt-psych-v2-card">
+        <h2 className="tt-psych-v2-section-title">Daily Check-In</h2>
         {detail.checkIn ? (
           <>
             <MetricGrid
@@ -117,23 +127,32 @@ export default function CheckInDayDetail({
               ]}
             />
             {detail.checkIn.notes?.trim() ? (
-              <p className="mt-3 text-sm text-gray-400">{detail.checkIn.notes}</p>
+              <p className="mt-3 text-sm text-[color:var(--tt-text-secondary)]">
+                {detail.checkIn.notes}
+              </p>
             ) : null}
           </>
         ) : (
-          <p className="mt-2 text-sm text-gray-400">No check-in logged for this day.</p>
+          <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
+            No check-in logged for this day.
+          </p>
         )}
       </section>
 
-      <section className="rounded-xl border border-white/10 bg-white/5 p-4">
-        <h2 className="text-sm font-semibold text-white">Trading Performance</h2>
+      <section className="tt-psych-v2-card">
+        <h2 className="tt-psych-v2-section-title">Trading Performance</h2>
         {detail.trades.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-400">No trades on this day.</p>
+          <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">
+            No trades on this day.
+          </p>
         ) : (
           <MetricGrid
             rows={[
-              ["P&L", formatPsychologyMoney(detail.metrics.totalPnL)],
-              ["Trades", String(detail.metrics.tradeCount)],
+              ["P&L", formatPsychologyMoney(detail.metrics.totalPnL), totalPnlClass],
+              [
+                "Trades",
+                formatCheckInHistoryTradeCountLabel(detail.metrics.tradeCount),
+              ],
               ["Win Rate", formatPsychologyWinRate(detail.metrics.winRate)],
               ["Avg Trade", formatPsychologyMoney(detail.metrics.averagePnL ?? 0)],
               ["Profit Factor", formatCheckInDayProfitFactor(detail.metrics)],
@@ -142,30 +161,34 @@ export default function CheckInDayDetail({
         )}
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-white">Trades</h2>
+      <section className="min-w-0 space-y-2">
+        <h2 className="tt-psych-v2-section-title">Trades</h2>
         {detail.trades.length === 0 ? (
-          <p className="text-sm text-gray-500">No trades to show.</p>
+          <p className="text-sm text-[color:var(--tt-text-muted)]">No trades to show.</p>
         ) : (
           detail.trades.map((trade) => (
             <Link
               key={trade.id}
               href={`/trade/${trade.id}`}
-              className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 hover:bg-white/[0.07]"
+              className="tt-psych-v2-card tt-psych-v2-card--nested flex items-center justify-between px-4 py-3 no-underline"
             >
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-[color:var(--tt-text)]">
                   {trade.mode ?? "Trade"}
                 </p>
-                <p className="text-xs text-gray-500">{trade.account_type ?? "—"}</p>
+                <p className="text-xs text-[color:var(--tt-text-muted)]">
+                  {trade.account_type ?? "—"}
+                </p>
               </div>
               <p
                 className={`text-sm font-semibold tabular-nums ${
                   trade.pnl == null
-                    ? "text-gray-400"
-                    : trade.pnl >= 0
-                      ? "text-emerald-400"
-                      : "text-red-400"
+                    ? "text-[color:var(--tt-text-muted)]"
+                    : trade.pnl > 0
+                      ? "text-[color:var(--tt-positive)]"
+                      : trade.pnl < 0
+                        ? "text-[color:var(--tt-negative)]"
+                        : "text-[color:var(--tt-text)]"
                 }`}
               >
                 {formatOptionalPsychologyMoney(trade.pnl) ?? "—"}
@@ -193,13 +216,17 @@ export default function CheckInDayDetail({
   )
 }
 
-function MetricGrid({ rows }: { rows: [string, string][] }) {
+function MetricGrid({
+  rows,
+}: {
+  rows: [string, string, string?][]
+}) {
   return (
-    <div className="mt-3 grid grid-cols-2 gap-3">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <p className="text-[10px] uppercase text-gray-500">{label}</p>
-          <p className="text-sm font-semibold text-white">{value}</p>
+    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {rows.map(([label, value, valueClassName = ""]) => (
+        <div key={label} className="tt-psych-v2-metric-tile">
+          <p className="tt-psych-v2-metric-label">{label}</p>
+          <p className={`tt-psych-v2-metric-value ${valueClassName}`}>{value}</p>
         </div>
       ))}
     </div>

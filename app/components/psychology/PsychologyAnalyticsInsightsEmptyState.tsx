@@ -1,10 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import {
-  buildPostUnlockInsightGapMessages,
-  PSYCHOLOGY_UNLOCK_OVERVIEW_COPY,
-} from "@/lib/psychology/psychologyProgressMessaging"
+import { buildPostUnlockInsightGapMessages } from "@/lib/psychology/psychologyProgressMessaging"
 import {
   displayCheckInDayCountForGate,
   displayTradeCountForGate,
@@ -49,29 +46,16 @@ export default function PsychologyAnalyticsInsightsEmptyState({
       </div>
 
       {gateActive ? (
-        <>
-          <p className="mt-1 text-sm text-[color:var(--tt-text-secondary)]">
-            {PSYCHOLOGY_UNLOCK_OVERVIEW_COPY}
+        <div className="tt-psych-v2-insights-locked-compact" data-testid="psychologyAnalytics.insights.locked">
+          <p className="m-0 text-xs leading-relaxed text-[color:var(--tt-text-secondary)]">
+            Complete the requirements above to unlock personalized insight cards.
           </p>
-          <ul className="mt-3 space-y-2 text-sm text-[color:var(--tt-text-muted)]">
-            <li className="tabular-nums">
-              Log daily check-ins on{" "}
-              <strong className="font-semibold text-[color:var(--tt-text)]">
-                {PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-              </strong>{" "}
-              trading days ({displayCheckInDayCountForGate(unlock)}/
-              {PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT} in history).
-            </li>
-            <li className="tabular-nums">
-              Record{" "}
-              <strong className="font-semibold text-[color:var(--tt-text)]">
-                {PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-              </strong>{" "}
-              qualifying trades in this scope ({displayTradeCountForGate(unlock)}/
-              {PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}).
-            </li>
-          </ul>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <p className="m-0 mt-2 text-xs tabular-nums text-[color:var(--tt-text-muted)]">
+            {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}{" "}
+            journal days · {displayTradeCountForGate(unlock)}/
+            {PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT} scoped trades
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/check-in-history" className="tt-psych-v2-link-btn">
               Check-in history
             </Link>
@@ -79,7 +63,7 @@ export default function PsychologyAnalyticsInsightsEmptyState({
               Log trades
             </Link>
           </div>
-        </>
+        </div>
       ) : (
         <>
           <p className="mt-1 text-sm text-[color:var(--tt-text-secondary)]">
