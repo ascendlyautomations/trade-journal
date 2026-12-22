@@ -16,21 +16,15 @@ export async function resolveAffiliateUserIdFromCode(
 
   const { data: affiliateRow } = await admin
     .from("affiliates")
-    .select("user_id")
-    .eq("code", code)
+    .select("user_id, is_active")
+    .ilike("code", code)
     .maybeSingle()
 
-  if (affiliateRow?.user_id) {
-    return String(affiliateRow.user_id)
+  if (!affiliateRow?.user_id || affiliateRow.is_active === false) {
+    return null
   }
 
-  const { data: profileRow } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("referral_code", code)
-    .maybeSingle()
-
-  return profileRow?.id != null ? String(profileRow.id) : null
+  return String(affiliateRow.user_id)
 }
 
 /** One notification per affiliate + referred user pair (deduped by unique index). */

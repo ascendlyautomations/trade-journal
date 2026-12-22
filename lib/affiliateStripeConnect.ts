@@ -4,6 +4,7 @@ import type Stripe from "stripe"
 export const AFFILIATE_CONNECT_SELECT = [
   "id",
   "code",
+  "is_active",
   "stripe_connected_account_id",
   "stripe_onboarding_complete",
   "stripe_details_submitted",
@@ -16,6 +17,7 @@ export const AFFILIATE_CONNECT_SELECT = [
 export type AffiliateConnectRow = {
   id: string
   code: string | null
+  is_active: boolean | null
   stripe_connected_account_id: string | null
   stripe_onboarding_complete: boolean
   stripe_details_submitted: boolean
@@ -29,6 +31,7 @@ export function parseAffiliateConnectRow(raw: Record<string, unknown>): Affiliat
   return {
     id: String(raw.id ?? ""),
     code: raw.code != null ? String(raw.code) : null,
+    is_active: raw.is_active == null ? null : Boolean(raw.is_active),
     stripe_connected_account_id:
       raw.stripe_connected_account_id != null ? String(raw.stripe_connected_account_id) : null,
     stripe_onboarding_complete: Boolean(raw.stripe_onboarding_complete),

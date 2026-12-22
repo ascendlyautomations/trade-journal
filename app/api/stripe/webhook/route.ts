@@ -19,6 +19,8 @@ import {
   createAffiliateCommissionNotification,
   createAffiliateReferralNotification,
 } from "@/lib/server/affiliateReferralNotifications"
+import { resolveApprovedAffiliateByCode } from "@/lib/affiliateEligibility"
+import { applyAffiliateCommissionReversalForRefund } from "@/lib/server/affiliateCommissionReversalHandler"
 import { resolveTraxProBillingIntervalFromStripePriceId } from "@/lib/traxProBillingPlans.server"
 import { mirrorBillingAccountsStripeCustomerId } from "@/lib/profileSplitMirrorWrites"
 import { enableAllAccountsForTradeEntry } from "@/lib/enableAllAccountsForTradeEntry"
@@ -878,38 +880,41 @@ export async function POST(req: Request) {
           { referral_code_eq: referredBy }
         )
 
-        const { data: referrer, error: refError } = await supabase
+        const affiliateReferrer = await resolveApprovedAffiliateByCode(
+          supabase,
+          referredBy
+        )
+
+        if (!affiliateReferrer?.user_id) {
+          console.log(
+            "[invoice.paid][AFFILIATE TEMP] BRANCH EXIT: no approved affiliate for code",
+            { referredBy }
+          )
+          return new Response("OK", { status: 200 })
+        }
+
+        const { data: earningsProfile, error: refError } = await supabase
           .from("profiles")
-          .select("id, referral_earnings")
-          .eq("referral_code", referredBy)
+          .select("referral_earnings")
+          .eq("id", affiliateReferrer.user_id)
           .maybeSingle()
 
+        const referrer = {
+          id: affiliateReferrer.user_id,
+          referral_earnings: earningsProfile?.referral_earnings ?? null,
+        }
+
         console.log(
-          "[invoice.paid][AFFILIATE TEMP] AFTER referrer lookup",
+          "[invoice.paid][AFFILIATE TEMP] AFTER approved affiliate lookup",
           {
             referral_code_eq: referredBy,
-            referrerFound: Boolean(referrer?.id),
-            referrerId: referrer?.id ?? null,
-            referrer_referral_earnings: referrer?.referral_earnings ?? null,
-            error: refError
-              ? {
-                  message: refError.message,
-                  code: refError.code,
-                  details: refError.details,
-                  hint: refError.hint,
-                }
-              : null,
+            referrerId: referrer.id,
+            error: refError?.message ?? null,
           }
         )
 
-        if (refError || !referrer?.id) {
-          console.log(
-            "[invoice.paid][AFFILIATE TEMP] BRANCH EXIT: referrer NOT found",
-            { referredBy, refError: refError?.message ?? null }
-          )
-          console.error("[invoice.paid] referrer not found", refError, {
-            referredBy,
-          })
+        if (refError) {
+          console.error("[invoice.paid] referrer earnings lookup", refError)
           return new Response("OK", { status: 200 })
         }
 
@@ -1189,6 +1194,49 @@ export async function POST(req: Request) {
           stack: err instanceof Error ? err.stack : null,
         })
         console.error("[invoice.paid] handler error:", err)
+      }
+    }
+
+    // ======================================================
+    // CHARGE REFUNDED → affiliate commission clawback (idempotent)
+    // ======================================================
+    if (event.type === "charge.refunded") {
+      try {
+        const charge = event.data.object as Stripe.Charge & {
+          invoice?: string | Stripe.Invoice | null
+        }
+        const invoiceRef = charge.invoice
+        const invoiceId =
+          typeof invoiceRef === "string"
+            ? invoiceRef
+            : invoiceRef != null && typeof invoiceRef === "object" && "id" in invoiceRef
+              ? invoiceRef.id ?? null
+              : null
+        if (invoiceId) {
+          const result = await applyAffiliateCommissionReversalForRefund(
+            supabase,
+            {
+              stripeEventId: event.id,
+              stripeInvoiceId: invoiceId,
+              stripeRefundId:
+                charge.refunds?.data?.[0]?.id != null
+                  ? String(charge.refunds.data[0].id)
+                  : null,
+              refundAmountCents: charge.amount_refunded ?? 0,
+              reason: "charge.refunded",
+            }
+          )
+          if (
+            !result.ok &&
+            result.skipped === "adjustments_table_missing"
+          ) {
+            console.warn(
+              "[charge.refunded] referral_commission_adjustments not migrated yet"
+            )
+          }
+        }
+      } catch (err) {
+        console.error("[charge.refunded] affiliate reversal error:", err)
       }
     }
 
