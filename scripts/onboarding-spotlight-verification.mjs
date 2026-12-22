@@ -74,7 +74,7 @@ if (!empty?.email || !empty?.password) {
 }
 
 const auth = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-const { data, error } = await auth.signInWithPassword({
+const { data, error } = await auth.auth.signInWithPassword({
   email: empty.email,
   password: empty.password,
 })
@@ -172,6 +172,7 @@ async function waitForTargetVisible(page, targetId, timeout = 45000) {
 }
 
 async function waitDashboardReady(page) {
+  page.setDefaultTimeout(120000)
   await page.goto(`${base}/dashboard`, { waitUntil: "domcontentloaded", timeout: 120000 })
   if (page.url().includes("/onboarding")) {
     await page.goto(`${base}/dashboard`, { waitUntil: "domcontentloaded" })

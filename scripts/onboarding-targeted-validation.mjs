@@ -99,7 +99,7 @@ async function installSession(context, tourPrime) {
       if (prime === "dismissed") {
         localStorage.setItem(
           `tt.contextualTour.dismissed:${uid}`,
-          JSON.stringify({ dashboard: 2 })
+          JSON.stringify({ dashboard: 3 })
         )
         localStorage.removeItem(`tt.contextualTour.awaitingInvite:${uid}`)
       }

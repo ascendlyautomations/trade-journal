@@ -26,9 +26,9 @@ export const WALKTHROUGH_STEP_COUNT = WALKTHROUGH_STEP_TITLE_PATTERNS.length
 /** Steps that must resolve a spotlight with usable geometry (0-based catalog index). */
 export const WALKTHROUGH_SPOTLIGHT_CHECKS = [
   { index: 2, target: "desktopNavDashboard", minWidth: 20, minHeight: 20 },
-  { index: 4, target: "desktopNavTrades", minWidth: 20, minHeight: 20 },
-  { index: 6, target: "desktopNavPsychologyAnalytics", minWidth: 20, minHeight: 20 },
-  { index: 12, target: "desktopNavCreate", minWidth: 20, minHeight: 20 },
+  { index: 3, target: "desktopNavTrades", minWidth: 20, minHeight: 20 },
+  { index: 5, target: "desktopNavPsychologyAnalytics", minWidth: 20, minHeight: 20 },
+  { index: 11, target: "desktopNavCreate", minWidth: 20, minHeight: 20 },
 ]
 
 /** Index of dashboard Getting Started spotlight step. */
