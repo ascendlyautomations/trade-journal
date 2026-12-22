@@ -19,24 +19,28 @@
   }
 
   describe("CONTEXTUAL_TOUR_DASHBOARD web catalog", () => {
-    it("is web-first (~16 steps) with finish + trading rules prompt", () => {
+    it("matches manual-review sequence (17 steps, rules then finish)", () => {
       const src = fs.readFileSync(CATALOG_SRC, "utf8")
-      assert.equal(countWalkthroughSteps(src), 16)
-      assert.ok(src.includes('version: 2'))
+      assert.equal(countWalkthroughSteps(src), 17)
+      assert.ok(src.includes('version: 3'))
       assert.ok(src.includes('role: "tradingRulesPrompt"'))
       assert.ok(src.includes('role: "finish"'))
-      assert.ok(src.includes("desktopNavTrades"))
-      assert.ok(src.includes("Welcome to TradeTraxs"))
-      assert.ok(!src.includes('role: "sectionContinue"'))
+      assert.ok(src.includes("You're All Set"))
+      assert.ok(!src.includes("Filter Your Performance"))
+      assert.ok(!src.includes("dashboardAccountAndDates"))
+      assert.ok(!src.includes("desktopNavBacktest"))
     })
 
-    it("introduces major product areas without legacy main-tab-only detours", () => {
+    it("highlights sidebar navigation for dashboard and social tools", () => {
       const src = fs.readFileSync(CATALOG_SRC, "utf8")
-      assert.ok(src.includes("desktopNavPsychologyAnalytics"))
-      assert.ok(src.includes("desktopNavBacktest"))
+      const finishIdx = src.indexOf('role: "finish"')
+      const rulesIdx = src.indexOf('role: "tradingRulesPrompt"')
+      assert.ok(rulesIdx >= 0 && finishIdx > rulesIdx)
+      assert.ok(src.includes("desktopNavDashboard"))
+      assert.ok(src.includes("desktopNavTradeRooms"))
+      assert.ok(src.includes("desktopNavExpenseTracker"))
+      assert.ok(src.includes("desktopNavPsychologyCoach"))
       assert.ok(src.includes("settingsAppearance"))
-      assert.ok(!src.includes("profileInsights"))
-      assert.ok(!src.includes("payoutsHistory"))
     })
   })
 })()

@@ -1,38 +1,38 @@
 /**
- * Keep in sync with lib/contextualTour/catalog.ts walkthroughSteps (16 steps).
+ * Keep in sync with lib/contextualTour/catalog.ts walkthroughSteps (17 steps).
  */
 export const WALKTHROUGH_STEP_TITLE_PATTERNS = [
   /welcome to tradetraxs/i,
-  /your dashboard/i,
-  /filter your performance/i,
   /getting started/i,
+  /your dashboard/i,
   /your trading journal/i,
   /trading discipline/i,
   /trading psychology/i,
-  /prop firm management/i,
-  /ai-powered trading/i,
-  /backtesting/i,
-  /trading community/i,
-  /create anything/i,
+  /^feed$/i,
+  /your profile/i,
   /^messages$/i,
-  /make it yours/i,
-  /you're ready to trade smarter/i,
+  /trade rooms/i,
+  /expense tracker/i,
+  /psychology coach/i,
+  /create anything/i,
+  /^settings$/i,
+  /^appearance$/i,
   /trading rules/i,
+  /you're all set/i,
 ]
 
 export const WALKTHROUGH_STEP_COUNT = WALKTHROUGH_STEP_TITLE_PATTERNS.length
 
 /** Steps that must resolve a spotlight with usable geometry (0-based catalog index). */
 export const WALKTHROUGH_SPOTLIGHT_CHECKS = [
-  { index: 2, target: "dashboardAccountAndDates", minWidth: 24, minHeight: 24 },
-  { index: 3, target: "dashboardGettingStarted", minWidth: 24, minHeight: 24 },
+  { index: 2, target: "desktopNavDashboard", minWidth: 20, minHeight: 20 },
   { index: 4, target: "desktopNavTrades", minWidth: 20, minHeight: 20 },
   { index: 6, target: "desktopNavPsychologyAnalytics", minWidth: 20, minHeight: 20 },
-  { index: 11, target: "desktopNavCreate", minWidth: 20, minHeight: 20 },
+  { index: 12, target: "desktopNavCreate", minWidth: 20, minHeight: 20 },
 ]
 
 /** Index of dashboard Getting Started spotlight step. */
-export const GETTING_STARTED_STEP_INDEX = 3
+export const GETTING_STARTED_STEP_INDEX = 1
 
 /**
  * Advance contextual tour until step index (inclusive), clicking Next between steps.
@@ -47,7 +47,11 @@ export async function advanceTourToStep(page, targetIndex) {
       .filter({ hasText: WALKTHROUGH_STEP_TITLE_PATTERNS[i] })
       .waitFor({ timeout: 90000 })
     if (i === targetIndex) break
-    await page.getByRole("button", { name: /^next$/i }).click()
+    if (i === 15) {
+      await page.getByRole("button", { name: /maybe later/i }).click()
+    } else {
+      await page.getByRole("button", { name: /^next$/i }).click()
+    }
     await page.waitForTimeout(1200)
   }
 }
@@ -68,7 +72,7 @@ export async function waitTourSpotlightForTarget(page, target, { minWidth = 20, 
 }
 
 /**
- * Walk all informational steps; handles final trading-rules prompt.
+ * Walk all informational steps; handles trading-rules prompt then finish card.
  */
 export async function walkFullTour(page) {
   for (let i = 0; i < WALKTHROUGH_STEP_COUNT; i++) {
@@ -78,13 +82,12 @@ export async function walkFullTour(page) {
       .waitFor({ timeout: 90000 })
     const isLast = i === WALKTHROUGH_STEP_COUNT - 1
     if (isLast) {
-      const later = page.getByRole("button", { name: /maybe later|not now|skip/i })
-      await later.first().click({ timeout: 15000 })
+      await page.getByRole("button", { name: /^finish$/i }).click()
       await page.waitForTimeout(800)
       break
     }
-    if (i === WALKTHROUGH_STEP_COUNT - 2) {
-      await page.getByRole("button", { name: /^finish$/i }).click()
+    if (i === 15) {
+      await page.getByRole("button", { name: /maybe later/i }).click()
     } else {
       await page.getByRole("button", { name: /^next$/i }).click()
     }

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Per-step walkthrough spotlight verification (desktop + mobile).
- * Requires staging fixtures + localhost:3000 (or ONBOARDING_VALIDATION_BASE_URL).
  */
 import { resolve, dirname } from "node:path"
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs"
@@ -18,37 +17,41 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const OUT = resolve(__dirname, "../docs/validation-screenshots/onboarding-v2-spotlight")
 mkdirSync(OUT, { recursive: true })
 
-/** 0-based catalog indices; `null` target = narration-only (ring optional). */
 const DESKTOP_STEP_TARGETS = [
   null,
-  "dashboardPerformance",
-  "dashboardAccountAndDates",
   "dashboardGettingStarted",
+  "desktopNavDashboard",
   "desktopNavTrades",
   "desktopNavScorecard",
   "desktopNavPsychologyAnalytics",
-  "desktopNavPropFirm",
-  "desktopNavAnalyst",
-  "desktopNavBacktest",
   "desktopNavFeed",
-  "desktopNavCreate",
+  "desktopNavProfile",
   "desktopNavMessages",
+  "desktopNavTradeRooms",
+  "desktopNavExpenseTracker",
+  "desktopNavPsychologyCoach",
+  "desktopNavCreate",
+  "desktopNavSettings",
   "settingsAppearance",
   null,
   null,
 ]
 
 const MOBILE_STEP_TARGETS = [
-  ...DESKTOP_STEP_TARGETS.slice(0, 4),
+  null,
+  "dashboardGettingStarted",
+  "desktopNavDashboard",
   "desktopNavTrades",
   "desktopNavScorecard",
   "desktopNavPsychologyAnalytics",
-  "desktopNavPropFirm",
-  "desktopNavAnalyst",
-  "desktopNavBacktest",
   "mainTabFeed",
-  "mainTabCreate",
+  "mainTabProfile",
   "mainTabMessages",
+  "desktopNavTradeRooms",
+  "desktopNavExpenseTracker",
+  "desktopNavPsychologyCoach",
+  "mainTabCreate",
+  "desktopNavSettings",
   "settingsAppearance",
   null,
   null,
@@ -71,7 +74,7 @@ if (!empty?.email || !empty?.password) {
 }
 
 const auth = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
-const { data, error } = await auth.auth.signInWithPassword({
+const { data, error } = await auth.signInWithPassword({
   email: empty.email,
   password: empty.password,
 })
@@ -175,7 +178,7 @@ async function waitDashboardReady(page) {
   }
   await page.waitForFunction(
     () => {
-      const el = document.querySelector('[data-tt-tour-target="dashboardPerformance"]')
+      const el = document.querySelector('[data-tt-tour-target="desktopNavDashboard"]')
       if (!el) return false
       const r = el.getBoundingClientRect()
       return r.width > 2 && r.height > 2
@@ -206,7 +209,10 @@ async function runShellVerification(page, shell, targets, appearance) {
       .filter({ hasText: WALKTHROUGH_STEP_TITLE_PATTERNS[i] })
       .waitFor({ timeout: 90000 })
     const targetId = targets[i]
-    if (targetId) {
+    const narrationOnly =
+      targetId == null ||
+      (i === 1 && shell === "desktop") // GS may be narration-only when complete
+    if (targetId && !narrationOnly) {
       await waitForTargetVisible(page, targetId).catch(() => {})
       for (let attempt = 0; attempt < 20; attempt++) {
         const m = await measureStep(page, targetId)
@@ -214,11 +220,11 @@ async function runShellVerification(page, shell, targets, appearance) {
         await page.waitForTimeout(250)
       }
     } else {
-      await page.waitForTimeout(400)
+      await page.waitForTimeout(300)
     }
     const metrics = await measureStep(page, targetId)
     const ok =
-      targetId == null
+      targetId == null || narrationOnly
         ? Boolean(await page.locator("#tt-contextual-tour-title").isVisible())
         : metrics.target &&
           metrics.ring &&
@@ -230,9 +236,8 @@ async function runShellVerification(page, shell, targets, appearance) {
       fullPage: false,
     })
     if (i >= WALKTHROUGH_STEP_COUNT - 1) break
-    const finishStep = i === 14
-    if (finishStep) {
-      await page.getByRole("button", { name: /^finish$/i }).click()
+    if (i === 15) {
+      await page.getByRole("button", { name: /maybe later/i }).click()
     } else {
       await page.getByRole("button", { name: /^next$/i }).click()
     }

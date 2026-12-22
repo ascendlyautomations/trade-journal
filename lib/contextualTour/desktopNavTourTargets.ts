@@ -16,6 +16,7 @@ const DESKTOP_NAV_TOUR_TARGETS: Readonly<Record<string, ContextualTourTargetId>>
     "psychology-coach": "desktopNavPsychologyCoach",
     backtest: "desktopNavBacktest",
     feed: "desktopNavFeed",
+    "profile-community": "desktopNavProfile",
     messages: "desktopNavMessages",
     community: "desktopNavTradeRooms",
     explore: "desktopNavExplore",
@@ -34,6 +35,7 @@ export function isDesktopSidebarTourTarget(target: ContextualTourTargetId): bool
 const TOUR_TARGET_NAV_ITEM_ID: Readonly<Partial<Record<ContextualTourTargetId, string>>> =
   {
     desktopNavDashboard: "dashboard",
+    desktopNavProfile: "profile-community",
     desktopNavTrades: "trades",
     desktopNavCalendar: "calendar",
     desktopNavScorecard: "scorecard",
