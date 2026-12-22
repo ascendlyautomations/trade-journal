@@ -258,7 +258,11 @@ export const MOBILE_WEB_PAGE_HEADERS: Record<
   "/check-in-history": { title: "Check-In History", backHref: "/dashboard" },
   "/vault": { title: "Vault", backHref: "/dashboard" },
   "/referrals": { title: "Referrals", backHref: "/dashboard" },
-  "/affiliate": { title: "Affiliate", backHref: "/dashboard" },
+  "/affiliate": { title: "Affiliate Dashboard", backHref: "/dashboard" },
+  "/affiliate/dashboard": {
+    title: "Affiliate Dashboard",
+    backHref: "/dashboard",
+  },
   "/help": { title: "Help Center", backHref: "/dashboard" },
   "/suggestions": { title: "Suggestions", backHref: "/dashboard" },
   "/import": { title: "Import CSV", backHref: "/trades" },
@@ -305,7 +309,7 @@ export function resolveMobileWebPageHeader(
     return { title: "Check-In", backHref: "/check-in-history" }
   }
   if (pathname.startsWith("/affiliate/")) {
-    return { title: "Affiliate", backHref: "/dashboard" }
+    return { title: "Affiliate Dashboard", backHref: "/dashboard" }
   }
   if (pathname.startsWith("/help/")) {
     return { title: "Help Center", backHref: "/dashboard" }

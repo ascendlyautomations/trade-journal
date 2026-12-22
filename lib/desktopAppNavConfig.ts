@@ -9,6 +9,7 @@ import {
   ChartLine,
   Compass,
   Flame,
+  Gift,
   History,
   LayoutDashboard,
   ListChecks,
@@ -135,7 +136,7 @@ const tradingToolsItems: DesktopNavItem[] = [
   },
   {
     id: "payouts",
-    label: "Trading Payouts",
+    label: "Withdrawals",
     href: "/withdrawals",
     icon: Banknote,
     matchPrefixes: ["/withdrawals"],
@@ -145,6 +146,7 @@ const tradingToolsItems: DesktopNavItem[] = [
     label: "Expense Tracker",
     href: "/prop-firm-expenses",
     icon: ReceiptText,
+    proOnly: true,
     matchPrefixes: ["/prop-firm-expenses"],
   },
   {
@@ -194,6 +196,13 @@ const progressItems: DesktopNavItem[] = [
     href: "/streaks",
     icon: Flame,
     matchPrefixes: ["/streaks"],
+  },
+  {
+    id: "affiliate-dashboard",
+    label: "Affiliate Dashboard",
+    href: "/affiliate/dashboard",
+    icon: Gift,
+    matchPrefixes: ["/affiliate", "/payouts"],
   },
 ]
 

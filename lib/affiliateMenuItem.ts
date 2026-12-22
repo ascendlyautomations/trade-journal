@@ -1,15 +1,11 @@
 export type AffiliateMenuItem = {
   label: string
-  href: "/affiliate" | "/affiliate/dashboard"
+  href: "/affiliate/dashboard"
 }
 
+/** Settings and legacy chrome: always land on the in-app dashboard. */
 export function resolveAffiliateMenuItem(
-  referralCode: string | null | undefined
+  _referralCode?: string | null | undefined
 ): AffiliateMenuItem {
-  const affiliateReferralCode =
-    referralCode != null ? String(referralCode).trim() : ""
-  const hasAffiliateAccess = affiliateReferralCode.length > 0
-  return hasAffiliateAccess
-    ? { label: "Affiliate Dashboard", href: "/affiliate/dashboard" }
-    : { label: "Become an Affiliate", href: "/affiliate" }
+  return { label: "Affiliate Dashboard", href: "/affiliate/dashboard" }
 }

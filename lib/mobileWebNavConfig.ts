@@ -111,16 +111,6 @@ function mobileAccountExtensionItems(
       active: false,
     },
     {
-      id: "affiliate",
-      label: ctx.affiliateMenuItem.label,
-      href: ctx.affiliateMenuItem.href,
-      icon: Gift,
-      active:
-        path.startsWith("/affiliate") ||
-        path === "/payouts" ||
-        path.startsWith("/payouts/"),
-    },
-    {
       id: "referrals",
       label: "Referrals",
       href: "/referrals",
@@ -198,7 +188,6 @@ export function collectDesktopSidebarDestinationHrefs(
     }
   }
   hrefs.add("/settings")
-  hrefs.add(ctx.affiliateMenuItem.href)
   hrefs.add("/referrals")
   return [...hrefs].sort()
 }
