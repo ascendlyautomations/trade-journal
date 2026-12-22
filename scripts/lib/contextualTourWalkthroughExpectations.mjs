@@ -14,7 +14,7 @@ export const WALKTHROUGH_STEP_TITLE_PATTERNS = [
   /backtesting/i,
   /trading community/i,
   /create anything/i,
-  /messages & profile/i,
+  /^messages$/i,
   /make it yours/i,
   /you're ready to trade smarter/i,
   /trading rules/i,
@@ -83,7 +83,11 @@ export async function walkFullTour(page) {
       await page.waitForTimeout(800)
       break
     }
-    await page.getByRole("button", { name: /^next$/i }).click()
+    if (i === WALKTHROUGH_STEP_COUNT - 2) {
+      await page.getByRole("button", { name: /^finish$/i }).click()
+    } else {
+      await page.getByRole("button", { name: /^next$/i }).click()
+    }
     await page.waitForTimeout(1200)
   }
 }

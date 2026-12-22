@@ -79,10 +79,7 @@ function TourStepActions({
         type="button"
         data-tt-tour-primary
         className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-semibold transition"
-        onClick={() => {
-          if (isClassicFinish) tour.finish()
-          else tour.next()
-        }}
+        onClick={() => tour.next()}
       >
         {primaryLabel}
       </button>

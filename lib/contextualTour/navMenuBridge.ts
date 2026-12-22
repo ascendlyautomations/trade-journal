@@ -41,18 +41,20 @@ export function dispatchContextualTourNavMenu(
 }
 
 export function prepareTourNavForTarget(target: ContextualTourTargetId): void {
+  const mobile = shouldUseMobileWebNavPrep()
+
   if (typeof window !== "undefined") {
     if (
       target === "mainTabHome" ||
-      target === "dashboardGettingStarted" ||
       target === "dashboardPerformance" ||
       target === "dashboardAccountAndDates"
     ) {
       window.scrollTo({ top: 0, behavior: "auto" })
     }
+    if (target === "dashboardGettingStarted" && mobile) {
+      dispatchContextualTourNavMenu({ menu: "more", openMobileNav: true })
+    }
   }
-
-  const mobile = shouldUseMobileWebNavPrep()
 
   if (isDesktopSidebarTourTarget(target)) {
     if (mobile) {

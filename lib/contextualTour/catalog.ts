@@ -106,9 +106,9 @@ const walkthroughSteps: ContextualTourStep[] = [
   {
     target: "desktopNavMessages",
     mobileTarget: "mainTabMessages",
-    title: "Messages & Profile",
+    title: "Messages",
     message:
-      "Direct messages and Trade Room chats stay in Messages. Your public profile and settings are always one click away in the sidebar footer or profile tab.",
+      "Direct messages and Trade Room chats live here. Your profile and settings stay in the sidebar footer on desktop or the Profile tab on mobile.",
     surface: "dashboard",
   },
   {

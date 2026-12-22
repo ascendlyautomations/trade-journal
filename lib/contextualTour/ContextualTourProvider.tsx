@@ -297,12 +297,9 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
   const next = useCallback(() => {
     const step = definition.steps[stepIndex]
     if (!step) return
-    if (stepRole(step) === "finish") {
-      finish()
-      return
-    }
+    if (stepRole(step) === "tradingRulesPrompt") return
     advance()
-  }, [advance, definition.steps, finish, stepIndex])
+  }, [advance, definition.steps, stepIndex])
 
   const back = useCallback(() => {
     const prevIndex = Math.max(0, stepIndex - 1)
@@ -361,7 +358,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       return
     }
 
-    prepareTourNavForTarget(targetId!)
+    if (targetId) prepareTourNavForTarget(targetId)
 
     if (!targetId) {
       setPhase("presenting")
