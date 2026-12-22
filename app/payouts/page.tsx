@@ -209,7 +209,10 @@ export default function AffiliatePayoutsPage() {
   const paidList = payoutRows.filter((r) => r.status === "paid")
   const rejectedList = payoutRows.filter((r) => r.status === "rejected")
 
-  const isActiveAffiliate = Boolean(affiliateRowId || referralCode)
+  const isActiveAffiliate = Boolean(
+    affiliateRowId &&
+      affiliateConnectRow?.is_active !== false
+  )
 
   const payoutSetupComplete = isAffiliatePayoutSetupComplete(affiliateConnectRow)
 

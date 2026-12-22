@@ -1105,18 +1105,18 @@ export default function SettingsPage() {
     isAffiliatePending && latestApp?.has_edited
   )
 
+  const isApprovedAffiliateMember = Boolean(
+    affiliateConnectRow?.id && affiliateConnectRow.is_active !== false
+  )
+
   const showAffiliateApplyCta = Boolean(
     user &&
       !isAffiliatePending &&
-      !String(referralCode).trim() &&
+      !isApprovedAffiliateMember &&
       (!latestApp || latestApp.status === "rejected")
   )
 
-  const showAffiliatePayoutSetup = Boolean(
-    String(referralCode).trim() ||
-      latestApp?.status === "approved" ||
-      affiliateConnectRow?.id
-  )
+  const showAffiliatePayoutSetup = isApprovedAffiliateMember
 
   async function copyReferralLink() {
     if (!referralLink) return

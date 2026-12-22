@@ -1,7 +1,8 @@
-/** Standard TradeTraxs blue primary action (affiliate, payouts, copy, etc.). */
-export const AFFILIATE_PRIMARY_BUTTON_CLASS =
-  "rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-500"
+import { AUTH_UTILITY_PRIMARY_BUTTON_CLASS } from "@/lib/authenticatedUtilityPageShell"
 
-/** Standard TradeTraxs dark blue primary (Stripe Connect onboarding). */
+/** Semantic primary action (affiliate, payouts, copy, etc.). */
+export const AFFILIATE_PRIMARY_BUTTON_CLASS = AUTH_UTILITY_PRIMARY_BUTTON_CLASS
+
+/** Stripe Connect onboarding — same primary token as other utility actions. */
 export const STRIPE_CONNECT_PRIMARY_BUTTON_CLASS =
-  "rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+  AUTH_UTILITY_PRIMARY_BUTTON_CLASS

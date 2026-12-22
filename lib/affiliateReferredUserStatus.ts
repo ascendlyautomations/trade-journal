@@ -41,11 +41,11 @@ export function referredSubscriberStatusBadgeClass(
 ): string {
   switch (status) {
     case "trial":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-100"
+      return "border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-secondary)]"
     case "active":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-100"
+      return "border-[color:color-mix(in_srgb,var(--tt-positive)_35%,var(--tt-border))] bg-[color:color-mix(in_srgb,var(--tt-positive)_12%,var(--tt-surface-nested))] text-[color:var(--tt-positive)]"
     case "cancelled":
-      return "border-red-500/40 bg-red-500/15 text-red-100"
+      return "border-[color:color-mix(in_srgb,var(--tt-negative)_35%,var(--tt-border))] bg-[color:color-mix(in_srgb,var(--tt-negative)_10%,var(--tt-surface-nested))] text-[color:var(--tt-negative)]"
   }
 }
 

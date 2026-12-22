@@ -45,6 +45,17 @@ import {
 import { useUserProfile } from "@/lib/useUserProfile"
 import { fetchSettingsProfileRow } from "@/lib/settingsProfileSync"
 import { readSettingsProfileCache } from "@/lib/settingsProfileCache"
+import {
+  fetchAffiliateMembershipForUser,
+  isApprovedAffiliatePhase,
+  resolveAffiliateDashboardPhase,
+  type AffiliateDashboardPhase,
+} from "@/lib/affiliateEligibility"
+import {
+  AUTH_UTILITY_LINK_CLASS,
+  AUTH_UTILITY_PAGE_PAD_CLASS,
+  AUTH_UTILITY_PRIMARY_BUTTON_CLASS,
+} from "@/lib/authenticatedUtilityPageShell"
 
 type MeProfile = {
   id: string
@@ -81,15 +92,15 @@ export default function AffiliateDashboard() {
   const [baseUrl, setBaseUrl] = useState(
     process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
   )
+  const [dashboardPhase, setDashboardPhase] =
+    useState<AffiliateDashboardPhase>("never_applied")
 
-  const isPending = latestApp?.status === "pending"
+  const isPending = dashboardPhase === "pending"
   const applicationLocked = Boolean(isPending && latestApp?.has_edited)
-  const hasAffiliateAccess = Boolean(referralCode && referralCode.length > 0)
-
-  const applicationStatusLabel = useMemo(() => {
-    if (!latestApp) return null
-    return latestApp.status
-  }, [latestApp])
+  const isApprovedDashboard =
+    dashboardPhase === "approved_active" ||
+    dashboardPhase === "approved_suspended"
+  const isSuspendedAffiliate = dashboardPhase === "approved_suspended"
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -111,6 +122,15 @@ export default function AffiliateDashboard() {
 
     setLatestApp(appRes)
 
+    const membership = user
+      ? await fetchAffiliateMembershipForUser(supabase, user.id)
+      : null
+    const phase = resolveAffiliateDashboardPhase({
+      application: appRes,
+      affiliate: membership,
+    })
+    setDashboardPhase(phase)
+
     let connectRow = connectRowInitial
 
     if (connectRow?.stripe_connected_account_id) {
@@ -126,8 +146,14 @@ export default function AffiliateDashboard() {
 
     const profile = cachedProfile as MeProfile | null
 
-    if (!profile && !contextProfile?.referral_code) {
-      setReferralCode(null)
+    const affiliateCode =
+      membership?.code && isApprovedAffiliatePhase(phase)
+        ? membership.code.trim()
+        : ""
+
+    setReferralCode(affiliateCode || null)
+
+    if (!affiliateCode || !isApprovedAffiliatePhase(phase)) {
       setRecordedEarnings(0)
       setReferredProfiles([])
       setCommissionByUserId({})
@@ -135,14 +161,8 @@ export default function AffiliateDashboard() {
       return
     }
 
-    const code =
-      contextProfile?.referral_code != null
-        ? String(contextProfile.referral_code).trim()
-        : ""
-    setReferralCode(code || null)
-
     let earnings = recordedAffiliateEarnings(profile?.referral_earnings)
-    if (code && earnings === 0) {
+    if (earnings === 0) {
       const { data: ledger } = await supabase
         .from("referrals")
         .select("amount_earned")
@@ -151,19 +171,11 @@ export default function AffiliateDashboard() {
     }
     setRecordedEarnings(earnings)
 
-    if (!code) {
-      setRecordedEarnings(0)
-      setReferredProfiles([])
-      setCommissionByUserId({})
-      setLoading(false)
-      return
-    }
-
     const [referredRes, ledgerRes] = await Promise.all([
       supabase
         .from("profiles")
         .select("id, username, avatar_url, created_at, subscription_status")
-        .eq("referred_by", code),
+        .eq("referred_by", affiliateCode),
       supabase
         .from("referrals")
         .select("referred_user_id, amount_earned")
@@ -269,10 +281,10 @@ export default function AffiliateDashboard() {
   }
 
   const showApplyCta =
-    !referralCode && (!latestApp || latestApp.status === "rejected")
+    dashboardPhase === "never_applied" || dashboardPhase === "rejected"
 
   const showPayoutSetupSection = Boolean(
-    referralCode || latestApp?.status === "approved" || affiliateConnect?.id
+    dashboardPhase === "approved_active" && affiliateConnect?.id
   )
 
   const applyButtonLabel = applicationLocked
@@ -291,170 +303,146 @@ export default function AffiliateDashboard() {
         {...authUtilityPresentationRootProps}
         className={`tt-affiliate-dashboard tt-phase4-dark ${submissionPageShell}`}
       >
-        <div className="mx-auto w-full min-w-0 max-w-[1600px] px-4 py-8 sm:px-6 md:px-6 lg:p-10 xl:px-8 2xl:px-12">
+        <div
+          className={`mx-auto w-full min-w-0 max-w-[1600px] ${AUTH_UTILITY_PAGE_PAD_CLASS}`}
+        >
           {loading ? (
             <SkeletonAffiliateDashboardPage />
-          ) : hasAffiliateAccess ? (
+          ) : isApprovedDashboard ? (
             <>
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              {isSuspendedAffiliate ? (
+                <div
+                  className={`mb-6 rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-4 py-3 text-sm text-[color:var(--tt-text-secondary)]`}
+                >
+                  Your affiliate account is <strong>suspended</strong>. Referral
+                  links and new commissions are disabled. Contact support if you
+                  believe this is an error.
+                </div>
+              ) : null}
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-blue-300 sm:text-3xl max-md:hidden">
-                    Affiliate Dashboard
-                  </h1>
-                  <p className="mt-1 text-xs text-gray-400">
-                    <Link href="/affiliate-terms" className="text-blue-300 hover:text-blue-200">
+                  <p className={`text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
+                    <Link href="/affiliate-terms" className={AUTH_UTILITY_LINK_CLASS}>
                       Affiliate Terms
                     </Link>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {(showApplyCta || isPending) && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAffiliateModal(true)}
-                      className={applyButtonClassName}
-                    >
-                      {applyButtonLabel}
-                    </button>
-                  )}
-                  <Link href="/payouts" className={AFFILIATE_PRIMARY_BUTTON_CLASS}>
-                    Payouts
-                  </Link>
+                  {!isSuspendedAffiliate ? (
+                    <>
+                      {(showApplyCta || isPending) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAffiliateModal(true)}
+                          className={applyButtonClassName}
+                        >
+                          {applyButtonLabel}
+                        </button>
+                      )}
+                      <Link href="/payouts" className={AUTH_UTILITY_PRIMARY_BUTTON_CLASS}>
+                        Payouts
+                      </Link>
+                    </>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => void load()}
                     disabled={loading}
-                    className={AFFILIATE_PRIMARY_BUTTON_CLASS}
+                    className={AUTH_UTILITY_PRIMARY_BUTTON_CLASS}
                   >
                     Refresh
                   </button>
                 </div>
               </div>
 
-              {applicationStatusLabel === "pending" && (
-                <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-                  <p>
-                    Your affiliate application is <strong>under review</strong>.
-                    {!latestApp?.has_edited ? (
-                      <>
-                        {" "}
-                        Use <strong>Edit Application</strong> once to change your answers before a decision
-                        is made.
-                      </>
-                    ) : null}
-                  </p>
-                  {latestApp?.has_edited ? (
-                    <p className="mt-2 text-xs text-amber-200/90">
-                      You have already used your one edit.
-                    </p>
-                  ) : null}
-                </div>
-              )}
-
-              {latestApp?.status === "rejected" && (
-                <div className="mb-6 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-100">
-                  Your previous application was <strong>not approved</strong>. You may submit a new
-                  application when you&apos;re ready.
-                </div>
-              )}
-
-              {referralCode && (
-                <div className="mb-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-50">
-                  You&apos;re set up as an affiliate. Share your link below. Your code is{" "}
-                  <span className="font-mono font-semibold text-white">{referralCode}</span>.
-                </div>
-              )}
-
               {returnFromStripe ? (
-                <div className="mb-6 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-50">
+                <div
+                  className={`mb-6 rounded-xl border border-[color:color-mix(in_srgb,var(--tt-positive)_35%,var(--tt-border))] bg-[color:color-mix(in_srgb,var(--tt-positive)_10%,var(--tt-surface-nested))] px-4 py-3 text-sm text-[color:var(--tt-text)]`}
+                >
                   You&apos;re back from Stripe. Your payout setup status is updated below.
                 </div>
               ) : null}
 
-              <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Total earnings</p>
-                  <p className="mt-1 text-2xl font-bold text-emerald-400">
+                  <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Total earnings</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-positive)]">
                     ${recordedEarnings.toFixed(2)}
                   </p>
-                  <p className="mt-2 text-xs text-gray-400">
-                    {Math.round(COMMISSION_RATE * 100)}% of paid TraxPro invoices, recorded from Stripe
-                    commissions.
+                  <p className={`mt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
+                    {Math.round(COMMISSION_RATE * 100)}% of paid TraxPro invoices (Stripe).
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Total referrals</p>
-                  <p className="mt-1 text-2xl font-bold text-white">{totalReferrals}</p>
+                  <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Total referrals</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-text)]">
+                    {totalReferrals}
+                  </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Referral code</p>
-                  <p className="mt-1 break-all text-sm font-bold text-blue-300">
+                  <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Affiliate code</p>
+                  <p className="mt-1 break-all font-mono text-sm font-semibold text-[color:var(--tt-text)]">
                     {referralCode || "—"}
                   </p>
                 </div>
               </div>
 
-              <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 backdrop-blur-md">
-                  <p className="text-sm text-amber-100/80">Trial Users</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-amber-200">
+              <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
+                  <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Trial users</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-text)]">
                     {trialUserCount}
                   </p>
-                  <p className="mt-2 text-xs text-amber-100/60">
-                    Referred users currently in a free trial, no commission yet.
+                  <p className={`mt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
+                    In free trial — no commission until they pay.
                   </p>
                 </div>
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 backdrop-blur-md">
-                  <p className="text-sm text-emerald-100/80">Active Subscribers</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-200">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
+                  <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Active subscribers</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-positive)]">
                     {activeSubscriberCount}
                   </p>
-                  <p className="mt-2 text-xs text-emerald-100/60">
-                    Paid subscribers who may be generating commissions.
-                  </p>
                 </div>
-                <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 backdrop-blur-md">
-                  <p className="text-sm text-red-100/80">Cancelled Subscribers</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-red-200">
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
+                  <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Cancelled</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-negative)]">
                     {cancelledSubscriberCount}
-                  </p>
-                  <p className="mt-2 text-xs text-red-100/60">
-                    Subscriptions ended or inactive, no future commissions.
                   </p>
                 </div>
               </div>
 
-              <div className="mb-8">
+              <div className="mb-6">
                 <AffiliatePayoutSetupCard affiliateConnect={affiliateConnect} show={showPayoutSetupSection} />
               </div>
 
-              <div className={`mb-8 ${AUTH_UTILITY_CARD_NESTED_CLASS}`}>
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-blue-300">
-                  Share your link
-                </h2>
-                <>
-                  <p className="mt-1 text-xs text-gray-400">Your code</p>
-                  <p className="mt-0.5 font-mono text-lg font-semibold text-white">{referralCode}</p>
-                  <p className="mt-4 text-sm text-gray-400">Referral link</p>
+              {!isSuspendedAffiliate && referralCode ? (
+                <div className={`mb-6 ${AUTH_UTILITY_CARD_NESTED_CLASS}`}>
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[color:var(--tt-text-secondary)]">
+                    Share your link
+                  </h2>
+                  <p className={`mt-3 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>Referral link</p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                     <input
                       readOnly
                       value={referralLink}
                       className={AUTH_UTILITY_MONO_INPUT_CLASS}
+                      aria-label="Affiliate referral link"
                     />
                     <button
                       type="button"
                       onClick={() => void copyLink()}
-                      className={`shrink-0 ${AFFILIATE_PRIMARY_BUTTON_CLASS}`}
+                      className={`shrink-0 ${AUTH_UTILITY_PRIMARY_BUTTON_CLASS}`}
                     >
-                      {copyDone ? "Copied!" : "Copy"}
+                      {copyDone ? "Copied!" : "Copy link"}
                     </button>
                   </div>
-                </>
-              </div>
+                </div>
+              ) : null}
 
               <div>
-                <h2 className="mb-4 text-lg font-semibold text-blue-400">Referred users</h2>
+                <h2 className="mb-4 text-lg font-semibold text-[color:var(--tt-text)]">
+                  Referred users
+                </h2>
 
                 {sortedReferredUsers.length === 0 ? (
                   <p
@@ -507,17 +495,24 @@ export default function AffiliateDashboard() {
             </>
           ) : (
             <>
-              <div className="mb-8">
-                <h1 className="text-2xl font-bold text-blue-300 sm:text-3xl max-md:hidden">
-                  Become an Affiliate
-                </h1>
-                <p className="mt-2 max-w-2xl text-sm text-gray-300">
-                  Join the TradeTraxs Affiliate Program and earn when traders you refer subscribe to TraxPro.
-                </p>
-              </div>
+              <p className={`mb-6 max-w-2xl text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
+                Join the TradeTraxs Affiliate Program and earn when traders you refer subscribe to
+                TraxPro.
+              </p>
 
-              {applicationStatusLabel === "pending" && (
-                <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+              {dashboardPhase === "approved_processing" && (
+                <div
+                  className={`mb-6 rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-4 py-3 text-sm text-[color:var(--tt-text)]`}
+                >
+                  Your application was approved. Your affiliate code and dashboard tools are being
+                  finalized — refresh shortly or contact support if this persists.
+                </div>
+              )}
+
+              {dashboardPhase === "pending" && (
+                <div
+                  className={`mb-6 rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-4 py-3 text-sm text-[color:var(--tt-text)]`}
+                >
                   <p>
                     Your affiliate application is <strong>under review</strong>.
                     {!latestApp?.has_edited ? (
@@ -536,23 +531,20 @@ export default function AffiliateDashboard() {
                 </div>
               )}
 
-              {latestApp?.status === "rejected" && (
-                <div className="mb-6 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-100">
+              {dashboardPhase === "rejected" && (
+                <div
+                  className={`mb-6 rounded-xl border border-[color:color-mix(in_srgb,var(--tt-negative)_35%,var(--tt-border))] bg-[color:color-mix(in_srgb,var(--tt-negative)_8%,var(--tt-surface-nested))] px-4 py-3 text-sm text-[color:var(--tt-text)]`}
+                >
                   Your previous application was <strong>not approved</strong>. You may submit a new
                   application when you&apos;re ready.
                 </div>
               )}
 
-              {latestApp?.status === "approved" && (
-                <div className="mb-6 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-50">
-                  You&apos;re approved. Add a requested code on your next application or contact support if
-                  your referral code hasn&apos;t appeared yet.
-                </div>
-              )}
-
               <section className={`mb-8 ${AUTH_UTILITY_CARD_NESTED_CLASS} sm:p-8`}>
-                <h2 className="text-lg font-semibold text-white">TradeTraxs Affiliate Program</h2>
-                <p className="mt-3 text-sm leading-relaxed text-gray-300">
+                <h2 className="text-lg font-semibold text-[color:var(--tt-text)]">
+                  TradeTraxs Affiliate Program
+                </h2>
+                <p className={`mt-3 text-sm leading-relaxed ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
                   Share TradeTraxs with your audience and earn commissions when referred traders upgrade to
                   TraxPro. Approved affiliates receive a personal referral link and code to track signups.
                 </p>
@@ -589,7 +581,7 @@ export default function AffiliateDashboard() {
                   </p>
                 </div>
 
-                {(showApplyCta || isPending) && (
+                {(showApplyCta || dashboardPhase === "pending") && (
                   <div className="mt-6">
                     <button
                       type="button"
@@ -600,36 +592,6 @@ export default function AffiliateDashboard() {
                     </button>
                   </div>
                 )}
-              </section>
-
-              <section className={`${AUTH_UTILITY_CARD_NESTED_CLASS} sm:p-8`}>
-                <div className="flex items-start gap-4">
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-muted)]"
-                    aria-hidden
-                  >
-                    <svg
-                      className="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                      />
-                    </svg>
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-lg font-semibold text-white/80">Affiliate Dashboard</h2>
-                    <p className="mt-2 text-sm leading-relaxed text-gray-400">
-                      Your affiliate dashboard will become available once your affiliate application has
-                      been approved.
-                    </p>
-                  </div>
-                </div>
               </section>
             </>
           )}
