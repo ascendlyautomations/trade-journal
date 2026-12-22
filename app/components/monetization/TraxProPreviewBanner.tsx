@@ -1,18 +1,15 @@
 "use client"
 
 import { FileSearch } from "lucide-react"
-import { buttonVariants, cn } from "@/app/components/ui"
+import { cn } from "@/app/components/ui"
 import type { ProFeatureKind } from "@/lib/proGateReason"
-import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
-import { useProGate } from "@/lib/useProGate"
-import { useUserProfile } from "@/lib/useUserProfile"
 import { endTraxsProPreview } from "@/lib/traxsProPreviewSession"
+import TraxProFeatureGateButtonStack from "@/app/components/monetization/TraxProFeatureGateButtonStack"
 import { traxProPreviewBannerClassName } from "@/app/components/monetization/traxProPresentationChrome"
 import {
   TRAXPRO_EXIT_PREVIEW_BUTTON,
   TRAXPRO_PREVIEW_GENERIC_SUBTITLE,
   TRAXPRO_SAMPLE_DATA_TITLE,
-  TRAXPRO_UNLOCK_BUTTON,
 } from "@/lib/monetization/traxProPresentationCopy"
 
 type Props = {
@@ -29,10 +26,6 @@ export default function TraxProPreviewBanner({
   className,
   testId = "traxpro.preview.banner",
 }: Props) {
-  const { profile } = useUserProfile()
-  const { canPresentPaywall } = useProGate(profile)
-  const upgrade = useProUpgradeOptional()
-
   return (
     <div
       className={cn(traxProPreviewBannerClassName, className)}
@@ -54,7 +47,7 @@ export default function TraxProPreviewBanner({
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             className="text-xs font-semibold text-[color:var(--tt-text-secondary)] hover:text-[color:var(--tt-text)]"
@@ -63,23 +56,13 @@ export default function TraxProPreviewBanner({
           >
             {TRAXPRO_EXIT_PREVIEW_BUTTON}
           </button>
-          {canPresentPaywall ? (
-            <button
-              type="button"
-              className={cn(
-                buttonVariants({ variant: "primary", size: "sm" }),
-                "rounded-full px-3 py-1 text-xs"
-              )}
-              onClick={() =>
-                upgrade?.presentProUpgrade({
-                  reason: { type: "feature", feature },
-                })
-              }
-              data-testid={`${testId}.unlock`}
-            >
-              {TRAXPRO_UNLOCK_BUTTON}
-            </button>
-          ) : null}
+          <TraxProFeatureGateButtonStack
+            feature={feature}
+            showPreview={false}
+            layout="row"
+            unlockTestId={`${testId}.unlock`}
+            className="sm:justify-end"
+          />
         </div>
       </div>
     </div>

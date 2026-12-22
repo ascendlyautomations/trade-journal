@@ -512,13 +512,17 @@ export default function PropFirmExpensesPageContent() {
               </p>
             </div>
           </header>
-          <TraxProFeaturePreviewCard
-            title="Prop Firm Expense Tracker"
-            message="Track evaluations, funded payouts, tools, and tax-ready exports with TraxPro."
-            feature="prop_firm"
-            previewFeature="expenseTracker"
-            testId="expenseTracker.upgrade"
-          />
+          <div className="mx-auto w-full max-w-lg">
+            <TraxProFeaturePreviewCard
+              variant="page"
+              showBackLink
+              title="Prop Firm Expense Tracker"
+              message="Track evaluations, funded payouts, tools, and tax-ready exports with TraxPro."
+              feature="prop_firm"
+              previewFeature="expenseTracker"
+              testId="expenseTracker.upgrade"
+            />
+          </div>
         </div>
       </div>
     )

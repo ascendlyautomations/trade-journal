@@ -31,7 +31,6 @@ import {
   shouldGateProFeature,
 } from "@/lib/proMonetizationPolicy"
 import {
-  TRADETRAXS_PRO_DISPLAY_NAME,
   type ProGateReason,
   parseProLimitPayload,
   proGateSubtitle,
@@ -60,6 +59,7 @@ import { profileHasUsedCheckoutTrial } from "@/lib/checkoutTrial"
 import { useTraxProPurchaseCopy } from "@/lib/traxProPriceCatalogClient"
 import { isAuthenticatedMemberUser } from "@/lib/supabaseBearerFetch"
 import { shouldSuppressProUpgradePresentation } from "@/lib/contextualTour/tourOnboardingGate"
+import { TRAXPRO_MODAL_HEADING } from "@/lib/monetization/traxProPresentationCopy"
 
 type PresentInput = {
   reason: ProGateReason
@@ -296,8 +296,8 @@ export function ProUpgradeProvider({ children }: { children: ReactNode }) {
         size="md"
         panelClassName="border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-6 text-[color:var(--tt-text)]"
       >
-        <h2 className="text-xl font-semibold text-[color:var(--tt-text)]">
-          Unlock {TRADETRAXS_PRO_DISPLAY_NAME}
+        <h2 className="text-xl font-semibold leading-snug text-[color:var(--tt-text)]">
+          {TRAXPRO_MODAL_HEADING}
         </h2>
         {reason ? (
           <p className="mt-2 text-sm text-[color:var(--tt-text-secondary)]">

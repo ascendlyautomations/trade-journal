@@ -1081,6 +1081,8 @@ export default function PropFirmPage() {
       <PropfirmPageShell>
         <div className="mx-auto max-w-lg space-y-4 py-4">
           <TraxProFeaturePreviewCard
+            variant="page"
+            showBackLink
             title="Advanced Prop Firm Analytics"
             message="Payout cycles, prop rules, and portfolio metrics require TraxPro. Preview the Prop Firm Expense Tracker with sample data to explore related TraxPro tooling."
             feature="prop_firm"

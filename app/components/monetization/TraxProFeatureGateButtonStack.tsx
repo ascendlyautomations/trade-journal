@@ -27,6 +27,7 @@ type Props = {
   className?: string
   /** Full-width stacked buttons (iOS reference layout). */
   layout?: "stack" | "row"
+  showPreview?: boolean
 }
 
 /**
@@ -41,6 +42,7 @@ export default function TraxProFeatureGateButtonStack({
   unlockTestId,
   className,
   layout = "stack",
+  showPreview = true,
 }: Props) {
   const { profile } = useUserProfile()
   const { canPresentPaywall } = useProGate(profile)
@@ -59,7 +61,7 @@ export default function TraxProFeatureGateButtonStack({
 
   return (
     <div className={cn(layoutClass, className)}>
-      {showsPreview && resolvedPreview ? (
+      {showPreview && showsPreview && resolvedPreview ? (
         <button
           type="button"
           className={cn(buttonVariants({ variant: "secondary", size: "md" }), "w-full sm:w-auto")}

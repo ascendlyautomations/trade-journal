@@ -418,6 +418,8 @@ export default function BacktestPage() {
     return pageShell(
       <div className="mx-auto max-w-lg px-3 py-8 md:px-0">
         <TraxProFeaturePreviewCard
+          variant="page"
+          showBackLink
           title="Backtest Lab"
           message="Replay sessions, compare strategies, and review simulated trades with TraxPro."
           feature="backtest_lab"

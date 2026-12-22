@@ -3,8 +3,7 @@
 import Link from "next/link"
 import type { ScorecardAdherenceReadout, ScorecardResult } from "@/lib/scorecard"
 import { scorecardOverallBuildingRingProgress } from "@/lib/scorecard/scorecardVisualSupport"
-import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
-import { TRAXPRO_UNLOCK_BUTTON } from "@/lib/monetization/traxProPresentationCopy"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
 import ScorecardScoreRing from "./ScorecardScoreRing"
 import { scorecardDisplayProse } from "./scorecardDisplay"
 
@@ -31,7 +30,6 @@ export default function TradingScorecardDetailView({
   result,
   proFeatureUnlocked,
 }: TradingScorecardDetailViewProps) {
-  const upgrade = useProUpgradeOptional()
   const overallScore =
     result.overall.status === "ready" && result.overall.score != null
       ? result.overall.score
@@ -101,37 +99,13 @@ export default function TradingScorecardDetailView({
           </Link>
         </div>
       ) : (
-        <section
-          className="tt-scorecard-v2-card space-y-3"
-          data-testid="scorecard.psychology.promo"
-        >
-          <div>
-            <h2 className="text-base font-semibold text-[color:var(--tt-text)]">
-              Unlock Your Trading Psychology
-            </h2>
-            <p className="mt-1 text-sm text-[color:var(--tt-text-secondary)]">
-              Understand how your emotions, mindset, and trading habits impact your performance.
-              Identify behavioral patterns and build better trading discipline.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Link href="/psychology/analytics" className="tt-v2-btn-secondary text-center text-sm">
-              Preview Psychology Analytics
-            </Link>
-            <button
-              type="button"
-              className="tt-v2-btn-primary text-sm"
-              data-testid="scorecard.psychology.upgrade"
-              onClick={() =>
-                upgrade?.presentProUpgrade({
-                  reason: { type: "feature", feature: "premium_analytics" },
-                })
-              }
-            >
-              {TRAXPRO_UNLOCK_BUTTON}
-            </button>
-          </div>
-        </section>
+        <TraxProFeaturePreviewCard
+          title="Trading psychology"
+          message="Understand how emotions, mindset, and trading habits impact your performance. Psychology Analytics and Psychology Coach are included with TraxPro."
+          feature="premium_analytics"
+          testId="scorecard.psychology.promo"
+          className="tt-scorecard-v2-card"
+        />
       )}
     </div>
   )

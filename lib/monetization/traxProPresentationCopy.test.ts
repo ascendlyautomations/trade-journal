@@ -6,6 +6,7 @@
     TRAXPRO_PREVIEW_SAMPLE_BUTTON,
     TRAXPRO_UPGRADE_BUTTON,
     TRAXPRO_UNLOCK_BUTTON,
+    TRAXPRO_MODAL_HEADING,
     proGateFeatureTitle,
   } = require("./traxProPresentationCopy.ts")
 
@@ -14,6 +15,7 @@
       assert.equal(TRAXPRO_UPGRADE_BUTTON, "Upgrade to TraxPro")
       assert.equal(TRAXPRO_UNLOCK_BUTTON, TRAXPRO_UPGRADE_BUTTON)
       assert.equal(TRAXPRO_PREVIEW_SAMPLE_BUTTON, "Preview with sample data")
+      assert.equal(TRAXPRO_MODAL_HEADING, TRAXPRO_UPGRADE_BUTTON)
     })
 
     it("keeps contextual feature titles", () => {

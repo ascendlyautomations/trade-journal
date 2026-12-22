@@ -4,6 +4,7 @@ import type { ProFeatureKind } from "@/lib/proGateReason"
 
 export const TRAXPRO_PREVIEW_SAMPLE_BUTTON = "Preview with sample data"
 export const TRAXPRO_UPGRADE_BUTTON = "Upgrade to TraxPro"
+export const TRAXPRO_MODAL_HEADING = TRAXPRO_UPGRADE_BUTTON
 /** @deprecated Use TRAXPRO_UPGRADE_BUTTON */
 export const TRAXPRO_UNLOCK_BUTTON = TRAXPRO_UPGRADE_BUTTON
 export const TRAXPRO_EXIT_PREVIEW_BUTTON = "Exit Preview"
