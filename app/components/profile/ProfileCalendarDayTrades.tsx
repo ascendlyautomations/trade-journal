@@ -184,7 +184,7 @@ export function ProfileCalendarTradeDetailModal({
       onClick={onClose}
     >
       <div
-        className="tt-profile-calendar-trade-modal-panel max-h-[90vh] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a] p-4 sm:p-5"
+        className="tt-pres-overlay-panel tt-profile-calendar-trade-modal-panel max-h-[90vh] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)] sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">

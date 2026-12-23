@@ -34,6 +34,8 @@ export type PayoutHistoryAccount = {
   name?: string | null
   mode?: unknown
   category?: unknown
+  /** Owner-only; used on private withdrawals filters, never public surfaces. */
+  account_number?: string | null
 }
 
 function ledgerSourceForAccount(

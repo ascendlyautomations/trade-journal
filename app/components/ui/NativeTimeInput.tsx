@@ -7,6 +7,7 @@ import {
   useState,
   type RefObject,
 } from "react"
+import { Clock } from "lucide-react"
 import { createPortal } from "react-dom"
 import { cn } from "./cn"
 import {
@@ -392,7 +393,7 @@ export default function NativeTimeInput({
     <div
       ref={rootRef}
       className={cn(
-        "tt-time-field relative w-full min-w-0 rounded border border-white/10 bg-[#0f172a]",
+        "tt-time-field tt-pres-overlay-field relative w-full min-w-0 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)]",
         className
       )}
     >
@@ -461,7 +462,7 @@ export default function NativeTimeInput({
           }
         }}
       >
-        <span aria-hidden="true">🕒</span>
+        <Clock className="h-4 w-4" strokeWidth={1.75} aria-hidden />
       </button>
       {menu}
     </div>

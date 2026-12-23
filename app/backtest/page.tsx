@@ -416,16 +416,13 @@ export default function BacktestPage() {
 
   if (proLocked) {
     return pageShell(
-      <div className="mx-auto max-w-lg px-3 py-8 md:px-0">
-        <TraxProFeaturePreviewCard
-          variant="page"
-          showBackLink
-          title="Backtest Lab"
-          message="Replay sessions, compare strategies, and review simulated trades with TraxPro."
-          feature="backtest_lab"
-          testId="backtest.gate"
-        />
-      </div>
+      <TraxProFeaturePreviewCard
+        variant="page"
+        title="Backtest Lab"
+        message="Replay sessions, compare strategies, and review simulated fills without risking live capital. Preview with sample data to walk through a demo lab calendar and trades."
+        feature="backtest_lab"
+        testId="backtest.gate"
+      />
     )
   }
 

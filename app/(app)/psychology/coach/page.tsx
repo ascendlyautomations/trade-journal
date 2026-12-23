@@ -58,6 +58,7 @@ function PsychologyCoachPageContent() {
           accounts={accounts}
           isPro={isPro}
           copyGroups={copyGroups}
+          toolbarVariant="coach"
         />
         <section className="tt-psych-coach-v2-card text-center" data-testid="psychologyCoach.unavailable">
           <p className="font-medium text-[color:var(--tt-text)]">Coach unavailable</p>
@@ -77,6 +78,7 @@ function PsychologyCoachPageContent() {
         accounts={accounts}
         isPro={isPro}
         copyGroups={copyGroups}
+        toolbarVariant="coach"
       />
       <div className="tt-psych-coach-v2-workspace">
         <div className="tt-psych-coach-v2-workspace-main">

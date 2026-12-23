@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { Lock } from "lucide-react"
 import { cn } from "@/app/components/ui"
 import { useProGate } from "@/lib/useProGate"
@@ -14,7 +13,11 @@ import {
 } from "@/lib/traxsProPreviewCatalog"
 import TraxProFeatureGateButtonStack from "@/app/components/monetization/TraxProFeatureGateButtonStack"
 import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
-import { traxProGateCardClassName } from "@/app/components/monetization/traxProPresentationChrome"
+import {
+  traxProGateCardClassName,
+  traxProPageGateIconShellClassName,
+  traxProPageGateShellClassName,
+} from "@/app/components/monetization/traxProPresentationChrome"
 import {
   TRAXPRO_PAYWALL_UNAVAILABLE_FOOTNOTE,
   TRAXPRO_UNLOCK_BUTTON,
@@ -29,12 +32,13 @@ type TraxProFeaturePreviewCardProps = {
   showActions?: boolean
   previewFeature?: TraxsProPreviewFeature
   onPreviewBegin?: () => void
-  /** `teaser` = compact overlay; `page` = full-page lock min-height. */
+  /** `teaser` = compact overlay; `page` = full-page lock card. */
   variant?: "default" | "teaser" | "page"
+  /** @deprecated Full-page gates no longer show back links. */
   showBackLink?: boolean
+  showPreview?: boolean
 }
 
-/** Compact upgrade preview for verified Free users — mirrors iOS `TraxProFeaturePreviewCard`. */
 export default function TraxProFeaturePreviewCard({
   title,
   message,
@@ -45,7 +49,7 @@ export default function TraxProFeaturePreviewCard({
   previewFeature: previewFeatureOverride,
   onPreviewBegin,
   variant = "default",
-  showBackLink = false,
+  showPreview = true,
 }: TraxProFeaturePreviewCardProps) {
   const { profile } = useUserProfile()
   const { canPresentPaywall, flags } = useProGate(profile)
@@ -55,6 +59,7 @@ export default function TraxProFeaturePreviewCard({
   const previewFeature =
     previewFeatureOverride ?? previewFeatureForProFeature(feature)
   const canPreview =
+    showPreview &&
     previewFeature != null &&
     (previewFeatureOverride != null || supportsInteractivePreview(feature))
 
@@ -69,43 +74,34 @@ export default function TraxProFeaturePreviewCard({
     )
   }
 
-  const padding =
-    variant === "page" ? "p-6 md:p-8" : "p-5"
+  const isPage = variant === "page"
+  const padding = isPage ? "p-7 md:p-9" : "p-5"
 
-  return (
+  const card = (
     <section
       className={cn(
         traxProGateCardClassName,
         padding,
-        variant === "page" ? "flex min-h-[220px] flex-col justify-center text-center" : "",
+        isPage
+          ? "flex min-h-[240px] flex-col items-center justify-center text-center"
+          : "",
         className
       )}
       data-testid={testId}
     >
-      <div
-        className={cn(
-          variant === "page"
-            ? "mx-auto flex max-w-md flex-col items-center gap-3"
-            : "flex items-start gap-2"
-        )}
-      >
-        <Lock
-          className={cn(
-            "shrink-0 text-[color:var(--tt-accent)]",
-            variant === "page" ? "h-5 w-5" : "mt-0.5 h-4 w-4"
-          )}
-          aria-hidden
-        />
-        <div className="min-w-0 flex-1 space-y-3">
-          <h2
-            className={cn(
-              "font-semibold leading-snug text-[color:var(--tt-text)]",
-              variant === "page" ? "text-lg" : "text-base"
-            )}
-          >
-            {title}
-          </h2>
-          <p className="text-sm text-[color:var(--tt-text-secondary)]">{subtitle}</p>
+      {isPage ? (
+        <div className="flex w-full flex-col items-center gap-4">
+          <div className={traxProPageGateIconShellClassName} aria-hidden>
+            <Lock className="h-6 w-6 text-[color:var(--tt-accent)]" />
+          </div>
+          <div className="w-full space-y-3">
+            <h2 className="text-xl font-semibold leading-snug text-[color:var(--tt-text)] md:text-2xl">
+              {title}
+            </h2>
+            <p className="text-sm leading-relaxed text-[color:var(--tt-text-secondary)] md:text-base">
+              {subtitle}
+            </p>
+          </div>
           {showActions ? (
             <TraxProFeatureGateButtonStack
               feature={feature}
@@ -113,26 +109,56 @@ export default function TraxProFeaturePreviewCard({
               onPreviewBegin={onPreviewBegin}
               previewTestId={testId ? `${testId}.preview` : undefined}
               unlockTestId={testId ? `${testId}.upgrade` : undefined}
-              layout={variant === "page" ? "row" : "stack"}
+              layout="row"
+              showPreview={showPreview}
             />
           ) : null}
-          {flags?.entitlementEnforcementEnabled && !canPresentPaywall && !canPreview ? (
+          {flags?.entitlementEnforcementEnabled && !canPresentPaywall ? (
             <p className="text-xs text-[color:var(--tt-text-muted)]">
               {TRAXPRO_PAYWALL_UNAVAILABLE_FOOTNOTE}
             </p>
           ) : null}
-          {showBackLink ? (
-            <Link
-              href="/dashboard"
-              className="inline-block text-sm font-medium text-[color:var(--tt-text-link)] hover:underline"
-            >
-              Back to Dashboard
-            </Link>
-          ) : null}
         </div>
-      </div>
+      ) : (
+        <div className="flex items-start gap-2">
+          <Lock
+            className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--tt-accent)]"
+            aria-hidden
+          />
+          <div className="min-w-0 flex-1 space-y-3">
+            <h2 className="text-base font-semibold leading-snug text-[color:var(--tt-text)]">
+              {title}
+            </h2>
+            <p className="text-sm text-[color:var(--tt-text-secondary)]">{subtitle}</p>
+            {showActions ? (
+              <TraxProFeatureGateButtonStack
+                feature={feature}
+                previewFeature={previewFeature ?? undefined}
+                onPreviewBegin={onPreviewBegin}
+                previewTestId={testId ? `${testId}.preview` : undefined}
+                unlockTestId={testId ? `${testId}.upgrade` : undefined}
+                layout="stack"
+                showPreview={showPreview}
+              />
+            ) : null}
+            {flags?.entitlementEnforcementEnabled &&
+            !canPresentPaywall &&
+            !canPreview ? (
+              <p className="text-xs text-[color:var(--tt-text-muted)]">
+                {TRAXPRO_PAYWALL_UNAVAILABLE_FOOTNOTE}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      )}
     </section>
   )
+
+  if (isPage) {
+    return <div className={traxProPageGateShellClassName}>{card}</div>
+  }
+
+  return card
 }
 
 function TraxProFeaturePreviewCardTeaser({

@@ -4,9 +4,12 @@ import { useCallback, type MouseEvent, type ReactNode } from "react"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
 import {
   DETAIL_MODAL_Z_INDEX_CLASS,
+  MODAL_HEADER_CLASS,
+  MODAL_PANEL_SHELL_CLASS,
   useModalScrollLock,
   useStackedModalEscape,
 } from "@/app/components/ui/modalLayout"
+import { UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
 import { usePlatformPresentation } from "./usePlatformPresentation"
 import NativeIosPlatformModal from "./native/NativeIosPlatformModal"
 import {
@@ -141,7 +144,7 @@ function WebDetailModalShell({
   splitPanel,
   suppressMobileSplitMedia = false,
   zIndexClass = DETAIL_MODAL_Z_INDEX_CLASS,
-  backdropClassName = "bg-black/70",
+  backdropClassName = `bg-overlay ${UI_THEME_BACKDROP}`,
   headerAccessory,
 }: PlatformModalProps) {
   useModalScrollLock(true)
@@ -174,15 +177,15 @@ function WebDetailModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className={`mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0f172a]/95 text-gray-100 shadow-xl backdrop-blur-xl ${dialogWidthClass}`}
+        className={`tt-pres-overlay-panel mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden ${MODAL_PANEL_SHELL_CLASS} ${dialogWidthClass}`}
         style={{
           maxHeight:
             "calc(100dvh - var(--app-header-offset) - var(--safe-area-bottom) - 1.5rem)",
         }}
         onClick={stopPropagation}
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#0f172a]/95 px-3 py-2.5 backdrop-blur-xl">
-          <p className="min-w-0 truncate text-sm font-semibold text-white">
+        <header className={MODAL_HEADER_CLASS}>
+          <p className="min-w-0 truncate text-sm font-semibold text-[color:var(--tt-text)]">
             {title || "\u00a0"}
           </p>
           {headerAccessory}

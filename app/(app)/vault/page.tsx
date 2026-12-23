@@ -13,11 +13,10 @@ export default function VaultPage() {
       data-tt-vault-v2
       data-tt-presentation-root=""
       data-tt-presentation-migrated=""
-      className={`tt-vault-v2-page min-w-0 w-full ${AUTH_PAGE_CONTAINER_CLASS} max-lg:px-3 max-lg:pb-4`}
+      className={`tt-vault-v2-page min-w-0 w-full ${AUTH_PAGE_CONTAINER_CLASS} max-lg:px-3`}
     >
-      <div className="tt-vault-v2-inner">
-        <VaultHome />
-      </div>
+      <h1 className="sr-only">Vault</h1>
+      <VaultHome />
     </main>
   )
 }

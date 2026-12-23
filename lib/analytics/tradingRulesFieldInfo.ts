@@ -25,6 +25,7 @@ export type TradingRulesFieldInfoKey =
   | "accountDailyLossLimit"
   | "accountDailyProfitTarget"
   | "accountMaxDrawdownGoal"
+  | "applyRulesToPastTrades"
 
 export const TRADING_RULES_FIELD_INFO: Record<
   TradingRulesFieldInfoKey,
@@ -125,5 +126,9 @@ export const TRADING_RULES_FIELD_INFO: Record<
   accountMaxDrawdownGoal: {
     title: "Max Drawdown Goal",
     body: "A custom drawdown goal for this account only. TradeTraxs saves it but does not use it in analytics calculations today.",
+  },
+  applyRulesToPastTrades: {
+    title: "Apply rules to past trades",
+    body: "Score trades from before your first saved rule using your current trading rules. When off, only trades on or after your first saved configuration count toward compliance.",
   },
 }

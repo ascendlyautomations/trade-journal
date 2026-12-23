@@ -37,16 +37,13 @@ export default function PsychologyCoachEntitlementGate({ children }: Props) {
 
   if (restrictsPremiumFeatures) {
     return (
-      <div
-        className="tt-psych-coach-v2-stack mx-auto w-full max-w-lg py-4"
-        data-testid="psychologyCoach.upgrade"
-      >
+      <div data-testid="psychologyCoach.upgrade">
         <TraxProFeaturePreviewCard
           variant="page"
-          showBackLink
           title="Psychology Coach"
-          message="AI coaching from your journal facts is included with TraxPro."
+          message="Get AI coaching grounded in your trades, check-ins, and patterns—so you can spot tilt earlier and stick to your process."
           feature="premium_analytics"
+          showPreview={false}
           testId="psychologyCoach.upgrade.card"
         />
       </div>

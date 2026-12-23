@@ -20,6 +20,8 @@ type CalendarV2ToolbarProps = {
     value: string
     label: string
     labelName?: string
+    labelAccountNumberTail?: string | null
+    labelSecondary?: string
     labelSuffix?: string
     readOnly?: boolean
   }>
@@ -135,7 +137,7 @@ export default function CalendarV2Toolbar({
             isPro={isPro}
             copyGroups={copyGroups}
             onPickerOpen={onAccountPickerOpen}
-            className="tt-calendar-v2-account-picker min-w-0 flex-1"
+            className="tt-calendar-v2-account-picker tt-v2-toolbar-account-slot min-w-0 flex-1"
           />
           <CustomSelect
             value={selectedMode}

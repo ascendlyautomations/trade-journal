@@ -188,6 +188,8 @@ export default function AffiliatePayoutsPage() {
     }
   }, [])
 
+  const lifetimeCommissions = payoutBalance?.lifetimeCommissions ?? 0
+  const totalAdjustments = payoutBalance?.totalAdjustments ?? 0
   const totalEarnings = payoutBalance?.totalEarnings ?? 0
   const totalPaidOut = payoutBalance?.totalPaid ?? 0
   const earningsSinceLastPayout = payoutBalance?.earningsSinceLastPayout ?? 0
@@ -352,17 +354,36 @@ export default function AffiliatePayoutsPage() {
                 </div>
               ) : null}
 
-              <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Total earnings</p>
+                  <p className="text-sm text-gray-400">Lifetime commissions</p>
                   <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">
-                    ${formatMoney(totalEarnings)}
+                    ${formatMoney(lifetimeCommissions)}
                   </p>
                   <p className="mt-1 text-xs text-gray-400">
-                    Cumulative commission from paid TraxPro invoices. Matches the Affiliate dashboard.
+                    Gross commission from paid TraxPro invoices (before adjustments).
+                  </p>
+                </div>
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
+                  <p className="text-sm text-gray-400">Adjustments</p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${
+                      totalAdjustments < 0 ? "text-amber-300" : "text-gray-200"
+                    }`}
+                  >
+                    ${formatMoney(totalAdjustments)}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-400">
+                    Refund and dispute corrections. May carry forward if already paid out.
+                  </p>
+                </div>
+                <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
+                  <p className="text-sm text-gray-400">Net ledger</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-blue-300">
+                    ${formatMoney(totalEarnings)}
                   </p>
                   <p className={`mt-2 border-t border-[color:var(--tt-border)] pt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
-                    Paid out via completed requests (status paid):{" "}
+                    Paid out (status paid):{" "}
                     <span className="font-semibold tabular-nums text-gray-300">${formatMoney(totalPaidOut)}</span>
                   </p>
                 </div>
@@ -383,9 +404,9 @@ export default function AffiliatePayoutsPage() {
                     ${formatMoney(availableToRequest)}
                   </p>
                   <p className="mt-2 text-xs text-gray-400">
-                    Earnings since last payout (${formatMoney(earningsSinceLastPayout)}) minus{" "}
-                    <strong className="text-gray-400">pending</strong> requests (${formatMoney(pendingReserved)}). Approved
-                    (${formatMoney(approvedReserved)}) is already deducted in “earnings since last payout”.
+                    Net since last payout (${formatMoney(earningsSinceLastPayout)}; may be negative) minus{" "}
+                    <strong className="text-gray-400">pending</strong> (${formatMoney(pendingReserved)}), floored at $0.
+                    Approved (${formatMoney(approvedReserved)}) is already deducted in “earnings since last payout”.
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>

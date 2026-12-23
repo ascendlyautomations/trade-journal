@@ -1,6 +1,6 @@
 import type { TraderDailyCheckIn } from "../dailyCheckIn/types.ts"
 import { isCompleteCheckIn } from "../dailyCheckIn/validation.ts"
-import { checkInsByDate } from "./correlate.ts"
+import { checkInsByDate, resolveCheckInForTrade } from "./correlate.ts"
 import {
   psychologyTradeDateKey,
   type PsychologyTradeDateFields,
@@ -43,7 +43,7 @@ export function buildMatchedTradingDays(
   for (const trade of trades) {
     const key = psychologyTradeDateKey(trade)
     if (!key) continue
-    const checkIn = byDate.get(key)
+    const checkIn = resolveCheckInForTrade(trade, byDate)
     if (!checkIn) continue
     const bucket = dayTrades.get(key) ?? { pnls: [], checkIn }
     bucket.pnls.push(readTradePnL(trade))

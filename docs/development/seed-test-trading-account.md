@@ -2,7 +2,9 @@
 
 Reusable synthetic journal population via `scripts/seed-test-trading-account.sql` and the guarded runner `scripts/run-seed-test-trading-account.mjs`.
 
-**Staging only:** `vasclfbyzwlhngbiwiaq` — production `fobudrkniacatvilbofw` is blocked by the Node guard (same rules as `wp000e` fixtures).
+**Staging:** `vasclfbyzwlhngbiwiaq` via `npm run staging:seed-test-trading-account` (default).
+
+**Production (explicit authorization only):** `fobudrkniacatvilbofw` via `npm run production:seed-test-trading-account` — requires `SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes`, production `.env.local` URL, and `TRADETRAXS_PRODUCTION_DATABASE_URL` (or Supabase SQL with `--print-sql`). Staging runner still blocks production.
 
 ## Commands
 

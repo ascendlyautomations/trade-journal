@@ -22,7 +22,7 @@ const TITLES: { prefix: string; title: string }[] = [
   { prefix: "/scorecard", title: "Scorecard & Rules" },
   { prefix: "/analytics/propfirm", title: "Prop Firm Analytics" },
   { prefix: "/withdrawals/", title: "Withdrawal" },
-  { prefix: "/withdrawals", title: "Trading Payouts" },
+  { prefix: "/withdrawals", title: "Withdrawals" },
   { prefix: "/prop-firm-expenses", title: "Expense Tracker" },
   { prefix: "/psychology/analytics", title: "Psychology Analytics" },
   { prefix: "/psychology/coach", title: "Psychology Coach" },
@@ -30,7 +30,11 @@ const TITLES: { prefix: string; title: string }[] = [
   { prefix: "/check-in-history", title: "Check-In History" },
   { prefix: "/analyst", title: "AI Analyst" },
   { prefix: "/backtest", title: "Backtesting" },
+  { prefix: "/achievements", title: "Achievements" },
+  { prefix: "/streaks", title: "Streaks" },
   { prefix: "/vault", title: "Vault" },
+  { prefix: "/affiliate/dashboard", title: "Affiliate Dashboard" },
+  { prefix: "/payouts", title: "Payouts" },
   { prefix: "/admin", title: "Admin" },
 ]
 

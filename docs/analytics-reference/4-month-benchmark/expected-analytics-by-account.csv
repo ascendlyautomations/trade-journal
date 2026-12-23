@@ -1,0 +1,6 @@
+scope,total_trades,priced_trades,wins,losses,breakeven_trades,win_rate_pct,gross_profit,gross_loss,net_pnl,avg_win,avg_loss,avg_trade_pnl,profit_factor,expectancy,avg_realized_rr,avg_targeted_rr,avg_max_rr_reached,avg_points,avg_holding_minutes,max_drawdown,best_trade_pnl,worst_trade_pnl,rule_compliance_evaluable,rule_violations_flagged,rule_compliance_rate_pct
+personal_live,140,134,80,48,6,59.7,21936.84,-12435.19,9501.65,274.21,-259.07,70.91,1.76,70.91,0.32,2.52,0.59,5.2809,61.85,1636.59,512.81,-521.06,134,22,83.58
+apex_50k_funded,110,106,36,66,4,33.96,8203.88,-22501.73,-14297.85,227.89,-340.94,-134.89,0.36,-134.89,-0.62,2.58,-0.33,-10.9938,59.95,14616.07,435.06,-574.6,105,35,68.57
+apex_150k_funded,95,90,48,38,4,53.33,13774.92,-10167.57,3607.35,286.98,-267.57,40.08,1.35,40.08,0.12,2.67,0.44,0.6078,53.56,1821.73,569.17,-561.79,90,12,87.78
+apex_50k_eval,75,72,40,29,3,55.56,12065.65,-6282.16,5783.49,301.64,-216.63,80.33,1.92,80.33,0.29,2.62,0.55,3.2083,57.19,1203.45,573.89,-450.81,71,13,81.69
+practice_sim,60,58,26,26,6,44.83,7583.44,-6320.74,1262.7,291.67,-243.11,21.77,1.2,21.77,-0.02,2.67,0.25,1.5723,59.15,2096.54,505.94,-424.36,58,5,91.38

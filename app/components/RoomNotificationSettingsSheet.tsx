@@ -4,6 +4,13 @@ import { useEffect } from "react"
 import { createPortal } from "react-dom"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
+import {
+  OVERLAY_BACKDROP_SCRIM_CLASS,
+  OVERLAY_SHEET_BACKDROP_CLASS,
+  OVERLAY_SHEET_HEADER_BORDER,
+  OVERLAY_SHEET_PANEL_CLASS,
+  OVERLAY_SHEET_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
 
 type SectionRow = { id: string; name?: string | null }
 
@@ -49,27 +56,24 @@ export default function RoomNotificationSettingsSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10050] flex items-end justify-center md:items-center md:p-4 md:pt-[max(1rem,var(--safe-area-top))] md:pb-[max(1rem,var(--safe-area-bottom))]"
+      className={`${OVERLAY_SHEET_BACKDROP_CLASS} md:items-center md:p-4 md:pt-[max(1rem,var(--safe-area-top))] md:pb-[max(1rem,var(--safe-area-bottom))]`}
       role="presentation"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden />
+      <div className={OVERLAY_BACKDROP_SCRIM_CLASS} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="room-notification-settings-title"
-        className="relative z-10 flex max-h-[min(85svh,560px)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b1f3a] text-white shadow-xl pb-[var(--safe-area-bottom)] md:rounded-2xl md:pb-0"
+        className={`${OVERLAY_SHEET_PANEL_CLASS} relative z-10 flex max-h-[min(85svh,560px)] w-full max-w-md md:rounded-[var(--tt-radius-xl)] md:pb-0`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
+        <div className={OVERLAY_SHEET_HEADER_BORDER}>
           <div className="min-w-0">
-            <h2
-              id="room-notification-settings-title"
-              className="truncate text-base font-semibold text-white"
-            >
+            <h2 id="room-notification-settings-title" className={`truncate ${OVERLAY_SHEET_TITLE_CLASS}`}>
               Notification Settings
             </h2>
-            <p className="truncate text-xs text-gray-400">{label}</p>
+            <p className="truncate text-xs text-[color:var(--tt-text-secondary)]">{label}</p>
           </div>
           <ModalCloseButton onClick={onClose} />
         </div>

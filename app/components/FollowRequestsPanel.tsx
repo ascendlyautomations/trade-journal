@@ -216,7 +216,7 @@ export default function FollowRequestsPanel({
           return (
             <li
               key={request.id}
-              className="flex flex-col gap-3 rounded-lg border border-white/10 bg-[#0f172a]/60 p-3 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-3 sm:flex-row sm:items-center"
             >
               <Link
                 href={href}

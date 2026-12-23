@@ -1,5 +1,5 @@
 import { describe, it } from "node:test"
-import { buildAccountFilterKeyFromRow, buildAccountFilterOptionsFromRows, buildTradeAccountFilterKey, formatAccountBalanceForDisplay, formatAccountLabelForDisplay, formatAccountNameWithSizeDisplay, formatTradeAccountDisplay, formatTradeAccountNameSizeLine, formatTradingAccountSelectorLabel, resolveTradeAccountName, sortAccountFilterOptionsForDisplay, tradeMatchesAccountFilter, } from "./tradeAccountDisplay.ts"
+import { buildAccountFilterKeyFromRow, buildAccountFilterOptionsFromRows, buildTradeAccountFilterKey, formatAccountBalanceForDisplay, formatAccountLabelForDisplay, formatAccountNameWithSizeDisplay, formatTradeAccountDisplay, formatTradeAccountNameSizeLine, formatTradingAccountSelectorLabel, ownerDropdownAccountNumberTail, resolveTradeAccountName, sortAccountFilterOptionsForDisplay, tradeMatchesAccountFilter, } from "./tradeAccountDisplay.ts"
 import assert from "node:assert/strict"
 
 describe("formatAccountBalanceForDisplay", () => {
@@ -95,7 +95,8 @@ describe("buildAccountFilterOptionsFromRows", () => {
     ])
     assert.equal(options.length, 1)
     assert.equal(options[0].value, "Empty Sim|25000|a1")
-    assert.equal(options[0].label, "Empty Sim 25k • Sim")
+    assert.equal(options[0].label, "Empty Sim · 25K")
+    assert.equal(options[0].labelSecondary, "25K")
     assert.equal(options[0].accountType, "sim")
   })
 
@@ -143,24 +144,26 @@ describe("buildAccountFilterOptionsFromRows", () => {
         can_add_trades: false,
       },
     ])
-    assert.equal(options[0].label, "Legacy 50k • Live • View Only")
+    assert.equal(options[0].label, "Legacy · 50K Live • View Only")
     assert.equal(options[0].readOnly, true)
   })
 
-  it("includes account number before mode in label when present", () => {
+  it("includes masked account tail after name when number present", () => {
     const options = buildAccountFilterOptionsFromRows([
       {
         id: "a1",
-        name: "Apex",
+        name: "Apex 150K Funded",
         account_size: "50000",
         account_number: "104582",
-        mode: "eval",
+        mode: "funded",
         is_active: true,
       },
     ])
-    assert.equal(options[0].label, "Apex 50k • #104582 • Eval")
-    assert.equal(options[0].labelName, "Apex 50k")
-    assert.equal(options[0].labelSuffix, " • #104582 • Eval")
+    assert.equal(options[0].label, "Apex 150K Funded · 4582")
+    assert.equal(options[0].labelSecondary, "")
+    assert.equal(options[0].labelName, "Apex 150K Funded")
+    assert.equal(options[0].labelAccountNumberTail, "4582")
+    assert.equal(options[0].labelSuffix, "")
   })
 
   it("matches trade filter keys for linked trades", () => {
@@ -240,24 +243,63 @@ describe("tradeMatchesAccountFilter", () => {
   })
 })
 
+describe("ownerDropdownAccountNumberTail", () => {
+  it("shows last four digits without exposing full numbers", () => {
+    assert.equal(ownerDropdownAccountNumberTail("500123"), "0123")
+    assert.equal(ownerDropdownAccountNumberTail("104582"), "4582")
+    assert.equal(ownerDropdownAccountNumberTail("3913"), "3913")
+  })
+
+  it("normalizes already-masked values", () => {
+    assert.equal(ownerDropdownAccountNumberTail("••••1234"), "1234")
+    assert.equal(ownerDropdownAccountNumberTail("****5678"), "5678")
+  })
+})
+
 describe("formatTradingAccountSelectorLabel", () => {
-  it("orders name, account id, then mode", () => {
+  it("uses saved name, masked tail, and size + mode secondary", () => {
     assert.equal(
       formatTradingAccountSelectorLabel({
-        name: "Apex",
+        name: "Alpha Futures",
         account_size: "50000",
-        account_number: "104582",
+        account_number: "10008888",
+        mode: "funded",
+      }),
+      "Alpha Futures · 50K Funded · 8888"
+    )
+    assert.equal(
+      formatTradingAccountSelectorLabel({
+        name: "Alpha Futures",
+        account_size: "50000",
+        account_number: "998",
         mode: "eval",
       }),
-      "Apex 50k • #104582 • Eval"
+      "Alpha Futures · 50K Eval · 998"
     )
     assert.equal(
       formatTradingAccountSelectorLabel({
         name: "Personal Account",
-        account_number: "99123",
+        account_number: "1000888",
         mode: "live",
       }),
-      "Personal Account • #99123 • Live"
+      "Personal Account · Live · 0888"
+    )
+    assert.equal(
+      formatTradingAccountSelectorLabel({
+        name: "Apex 150K Funded",
+        account_size: "150000",
+        account_number: "10076353",
+        mode: "funded",
+      }),
+      "Apex 150K Funded · 6353"
+    )
+    assert.equal(
+      formatTradingAccountSelectorLabel({
+        name: "Topstep",
+        account_number: null,
+        mode: "funded",
+      }),
+      "Topstep · Funded"
     )
   })
 })

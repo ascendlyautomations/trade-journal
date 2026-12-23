@@ -257,7 +257,7 @@ function AffiliateApplyFormInner(
               onChange={(e) => setSocialHandle(e.target.value)}
               required={canEditFields}
               disabled={!canEditFields}
-              className="mt-1 w-full rounded-lg border border-white/10 bg-[#0f172a] p-2.5 text-sm text-white placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tt-pres-overlay-field mt-1 w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)] p-2.5 text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
               placeholder="@you or profile URL"
             />
           </div>
@@ -271,7 +271,7 @@ function AffiliateApplyFormInner(
               onChange={(e) => setFollowers(e.target.value)}
               required={canEditFields}
               disabled={!canEditFields}
-              className="mt-1 w-full rounded-lg border border-white/10 bg-[#0f172a] p-2.5 text-sm text-white placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tt-pres-overlay-field mt-1 w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)] p-2.5 text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
               placeholder="Approximate follower count"
             />
           </div>
@@ -282,7 +282,7 @@ function AffiliateApplyFormInner(
               onChange={(e) => setRequestedCode(e.target.value.toUpperCase())}
               aria-invalid={codeAvailability === "taken"}
               disabled={!canEditFields}
-              className="mt-1 w-full rounded-lg border border-white/10 bg-[#0f172a] p-2.5 font-mono text-sm text-white placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="tt-pres-overlay-field mt-1 w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)] p-2.5 font-mono text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] disabled:cursor-not-allowed disabled:opacity-60"
               placeholder="YOURCODE"
             />
             {normalizedRequestedCode ? (
@@ -350,7 +350,7 @@ function AffiliateApplyFormInner(
           onClick={() => setShowEditConfirm(false)}
         >
           <div
-            className="w-[90%] max-w-md rounded-2xl border border-white/10 bg-[#0b1f3a] p-6"
+            className="tt-pres-overlay-panel w-[90%] max-w-md rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-6 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="affiliate-edit-confirm-title"

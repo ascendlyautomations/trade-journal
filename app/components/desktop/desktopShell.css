@@ -17,6 +17,18 @@
   }
 }
 
+.tt-desktop-sidebar__brand,
+.tt-desktop-sidebar__brand-mark {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.tt-desktop-sidebar__brand:hover,
+.tt-desktop-sidebar__brand-mark:hover {
+  background-color: var(--tt-surface-hover);
+}
+
 .tt-desktop-sidebar {
   background: var(--tt-sidebar-bg, var(--tt-surface-nested));
   border-right: 1px solid var(--tt-border);

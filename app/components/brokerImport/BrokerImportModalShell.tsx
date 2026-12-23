@@ -6,37 +6,54 @@ import ScrollableModalShell, {
 } from "@/app/components/ui/ScrollableModalShell"
 import InlineMicroSpinner from "@/app/components/ui/InlineMicroSpinner"
 import { cn } from "@/app/components/ui/cn"
+import {
+  OVERLAY_BODY_TEXT_SECONDARY,
+  OVERLAY_TITLE_MUTED_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  UI_BUTTON_GHOST,
+  UI_BUTTON_PRIMARY,
+  UI_BUTTON_SECONDARY,
+  UI_THEME_BACKDROP,
+} from "@/lib/uiPrimitiveStyles"
 
-const OVERLAY = "z-[105] bg-black/60 backdrop-blur-sm"
-const ENRICHMENT_OVERLAY = "z-[110] bg-black/60 backdrop-blur-sm"
+const OVERLAY = `z-[105] bg-overlay ${UI_THEME_BACKDROP}`
+const ENRICHMENT_OVERLAY = `z-[110] bg-overlay ${UI_THEME_BACKDROP}`
 
-const PANEL_BASE =
-  "w-full min-w-[min(100%,18rem)] rounded-2xl border border-white/10 bg-[#152238] shadow-xl"
+const PANEL_BASE = `${AUTH_MODAL_PANEL_BASE_CLASS} w-full min-w-[min(100%,18rem)]`
 
 const HEADER_CLASS = "shrink-0 border-b-0 px-5 pb-0 pt-5 pr-12"
 const BODY_CLASS =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-4 min-h-[4.5rem]"
-const FOOTER_CLASS = "shrink-0 border-t border-white/10 px-5 py-4"
+const FOOTER_CLASS =
+  "shrink-0 border-t border-[color:var(--tt-border)] px-5 py-4"
 
 export const brokerImportTitleClass = {
-  default: "text-lg font-semibold leading-snug text-white",
-  success: "text-lg font-semibold leading-snug text-emerald-300",
-  error: "text-lg font-semibold leading-snug text-red-300",
+  default: OVERLAY_TITLE_MUTED_CLASS,
+  success: `${OVERLAY_TITLE_MUTED_CLASS} text-[color:var(--tt-positive)]`,
+  error: `${OVERLAY_TITLE_MUTED_CLASS} text-[color:var(--tt-negative)]`,
 } as const
 
-export const brokerImportDescriptionClass = "text-sm leading-relaxed text-gray-300"
+export const brokerImportDescriptionClass = OVERLAY_BODY_TEXT_SECONDARY
 
 export const brokerImportFooterActionsClass =
   "flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3"
 
-export const brokerImportPrimaryButtonClass =
-  "min-h-[2.5rem] rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+export const brokerImportPrimaryButtonClass = cn(
+  UI_BUTTON_PRIMARY,
+  "min-h-[2.5rem] rounded-[var(--tt-radius-md)] px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+)
 
-export const brokerImportSecondaryButtonClass =
-  "min-h-[2.5rem] rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-gray-200 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+export const brokerImportSecondaryButtonClass = cn(
+  UI_BUTTON_SECONDARY,
+  "min-h-[2.5rem] rounded-[var(--tt-radius-md)] px-4 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+)
 
-export const brokerImportGhostButtonClass =
-  "min-h-[2.5rem] rounded-xl px-3 py-2 text-sm font-medium text-gray-300 transition hover:text-white disabled:opacity-50"
+export const brokerImportGhostButtonClass = cn(
+  UI_BUTTON_GHOST,
+  "min-h-[2.5rem] rounded-[var(--tt-radius-md)] px-3 py-2 text-sm font-medium disabled:opacity-50"
+)
 
 type BrokerImportModalShellProps = {
   open: boolean
@@ -114,7 +131,7 @@ export function BrokerImportLoadingBody({
 }) {
   return (
     <div className="flex items-start gap-3 pt-1">
-      <InlineMicroSpinner className="mt-0.5 h-4 w-4 text-blue-400" label="Loading" />
+      <InlineMicroSpinner className="mt-0.5 h-4 w-4 text-[color:var(--tt-accent)]" label="Loading" />
       <p className={brokerImportDescriptionClass}>{message}</p>
     </div>
   )

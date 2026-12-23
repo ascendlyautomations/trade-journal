@@ -1,0 +1,58 @@
+{
+  "namespace": "test_trading_seed:analytics-reference-4mo-001",
+  "user": {
+    "email": "bruh@gmail.com",
+    "userId": "65447cf3-ef6c-43c5-a4ad-9f5843214977"
+  },
+  "accounts": [
+    {
+      "id": "17bf7456-ac44-436c-a202-4f7277c7847d",
+      "name": "Apex 50K Evaluation",
+      "mode": "Eval",
+      "category": "Prop Firm",
+      "account_lifecycle_id": "17bf7456-ac44-436c-a202-4f7277c7847d",
+      "note": "[test_trading_seed:analytics-reference-4mo-001] Eval 50K"
+    },
+    {
+      "id": "991b74cd-3c9e-438a-af3a-6942ea14ad71",
+      "name": "Apex 150K Funded",
+      "mode": "Funded",
+      "category": "Prop Firm",
+      "account_lifecycle_id": "33abba54-04ed-420e-ac22-49a1c6fe342f",
+      "note": "[test_trading_seed:analytics-reference-4mo-001] Funded 150K"
+    },
+    {
+      "id": "33abba54-04ed-420e-ac22-49a1c6fe342f",
+      "name": "Apex 50K Funded",
+      "mode": "Funded",
+      "category": "Prop Firm",
+      "account_lifecycle_id": "33abba54-04ed-420e-ac22-49a1c6fe342f",
+      "note": "[test_trading_seed:analytics-reference-4mo-001] Funded 50K"
+    },
+    {
+      "id": "b3bd1815-2504-4b2d-ad61-9462ee2bdf80",
+      "name": "Practice Sim",
+      "mode": "Sim",
+      "category": "Personal",
+      "account_lifecycle_id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+      "note": "[test_trading_seed:analytics-reference-4mo-001] Sim"
+    },
+    {
+      "id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+      "name": "Personal Live",
+      "mode": "Live",
+      "category": "Personal",
+      "account_lifecycle_id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+      "note": "[test_trading_seed:analytics-reference-4mo-001] Personal Live"
+    }
+  ],
+  "counts": {
+    "trades": 480,
+    "check_ins": 66,
+    "accounts": 5,
+    "payout_cycles": 8,
+    "payout_entries": 4,
+    "prop_firm_expenses": 30
+  },
+  "exported_at": "2026-12-22T23:46:51.477Z"
+}

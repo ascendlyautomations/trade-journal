@@ -1,6 +1,7 @@
 import { TRADE_REVIEW_EMOTIONS } from "./catalog.ts"
 import type { TraderDailyCheckIn } from "../../dailyCheckIn/types.ts"
 import { isCompleteCheckIn } from "../../dailyCheckIn/validation.ts"
+import { checkInsByDate, resolveCheckInForTrade } from "../correlate.ts"
 import { psychologyTradeDateKey } from "../tradeDateKey.ts"
 import type {
   PsychologyAnalyticsSection,
@@ -851,11 +852,11 @@ export function countMatchedPsychologyDays(
   checkIns: readonly TraderDailyCheckIn[]
 ): number {
   const complete = checkIns.filter(isCompleteCheckIn)
-  const byDate = new Set(complete.map((checkIn) => checkIn.checkInDate))
+  const byDate = checkInsByDate(complete)
   const matched = new Set<string>()
   for (const trade of trades) {
     const key = psychologyTradeDateKey(trade)
-    if (!key || !byDate.has(key)) continue
+    if (!key || !resolveCheckInForTrade(trade, byDate)) continue
     matched.add(key)
   }
   return matched.size

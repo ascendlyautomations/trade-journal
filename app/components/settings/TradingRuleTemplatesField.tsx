@@ -12,6 +12,7 @@ import {
   tradingRulesChrome,
   type TradingRulesPresentation,
 } from "@/lib/settings/tradingRulesSettingsChrome"
+import { AUTH_MODAL_FIELD_INPUT_CLASS } from "@/lib/authenticatedModalPanel"
 
 type Props = {
   current: TradingPreferenceGlobal
@@ -20,8 +21,7 @@ type Props = {
   presentation?: TradingRulesPresentation
 }
 
-const selectClass =
-  "w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-blue-400/60"
+const selectClass = AUTH_MODAL_FIELD_INPUT_CLASS
 
 function summarizeValues(values: TradingRuleTemplateSuggestion): string[] {
   const lines: string[] = []
@@ -105,7 +105,7 @@ export default function TradingRuleTemplatesField({
       className={
         presentation === "settings-v2"
           ? "space-y-3"
-          : "space-y-3 rounded-xl border border-white/10 bg-white/5 p-4"
+          : "space-y-3 rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-4"
       }
     >
       {presentation === "settings-v2" ? (

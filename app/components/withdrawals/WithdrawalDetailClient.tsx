@@ -24,10 +24,7 @@ import {
   formatPayoutHistoryDate,
 } from "@/lib/propfirmPayoutCycles"
 import type { PayoutDrawdownBehavior } from "@/lib/propfirmMetrics"
-import {
-  formatTradingAccountModeLabel,
-  formatTradingAccountSelectorLabel,
-} from "@/lib/tradeAccountDisplay"
+import { formatTradingAccountSelectorLabel } from "@/lib/tradeAccountDisplay"
 import {
   parseWithdrawalDrawdownBehaviorFromNote,
   stripWithdrawalDrawdownNotePrefix,
@@ -118,16 +115,14 @@ export default function WithdrawalDetailClient({
           This withdrawal could not be loaded.
         </p>
         <Link href="/withdrawals" className="tt-withdrawals-v2-link">
-          ← Trading payouts
+          ← Withdrawals
         </Link>
       </div>
     )
   }
 
   const title = screenTitle(item, account)
-  const accountLabel = account
-    ? `${formatTradingAccountSelectorLabel(account)} · ${formatTradingAccountModeLabel(account.mode)} · `
-    : ""
+  const accountLabel = account ? `${formatTradingAccountSelectorLabel(account)} · ` : ""
   const displayNotes = fromAchievement
     ? null
     : stripWithdrawalDrawdownNotePrefix(item.note)
@@ -235,7 +230,7 @@ export default function WithdrawalDetailClient({
     <div className="space-y-6">
       <div>
         <Link href="/withdrawals" className="tt-withdrawals-v2-link max-md:hidden">
-          ← Trading payouts
+          ← Withdrawals
         </Link>
         <h1 className="tt-withdrawals-v2-title mt-3 lg:sr-only">{title}</h1>
       </div>

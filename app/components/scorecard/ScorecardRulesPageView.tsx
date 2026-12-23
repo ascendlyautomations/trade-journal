@@ -1,11 +1,15 @@
 "use client"
 
+import { useMemo } from "react"
 import type { ScorecardResult } from "@/lib/scorecard"
 import type { ScorecardScopeFilters } from "@/lib/scorecard/scorecardSessionStore"
+import { analyzeTradingRulesComplianceEligibility } from "@/lib/analytics/tradingRulesComplianceEligibility"
 import { useTradingRulesCompliance } from "@/lib/analytics/useTradingRulesCompliance"
+import { buildTradingRulesPreviewAnalytics } from "@/lib/analytics/tradingRulesAnalyticsPreviewSupport"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 import { formatTradeAccountNameSizeLine } from "@/lib/tradeAccountDisplay"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
 import ScorecardCombinedHeroCard from "./ScorecardCombinedHeroCard"
 import ScorecardRulesComplianceSection from "./ScorecardRulesComplianceSection"
 import ScorecardRulesScopeToolbar from "./ScorecardRulesScopeToolbar"
@@ -14,6 +18,8 @@ import ScorecardTradingScorecardEmpty, {
   resolveScorecardEmptyVariant,
 } from "./ScorecardTradingScorecardEmpty"
 import TradingRulesConfiguredSummary from "./TradingRulesConfiguredSummary"
+import TradingRulesPremiumAnalyticsLockedSection from "./TradingRulesPremiumAnalyticsLockedSection"
+import ScorecardTradingRulesAdvancedAnalytics from "./ScorecardTradingRulesAdvancedAnalytics"
 
 type Props = {
   result: ScorecardResult | null
@@ -56,7 +62,13 @@ export default function ScorecardRulesPageView({
 }: Props) {
   const complianceEnabled =
     tradingRulesPreviewActive || totalTradesInScope > 0
-  const rulesContext = useTradingRulesCompliance(
+
+  const previewAnalytics = useMemo(() => {
+    if (!tradingRulesPreviewActive) return null
+    return buildTradingRulesPreviewAnalytics(userId)
+  }, [tradingRulesPreviewActive, userId])
+
+  const rulesHook = useTradingRulesCompliance(
     tradingRulesPreviewActive ? null : userId,
     tradingRulesPreviewActive ? [] : filteredTrades,
     complianceEnabled && !tradingRulesPreviewActive,
@@ -64,7 +76,29 @@ export default function ScorecardRulesPageView({
       freeTierOnly: restrictsTradingRulesAnalytics && !tradingRulesPreviewActive,
     }
   )
+
+  const complianceAnalytics = tradingRulesPreviewActive
+    ? previewAnalytics
+    : rulesHook.analytics
+  const complianceLoading = tradingRulesPreviewActive ? false : rulesHook.loading
+  const complianceError = tradingRulesPreviewActive ? null : rulesHook.error
+
+  const complianceEligibility = useMemo(() => {
+    if (tradingRulesPreviewActive) return null
+    return analyzeTradingRulesComplianceEligibility(
+      filteredTrades,
+      rulesHook.context
+    )
+  }, [filteredTrades, rulesHook.context, tradingRulesPreviewActive])
+
   const accountLabel = resolveAccountLabel(scopeFilters.accountFilter, accounts)
+
+  const showPremiumLocked =
+    restrictsTradingRulesAnalytics && !tradingRulesPreviewActive
+  const showAdvancedAnalytics =
+    complianceAnalytics &&
+    (!restrictsTradingRulesAnalytics || tradingRulesPreviewActive) &&
+    complianceAnalytics.score.evaluated > 0
 
   return (
     <div className="tt-scorecard-v2-page-stack min-w-0" data-testid="scorecard.detail">
@@ -94,21 +128,37 @@ export default function ScorecardRulesPageView({
         )}
       </div>
 
+      {tradingRulesPreviewActive ? (
+        <TraxProPreviewBanner feature="premium_analytics" />
+      ) : null}
+
       <div className="tt-scorecard-v2-rules-duo">
         <ScorecardRulesComplianceSection
-          userId={userId}
-          trades={filteredTrades}
+          analytics={complianceAnalytics}
+          loading={complianceLoading}
+          error={complianceError}
           enabled={complianceEnabled}
-          restrictsFullAnalytics={restrictsTradingRulesAnalytics}
           tradingRulesPreviewActive={tradingRulesPreviewActive}
+          eligibility={complianceEligibility}
         />
         <TradingRulesConfiguredSummary
-          context={rulesContext.context}
-          loading={rulesContext.loading}
+          context={rulesHook.context}
+          loading={rulesHook.loading}
           accountFilter={scopeFilters.accountFilter}
           accountLabel={accountLabel}
         />
       </div>
+
+      {showPremiumLocked ? (
+        <TradingRulesPremiumAnalyticsLockedSection />
+      ) : null}
+
+      {showAdvancedAnalytics && complianceAnalytics ? (
+        <ScorecardTradingRulesAdvancedAnalytics
+          analytics={complianceAnalytics}
+          previewSampleActive={tradingRulesPreviewActive}
+        />
+      ) : null}
     </div>
   )
 }

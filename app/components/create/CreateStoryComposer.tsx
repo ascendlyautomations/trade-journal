@@ -314,9 +314,9 @@ export default function CreateStoryComposer({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a] p-6">
-        <h2 className="mb-4 text-lg font-semibold text-white">Create Story</h2>
+    <div className="tt-pres-overlay-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-overlay p-4 ui-theme-backdrop">
+      <div className="tt-pres-overlay-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-6 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]">
+        <h2 className="mb-4 text-lg font-semibold text-[color:var(--tt-text)]">Create Story</h2>
         {uploadZone}
         <div className="mt-4 flex gap-2">
           <button

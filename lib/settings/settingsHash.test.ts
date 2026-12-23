@@ -10,6 +10,10 @@ describe("resolveSettingsFromHash", () => {
     assert.equal(resolveSettingsFromHash("#profile").tab, "profile")
     assert.equal(resolveSettingsFromHash("#broker-integrations").tab, "broker-integrations")
     assert.equal(resolveSettingsFromHash("#trading-analytics").tab, "trading-analytics")
+    assert.deepEqual(resolveSettingsFromHash("#trading-rules-rule-application"), {
+      tab: "trading-analytics",
+      focus: "trading-rules-rule-application",
+    })
     assert.equal(resolveSettingsFromHash("#appearance").focus, null)
   })
 

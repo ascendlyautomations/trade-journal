@@ -1,14 +1,17 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import PsychologyAnalyticsDetail from "@/app/components/psychology/PsychologyAnalyticsDetail"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
-import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
-import TraxProSampleDataCallout from "@/app/components/monetization/TraxProSampleDataCallout"
+import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { useProGate } from "@/lib/useProGate"
 import { buildPsychologyAnalyticsSamplePresentation } from "@/lib/psychology/psychologyAnalyticsPreviewSupport"
 import { computeScopePsychologyTradeMetrics } from "@/lib/psychology/scopePsychologyTradeMetrics"
+import { useTraxsProPreviewActive } from "@/lib/traxsProPreviewSession"
+import {
+  PsychologyAnalyticsEntitlementProvider,
+} from "@/app/components/psychology/psychologyAnalyticsEntitlement"
 
 type Props = {
   children: ReactNode
@@ -16,8 +19,11 @@ type Props = {
 }
 
 /**
- * iOS parity: verification when unknown; sample preview when confirmed Free;
- * full analytics when Pro or enforcement off.
+ * Web psychology analytics entitlement (presentation only — same Pro/Free signals as iOS).
+ *
+ * iOS currently auto-shows sample History for confirmed Free on entry; web intentionally
+ * shows the member's real scoped overview and gates premium blocks until the user starts
+ * an explicit TraxsPro dashboard preview session.
  */
 export default function PsychologyAnalyticsEntitlementGate({
   children,
@@ -30,6 +36,8 @@ export default function PsychologyAnalyticsEntitlementGate({
     entitlementStatus,
     refreshEntitlement,
   } = useProGate(profile)
+  const samplePreviewActive =
+    useTraxsProPreviewActive("dashboard") && restrictsPremiumFeatures
 
   useEffect(() => {
     if (showsEntitlementVerification) {
@@ -46,11 +54,15 @@ export default function PsychologyAnalyticsEntitlementGate({
     )
   }
 
-  if (restrictsPremiumFeatures) {
+  if (samplePreviewActive) {
     const sample = buildPsychologyAnalyticsSamplePresentation()
     return (
-      <div className="tt-psych-v2-page-stack" data-testid="psychologyAnalytics.freePreview">
-        <TraxProSampleDataCallout subtitle="Sample psychology analytics — upgrade to analyze your real journal data." />
+      <div className="tt-psych-v2-page-stack" data-testid="psychologyAnalytics.samplePreview">
+        <TraxProPreviewBanner
+          feature="premium_analytics"
+          subtitle="Sample psychology analytics — nothing here is saved to your journal."
+          testId="psychologyAnalytics.preview.banner"
+        />
         <PsychologyAnalyticsDetail
           variant={variant}
           report={sample.report}
@@ -62,15 +74,20 @@ export default function PsychologyAnalyticsEntitlementGate({
             sample.journalTrades
           )}
           scopeLabel="Sample journal"
-        />
-        <TraxProFeaturePreviewCard
-          title="Unlock your psychology analytics"
-          feature="premium_analytics"
-          testId="psychologyAnalytics.upgrade"
+          gatePremiumSections={false}
         />
       </div>
     )
   }
 
-  return <>{children}</>
+  return (
+    <PsychologyAnalyticsEntitlementProvider
+      value={{
+        premiumLocked: restrictsPremiumFeatures,
+        samplePreviewActive: false,
+      }}
+    >
+      {children}
+    </PsychologyAnalyticsEntitlementProvider>
+  )
 }

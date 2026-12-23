@@ -117,7 +117,7 @@ export default function UploadManager({
       role="region"
       aria-label="Upload manager"
     >
-      <div className="pointer-events-auto overflow-hidden rounded-2xl border border-white/10 bg-[#0b1f3a]/95 shadow-2xl shadow-black/40 backdrop-blur-md">
+      <div className="tt-pres-overlay-panel pointer-events-auto overflow-hidden rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]">
         <button
           type="button"
           onClick={onToggleExpanded}

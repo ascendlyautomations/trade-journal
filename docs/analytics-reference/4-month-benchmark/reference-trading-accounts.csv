@@ -1,0 +1,6 @@
+account_key,account_name,category,mode,size,sql_label,trade_quota
+personal_live,Personal Live,Personal,Live,25000,Personal Live,140
+apex_50k_funded,Apex 50K Funded,Prop Firm,Funded,50000,Apex 50K Funded,110
+apex_150k_funded,Apex 150K Funded,Prop Firm,Funded,150000,Apex 150K Funded,95
+apex_50k_eval,Apex 50K Evaluation,Prop Firm,Evaluation,50000,Apex 50K Evaluation,75
+practice_sim,Practice Sim,Personal,Sim,50000,Practice Sim,60

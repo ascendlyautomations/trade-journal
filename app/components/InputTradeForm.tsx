@@ -74,6 +74,9 @@ import { useCopyTradingGroups } from "@/lib/useCopyTradingGroups"
 import CreateAccountModal, {
   type Props as CreateAccountModalProps,
 } from "@/components/CreateAccountModal"
+import TradeAccountRequiredDialog from "@/app/components/trade/TradeAccountRequiredDialog"
+import { OVERLAY_ANCHORED_MENU_CLASS } from "@/lib/webAppearance/overlayPresentation"
+import { UI_DROPDOWN_ITEM } from "@/lib/uiPrimitiveStyles"
 import TradeAccountPicker from "@/app/components/TradeAccountPicker"
 import {
   filterAccountsForPickerScope,
@@ -106,7 +109,9 @@ import {
   getTradeFormCurrencyInputDisplayValue,
   handleTradeNumericInput,
 } from "@/lib/formatMoney"
+import { Settings, ImageIcon } from "lucide-react"
 import {
+  TRADE_FIELD_CHECKBOX_INPUT_CLASS,
   TRADE_FIELD_CHECKBOX_LABEL_CLASS,
   TRADE_FIELD_CONTROL_CLASS,
   TRADE_FIELD_CONTROL_LG_CLASS,
@@ -2497,7 +2502,7 @@ export default function InputTradeForm({
               className={mobileSettingsButtonClass}
               aria-label="Settings"
             >
-              ⚙️
+              <Settings className="h-4 w-4 shrink-0 text-[color:var(--tt-text-secondary)]" aria-hidden />
             </button>
           </div>
           {!isEditMode ? (
@@ -2632,7 +2637,7 @@ export default function InputTradeForm({
               className={tradeEntryToolbarSettingsClass}
               aria-label="Settings"
             >
-              ⚙️
+              <Settings className="h-4 w-4 shrink-0 text-[color:var(--tt-text-secondary)]" aria-hidden />
             </button>
           </div>
         </div>
@@ -2660,7 +2665,7 @@ export default function InputTradeForm({
       ) : null}
 
       <div data-tt-trade-entry-v2 className="min-w-0">
-        <div className="tt-trade-entry-v2-primary tt-trade-entry-v2-section mb-4">
+        <div className="tt-trade-entry-v2-section mb-4">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Essentials</h3>
           <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 xl:grid-cols-4 xl:items-end">
             <div className="min-w-0">
@@ -2876,7 +2881,7 @@ export default function InputTradeForm({
                 className={TRADE_FIELD_CONTROL_CLASS}
               />
               <div className="mt-2 space-y-1.5">
-                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-slate-400">
+                <label className={TRADE_FIELD_CHECKBOX_LABEL_CLASS}>
                   <input
                     type="checkbox"
                     checked={fullTp}
@@ -2885,11 +2890,11 @@ export default function InputTradeForm({
                       setFullTp(on)
                       if (on) setEarlyExit(false)
                     }}
-                    className="shrink-0"
+                    className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
                   />
                   Full TP?
                 </label>
-                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-slate-400">
+                <label className={TRADE_FIELD_CHECKBOX_LABEL_CLASS}>
                   <input
                     type="checkbox"
                     checked={earlyExit}
@@ -2898,7 +2903,7 @@ export default function InputTradeForm({
                       setEarlyExit(on)
                       if (on) setFullTp(false)
                     }}
-                    className="shrink-0"
+                    className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
                   />
                   Early Exit?
                 </label>
@@ -3175,7 +3180,10 @@ export default function InputTradeForm({
                       onDragOver={(e) => e.preventDefault()}
                       className={TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS}
                     >
-                      <p>Upload Screenshot</p>
+                      <span className="flex flex-col items-center gap-1.5 text-center">
+                        <ImageIcon className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
+                        <span>Upload Screenshot</span>
+                      </span>
                     </div>
                   )}
 
@@ -3258,7 +3266,17 @@ export default function InputTradeForm({
                   onDragOver={(e) => e.preventDefault()}
                   className={TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS}
                 >
-                  {image ? <p>{image.name}</p> : <p>Upload Screenshot</p>}
+                  {image ? (
+                    <span className="flex flex-col items-center gap-1.5 text-center">
+                      <ImageIcon className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
+                      <span className="truncate max-w-full">{image.name}</span>
+                    </span>
+                  ) : (
+                    <span className="flex flex-col items-center gap-1.5 text-center">
+                      <ImageIcon className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
+                      <span>Upload Screenshot</span>
+                    </span>
+                  )}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -3371,6 +3389,7 @@ export default function InputTradeForm({
                 tabIndex={22}
                 checked={followedPlan}
                 onChange={(e) => setFollowedPlan(e.target.checked)}
+                className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
               />
               Followed Bias?
             </label>
@@ -3380,6 +3399,7 @@ export default function InputTradeForm({
                 tabIndex={23}
                 checked={newsEvent}
                 onChange={(e) => setNewsEvent(e.target.checked)}
+                className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
               />
               News Event?
             </label>
@@ -3586,11 +3606,11 @@ export default function InputTradeForm({
                             ⋯
                           </button>
                           {openMenuId === String(account.id) ? (
-                            <div className="absolute right-0 top-full z-[120] mt-1 w-44 rounded-lg border border-white/10 bg-[#0b1f3a] p-1.5 shadow-lg">
+                            <div className={OVERLAY_ANCHORED_MENU_CLASS}>
                               <button
                                 type="button"
                                 onClick={() => openNoteEditor(account)}
-                                className="w-full rounded px-2 py-1.5 text-left text-sm text-white hover:bg-white/10"
+                                className={`${UI_DROPDOWN_ITEM} w-full rounded-[var(--tt-radius-sm)]`}
                               >
                                 Add / Edit Note
                               </button>
@@ -3738,25 +3758,10 @@ export default function InputTradeForm({
           onSave={handleCreateAccountSave}
         />
 
-        {showAccountWarning && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50">
-            <div className="bg-[#0f172a] border border-white/10 rounded-xl p-6 w-[320px] text-center">
-              <h2 className="text-white text-lg font-semibold mb-2">Select an Account</h2>
-
-              <p className="text-gray-400 text-sm mb-4">
-                Choose or create an account before logging a trade.
-              </p>
-
-              <button
-                type="button"
-                onClick={() => setShowAccountWarning(false)}
-                className="px-4 py-2 rounded bg-blue-500 hover:bg-blue-600 text-white w-full"
-              >
-                Got it
-              </button>
-            </div>
-          </div>
-        )}
+        <TradeAccountRequiredDialog
+          open={showAccountWarning}
+          onClose={() => setShowAccountWarning(false)}
+        />
       </>
     )
   }
@@ -3783,25 +3788,10 @@ export default function InputTradeForm({
         onSave={handleCreateAccountSave}
       />
 
-      {showAccountWarning && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50">
-          <div className="bg-[#0f172a] border border-white/10 rounded-xl p-6 w-[320px] text-center">
-            <h2 className="text-white text-lg font-semibold mb-2">Select an Account</h2>
-
-            <p className="text-gray-400 text-sm mb-4">
-              Choose or create an account before logging a trade.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setShowAccountWarning(false)}
-              className="px-4 py-2 rounded bg-blue-500 hover:bg-blue-600 text-white w-full"
-            >
-              Got it
-            </button>
-          </div>
-        </div>
-      )}
+      <TradeAccountRequiredDialog
+        open={showAccountWarning}
+        onClose={() => setShowAccountWarning(false)}
+      />
     </>
   )
 }

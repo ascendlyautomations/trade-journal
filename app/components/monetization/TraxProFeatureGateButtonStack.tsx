@@ -25,15 +25,15 @@ type Props = {
   previewTestId?: string
   unlockTestId?: string
   className?: string
-  /** Full-width stacked buttons (iOS reference layout). */
-  layout?: "stack" | "row"
+  layout?: "stack" | "row" | "split"
   showPreview?: boolean
 }
 
-/**
- * Shared Free-tier actions under gated TraxsPro surfaces — mirrors iOS
- * `MonetizationPlanPresentation.TraxsProFeatureGateButtonStack`.
- */
+const actionButtonClass = cn(
+  buttonVariants({ size: "md" }),
+  "min-h-11 w-full justify-center px-5 text-sm font-semibold sm:w-auto sm:min-w-[11.5rem]"
+)
+
 export default function TraxProFeatureGateButtonStack({
   feature,
   previewFeature: previewFeatureOverride,
@@ -51,20 +51,34 @@ export default function TraxProFeatureGateButtonStack({
   const resolvedPreview =
     previewFeatureOverride ?? previewFeatureForProFeature(feature)
   const showsPreview =
+    showPreview &&
     resolvedPreview != null &&
     (previewFeatureOverride != null || supportsInteractivePreview(feature))
 
+  const showUpgrade = canPresentPaywall
+  const onlyUpgrade = showUpgrade && !showsPreview
+  const onlyPreview = showsPreview && !showUpgrade
+
   const layoutClass =
-    layout === "row"
-      ? "flex flex-col gap-2 sm:flex-row sm:flex-wrap"
-      : "flex w-full flex-col gap-2"
+    layout === "split"
+      ? cn(
+          "flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3",
+          showUpgrade && showsPreview && "sm:justify-end"
+        )
+      : layout === "row"
+        ? cn(
+            "flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-stretch sm:justify-center",
+            onlyUpgrade && "sm:justify-center",
+            onlyPreview && "sm:justify-center"
+          )
+        : "flex w-full flex-col gap-2"
 
   return (
     <div className={cn(layoutClass, className)}>
-      {showPreview && showsPreview && resolvedPreview ? (
+      {showsPreview && resolvedPreview ? (
         <button
           type="button"
-          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "w-full sm:w-auto")}
+          className={cn(actionButtonClass, buttonVariants({ variant: "secondary" }))}
           onClick={() => {
             if (beginTraxsProPreview(resolvedPreview)) onPreviewBegin?.()
           }}
@@ -73,10 +87,10 @@ export default function TraxProFeatureGateButtonStack({
           {TRAXPRO_PREVIEW_SAMPLE_BUTTON}
         </button>
       ) : null}
-      {canPresentPaywall ? (
+      {showUpgrade ? (
         <button
           type="button"
-          className={cn(buttonVariants({ variant: "primary", size: "md" }), "w-full sm:w-auto")}
+          className={cn(actionButtonClass, buttonVariants({ variant: "primary" }))}
           onClick={() =>
             upgrade?.presentProUpgrade({
               reason: { type: "feature", feature },

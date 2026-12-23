@@ -11,6 +11,14 @@ import { type AffiliateApplicationRow } from "@/lib/affiliateApplication"
 import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import { supabase } from "@/lib/supabaseClient"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import {
+  fetchAdminAffiliateRedemptionStats,
+  type AffiliateRedemptionStatsRow,
+} from "@/lib/affiliateRedemptionStats"
+import {
+  appleOfferCodeSetupStatusLabel,
+  resolveAppleOfferCodeSetupStatus,
+} from "@/lib/affiliateAppleOfferSetupStatus"
 
 type TabId = "pending" | "approved" | "rejected"
 
@@ -86,8 +94,29 @@ export default function AdminAffiliateApplicationsPage() {
     stripe_onboarding_complete: boolean
     stripe_payouts_enabled: boolean
   } | null>(null)
+  const [redemptionRows, setRedemptionRows] = useState<AffiliateRedemptionStatsRow[]>([])
+  const [appleLastSyncedAt, setAppleLastSyncedAt] = useState<string | null>(null)
+  const [redemptionLoading, setRedemptionLoading] = useState(false)
+  const [appleSyncBusy, setAppleSyncBusy] = useState(false)
+  const [redemptionError, setRedemptionError] = useState<string | null>(null)
 
   const actionBusy = pendingAction !== null
+
+  const loadRedemptionStats = useCallback(async () => {
+    if (!allowed) return
+    setRedemptionLoading(true)
+    setRedemptionError(null)
+    const res = await fetchAdminAffiliateRedemptionStats(supabase)
+    setRedemptionLoading(false)
+    if (res.error) {
+      setRedemptionError(res.error.message)
+      setRedemptionRows([])
+      setAppleLastSyncedAt(null)
+      return
+    }
+    setRedemptionRows(res.rows)
+    setAppleLastSyncedAt(res.appleLastSyncedAt)
+  }, [allowed])
 
   const fetchApplications = useCallback(async () => {
     if (!allowed) return
@@ -145,6 +174,36 @@ export default function AdminAffiliateApplicationsPage() {
   useEffect(() => {
     void fetchApplications()
   }, [fetchApplications])
+
+  useEffect(() => {
+    void loadRedemptionStats()
+  }, [loadRedemptionStats])
+
+  async function handleAppleRedemptionSync() {
+    setAppleSyncBusy(true)
+    setRedemptionError(null)
+    try {
+      const res = await fetch("/api/admin/affiliates/apple-redemptions/sync", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(await supabaseBearerHeaders()),
+        },
+        body: JSON.stringify({}),
+      })
+      const json = (await res.json()) as { error?: string; status?: string }
+      if (!res.ok) {
+        setRedemptionError(json.error ?? "Apple sync failed")
+        return
+      }
+      await loadRedemptionStats()
+    } catch (e) {
+      setRedemptionError(toUserFacingErrorMessage(e, "Apple sync failed"))
+    } finally {
+      setAppleSyncBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!selected?.user_id || selected.status !== "approved") {
@@ -339,6 +398,83 @@ export default function AdminAffiliateApplicationsPage() {
               </p>
             </div>
           </div>
+
+          <section className="rounded-xl border border-white/10 bg-white/5 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-300">
+                  Redemption statistics
+                </h2>
+                <p className="mt-1 text-xs text-gray-400">
+                  Stripe = paid invoice attributions. Apple = App Store custom offer code redemptions
+                  (not commissions). Match Apple codes to <code className="text-gray-300">affiliates.code</code>{" "}
+                  in App Store Connect.
+                </p>
+                <p className="mt-2 text-xs text-gray-500">
+                  Last Apple sync:{" "}
+                  <span className="tabular-nums text-gray-300">
+                    {appleLastSyncedAt ? formatTs(appleLastSyncedAt) : "—"}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={appleSyncBusy}
+                onClick={() => void handleAppleRedemptionSync()}
+                className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+              >
+                {appleSyncBusy ? "Syncing Apple…" : "Sync Apple redemptions"}
+              </button>
+            </div>
+            {redemptionError ? (
+              <p className="mt-3 text-sm text-amber-200">{redemptionError}</p>
+            ) : null}
+            {redemptionLoading ? (
+              <p className="mt-4 text-sm text-gray-400">Loading redemption stats…</p>
+            ) : redemptionRows.length === 0 ? (
+              <p className="mt-4 text-sm text-gray-400">No affiliate redemption data yet.</p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[36rem] text-left text-sm">
+                  <thead className="text-xs uppercase text-gray-400">
+                    <tr>
+                      <th className="pb-2 pr-3">Code</th>
+                      <th className="pb-2 pr-3 text-right">Stripe</th>
+                      <th className="pb-2 pr-3 text-right">Apple</th>
+                      <th className="pb-2 pr-3">Apple ASC</th>
+                      <th className="pb-2 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {redemptionRows.map((r) => (
+                      <tr key={r.affiliateId}>
+                        <td className="py-2 pr-3 font-mono text-xs">
+                          {r.affiliateCode ?? "—"}
+                          {!r.isActive ? (
+                            <span className="ml-2 text-amber-300">(inactive)</span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{r.stripeRedemptions}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{r.appleRedemptions}</td>
+                        <td className="py-2 pr-3 text-xs text-gray-300">
+                          {appleOfferCodeSetupStatusLabel(
+                            resolveAppleOfferCodeSetupStatus({
+                              isApprovedAffiliate: r.isActive,
+                              affiliateCode: r.affiliateCode,
+                              appleRedemptions: r.appleRedemptions,
+                            })
+                          )}
+                        </td>
+                        <td className="py-2 text-right tabular-nums font-semibold">
+                          {r.totalRedemptions}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
           {successBanner ? (
             <div

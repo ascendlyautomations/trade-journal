@@ -23,7 +23,7 @@ export const ACCOUNT_DROPDOWN_VIEW_ONLY_ITEM_CLASS =
   `${ACCOUNT_DROPDOWN_ROW_HEIGHT_CLASS} cursor-pointer px-3 py-2 text-sm ${DROPDOWN_TEXT} ${DROPDOWN_HOVER_ROW}`
 
 export const ACCOUNT_DROPDOWN_DIVIDER_CLASS =
-  `pointer-events-none select-none px-3 text-xs leading-none ${DROPDOWN_MUTED} max-md:overflow-hidden max-md:whitespace-nowrap`
+  "pointer-events-none select-none px-3 py-1"
 
 export const ACCOUNT_DROPDOWN_MANAGE_CLASS =
   `${ACCOUNT_DROPDOWN_ROW_HEIGHT_CLASS} cursor-pointer px-3 py-2 text-sm ${DROPDOWN_TEXT} ${DROPDOWN_HOVER_ROW}`
@@ -34,11 +34,11 @@ export const ACCOUNT_DROPDOWN_ACTION_CLASS =
 
 /** Desktop width for trigger + menu (dashboard, trades, input trade, quick trade). */
 export const ACCOUNT_DROPDOWN_DESKTOP_WIDTH_CLASS =
-  "md:min-w-[20rem] md:w-[20rem] md:shrink-0"
+  "md:min-w-[24rem] md:w-[24rem] md:shrink-0"
 
-/** Dashboard filter bar only — ~15% wider than default, same 34px trigger height. */
+/** Dashboard filter bar only — wider for long account names + masked tails. */
 export const ACCOUNT_DROPDOWN_DASHBOARD_DESKTOP_WIDTH_CLASS =
-  "md:min-w-[23rem] md:w-[23rem] md:shrink-0"
+  "md:min-w-[28rem] md:w-[28rem] md:shrink-0"
 
 export const ACCOUNT_DROPDOWN_PANEL_CLASS =
   `absolute z-[110] mt-1 max-h-60 w-full max-md:w-max max-md:min-w-full max-md:max-w-[calc(100vw-1.5rem)] overflow-x-hidden overflow-y-auto rounded-lg ${DROPDOWN_BORDER_SURFACE}`
@@ -63,6 +63,13 @@ export const ACCOUNT_DROPDOWN_DASHBOARD_FILTER_WRAPPER_CLASS =
 
 /** Dashboard V2 toolbar — content-sized; parent sets width (no 23rem lock). */
 export const ACCOUNT_DROPDOWN_V2_FILTER_WRAPPER_CLASS = "w-full min-w-0 max-w-full"
+
+/**
+ * Shared V2 toolbar account column (~220–260px desktop). Apply on the wrapper around
+ * filter-mode TradeAccountPicker. Calendar overrides flex growth in calendarV2Canvas.css.
+ */
+export const ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS =
+  "tt-v2-toolbar-account-slot min-w-0 w-full max-w-full shrink-0"
 
 export const ACCOUNT_DROPDOWN_V2_FILTER_TRIGGER_CLASS =
   "tt-dash-v2-toolbar-trigger flex h-[var(--tt-control-height)] w-full min-w-0 max-h-[var(--tt-control-height)] cursor-pointer items-center justify-between gap-1.5 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-2.5 text-left text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)] text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tt-ring)]"

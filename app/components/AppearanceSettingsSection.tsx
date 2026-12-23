@@ -79,7 +79,10 @@ export default function AppearanceSettingsSection() {
   }
 
   return (
-    <div className="w-full min-w-0">
+    <div
+      className="w-full min-w-0"
+      data-appearance-settings-ready={appearanceHydrated ? "true" : undefined}
+    >
       <div
         className={SETTINGS_V2_APPEARANCE_THEME_GRID}
         role="radiogroup"

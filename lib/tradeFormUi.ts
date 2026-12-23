@@ -3,7 +3,7 @@ import {
   READABLE_HELPER_CLASS,
   READABLE_LABEL_CLASS,
   READABLE_PLACEHOLDER_CLASS,
-  READABLE_SECONDARY_CLASS,
+  READABLE_SECTION_TITLE_CLASS,
 } from "@/lib/readableTextStyles"
 
 /** Shared field label styling for trade entry forms (Prop Firm / Explore hierarchy). */
@@ -32,10 +32,10 @@ export const TRADE_FIELD_INPUT_TEXT_CLASS = `text-[color:var(--tt-text)] ${READA
  * Standard Add Trade text/number control.
  * Use for Symbol, Strategy, RR, Points, Contracts, etc.
  */
-export const TRADE_FIELD_CONTROL_CLASS = `w-full p-2 rounded-[var(--tt-radius-md)] ${TRADE_ENTRY_V2_FIELD_SURFACE}`
+export const TRADE_FIELD_CONTROL_CLASS = `w-full min-h-[var(--tt-control-height)] p-2 rounded-[var(--tt-radius-md)] ${TRADE_ENTRY_V2_FIELD_SURFACE}`
 
 /** Larger-pad control (psychology / custom timeframe on lg). */
-export const TRADE_FIELD_CONTROL_LG_CLASS = `w-full p-2 lg:p-2.5 rounded-[var(--tt-radius-md)] ${TRADE_ENTRY_V2_FIELD_SURFACE}`
+export const TRADE_FIELD_CONTROL_LG_CLASS = `w-full min-h-[var(--tt-control-height)] p-2 lg:p-2.5 rounded-[var(--tt-radius-md)] ${TRADE_ENTRY_V2_FIELD_SURFACE}`
 
 /** Currency fields ($ prefix + focus ring). */
 export const TRADE_FIELD_CURRENCY_CONTROL_CLASS = `w-full pl-8 pr-3 py-2 rounded-[var(--tt-radius-md)] ${TRADE_ENTRY_V2_FIELD_SURFACE}`
@@ -47,10 +47,13 @@ export const TRADE_FIELD_TEXTAREA_CLASS = `w-full p-2 lg:p-2.5 h-20 lg:h-24 roun
 export const TRADE_FIELD_PUBLIC_NOTES_CLASS = `w-full p-2 lg:p-2.5 rounded-[var(--tt-radius-md)] min-h-[80px] lg:min-h-[96px] ${TRADE_ENTRY_V2_FIELD_SURFACE}`
 
 /** Column section title (Trade / Execution / Psychology). */
-export const TRADE_FIELD_SECTION_TITLE_CLASS = `mb-2 text-sm ${READABLE_LABEL_CLASS}`
+export const TRADE_FIELD_SECTION_TITLE_CLASS = `mb-2 text-sm ${READABLE_SECTION_TITLE_CLASS}`
 
 /** Checkbox / inline secondary labels on the form. */
-export const TRADE_FIELD_CHECKBOX_LABEL_CLASS = `flex items-center gap-2 text-sm ${READABLE_SECONDARY_CLASS}`
+export const TRADE_FIELD_CHECKBOX_LABEL_CLASS = `flex cursor-pointer items-center gap-2 text-sm font-medium text-[color:var(--tt-text)]`
+
+/** Trade entry checkboxes — accent + surface from tradeEntryV2Canvas.css */
+export const TRADE_FIELD_CHECKBOX_INPUT_CLASS = "tt-trade-entry-v2-checkbox shrink-0"
 
 /** Optional attachment labels (screenshot, reel) — identical typography and spacing. */
 export const TRADE_OPTIONAL_ATTACHMENT_LABEL_CLASS = TRADE_FIELD_LABEL_CLASS

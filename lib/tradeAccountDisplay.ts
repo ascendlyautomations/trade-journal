@@ -117,9 +117,13 @@ export type AccountRowForDisplay = {
 export type AccountFilterOption = {
   value: string
   label: string
-  /** Name/size segment — truncate this when space is tight. */
+  /** Saved account name only — truncate when space is tight. */
   labelName?: string
-  /** Fixed suffix (` • #ID • Mode`) — do not truncate. */
+  /** Masked account tail for owner dropdown (`76353`, last four digits, …). */
+  labelAccountNumberTail?: string | null
+  /** Size + mode secondary segment (`50K Funded`, `Live`, …). */
+  labelSecondary?: string
+  /** View-only badge suffix (` • View Only`) when applicable. */
   labelSuffix?: string
   accountType?: string | null
   /** Free-plan historical account — shown in filters, not trade-entry pickers. */
@@ -195,37 +199,165 @@ export type TradingAccountSelectorLabelInput = {
 }
 
 /**
- * Selector label parts: truncate `name` only; keep `suffix` (` • #ID • Mode`) fully visible.
+ * Owner-only masked tail for private account selectors (mirrors native
+ * `TradingAccountDisplay.ownerDropdownAccountNumberTail`). Never exposes full
+ * broker account numbers in dropdown UI.
+ */
+export function ownerDropdownAccountNumberTail(
+  raw: string | null | undefined
+): string | null {
+  const normalized = safeAccountNumberLabel(raw)
+  if (!normalized) return null
+
+  const canonical = canonicalMaskedAccountNumberSuffix(normalized)
+  if (canonical) {
+    return canonical.slice(4)
+  }
+
+  const digits = normalized.replace(/\D/g, "")
+  if (digits.length > 0) {
+    return digits.slice(-4)
+  }
+
+  if (normalized.length <= 4) {
+    return normalized
+  }
+  return normalized.slice(-4)
+}
+
+/** Returns canonical `••••` + up to four trailing digits when `raw` is already masked. */
+function canonicalMaskedAccountNumberSuffix(normalized: string): string | null {
+  const compact = normalized.replace(/\s/g, "")
+  if (compact.length < 5) return null
+
+  const maskPrefix = compact.slice(0, 4)
+  if (![...maskPrefix].every((c) => c === "•" || c === "*")) {
+    return null
+  }
+
+  const digits = compact.slice(4).replace(/\D/g, "")
+  if (!digits) return null
+
+  return `••••${digits.slice(-4)}`
+}
+
+export type TradingAccountSelectorParts = {
+  name: string
+  accountNumberTail: string | null
+  /** Configured size + mode (`50K Funded`, `Live`, …), omitted when already in the name. */
+  secondary: string
+  /** Reserved for view-only badge segments in filter options. */
+  suffix: string
+}
+
+function formatSelectorSecondarySizeToken(size: unknown): string {
+  const formatted = formatAccountBalanceForDisplay(size)
+  if (!formatted) return ""
+  return formatted.endsWith("k") ? `${formatted.slice(0, -1)}K` : formatted
+}
+
+function accountNameIncludesSizeToken(name: string, sizeToken: string): boolean {
+  if (!sizeToken) return true
+  const nameLower = name.toLowerCase()
+  const tokenLower = sizeToken.toLowerCase()
+  if (nameLower.includes(tokenLower)) return true
+
+  const kMatch = /^(\d+(?:\.\d+)?)k$/i.exec(sizeToken)
+  if (kMatch) {
+    const num = kMatch[1]
+    const variants = [`${num}k`, `${num} k`, `$${num}k`, `${num},000`]
+    if (variants.some((variant) => nameLower.includes(variant))) {
+      return true
+    }
+  }
+
+  return false
+}
+
+function accountNameIncludesModeToken(name: string, modeLabel: string): boolean {
+  if (!modeLabel) return true
+  const escaped = modeLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  return new RegExp(`\\b${escaped}\\b`, "i").test(name)
+}
+
+/**
+ * Secondary metadata for private account selectors — authoritative size + mode only.
+ */
+export function formatTradingAccountSelectorSecondary(
+  account: TradingAccountSelectorLabelInput
+): string {
+  const name = String(account.name ?? "").trim()
+  const rawSize = String(account.size ?? account.account_size ?? "").trim()
+  const sizeToken = rawSize ? formatSelectorSecondarySizeToken(rawSize) : ""
+
+  const modeRaw = account.mode
+  const modeLabel =
+    modeRaw == null || String(modeRaw).trim() === ""
+      ? ""
+      : formatTradingAccountModeLabel(modeRaw)
+
+  const segments: string[] = []
+  if (sizeToken && !accountNameIncludesSizeToken(name, sizeToken)) {
+    segments.push(sizeToken)
+  }
+  if (modeLabel && !accountNameIncludesModeToken(name, modeLabel)) {
+    segments.push(modeLabel)
+  }
+  return segments.join(" ")
+}
+
+/**
+ * Private account-selector label parts: saved name, masked tail, size + mode secondary.
  */
 export function formatTradingAccountSelectorParts(
   account: TradingAccountSelectorLabelInput,
   options?: { includeAccountNumber?: boolean }
-): { name: string; suffix: string } {
-  const name = formatAccountNameWithSizeDisplay(
-    account.name ?? "",
-    account.size ?? account.account_size ?? null
-  )
-  const tail: string[] = []
-  if (options?.includeAccountNumber !== false) {
-    const num = safeAccountNumberLabel(account.account_number)
-    if (num) tail.push(`#${num}`)
-  }
-  const modeLabel = formatTradingAccountModeLabel(account.mode)
-  if (modeLabel) tail.push(modeLabel)
-  const suffix = tail.length > 0 ? ` • ${tail.join(" • ")}` : ""
-  return { name, suffix }
+): TradingAccountSelectorParts {
+  const name = String(account.name ?? "").trim()
+  const accountNumberTail =
+    options?.includeAccountNumber !== false
+      ? ownerDropdownAccountNumberTail(account.account_number)
+      : null
+  const secondary = formatTradingAccountSelectorSecondary(account)
+  return { name, accountNumberTail, secondary, suffix: "" }
+}
+
+/** Join owner selector segments: `Name · 50K Funded · 4582`. */
+export function joinTradingAccountSelectorSegments(parts: {
+  name: string
+  secondary?: string
+  accountNumberTail?: string | null
+}): string {
+  const segments = [String(parts.name ?? "").trim()]
+  const secondary = String(parts.secondary ?? "").trim()
+  const tail = String(parts.accountNumberTail ?? "").trim()
+  if (secondary) segments.push(secondary)
+  if (tail) segments.push(tail)
+  return segments.filter(Boolean).join(" · ")
 }
 
 /**
- * Account dropdown label: Account Name • Account ID • Eval/Funded.
- * Account ID always appears before mode when present.
+ * Plain-text owner dropdown label: `Name · 50K Funded · 4582`.
  */
 export function formatTradingAccountSelectorLabel(
   account: TradingAccountSelectorLabelInput,
   options?: { includeAccountNumber?: boolean }
 ): string {
-  const { name, suffix } = formatTradingAccountSelectorParts(account, options)
-  return `${name}${suffix}`.replace(/\s+/g, " ").trim()
+  const { name, accountNumberTail, secondary } = formatTradingAccountSelectorParts(
+    account,
+    options
+  )
+  return joinTradingAccountSelectorSegments({ name, secondary, accountNumberTail })
+}
+
+/** Full single-line label for tooltips (optional view-only suffix). */
+export function formatTradingAccountSelectorHoverTitle(
+  account: TradingAccountSelectorLabelInput & { suffix?: string },
+  options?: { includeAccountNumber?: boolean }
+): string {
+  const base = formatTradingAccountSelectorLabel(account, options)
+  const suffix = String(account.suffix ?? "").trim()
+  return suffix ? `${base}${suffix}`.replace(/\s+/g, " ").trim() : base
 }
 
 /**
@@ -261,8 +393,15 @@ export function buildAccountFilterOptionsFromRows(
 
     const viewOnly = accountRowIsViewOnly(row)
     const viewOnlySuffix = viewOnly ? ` • ${ACCOUNT_VIEW_ONLY_BADGE}` : ""
-    const suffixWithBadge = `${parts.suffix}${viewOnlySuffix}`
-    const baseLabel = `${parts.name}${suffixWithBadge}`
+    const baseLabel = `${formatTradingAccountSelectorLabel(
+      {
+        name: row.name,
+        account_size: row.account_size,
+        account_number: row.account_number,
+        mode: row.mode,
+      },
+      { includeAccountNumber }
+    )}${viewOnlySuffix}`
       .replace(/\s+/g, " ")
       .trim()
 
@@ -270,7 +409,9 @@ export function buildAccountFilterOptionsFromRows(
       value,
       label: baseLabel,
       labelName: parts.name,
-      labelSuffix: suffixWithBadge,
+      labelAccountNumberTail: parts.accountNumberTail,
+      labelSecondary: parts.secondary,
+      labelSuffix: viewOnlySuffix,
       accountType: row.mode ?? null,
       readOnly: viewOnly,
     })

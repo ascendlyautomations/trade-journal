@@ -1,0 +1,92 @@
+/**
+ * Portaled overlays (body / createPortal) — tokens apply without [data-tt-app] ancestor.
+ * Use .tt-pres-overlay-* on dialog, sheet, and popover shells.
+ */
+
+html[data-tt-appearance] .tt-pres-overlay-scrim {
+  background-color: var(--tt-surface-overlay);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-panel,
+html[data-tt-appearance] .tt-pres-overlay-sheet,
+html[data-tt-appearance] .tt-pres-overlay-popover {
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-panel :is(.text-white, .text-gray-100):not([data-preserve-color]),
+html[data-tt-appearance] .tt-pres-overlay-sheet :is(.text-white, .text-gray-100):not([data-preserve-color]),
+html[data-tt-appearance] .tt-pres-overlay-popover :is(.text-white, .text-gray-100):not([data-preserve-color]) {
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-panel :is(.text-gray-400, .text-gray-300, .text-gray-500):not([data-preserve-color]),
+html[data-tt-appearance] .tt-pres-overlay-sheet :is(.text-gray-400, .text-gray-300, .text-gray-500):not([data-preserve-color]),
+html[data-tt-appearance] .tt-pres-overlay-popover :is(.text-gray-400, .text-gray-300, .text-gray-500):not([data-preserve-color]) {
+  color: var(--tt-text-secondary);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-option {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-option:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-option--selected {
+  border-color: color-mix(in srgb, var(--tt-accent) 38%, var(--tt-border));
+  background-color: var(--tt-selected);
+  color: var(--tt-text);
+  font-weight: 600;
+}
+
+html[data-tt-appearance] .tt-pres-overlay-date-field.tt-date-field {
+  border-color: var(--tt-border-strong);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-date-field .tt-date-field-input {
+  color: var(--tt-text);
+}
+
+html[data-tt-appearance="light"] .tt-pres-overlay-date-field .tt-date-field-input {
+  color-scheme: light;
+}
+
+html[data-tt-appearance="dark"] .tt-pres-overlay-date-field .tt-date-field-input,
+html[data-tt-appearance="og"] .tt-pres-overlay-date-field .tt-date-field-input {
+  color-scheme: dark;
+}
+
+html[data-tt-appearance] .tt-pres-overlay-date-field .tt-date-field-icon {
+  color: var(--tt-text-muted);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-field:is(input, textarea, select),
+html[data-tt-appearance] .tt-pres-overlay-field :is(input, textarea, select) {
+  color: var(--tt-text);
+  border-color: var(--tt-border-strong);
+  background-color: var(--tt-surface-nested);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-field::placeholder,
+html[data-tt-appearance] .tt-pres-overlay-field :is(input, textarea)::placeholder {
+  color: var(--tt-text-muted);
+}
+
+html[data-tt-appearance] .tt-pres-overlay-panel .tt-pres-overlay-option.bg-white\/10,
+html[data-tt-appearance] .tt-pres-overlay-sheet .tt-pres-overlay-option.bg-white\/10 {
+  background-color: var(--tt-surface-nested);
+}
+
+/* Collapse legacy navy utilities inside presentation overlays */
+html[data-tt-appearance] .tt-pres-overlay-panel :is(.bg-\[\#0b1f3a\], .bg-\[\#0b2345\], .bg-\[\#0f172a\], .bg-\[\#0a1329\], .bg-\[\#0b1220\]),
+html[data-tt-appearance] .tt-pres-overlay-sheet :is(.bg-\[\#0b1f3a\], .bg-\[\#0b2345\], .bg-\[\#0f172a\], .bg-\[\#0a1329\], .bg-\[\#0b1220\]),
+html[data-tt-appearance] .tt-pres-overlay-popover :is(.bg-\[\#0b1f3a\], .bg-\[\#0b2345\], .bg-\[\#0f172a\], .bg-\[\#0a1329\], .bg-\[\#0b1220\]) {
+  background-color: var(--tt-surface-nested) !important;
+  background-image: none !important;
+  color: var(--tt-text);
+}

@@ -95,7 +95,7 @@ if (!userId || !email) {
   process.exit(1)
 }
 
-const tradeCount = process.env.SEED_TEST_TRADE_COUNT ?? "500"
+const tradeCount = process.env.SEED_TEST_TRADE_COUNT ?? "480"
 const checkInCount = process.env.SEED_TEST_CHECK_IN_COUNT ?? "180"
 const monthsBack = process.env.SEED_TEST_MONTHS_BACK ?? "12"
 const payoutCount = process.env.SEED_TEST_PAYOUT_COUNT ?? "12"

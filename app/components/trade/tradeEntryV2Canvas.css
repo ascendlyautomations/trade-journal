@@ -24,7 +24,8 @@
   border-radius: var(--tt-radius-md);
 }
 
-[data-tt-trade-entry-v2] .tt-trade-entry-v2-account-trigger {
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-account-trigger,
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-select-trigger {
   min-height: var(--tt-control-height);
 }
 
@@ -38,13 +39,7 @@
   box-shadow: var(--tt-shadow-card, none);
 }
 
-[data-tt-trade-entry-v2] .tt-trade-entry-v2-primary {
-  border-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-border));
-  background-color: var(--tt-surface-raised);
-}
-
-html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-section,
-html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-primary {
+html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-section {
   background-color: var(--tt-surface);
   border-color: var(--tt-border-strong);
 }
@@ -87,9 +82,13 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-pri
   color: var(--tt-text-muted);
 }
 
-[data-tt-trade-entry-v2] label,
-[data-tt-trade-entry-v2] .tt-trade-entry-v2-section h3 {
+[data-tt-trade-entry-v2] label {
   color: var(--tt-text-secondary);
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-section > h3 {
+  color: var(--tt-text);
+  font-weight: 600;
 }
 
 /* —— Inputs & combobox triggers —— */
@@ -158,21 +157,41 @@ html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-acc
 }
 
 /* —— Checkboxes —— */
-[data-tt-trade-entry-v2] input[type="checkbox"] {
+[data-tt-trade-entry-v2] input[type="checkbox"],
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-checkbox {
   height: 1rem;
   width: 1rem;
   border-radius: var(--tt-radius-sm);
   border: 1px solid var(--tt-border-strong);
   accent-color: var(--tt-accent);
   background-color: var(--tt-surface-raised);
+  cursor: pointer;
 }
 
-html[data-tt-appearance="light"] [data-tt-trade-entry-v2] input[type="checkbox"] {
+html[data-tt-appearance="light"] [data-tt-trade-entry-v2] input[type="checkbox"],
+html[data-tt-appearance="light"] [data-tt-trade-entry-v2] .tt-trade-entry-v2-checkbox {
   background-color: var(--tt-surface-raised);
 }
 
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-section label:has(input[type="checkbox"]) {
   color: var(--tt-text);
+}
+
+/* —— Date / time decorative icons —— */
+[data-tt-trade-entry-v2] .tt-date-field-icon,
+[data-tt-trade-entry-v2] .tt-time-field-icon {
+  color: var(--tt-text-muted);
+}
+
+[data-tt-trade-entry-v2] .tt-time-field-icon:disabled {
+  opacity: 0.5;
+}
+
+/* —— Clip block inside Media section —— */
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-reel-block {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--tt-border);
 }
 
 /* —— Media upload zones —— */

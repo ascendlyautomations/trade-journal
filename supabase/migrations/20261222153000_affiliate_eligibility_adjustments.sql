@@ -41,6 +41,8 @@ create policy referral_commission_adjustments_select_own
 -- 2. Admin approve: set is_active on affiliates
 -- ---------------------------------------------------------------------------
 
+drop function if exists public.admin_affiliate_approve(uuid, text, text);
+
 create or replace function public.admin_affiliate_approve(
   p_application_id uuid,
   p_admin_code text,

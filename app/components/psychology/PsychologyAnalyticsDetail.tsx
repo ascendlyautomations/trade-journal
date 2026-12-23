@@ -16,6 +16,7 @@ import type { PsychologyCoachSummary } from "@/lib/psychology/reports/coach"
 import type { TraderDailyCheckIn } from "@/lib/dailyCheckIn/types"
 import type { PsychologyReportTrade } from "@/lib/psychology/reports/types"
 import type { PsychologyInsightsUnlockProgress } from "@/lib/psychology/unlockProgress"
+import PsychologyAnalyticsPremiumLockedSection from "./PsychologyAnalyticsPremiumLockedSection"
 
 type PsychologyAnalyticsDetailProps = {
   report: PsychologyAnalyticsReport
@@ -30,6 +31,8 @@ type PsychologyAnalyticsDetailProps = {
   behavioralPatternCards?: readonly PsychologyInsightCard[]
   scopePsychologyMetrics: ScopePsychologyTradeMetrics
   variant?: "legacy" | "v2"
+  /** When true, hide premium comparisons/insights/advanced and show the shared TraxPro gate. */
+  gatePremiumSections?: boolean
 }
 
 function InsightCardBody({
@@ -72,6 +75,7 @@ export default function PsychologyAnalyticsDetail({
   behavioralPatternCards = [],
   scopePsychologyMetrics,
   variant = "legacy",
+  gatePremiumSections = false,
 }: PsychologyAnalyticsDetailProps) {
   const highlightRef = useRef<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
@@ -109,27 +113,33 @@ export default function PsychologyAnalyticsDetail({
             variant="v2"
           />
 
-          <PsychologyAnalyticsComparisonCharts sections={advancedSections} />
+          {gatePremiumSections ? (
+            <PsychologyAnalyticsPremiumLockedSection />
+          ) : (
+            <>
+              <PsychologyAnalyticsComparisonCharts sections={advancedSections} />
 
-          <PsychologyAnalyticsInsightList
-            insightCards={insightCards}
-            behavioralPatternCards={behavioralPatternCards}
-            comparisonSections={advancedSections}
-            unlock={unlock}
-            report={report}
-            journalTrades={journalTrades}
-          />
+              <PsychologyAnalyticsInsightList
+                insightCards={insightCards}
+                behavioralPatternCards={behavioralPatternCards}
+                comparisonSections={advancedSections}
+                unlock={unlock}
+                report={report}
+                journalTrades={journalTrades}
+              />
 
-          {summary ? (
-            <PsychologySummarySection
-              summary={summary}
-              showCoachLink={false}
-              recommendationsOnly
-              variant="v2"
-            />
-          ) : null}
+              {summary ? (
+                <PsychologySummarySection
+                  summary={summary}
+                  showCoachLink={false}
+                  recommendationsOnly
+                  variant="v2"
+                />
+              ) : null}
+            </>
+          )}
 
-          {advancedSections.length > 0 ? (
+          {!gatePremiumSections && advancedSections.length > 0 ? (
             <section className="tt-psych-v2-card space-y-3">
               <button
                 type="button"

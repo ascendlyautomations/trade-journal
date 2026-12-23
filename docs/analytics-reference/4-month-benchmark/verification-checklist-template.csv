@@ -1,0 +1,35 @@
+page,section,metric,timeframe,account_scope,account_mode,expected_raw_value,expected_displayed_value,formula_ref,actual_website_value,difference_formula,pass_fail,notes
+Dashboard,Headline KPIs,total_trades,this_month,all_accounts,default,74,74,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,net_pnl,this_month,all_accounts,default,7213.02,7213.02,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,win_rate_pct,this_month,all_accounts,default,58.11,58.11,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,profit_factor,this_month,all_accounts,default,2.14,2.14,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,max_drawdown,this_month,all_accounts,default,2808.74,2808.74,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,total_trades,last_30_days,all_accounts,default,103,103,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,net_pnl,last_30_days,all_accounts,default,6838.24,6838.24,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,win_rate_pct,last_30_days,all_accounts,default,55.34,55.34,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,profit_factor,last_30_days,all_accounts,default,1.81,1.81,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,max_drawdown,last_30_days,all_accounts,default,3429,3429,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,total_trades,last_90_days,all_accounts,default,346,346,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,net_pnl,last_90_days,all_accounts,default,39956.02,39956.02,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,win_rate_pct,last_90_days,all_accounts,default,60.98,60.98,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,profit_factor,last_90_days,all_accounts,default,2.48,2.48,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,max_drawdown,last_90_days,all_accounts,default,3429,3429,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,total_trades,all_time,all_accounts,default,480,480,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,net_pnl,all_time,all_accounts,default,34462.86,34462.86,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,win_rate_pct,all_time,all_accounts,default,57.5,57.5,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,profit_factor,all_time,all_accounts,default,1.69,1.69,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Dashboard,Headline KPIs,max_drawdown,all_time,all_accounts,default,8070.46,8070.46,scripts/analytics-reference/core.mjs aggregateMetrics,,"=IF(H2="""","""",H2-G2)",,Fill actual_website_value during manual QA
+Trades,List count,total_trades,all_time,all_accounts,default,480,480,count reference-trades,,,,
+Expense Tracker / Prop Firm Analytics,Portfolio financials,net_prop_business_profit_usd,all_time,,,10230.56,,,,,,Prop firm business net uses funded payout cycles only (not live ledger withdrawals). Trading P&L is separate.
+Expense Tracker / Prop Firm Analytics,Portfolio financials,roi_percent,all_time,,,387.6,,,,,,
+Expense Tracker / Prop Firm Analytics,Portfolio financials,net_prop_business_profit_usd,last_7_days,,,-361,,,,,,Prop firm business net uses funded payout cycles only (not live ledger withdrawals). Trading P&L is separate.
+Expense Tracker / Prop Firm Analytics,Portfolio financials,roi_percent,last_7_days,,,-100,,,,,,
+Expense Tracker / Prop Firm Analytics,Portfolio financials,net_prop_business_profit_usd,last_30_days,,,2420.5,,,,,,Prop firm business net uses funded payout cycles only (not live ledger withdrawals). Trading P&L is separate.
+Expense Tracker / Prop Firm Analytics,Portfolio financials,roi_percent,last_30_days,,,211.49,,,,,,
+Expense Tracker / Prop Firm Analytics,Portfolio financials,net_prop_business_profit_usd,last_90_days,,,7460.56,,,,,,Prop firm business net uses funded payout cycles only (not live ledger withdrawals). Trading P&L is separate.
+Expense Tracker / Prop Firm Analytics,Portfolio financials,roi_percent,last_90_days,,,362.26,,,,,,
+Expense Tracker / Prop Firm Analytics,Portfolio financials,net_prop_business_profit_usd,custom:2026-08-24:2026-12-22,,,10230.56,,,,,,Prop firm business net uses funded payout cycles only (not live ledger withdrawals). Trading P&L is separate.
+Expense Tracker / Prop Firm Analytics,Portfolio financials,roi_percent,custom:2026-08-24:2026-12-22,,,387.6,,,,,,
+Withdrawals,History count,withdrawal_records,all_time,,,12,,,,,,Funded cycles + live entries; no eval/sim
+Withdrawals,Totals,total_withdrawals_usd,all_time,,,16370,,,,,,Includes live + funded; not trading P&L
+Dashboard,Payout metrics,prop_firm_payouts_usd,all_time,,,12870,,,,,,Do not add live withdrawals to expense-tracker payout numerator

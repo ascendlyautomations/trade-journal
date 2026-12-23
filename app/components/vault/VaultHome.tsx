@@ -19,8 +19,10 @@ import {
   type VaultContentPreview,
 } from "@/lib/vault/vaultContentPreview"
 import VaultItemGridCard from "./VaultItemGridCard"
+import VaultHexagonIcon from "./VaultHexagonIcon"
 import Modal from "@/app/components/ui/Modal"
 import Button from "@/app/components/ui/Button"
+import { Folder, FolderPlus, Pencil, Trash2 } from "lucide-react"
 
 const FILTERS: VaultContentFilter[] = [
   "all",
@@ -267,11 +269,11 @@ export default function VaultHome() {
 
   return (
     <div className="tt-vault-v2-stack">
-      <p className="tt-vault-v2-lede">
-        Saved trades, posts, clips, and achievements — synced with the iOS app.
-      </p>
-
-      <div className="tt-vault-v2-filter-row" role="tablist" aria-label="Vault categories">
+      <div
+        className="tt-vault-v2-filter-bar"
+        role="tablist"
+        aria-label="Vault categories"
+      >
         {FILTERS.map((f) => {
           const selected = filter === f && selectedFolderId === null
           return (
@@ -281,7 +283,8 @@ export default function VaultHome() {
               role="tab"
               aria-selected={selected}
               onClick={() => selectFilter(f)}
-              className={`tt-vault-v2-chip${selected ? " tt-vault-v2-chip--selected" : ""}`}
+              data-active={selected ? "true" : "false"}
+              className="tt-vault-v2-filter"
             >
               {vaultContentFilterLabel(f)}
             </button>
@@ -289,80 +292,101 @@ export default function VaultHome() {
         })}
       </div>
 
-      <section>
-        <h2 className="tt-vault-v2-section-title">Folders</h2>
-        {folders.length === 0 ? (
-          <p className="text-sm text-[color:var(--tt-text-tertiary)]">
-            Create folders to organize saved content.
-          </p>
-        ) : (
-          <ul className="space-y-0.5">
-            {visibleFolders.map((folder) => {
-              const active = selectedFolderId === folder.id
-              return (
-                <li key={folder.id}>
-                  <div
-                    className={`tt-vault-v2-folder-row group${active ? " tt-vault-v2-folder-row--active" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => selectFolder(folder)}
-                      className="tt-vault-v2-folder-btn"
-                    >
-                      <span className="text-[color:var(--tt-text-tertiary)]" aria-hidden>
-                        📁
-                      </span>
-                      <span className="truncate">{folder.name}</span>
-                    </button>
-                    <div className="tt-vault-v2-folder-actions">
-                      <button
-                        type="button"
-                        className="tt-vault-v2-text-btn"
-                        onClick={() => {
-                          setRenameTarget(folder)
-                          setRenameName(folder.name)
-                          setRenameError(null)
-                        }}
-                      >
-                        Rename
-                      </button>
-                      <button
-                        type="button"
-                        className="tt-vault-v2-text-btn tt-vault-v2-text-btn--danger"
-                        onClick={() => setDeleteTarget(folder)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {folders.length > FOLDER_PREVIEW_COUNT ? (
+      <section className="tt-vault-v2-panel">
+        <div className="tt-vault-v2-section-head">
+          <h2 className="tt-vault-v2-section-title">Folders</h2>
           <button
             type="button"
-            className="mt-1 text-xs font-semibold text-[color:var(--tt-text-secondary)]"
-            onClick={() => setFoldersExpanded((v) => !v)}
+            className="tt-vault-v2-btn-secondary"
+            onClick={() => setNewFolderOpen(true)}
           >
-            {foldersExpanded ? "Show less" : "Show more"}
+            <FolderPlus className="h-4 w-4 shrink-0" aria-hidden />
+            New Folder
           </button>
-        ) : null}
-        <button
-          type="button"
-          className="tt-vault-v2-link-btn mt-2"
-          onClick={() => setNewFolderOpen(true)}
-        >
-          New Folder
-        </button>
+        </div>
+        <div className="tt-vault-v2-panel-divider" role="presentation" />
+        <div className="tt-vault-v2-panel-body">
+        {folders.length === 0 ? (
+          <div className="tt-vault-v2-folders-empty">
+            <Folder
+              className="h-7 w-7 shrink-0 text-[color:var(--tt-text-muted)]"
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <p className="tt-vault-v2-folders-empty-title">No folders yet</p>
+              <p className="tt-vault-v2-folders-empty-msg">
+                Group saved trades, posts, and clips for faster browsing.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <ul className="tt-vault-v2-folder-grid">
+              {visibleFolders.map((folder) => {
+                const active = selectedFolderId === folder.id
+                return (
+                  <li key={folder.id}>
+                    <div
+                      className={`tt-vault-v2-folder-card group${active ? " tt-vault-v2-folder-card--active" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => selectFolder(folder)}
+                        className="tt-vault-v2-folder-card-main"
+                      >
+                        <Folder
+                          className="h-5 w-5 shrink-0 text-[color:var(--tt-accent)]"
+                          aria-hidden
+                        />
+                        <span className="truncate font-medium">{folder.name}</span>
+                      </button>
+                      <div className="tt-vault-v2-folder-card-actions">
+                        <button
+                          type="button"
+                          className="tt-vault-v2-icon-btn"
+                          aria-label={`Rename ${folder.name}`}
+                          onClick={() => {
+                            setRenameTarget(folder)
+                            setRenameName(folder.name)
+                            setRenameError(null)
+                          }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          className="tt-vault-v2-icon-btn tt-vault-v2-icon-btn--danger"
+                          aria-label={`Delete ${folder.name}`}
+                          onClick={() => setDeleteTarget(folder)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+            {folders.length > FOLDER_PREVIEW_COUNT ? (
+              <button
+                type="button"
+                className="tt-vault-v2-show-more"
+                onClick={() => setFoldersExpanded((v) => !v)}
+              >
+                {foldersExpanded ? "Show less" : "Show more"}
+              </button>
+            ) : null}
+          </>
+        )}
+        </div>
       </section>
 
-      <section>
-        <h2 className="tt-vault-v2-section-title">
+      <section className="tt-vault-v2-panel">
+        <h2 className="tt-vault-v2-section-title tt-vault-v2-panel-heading">
           {selectedFolderId ? "In folder" : "Recent"}
         </h2>
-
+        <div className="tt-vault-v2-panel-divider" role="presentation" />
+        <div className="tt-vault-v2-panel-body">
         {authLoading || (!signedOut && phase === "loading" && items.length === 0) ? (
           <p className="py-8 text-center text-sm text-[color:var(--tt-text-tertiary)]">
             Loading…
@@ -394,6 +418,9 @@ export default function VaultHome() {
         items.length === 0 &&
         phase !== "failed" ? (
           <div className="tt-vault-v2-empty">
+            <div className="tt-vault-v2-empty-icon" aria-hidden>
+              <VaultHexagonIcon className="h-9 w-9 text-[color:var(--tt-accent)]" />
+            </div>
             <p className="tt-vault-v2-empty-title">{emptyTitle}</p>
             <p className="tt-vault-v2-empty-msg">{emptyMessage}</p>
           </div>
@@ -424,6 +451,7 @@ export default function VaultHome() {
             Loading more…
           </p>
         ) : null}
+        </div>
       </section>
 
       <Modal

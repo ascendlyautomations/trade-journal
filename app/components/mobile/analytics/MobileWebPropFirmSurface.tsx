@@ -69,10 +69,14 @@ export default function MobileWebPropFirmSurface({
 }: MobileWebPropFirmSurfaceProps) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2.5">
-        <div className="min-w-0">{selector}</div>
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
-      </div>
+      {selector || actions ? (
+        <div className="flex flex-col gap-2.5">
+          {selector ? <div className="min-w-0">{selector}</div> : null}
+          {actions ? (
+            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
+        </div>
+      ) : null}
 
       {model ? <AccountBody model={model} trailing={trailing} startingBalance={startingBalance} equity={equity} /> : null}
 

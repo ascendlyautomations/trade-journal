@@ -108,7 +108,10 @@ html[data-tt-appearance] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   ) {
   --chrome: var(--tt-navbar);
   --color-chrome: var(--tt-navbar);
@@ -177,7 +180,10 @@ html[data-tt-appearance="dark"] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   ) {
   --placeholder: var(--tt-text-placeholder);
   --color-placeholder: var(--tt-text-placeholder);
@@ -245,7 +251,10 @@ html[data-tt-appearance] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .bg-white\/5,
@@ -271,7 +280,10 @@ html[data-tt-appearance]:not([data-tt-appearance="light"]) :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .bg-black\/15,
@@ -294,7 +306,10 @@ html[data-tt-appearance="light"] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .bg-black\/15,
@@ -317,7 +332,10 @@ html[data-tt-appearance="dark"] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .bg-white\/10,
@@ -346,7 +364,10 @@ html[data-tt-appearance="light"] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .bg-white\/10,
@@ -379,7 +400,10 @@ html[data-tt-appearance="light"] :is(
 html[data-tt-appearance="dark"] :is(
     [data-tt-app],
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
     [type="color"]
@@ -396,7 +420,10 @@ html[data-tt-appearance="dark"] :is(
 html[data-tt-appearance="light"] :is(
     [data-tt-app],
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
     [type="color"]
@@ -414,7 +441,10 @@ html[data-tt-appearance] :is(
     [data-tt-app],
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .hover\:bg-white\/5:hover,
@@ -436,7 +466,10 @@ html[data-tt-appearance] :is(
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
     [role="listbox"],
-    .z-\[10070\]
+    .z-\[10070\],
+    .tt-pres-overlay-panel,
+    .tt-pres-overlay-sheet,
+    .tt-pres-overlay-popover
   )
   :is(
     .border-white\/5,

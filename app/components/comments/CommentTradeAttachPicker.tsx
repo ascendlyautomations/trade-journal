@@ -65,7 +65,7 @@ export default function CommentTradeAttachPicker({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f172a] p-4 text-white shadow-xl"
+        className="tt-pres-overlay-panel w-full max-w-md rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-2 text-lg font-semibold text-blue-300">Attach trade</h2>

@@ -122,6 +122,7 @@ import {
 } from "@/lib/emailPasswordProfile"
 import {
   SETTINGS_COPY_TRADING_SECTION_ID,
+  SETTINGS_TRADING_RULES_RULE_APPLICATION_SECTION_ID,
   resolveSettingsFromHash,
   type SettingsHashFocus,
   type SettingsTabId,
@@ -523,6 +524,23 @@ export default function SettingsPage() {
       return
     }
     const target = document.getElementById(SETTINGS_COPY_TRADING_SECTION_ID)
+    if (!target) return
+    const frame = window.requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: "smooth", block: "start" })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [activeTab, settingsHashFocus])
+
+  useEffect(() => {
+    if (
+      activeTab !== "trading-analytics" ||
+      settingsHashFocus !== "trading-rules-rule-application"
+    ) {
+      return
+    }
+    const target = document.getElementById(
+      SETTINGS_TRADING_RULES_RULE_APPLICATION_SECTION_ID
+    )
     if (!target) return
     const frame = window.requestAnimationFrame(() => {
       target.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -1213,11 +1231,10 @@ export default function SettingsPage() {
           <div className="tt-settings-v2-layout">
             <DesktopWebViewport>
               <div className="tt-settings-v2-nav-column">
-                <h1 className="tt-settings-v2-page-title">Settings</h1>
-                <p className="tt-settings-v2-plan-chip">Plan: {planHeadline}</p>
                 <SettingsV2DesktopNav
                   activeTab={activeTab}
                   isAdmin={isAdmin}
+                  planLabel={planHeadline}
                   onSelectPanel={selectSettingsPanel}
                   onReview={() => setReviewModalOpen(true)}
                   onSignOut={() => void handleSignOut()}

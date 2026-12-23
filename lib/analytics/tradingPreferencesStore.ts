@@ -14,6 +14,7 @@ import {
   type TradingStyleId,
 } from "@/lib/analytics/tradingPreferences"
 import { createTradingPreferenceBundleCache } from "./tradingPreferenceBundleCache"
+import { dispatchTradingPreferenceBundleInvalidated } from "./tradingPreferenceBundleEvents"
 
 const GLOBAL_SELECT = `
   user_id,
@@ -340,6 +341,7 @@ const preferenceBundles = createTradingPreferenceBundleCache<TradingPreferenceBu
 /** Drop the shared bundle so the next dashboard, scorecard, report, or psychology load refetches. */
 export function invalidateTradingPreferenceBundle(userId: string) {
   preferenceBundles.invalidate(userId)
+  dispatchTradingPreferenceBundleInvalidated(userId)
 }
 
 async function fetchTradingPreferenceBundle(

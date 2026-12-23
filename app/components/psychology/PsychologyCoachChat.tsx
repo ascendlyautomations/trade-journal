@@ -416,7 +416,7 @@ export default function PsychologyCoachChat({
       </div>
 
       <div className={variant === "v2" ? "tt-psych-coach-v2-composer" : "border-t border-white/10 p-4"}>
-        <div className="flex gap-2">
+        <div className={variant === "v2" ? "tt-psych-coach-v2-composer-row" : "flex gap-2"}>
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}

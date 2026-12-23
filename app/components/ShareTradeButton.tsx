@@ -15,6 +15,13 @@ import EngagementShareButton from "@/app/components/EngagementShareButton"
 import ShareCopyLinkButton from "@/app/components/ShareCopyLinkButton"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useProGate } from "@/lib/useProGate"
+import {
+  OVERLAY_BACKDROP_SCRIM_CLASS,
+  OVERLAY_MODAL_CENTER_CLASS,
+  OVERLAY_PANEL_CLASS,
+  OVERLAY_PANEL_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY } from "@/lib/uiPrimitiveStyles"
 
 export type ShareTradeButtonProps = {
   trade: any
@@ -184,16 +191,19 @@ export default function ShareTradeButton({
       {isOpen &&
         typeof window !== "undefined" &&
         createPortal(
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center pointer-events-none">
+          <div className={`${OVERLAY_MODAL_CENTER_CLASS} z-[99999] pointer-events-none`}>
             <div
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto"
+              className={`${OVERLAY_BACKDROP_SCRIM_CLASS} pointer-events-auto`}
               onClick={() => setIsOpen(false)}
             />
             <div
-              className="relative z-10 w-full max-w-md bg-[#0b1f3a] rounded-2xl p-6 border border-white/10 pointer-events-auto"
+              role="dialog"
+              aria-modal
+              aria-labelledby="share-trade-title"
+              className={`${OVERLAY_PANEL_CLASS} pointer-events-auto z-10`}
               onClick={(e) => e.stopPropagation()}
             >
-              <h2 id="share-trade-title" className="mb-4 text-lg font-semibold text-white">
+              <h2 id="share-trade-title" className={`mb-4 ${OVERLAY_PANEL_TITLE_CLASS}`}>
                 Share Trade
               </h2>
 
@@ -204,7 +214,7 @@ export default function ShareTradeButton({
                     void handleDownload()
                     setIsOpen(false)
                   }}
-                  className="w-full rounded-lg bg-blue-500 py-2 font-medium text-white hover:bg-blue-600 disabled:hover:bg-blue-500"
+                  className={`${UI_BUTTON_PRIMARY} w-full rounded-[var(--tt-radius-md)] py-2 text-sm font-semibold`}
                 >
                   Download Image
                 </button>
@@ -227,7 +237,7 @@ export default function ShareTradeButton({
                     }
                     openMessageShare()
                   }}
-                  className="w-full rounded-lg bg-white/10 py-2 text-white hover:bg-white/20"
+                  className={`${UI_BUTTON_SECONDARY} w-full rounded-[var(--tt-radius-md)] py-2 text-sm font-medium`}
                 >
                   Send in Messages
                 </button>

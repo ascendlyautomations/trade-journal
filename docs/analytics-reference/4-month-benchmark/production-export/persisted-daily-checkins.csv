@@ -1,0 +1,67 @@
+check_in_id,check_in_date,sleep_hours,sleep_quality,morning_rating,stress_level,energy_level,focus_level,notes
+e3a8e1b5-2256-4e89-b775-c7be1735f49d,2026-12-22,6.3,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+d6457a3a-1fc8-48d3-b3d7-506a86f5f913,2026-12-18,8.2,5,3,2,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+15bbe0be-312c-4b1a-bac7-85f4f36889ee,2026-12-17,8,4,2,1,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+076ab453-a3c9-40a3-b777-e1a533ae4519,2026-12-16,7.4,3,1,5,3,3,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+16e7f8d7-ed8e-40fe-b889-478a42476452,2026-12-14,6.7,2,5,4,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+8bd2c533-839a-4047-bbaf-8452ae209041,2026-12-11,6.3,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+7d0ca54d-4d26-4a48-bd83-c513391b766d,2026-12-10,8.4,5,3,2,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+040eb54a-e32a-4917-b85f-c188c2f6e11b,2026-12-08,7.8,4,2,1,3,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+04b9386d-04a2-4136-bd93-3041d908188c,2026-12-07,7.2,3,1,5,2,1,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+962c973b-f2f9-47e9-be8d-4034ada30bdb,2026-12-04,6.8,2,5,4,2,2,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+b30259f7-48ae-4596-bd66-0b4ae655891b,2026-12-02,6.2,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+47453bd8-eaf4-4c7e-be4f-92096f328c0f,2026-12-01,8.5,5,3,2,5,5,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+3940fee0-f289-41ff-b251-c807b8c41164,2026-11-30,8,4,2,1,3,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+ba7520b6-ad29-42dd-b107-6baa21e2b5ec,2026-11-26,7.2,3,1,5,3,2,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+46fa6f45-a085-4c7a-b4ce-119d8cc2b61a,2026-11-25,6.4,2,5,4,2,2,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+2f265fa0-09cb-4fc7-b9b2-bb7e01159a42,2026-11-24,6.4,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+afef4bab-1907-43a6-bca5-ad3e8ef32d75,2026-11-20,8.4,5,3,2,5,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+7af484ec-1f1f-4a05-be56-a75858bde54b,2026-11-19,7.9,4,2,1,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+bc6b007f-f986-4dfb-b1b1-e56ca070f998,2026-11-18,7.3,3,1,5,3,3,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+39f040b1-bf66-47f5-b5e8-dac5e90bc928,2026-11-16,7,2,5,4,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+43f6d30e-e8f8-473c-b4bb-d65ab86a4c46,2026-11-13,6.2,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+ff030412-fe3c-4a5c-bae7-3782702ad8c4,2026-11-12,8.3,5,3,2,4,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+224d387d-8d0f-4a55-b3b2-8d1a623fd88e,2026-11-10,7.7,4,2,1,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+8f2192d0-462a-4838-b929-5114c6eb189f,2026-11-09,7.1,3,1,5,3,3,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+aa7966fa-a7b2-4c3f-b847-7ca7f11b3adc,2026-11-06,6.8,2,5,4,2,2,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+c28e9e23-9c1f-4b04-b4a8-c9d41bb0f39e,2026-11-04,6,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+37d8b2c6-5e55-4e3a-bcb3-95bd89dcf6f0,2026-11-03,8.5,5,3,2,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+55f6e876-2568-4cf4-bd62-8a31005da4b8,2026-11-02,8.1,4,2,1,3,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+a4cb1028-48f8-4785-bb37-783a9780aff9,2026-10-29,7.5,3,1,5,3,2,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+9fa8b9e9-8c9e-44ee-bd7f-2d7012ebd08a,2026-10-28,6.6,2,5,4,2,2,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+8901d34e-c5de-48e6-beeb-4cf49a46c534,2026-10-27,6.3,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+8fba9ea9-8671-41a7-bc91-0c7ce6423e21,2026-10-23,8.1,5,3,2,5,5,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+fd099d1f-f263-4919-bd71-753878608ada,2026-10-22,7.6,4,2,1,4,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+ed5989d8-bc6c-407b-b245-b6384739b8e6,2026-10-21,7.5,3,1,5,2,2,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+1f2bd9e5-3394-45e5-b8e7-fa959ee962b3,2026-10-20,6.6,2,5,4,2,2,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+41883420-cd79-48e7-bed4-f75d0b630630,2026-10-16,6.4,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+49634068-4915-4741-b3b6-366b005790dc,2026-10-15,8.2,5,3,2,5,5,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+ef4491dd-e1b5-4a2a-b237-3fd07c77a4d1,2026-10-14,8,4,2,1,3,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+72508a42-d1d3-4369-b9df-55872fe098a1,2026-10-12,7.4,3,1,5,3,2,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+30c7f38f-69ae-4c96-b90f-647c7556cedf,2026-10-09,6.7,2,5,4,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+a97fc6cc-8c12-4430-bae5-94ad0cc9934a,2026-10-08,6.1,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+a2ee53f7-71a1-4c7b-be6c-f0df77cfd9da,2026-10-06,8.5,5,3,2,5,5,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+08b683f1-6a82-40fe-b761-d13a94652dc9,2026-10-05,7.9,4,2,1,3,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+85dd2ed8-d245-4a1d-b695-b2222715a4f2,2026-10-02,7.2,3,1,5,2,2,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+81ca9801-bd7c-4bb2-b99b-9a0bed4085c6,2026-09-30,6.9,2,5,4,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+f6bb17f1-d29f-4c68-b5a3-e57bbb64a347,2026-09-29,5.9,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+eae22775-a43f-476a-b4ec-217691c18f58,2026-09-28,8.4,5,3,2,5,5,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+6de82b39-c5d4-465e-bd9d-c9724ead74d3,2026-09-24,7.6,4,2,1,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+ba93413b-e84f-4a5e-bd34-6629af9fd0e8,2026-09-23,7,3,1,5,3,3,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+ac5dcd92-7b14-402d-b756-bc7474597ab3,2026-09-22,7,2,5,4,2,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+319345b5-f197-4698-bd48-001f12a196ff,2026-09-18,6.2,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+709f2998-f0ce-4e83-b7d3-42a305a0dd9c,2026-09-17,8.3,5,3,2,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+c6e03866-c34c-4d2e-bf0a-db42d7989ddb,2026-09-16,7.7,4,2,1,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+0c971039-b74c-41c9-b3ab-2195381f07d2,2026-09-14,7.2,3,1,5,3,3,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+05a006ab-596d-48f5-bb81-350f8c1e4bb0,2026-09-11,6.5,2,5,4,2,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+f30a7169-5ad1-425b-be3f-cd89014655e5,2026-09-10,6.2,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+ee64fb3c-79fb-45d7-b1ab-500973ec2498,2026-09-08,8.1,5,3,2,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+6e682d53-bf4e-4b20-ba3e-956c5f273259,2026-09-07,7.6,4,2,1,3,3,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+62e258e8-2e15-4fde-b403-c05d6a728432,2026-09-04,7.4,3,1,5,3,3,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+87eb51f2-6ee6-44ff-bd8d-eb6ab2b928a5,2026-09-02,7,2,5,4,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+d89fbfe2-7980-4581-b951-81629e9068ff,2026-09-01,5.9,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+5bcb3ef6-26f7-4c07-bb2a-e45940a255be,2026-08-31,8.1,5,3,2,5,5,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+6c5c392c-302c-41e2-b404-2d668d00f46b,2026-08-27,7.7,4,2,1,4,4,[test_trading_seed:analytics-reference-4mo-001] Routine morning; coffee and checklist before the open.
+1afef6de-af44-4953-bc2a-fe4297271e13,2026-08-26,7.3,3,1,5,2,1,[test_trading_seed:analytics-reference-4mo-001] Elevated stress; sticking to A+ setups only.
+e3c5a3b3-851b-4738-be59-00d6010960f2,2026-08-25,6.6,2,5,4,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.
+3bf1dfc7-3dd1-4101-b3f7-c91a46df36a3,2026-08-24,6.2,1,4,3,1,1,[test_trading_seed:analytics-reference-4mo-001] Short night — keeping size smaller until focus improves.

@@ -26,6 +26,11 @@ import { LOADING_COPY } from "@/lib/loadingCopy"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { fetchSettingsProfileRow } from "@/lib/settingsProfileSync"
 import { readSettingsProfileCache } from "@/lib/settingsProfileCache"
+import {
+  fetchAffiliateMembershipForUser,
+  isAffiliateMembershipActive,
+} from "@/lib/affiliateEligibility"
+import { fetchAffiliatePayoutBalance } from "@/lib/affiliatePayoutBalance"
 
 type ProfileRow = {
   id: string
@@ -72,6 +77,7 @@ export default function ReferralsPage() {
   const [referrals, setReferrals] = useState<ReferredProfile[]>([])
   const [ledgerTotal, setLedgerTotal] = useState(0)
   const [copyDone, setCopyDone] = useState(false)
+  const [affiliateApproved, setAffiliateApproved] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -94,38 +100,47 @@ export default function ReferralsPage() {
       return
     }
 
+    const membership = await fetchAffiliateMembershipForUser(supabase, user.id)
+    const isApproved = Boolean(membership && isAffiliateMembershipActive(membership))
+    setAffiliateApproved(isApproved)
+
+    const affiliateCode = isApproved ? membership!.code.trim() : ""
     const mergedProfile: ProfileRow = {
       id: user.id,
-      referral_code: contextProfile?.referral_code ?? null,
+      referral_code: affiliateCode || null,
     }
     setProfile(mergedProfile)
 
-    const { data: ledger, error: ledgerErr } = await supabase
-      .from("referrals")
-      .select("amount_earned")
-      .eq("referrer_user_id", user.id)
-
-    if (ledgerErr) {
-      console.error("referrals ledger:", ledgerErr)
-      setLedgerTotal(recordedAffiliateEarnings(cachedProfile.referral_earnings as number | null))
-    } else {
-      setLedgerTotal(
-        resolveRecordedAffiliateEarnings(
-          cachedProfile.referral_earnings as number | null | undefined,
-          ledger
-        )
-      )
-    }
-
-    const code =
-      contextProfile?.referral_code != null
-        ? String(contextProfile.referral_code).trim()
-        : ""
-    if (!code) {
+    if (!isApproved || !affiliateCode) {
       setReferrals([])
+      setLedgerTotal(0)
       setLoading(false)
       return
     }
+
+    const { balance } = await fetchAffiliatePayoutBalance(supabase, user.id)
+    if (balance) {
+      setLedgerTotal(balance.totalEarnings)
+    } else {
+      const { data: ledger, error: ledgerErr } = await supabase
+        .from("referrals")
+        .select("amount_earned")
+        .eq("referrer_user_id", user.id)
+
+      if (ledgerErr) {
+        console.error("referrals ledger:", ledgerErr)
+        setLedgerTotal(recordedAffiliateEarnings(cachedProfile.referral_earnings as number | null))
+      } else {
+        setLedgerTotal(
+          resolveRecordedAffiliateEarnings(
+            cachedProfile.referral_earnings as number | null | undefined,
+            ledger
+          )
+        )
+      }
+    }
+
+    const code = affiliateCode
 
     const { data: refRows, error: refErr } = await supabase
       .from("profiles")
@@ -140,7 +155,7 @@ export default function ReferralsPage() {
     }
 
     setLoading(false)
-  }, [router, user, contextProfile?.referral_code])
+  }, [router, user])
 
   useEffect(() => {
     void load()
@@ -170,6 +185,27 @@ export default function ReferralsPage() {
       console.error(e)
       toast.error("Could not copy link")
     }
+  }
+
+  if (!loading && !affiliateApproved) {
+    return (
+      <div
+        {...authUtilityPresentationRootProps}
+        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+      >
+        <div className="mx-auto max-w-5xl">
+          <EmptyState
+            title="Affiliate program required"
+            description="Referral stats and earnings are available to approved affiliates only. Apply from the affiliate dashboard — general profile referral codes are not used for commissions."
+            action={
+              <Link href="/affiliate/dashboard" className={AUTH_UTILITY_PRIMARY_BUTTON_CLASS}>
+                Go to affiliate dashboard
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    )
   }
 
   if (loading) {

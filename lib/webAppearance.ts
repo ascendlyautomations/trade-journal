@@ -9,9 +9,9 @@ import {
   isStandaloneFlowRoute,
 } from "./authRoutes.ts"
 import { applyCssVarsToElement } from "./webAppearance/deriveTokens.ts"
+import { clearCustomAppearanceInlineTokens } from "./webAppearance/customInlineCleanup.ts"
 import {
   ensureDerivedCustomVars,
-  readDerivedCustomVars,
   readWebAppearancePreferences,
   writeWebAppearancePreferencesLocal,
 } from "./webAppearance/preferences.ts"
@@ -112,12 +112,7 @@ function syncThemeColor(appearance: WebAppearance | null, pageOverride?: string)
 }
 
 function clearCustomInlineTokens(root: HTMLElement) {
-  const vars = readDerivedCustomVars()
-  if (!vars) return
-  for (const key of Object.keys(vars)) {
-    if (key === "colorScheme") root.style.removeProperty("color-scheme")
-    else root.style.removeProperty(key)
-  }
+  clearCustomAppearanceInlineTokens(root, readWebAppearancePreferences())
 }
 
 function applyCustomInlineTokens(root: HTMLElement) {

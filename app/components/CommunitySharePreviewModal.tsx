@@ -6,6 +6,12 @@ import {
   useModalScrollLock,
   useStackedModalEscape,
 } from "@/app/components/ui/modalLayout"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  OVERLAY_BODY_TEXT_SECONDARY,
+  OVERLAY_SHEET_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY, UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
 
 type CommunitySharePreviewModalProps = {
   open: boolean
@@ -47,7 +53,7 @@ export default function CommunitySharePreviewModal({
 
   return (
     <div
-      className={`fixed inset-0 ${COMMUNITY_SHARE_PREVIEW_Z_INDEX_CLASS} flex items-end justify-center bg-black/70 p-3 sm:items-center sm:p-4`}
+      className={`fixed inset-0 ${COMMUNITY_SHARE_PREVIEW_Z_INDEX_CLASS} flex items-end justify-center bg-overlay p-3 sm:items-center sm:p-4 ${UI_THEME_BACKDROP}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="community-share-preview-title"
@@ -56,20 +62,15 @@ export default function CommunitySharePreviewModal({
       }}
     >
       <div
-        className="w-full max-w-lg max-h-[min(90dvh,calc(100dvh-2rem))] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0b1220] shadow-2xl"
+        className={`tt-pres-overlay-panel flex max-h-[min(90dvh,calc(100dvh-2rem))] w-full max-w-lg flex-col overflow-hidden ${AUTH_MODAL_PANEL_BASE_CLASS}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--tt-border)] px-4 py-3">
           <div className="min-w-0">
-            <h2
-              id="community-share-preview-title"
-              className="text-base font-semibold text-white"
-            >
+            <h2 id="community-share-preview-title" className={OVERLAY_SHEET_TITLE_CLASS}>
               {title}
             </h2>
-            <p className="text-xs text-gray-400">
-              {subtitle}
-            </p>
+            <p className={`text-xs ${OVERLAY_BODY_TEXT_SECONDARY}`}>{subtitle}</p>
           </div>
           <ModalCloseButton onClick={onClose} disabled={submitting} />
         </div>
@@ -78,12 +79,12 @@ export default function CommunitySharePreviewModal({
           <CommunitySharePreviewPanel post={post} user={user} showHeading={false} />
         </div>
 
-        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/10 bg-[#0b1220] p-3 sm:flex-row sm:justify-end sm:gap-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-3 sm:flex-row sm:justify-end sm:gap-3">
           <button
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className={`${UI_BUTTON_SECONDARY} w-full px-4 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto`}
           >
             Continue Editing
           </button>
@@ -91,7 +92,7 @@ export default function CommunitySharePreviewModal({
             type="button"
             disabled={submitting || postTradeDisabled}
             onClick={onPostTrade}
-            className="w-full rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto disabled:hover:bg-blue-500"
+            className={`${UI_BUTTON_PRIMARY} w-full px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto`}
           >
             {submitting ? submittingLabel : postTradeLabel}
           </button>

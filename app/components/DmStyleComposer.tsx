@@ -217,11 +217,13 @@ export default function DmStyleComposer({
     ? "p-3 md:p-3"
     : "p-2 md:p-4"
 
+  const shellClassName = messagesV2Chrome
+    ? `relative mt-auto shrink-0 overflow-visible border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] ${shellPaddingClass} tt-messages-v2-composer-shell`
+    : `relative mt-auto shrink-0 overflow-visible border-t border-white/10 bg-[#0B1220] ${shellPaddingClass} md:bg-[#020617]`
+
   return (
     <div
-      className={`relative mt-auto shrink-0 overflow-visible border-t border-white/10 bg-[#0B1220] ${shellPaddingClass} md:bg-[#020617]${
-        messagesV2Chrome ? " tt-messages-v2-composer-shell" : ""
-      }${
+      className={`${shellClassName}${
         mobileWebPresentation
           ? " tt-mobile-web-keyboard-composer max-lg:p-2.5 max-lg:pb-[max(0.625rem,env(safe-area-inset-bottom))]"
           : ""
@@ -451,7 +453,7 @@ export default function DmStyleComposer({
         >
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <div
-            className="absolute bottom-0 left-0 right-0 rounded-t-2xl border-t border-white/10 bg-[#0f172a] p-4 pb-[max(1rem,var(--safe-area-bottom))] shadow-2xl"
+            className="tt-pres-overlay-sheet absolute bottom-0 left-0 right-0 rounded-t-[var(--tt-radius-xl)] border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 pb-[max(1rem,var(--safe-area-bottom))] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />

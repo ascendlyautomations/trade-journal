@@ -53,8 +53,6 @@ export type PropFirmDesktopModel = {
 
 type PropFirmDesktopViewProps = {
   model: PropFirmDesktopModel
-  selector: ReactNode
-  actions: ReactNode
   equity: ReactNode
 }
 
@@ -218,8 +216,6 @@ export function PropFirmDesktopSkeleton() {
 
 export default function PropFirmDesktopView({
   model,
-  selector,
-  actions,
   equity,
 }: PropFirmDesktopViewProps) {
   const remainingRoomPercent =
@@ -287,8 +283,6 @@ export default function PropFirmDesktopView({
 
   return (
     <div className="tt-propfirm-desktop tt-propfirm-v2-stack">
-      <PropFirmDesktopHeader selector={selector} actions={actions} />
-
       <div className="tt-propfirm-hero">
         <section className={`${SURFACE} flex flex-col justify-between px-5 py-4`}>
           <p className={TITLE}>Account status</p>
@@ -311,7 +305,15 @@ export default function PropFirmDesktopView({
           </div>
           <div className="mt-4">
             <span
-              className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${toneClass(model.statusTone)}`}
+              className={`tt-propfirm-v2-status-badge ${
+                model.statusTone === "good"
+                  ? "tt-propfirm-v2-status-badge--positive"
+                  : model.statusTone === "bad"
+                    ? "tt-propfirm-v2-status-badge--negative"
+                    : model.statusTone === "warn"
+                      ? "tt-propfirm-v2-status-badge--neutral"
+                      : "tt-propfirm-v2-status-badge--neutral"
+              }`}
             >
               {model.statusLabel}
             </span>

@@ -26,35 +26,96 @@ body:has([data-tt-withdrawals-v2]) :is(
   min-width: 0;
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.875rem 1rem;
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-root {
+  width: 100%;
+  min-width: 0;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-action-toolbar {
   border-radius: var(--tt-radius-lg);
   border: 1px solid var(--tt-border);
-  background-color: var(--tt-surface);
+  background-color: var(--tt-surface-raised, var(--tt-surface));
   box-shadow: var(--tt-shadow-card);
 }
 
-html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-toolbar {
-  background-color: #ffffff;
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-title {
-  font-size: 1.125rem;
-  font-weight: 600;
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-leading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-trailing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+[data-tt-withdrawals-v2] .tt-dash-v2-filter-toolbar {
+  gap: 0.5rem;
+}
+
+[data-tt-withdrawals-v2] .tt-dash-v2-filter-toolbar > * {
+  flex-grow: 0;
+}
+
+@media (min-width: 640px) {
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-controls {
+    flex-wrap: nowrap;
+    gap: 0.625rem;
+  }
+
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-leading {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  [data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar-trailing {
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+[data-tt-withdrawals-v2] .tt-trades-v2-toolbar-select {
+  display: flex;
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested, var(--tt-surface));
+  padding: 0 0.75rem;
+  font-size: var(--tt-font-caption, 0.8125rem);
+  font-weight: var(--tt-weight-medium, 500);
   color: var(--tt-text);
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-subtitle {
-  margin-top: 0.2rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--tt-text-secondary);
-  max-width: 40rem;
+[data-tt-withdrawals-v2] .tt-trades-v2-toolbar-select:hover {
+  background-color: var(--tt-surface-hover, var(--tt-surface));
+}
+
+[data-tt-withdrawals-v2] .trade-account-picker .text-gray-400 {
+  color: var(--tt-text-muted);
 }
 
 [data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary {
@@ -77,50 +138,88 @@ html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-too
   filter: brightness(1.05);
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-link {
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary--toolbar {
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
+  padding: 0 1rem;
+  font-size: var(--tt-font-caption, 0.8125rem);
+  font-weight: var(--tt-weight-semibold, 600);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-related-card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
   border-radius: var(--tt-radius-lg);
-  border: 1px solid color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border));
-  background-color: color-mix(in srgb, var(--tt-positive) 8%, var(--tt-surface));
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised, var(--tt-surface));
+  box-shadow: var(--tt-shadow-card);
   text-decoration: none;
   color: var(--tt-text);
-  transition: background-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-link:hover {
-  background-color: color-mix(in srgb, var(--tt-positive) 14%, var(--tt-surface));
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-related-card:hover {
+  border-color: color-mix(in srgb, var(--tt-accent) 30%, var(--tt-border));
+  background-color: var(--tt-surface-hover, var(--tt-surface));
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-title {
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-related-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested, var(--tt-surface));
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-related-title {
   display: block;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--tt-positive);
+  color: var(--tt-text);
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-workflow-meta {
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-related-meta {
   display: block;
   margin-top: 0.15rem;
   font-size: 0.8125rem;
   color: var(--tt-text-secondary);
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar {
-  padding: 0.75rem 1rem;
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-empty-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
   border-radius: var(--tt-radius-lg);
   border: 1px solid var(--tt-border);
-  background-color: var(--tt-surface);
+  background-color: var(--tt-surface-raised, var(--tt-surface));
   box-shadow: var(--tt-shadow-card);
-  min-width: 0;
 }
 
-html[data-tt-appearance="light"] [data-tt-withdrawals-v2] .tt-withdrawals-v2-filter-bar {
-  background-color: #ffffff;
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-empty-title {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--tt-text);
+}
+
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-empty-msg {
+  margin-top: 0.35rem;
+  max-width: 22rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--tt-text-secondary);
 }
 
 [data-tt-withdrawals-v2] .tt-withdrawals-v2-kpi-grid {

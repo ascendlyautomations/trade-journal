@@ -40,6 +40,25 @@ export async function createAffiliateReferralNotification(
 }
 
 /** One commission notification per affiliate + referred user pair (first paid invoice only). */
+/** One in-app (+ optional push) alert when an affiliate application is approved. */
+export async function createAffiliateApplicationApprovedNotification(
+  _admin: SupabaseClient,
+  params: {
+    affiliateUserId: string
+    applicationId: string
+    affiliateCode: string
+    adminUserId: string
+  }
+): Promise<void> {
+  await notify({
+    type: "affiliate_application_approved",
+    affiliateUserId: params.affiliateUserId,
+    applicationId: params.applicationId,
+    affiliateCode: params.affiliateCode,
+    adminUserId: params.adminUserId,
+  })
+}
+
 export async function createAffiliateCommissionNotification(
   _admin: SupabaseClient,
   params: {

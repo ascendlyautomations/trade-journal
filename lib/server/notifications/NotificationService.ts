@@ -59,6 +59,13 @@ export type NotifyInput =
       commissionAmount: number
       admin?: SupabaseClient
     }
+  | {
+      type: "affiliate_application_approved"
+      affiliateUserId: string
+      applicationId: string
+      affiliateCode: string
+      adminUserId: string
+    }
   | { type: "like"; actorUserId: string; target: import("./handlers/likeNotify").LikeTarget }
   | { type: "comment"; actorUserId: string; commentId: string }
   | { type: "room_message"; actorUserId: string; messageId: string }
@@ -105,6 +112,8 @@ export async function notify(input: NotifyInput): Promise<NotifyResult> {
       return notifyAffiliateReferral(input)
     case "affiliate_commission_earned":
       return notifyAffiliateCommission(input)
+    case "affiliate_application_approved":
+      return notifyAffiliateApplicationApproved(input)
     case "like": {
       const { notifyLike } = await import("./handlers/likeNotify")
       return notifyLike(input.actorUserId, input.target)
@@ -500,6 +509,49 @@ async function notifyAffiliateReferral(input: {
       recipientUserId: affiliateUserId,
       type: "affiliate_referral",
       sender_id: referredUserId,
+      content,
+      prefsAlreadyChecked: true,
+    },
+    logLabel: "affiliate-notification",
+  })
+
+  if (!result.ok) return { ok: false, error: result.error, status: 500 }
+  if (result.deduplicated) return { ok: true, deduplicated: true }
+  return { ok: true }
+}
+
+async function notifyAffiliateApplicationApproved(input: {
+  affiliateUserId: string
+  applicationId: string
+  affiliateCode: string
+  adminUserId: string
+}): Promise<NotifyResult> {
+  const { affiliateUserId, applicationId, affiliateCode, adminUserId } = input
+  if (!affiliateUserId || !applicationId) {
+    return { ok: true, skipped: true }
+  }
+
+  const code = affiliateCode.trim().toUpperCase()
+  const content = JSON.stringify({
+    title: "Affiliate application approved",
+    body: code
+      ? `You're approved. Your affiliate code is ${code}. Open your dashboard to copy your link and set up payouts.`
+      : "You're approved. Open your affiliate dashboard to get your link and set up payouts.",
+    href: "/affiliate/dashboard",
+  })
+
+  const result = await emitActivityNotification({
+    row: {
+      user_id: affiliateUserId,
+      sender_id: applicationId,
+      type: "affiliate_application_approved",
+      content,
+      read: false,
+    },
+    push: {
+      recipientUserId: affiliateUserId,
+      type: "affiliate_application_approved",
+      sender_id: adminUserId,
       content,
       prefsAlreadyChecked: true,
     },

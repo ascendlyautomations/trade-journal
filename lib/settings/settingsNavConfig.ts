@@ -105,10 +105,10 @@ export const SETTINGS_V2_NAV_SECTIONS: SettingsNavSection[] = [
     id: "account",
     title: "Account",
     items: [
-      panel("profile"),
       panel("account"),
-      panel("privacy"),
+      panel("profile"),
       panel("subscription"),
+      panel("privacy"),
       panel("notifications"),
       panel("appearance"),
     ],

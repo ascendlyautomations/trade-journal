@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import { AlertTriangle, LineChart, Sparkles } from "lucide-react"
+import HelpHint from "@/app/components/ui/HelpHint"
 import type {
   PsychologyAnalyticsSection,
   PsychologyInsightCard,
@@ -9,6 +11,7 @@ import { psychologyInsightsDisclaimerText } from "./PsychologyAnalyticsOverview"
 import PsychologyAnalyticsInsightsEmptyState from "./PsychologyAnalyticsInsightsEmptyState"
 import type { PsychologyInsightsUnlockProgress } from "@/lib/psychology/unlockProgress"
 import type { PsychologyAnalyticsReport, PsychologyReportTrade } from "@/lib/psychology/reports/types"
+import PsychologyAnalyticsSectionExpandButton from "./PsychologyAnalyticsSectionExpandButton"
 
 type Props = {
   insightCards: readonly PsychologyInsightCard[]
@@ -20,6 +23,7 @@ type Props = {
 }
 
 const MIN_TRADES = 5
+const DEFAULT_VISIBLE_INSIGHTS = 3
 
 function iconFor(card: PsychologyInsightCard) {
   if (card.category === "afterLosses" || card.category === "discipline") {
@@ -63,6 +67,7 @@ export default function PsychologyAnalyticsInsightList({
   report,
   journalTrades = [],
 }: Props) {
+  const [expanded, setExpanded] = useState(false)
   const headlines = new Set<string>()
   const items: PsychologyInsightCard[] = []
 
@@ -92,33 +97,22 @@ export default function PsychologyAnalyticsInsightList({
   }
 
   if (items.length === 0) {
-    return (
-      <div className="tt-psych-v2-card">
-        <p className="tt-psych-v2-section-title">Insights &amp; patterns</p>
-        <p className="mt-1 text-sm text-[color:var(--tt-text-muted)]">
-          Unique interpretations appear here when they add context beyond the comparison charts
-          above.
-        </p>
-      </div>
-    )
+    return null
   }
+
+  const hasMore = items.length > DEFAULT_VISIBLE_INSIGHTS
+  const visibleItems = expanded ? items : items.slice(0, DEFAULT_VISIBLE_INSIGHTS)
 
   return (
     <section data-testid="psychologyAnalytics.insights">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="tt-psych-v2-section-title">Insights &amp; patterns</h2>
-        <button
-          type="button"
-          className="tt-psych-v2-info-btn"
-          aria-label="About psychology insights"
-          title={psychologyInsightsDisclaimerText()}
-          data-testid="psychologyAnalytics.insights.info"
-        >
-          i
-        </button>
+        <span data-testid="psychologyAnalytics.insights.info">
+          <HelpHint body={psychologyInsightsDisclaimerText()} className="shrink-0" />
+        </span>
       </div>
       <ul className="tt-psych-v2-insight-rows">
-        {items.map((card) => {
+        {visibleItems.map((card) => {
           const Icon = iconFor(card)
           return (
             <li
@@ -137,6 +131,15 @@ export default function PsychologyAnalyticsInsightList({
           )
         })}
       </ul>
+      {hasMore ? (
+        <PsychologyAnalyticsSectionExpandButton
+          expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          moreLabel="See more insights"
+          lessLabel="Show less"
+          testId="psychologyAnalytics.insights.expand"
+        />
+      ) : null}
     </section>
   )
 }

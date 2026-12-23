@@ -1261,7 +1261,7 @@ export default function QuickTradeModal({
               />
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4">
+            <div className="rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-4 py-4">
               <p className="text-sm font-medium text-white">Quick CSV Import</p>
               <p className="mt-1 text-sm leading-relaxed text-gray-400">
                 Autofill one or more trades from your broker CSV. Review and save
@@ -1478,7 +1478,7 @@ export default function QuickTradeModal({
             </div>
 
             {/* Advanced */}
-            <div className="rounded-xl border border-white/10 bg-white/[0.03]">
+            <div className="rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]">
               <button
                 type="button"
                 onClick={() => setAdvancedOpen((prev) => !prev)}

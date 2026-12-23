@@ -25,6 +25,7 @@ import {
   ChevronRight,
   HandCoins,
   HelpCircle,
+  Home,
   LogOut,
   Palette,
   PlayCircle,
@@ -327,6 +328,18 @@ export default function AppAccountDropdown({ align = "right" }: Props) {
         >
           <AccountMenuIcon icon={Bug} />
           Report Bug
+        </button>
+        <button
+          type="button"
+          className={NAV_ACCOUNT_MENU_ITEM}
+          role="menuitem"
+          onClick={() => {
+            closeMenu()
+            router.push("/")
+          }}
+        >
+          <AccountMenuIcon icon={Home} />
+          Homepage
         </button>
         <div className={NAV_DIVIDER} role="separator" />
         <button

@@ -10,6 +10,8 @@ type Props = {
   result: ScorecardResult
   embedded?: boolean
   showInsights?: boolean
+  /** Show muted empty progress tracks when values are unavailable. */
+  neutralEmptyBars?: boolean
 }
 
 const PENDING_TAGS_HELP =
@@ -55,14 +57,17 @@ function AdherenceRow({
   row,
   scorecardTradingDays,
   compactNotes,
+  neutralEmptyBars,
 }: {
   row: ScorecardAdherenceReadout
   scorecardTradingDays: number
   compactNotes?: boolean
+  neutralEmptyBars?: boolean
 }) {
   const fill = adherenceFillFraction(row)
   const unavailable = !row.value && !row.pending
   const displayValue = row.value ?? row.pending ?? "—"
+  const showNeutralTrack = neutralEmptyBars && unavailable
   const scopeNote = checkInScopeNote(row, scorecardTradingDays)
   const barScore = fill != null ? Math.round(fill * 100) : null
   const showPendingHelp = !row.value && row.id !== "check_in"
@@ -90,18 +95,22 @@ function AdherenceRow({
       {row.sample ? (
         <p className="text-[11px] leading-snug text-[color:var(--tt-text-muted)]">{row.sample}</p>
       ) : null}
-      {fill != null ? (
+      {fill != null || showNeutralTrack ? (
         <div
           className={`${scorecardBarTrackClass} tt-scorecard-v2-bar-track--thin`}
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={barScore ?? 0}
+          aria-valuenow={showNeutralTrack ? 0 : (barScore ?? 0)}
           aria-label={`${row.label} progress`}
         >
           <div
-            className={scorecardBarFillClass(barScore)}
-            style={{ width: `${barScore ?? 0}%` }}
+            className={
+              showNeutralTrack
+                ? "h-full w-0 rounded-full bg-[color:var(--tt-text-disabled)]"
+                : scorecardBarFillClass(barScore)
+            }
+            style={{ width: showNeutralTrack ? "0%" : `${barScore ?? 0}%` }}
           />
         </div>
       ) : null}
@@ -119,6 +128,7 @@ export default function ScorecardDisciplineBreakdown({
   result,
   embedded = false,
   showInsights = true,
+  neutralEmptyBars = false,
 }: Props) {
   const firstInsight = result.insights[0]
   const moreInsights = result.insights.slice(1)
@@ -131,6 +141,7 @@ export default function ScorecardDisciplineBreakdown({
           row={row}
           scorecardTradingDays={result.overall.tradingDayCount}
           compactNotes={embedded}
+          neutralEmptyBars={neutralEmptyBars}
         />
       ))}
     </div>

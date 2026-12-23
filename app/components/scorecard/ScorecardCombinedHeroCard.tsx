@@ -1,8 +1,8 @@
 "use client"
 
 import type { ScorecardResult } from "@/lib/scorecard"
-import HelpHint from "@/app/components/ui/HelpHint"
 import ScorecardDisciplineBreakdown from "./ScorecardDisciplineBreakdown"
+import ScorecardHeroHeader from "./ScorecardHeroHeader"
 import ScorecardSupportingInsights from "./ScorecardSupportingInsights"
 import ScorecardTradingScorecardCard from "./ScorecardTradingScorecardCard"
 
@@ -20,15 +20,12 @@ export default function ScorecardCombinedHeroCard({ result, scopeLabel }: Props)
       className="tt-scorecard-v2-card tt-scorecard-v2-hero-combined flex min-h-0 flex-col"
       data-testid="scorecard.detail.hero"
     >
-      <div className="tt-scorecard-v2-hero-combined-header">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h2 className="tt-scorecard-v2-section-heading">Trading Scorecard</h2>
-          <HelpHint body={SCORECARD_HELP} className="shrink-0" />
-        </div>
-        <p className="tt-scorecard-v2-section-subtitle">
-          Plan adherence and discipline metrics for this scope.
-        </p>
-      </div>
+      <ScorecardHeroHeader
+        title="Trading Scorecard"
+        help={SCORECARD_HELP}
+        scopeLabel={scopeLabel}
+        subtitle="Plan adherence and discipline metrics for this scope."
+      />
 
       <div className="tt-scorecard-v2-hero-combined-grid min-h-0 flex-1">
         <ScorecardTradingScorecardCard result={result} scopeLabel={scopeLabel} embedded />

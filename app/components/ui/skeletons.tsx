@@ -781,9 +781,9 @@ function SkeletonAffiliateReferralRow({ className }: { className?: string }) {
 
 export function SkeletonAffiliateDashboardPage() {
   return (
-    <div aria-busy="true" aria-label="Loading affiliate dashboard" className="space-y-8">
+    <div aria-busy="true" aria-label="Loading affiliate dashboard" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Skeleton className="h-9 w-52 sm:w-64" />
+        <Skeleton className="h-4 w-40" />
         <div className="flex items-center gap-2">
           <Skeleton className="h-10 w-24 rounded-lg" />
           <Skeleton className="h-10 w-20 rounded-lg" />

@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import {
   formatOptionalPsychologyMoney,
   formatPsychologyWinRate,
@@ -7,19 +8,27 @@ import {
 import HelpHint from "@/app/components/ui/HelpHint"
 import { PSYCHOLOGY_COMPARISON_CHARTS_HELP } from "@/lib/psychology/psychologyV2HelpCopy"
 import type { PsychologyAnalyticsSection, PsychologyGroupMetrics } from "@/lib/psychology/reports/types"
+import PsychologyAnalyticsSectionExpandButton from "./PsychologyAnalyticsSectionExpandButton"
 
 const MIN_TRADES = 5
+const DEFAULT_VISIBLE_COMPARISONS = 6
 
 type Props = {
   sections: readonly PsychologyAnalyticsSection[]
 }
 
 export default function PsychologyAnalyticsComparisonCharts({ sections }: Props) {
+  const [expanded, setExpanded] = useState(false)
   const chartSections = sections.filter((section) =>
     section.groups.some((g) => g.metrics.tradeCount >= MIN_TRADES)
   )
 
   if (chartSections.length === 0) return null
+
+  const hasMore = chartSections.length > DEFAULT_VISIBLE_COMPARISONS
+  const visibleSections = expanded
+    ? chartSections
+    : chartSections.slice(0, DEFAULT_VISIBLE_COMPARISONS)
 
   return (
     <section data-testid="psychologyAnalytics.comparisons">
@@ -28,10 +37,19 @@ export default function PsychologyAnalyticsComparisonCharts({ sections }: Props)
         <HelpHint body={PSYCHOLOGY_COMPARISON_CHARTS_HELP} className="shrink-0" />
       </div>
       <ul className="tt-psych-v2-comparison-grid">
-        {chartSections.map((section) => (
+        {visibleSections.map((section) => (
           <ComparisonCard key={section.id} section={section} />
         ))}
       </ul>
+      {hasMore ? (
+        <PsychologyAnalyticsSectionExpandButton
+          expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          moreLabel="See more comparisons"
+          lessLabel="Show less"
+          testId="psychologyAnalytics.comparisons.expand"
+        />
+      ) : null}
     </section>
   )
 }
@@ -113,12 +131,10 @@ function ComparisonRow({
           )}
           {winRate ? (
             <>
-              <span className="text-[color:var(--tt-text-disabled)]"> · </span>
+              <span className="tt-psych-v2-comparison-stat-sep" aria-hidden />
               <span>{winRate}</span>
             </>
           ) : null}
-          <span className="text-[color:var(--tt-text-disabled)]"> · </span>
-          <span className="text-[color:var(--tt-text-muted)]">n={metrics.tradeCount}</span>
         </span>
       </div>
       {pnl != null ? (

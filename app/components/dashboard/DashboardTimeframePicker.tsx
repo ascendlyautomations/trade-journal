@@ -13,6 +13,24 @@ import {
   DASHBOARD_PRESET_TIMEFRAME_LABELS,
   DASHBOARD_TF_LABEL_FROM_VALUE,
 } from "@/lib/dashboardTimeframeLabels"
+import {
+  OVERLAY_BACKDROP_SCRIM_CLASS,
+  OVERLAY_DATE_FIELD_CLASS,
+  OVERLAY_LINK_CANCEL_CLASS,
+  OVERLAY_MODAL_CENTER_CLASS,
+  OVERLAY_SHEET_BACKDROP_CLASS,
+  OVERLAY_OPTION_BUTTON_BASE,
+  OVERLAY_OPTION_BUTTON_SELECTED,
+  OVERLAY_OPTION_GRID_CLASS,
+  OVERLAY_PANEL_CLASS,
+  OVERLAY_PANEL_TITLE_CLASS,
+  OVERLAY_SECTION_LABEL_CLASS,
+  OVERLAY_SHEET_HANDLE_CLASS,
+  OVERLAY_SHEET_HEADER_BORDER,
+  OVERLAY_SHEET_PANEL_CLASS,
+  OVERLAY_SHEET_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY } from "@/lib/uiPrimitiveStyles"
 
 export type DashboardTimeframePickerProps = {
   open: boolean
@@ -47,7 +65,7 @@ export default function DashboardTimeframePicker({
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
 
-  useModalScrollLock(open && presentation === "sheet")
+  useModalScrollLock(open)
   const sheetDismiss = useMobileWebSheetDismiss(onClose)
   const panelRef = useRef<HTMLDivElement>(null)
   usePhoneWebDialogFocus(open, panelRef)
@@ -77,20 +95,30 @@ export default function DashboardTimeframePicker({
 
   if (!open) return null
 
+  function presetIsSelected(label: string) {
+    const value = DASHBOARD_PRESET_LABEL_TO_VALUE[label]
+    if (timeframe === "custom") return false
+    if (selectedDate?.trim()) return false
+    return timeframe === value
+  }
+
   const body = (
     <>
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      <div className={OVERLAY_OPTION_GRID_CLASS}>
         {DASHBOARD_PRESET_TIMEFRAME_LABELS.map((tf) => (
           <button
             key={tf}
             type="button"
+            aria-pressed={presetIsSelected(tf)}
             onClick={() => {
               const v = DASHBOARD_PRESET_LABEL_TO_VALUE[tf]
               onSelectedDateChange("")
               onTimeframeChange(v)
               onClose()
             }}
-            className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-green-500/20 text-white text-sm font-medium"
+            className={`${OVERLAY_OPTION_BUTTON_BASE} ${
+              presetIsSelected(tf) ? OVERLAY_OPTION_BUTTON_SELECTED : ""
+            }`}
           >
             {tf}
           </button>
@@ -98,7 +126,7 @@ export default function DashboardTimeframePicker({
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 text-sm text-gray-400">Specific Date</p>
+        <p className={OVERLAY_SECTION_LABEL_CLASS}>Specific Date</p>
         <NativeDateInput
           value={startDate}
           onChange={(e) => {
@@ -106,11 +134,12 @@ export default function DashboardTimeframePicker({
             setStartDate(v)
             setEndDate(v)
           }}
-          className="h-11 rounded-xl border border-blue-400/20 bg-[#0b2345] shadow-inner shadow-black/20 transition hover:border-blue-300/40 focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-500/30"
+          className={OVERLAY_DATE_FIELD_CLASS}
           aria-label="Specific date"
         />
         <button
           type="button"
+          disabled={!startDate?.trim()}
           onClick={() => {
             if (!startDate?.trim()) return
             onSelectedDateChange(startDate)
@@ -118,37 +147,38 @@ export default function DashboardTimeframePicker({
             onTimeframeChange("all")
             onClose()
           }}
-          className="w-full mt-2 py-2.5 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:hover:bg-blue-500"
+          className={`${UI_BUTTON_PRIMARY} mt-2 w-full rounded-[var(--tt-radius-md)] py-2.5 text-sm font-semibold disabled:opacity-45`}
         >
           Apply Specific Date
         </button>
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 text-sm text-gray-400">Custom Range</p>
+        <p className={OVERLAY_SECTION_LABEL_CLASS}>Custom Range</p>
         <div className="flex items-center gap-2 overflow-visible">
           <NativeDateInput
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-blue-400/20 bg-[#0b2345] shadow-inner shadow-black/20 transition hover:border-blue-300/40 focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-500/30"
+            className={`${OVERLAY_DATE_FIELD_CLASS} min-w-0 flex-1`}
             aria-label="Range start date"
           />
           <NativeDateInput
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-blue-400/20 bg-[#0b2345] shadow-inner shadow-black/20 transition hover:border-blue-300/40 focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-500/30"
+            className={`${OVERLAY_DATE_FIELD_CLASS} min-w-0 flex-1`}
             aria-label="Range end date"
           />
         </div>
         <button
           type="button"
+          disabled={!startDate?.trim() || !endDate?.trim()}
           onClick={() => {
             if (!startDate?.trim() || !endDate?.trim()) return
             onSelectedDateChange("")
             onCustomRangeApply?.(startDate, endDate)
             onClose()
           }}
-          className="w-full mt-2 py-2.5 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:hover:bg-blue-500"
+          className={`${UI_BUTTON_PRIMARY} mt-2 w-full rounded-[var(--tt-radius-md)] py-2.5 text-sm font-semibold disabled:opacity-45`}
         >
           Apply Range
         </button>
@@ -163,49 +193,45 @@ export default function DashboardTimeframePicker({
           onTimeframeChange("all")
           onClose()
         }}
-        className="w-full mt-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm"
+        className={`${UI_BUTTON_SECONDARY} mt-4 w-full rounded-[var(--tt-radius-md)] py-2.5 text-sm font-medium`}
       >
         Clear Dates
       </button>
 
-      <button
-        type="button"
-        onClick={onClose}
-        className="mt-4 w-full text-sm text-gray-400 hover:text-white"
-      >
+      <button type="button" onClick={onClose} className={OVERLAY_LINK_CANCEL_CLASS}>
         Cancel
       </button>
     </>
   )
 
+  if (typeof document === "undefined") return null
+
+  const modalTitleId = "dashboard-timeframe-picker-title"
+
   if (presentation === "sheet") {
-    if (typeof document === "undefined") return null
     return createPortal(
       <div
-        className="fixed inset-0 z-[10050] flex items-end justify-center"
+        className={OVERLAY_SHEET_BACKDROP_CLASS}
         role="presentation"
         onClick={onClose}
       >
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden />
+        <div className={OVERLAY_BACKDROP_SCRIM_CLASS} aria-hidden />
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="dashboard-timeframe-sheet-title"
-          className="relative z-10 flex max-h-[min(88svh,640px)] w-full flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b1f3a] text-white shadow-xl pb-[var(--safe-area-bottom)]"
+          aria-labelledby={modalTitleId}
+          className={OVERLAY_SHEET_PANEL_CLASS}
           onClick={(e) => e.stopPropagation()}
         >
           <div {...sheetDismiss}>
-          <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/25" aria-hidden />
-          <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
-            <h2
-              id="dashboard-timeframe-sheet-title"
-              className="text-base font-semibold text-white"
-            >
-              Select Timeframe
-            </h2>
-            <ModalCloseButton onClick={onClose} />
-          </div>
+            <div className={OVERLAY_SHEET_HANDLE_CLASS} aria-hidden />
+            <div className={OVERLAY_SHEET_HEADER_BORDER}>
+              <h2 id={modalTitleId} className={OVERLAY_SHEET_TITLE_CLASS}>
+                Select Timeframe
+              </h2>
+              <ModalCloseButton onClick={onClose} />
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{body}</div>
         </div>
@@ -214,22 +240,29 @@ export default function DashboardTimeframePicker({
     )
   }
 
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+  return createPortal(
+    <div
+      className={OVERLAY_MODAL_CENTER_CLASS}
+      role="presentation"
+      onClick={onClose}
+    >
+      <div className={OVERLAY_BACKDROP_SCRIM_CLASS} aria-hidden />
       <div
         ref={panelRef}
-        className="relative w-full max-w-md bg-[#0b1f3a] rounded-2xl p-6 border border-white/10 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={modalTitleId}
+        className={OVERLAY_PANEL_CLASS}
+        onClick={(e) => e.stopPropagation()}
       >
-        <ModalCloseButton
-          onClick={onClose}
-          className="absolute right-4 top-4 z-10"
-        />
-        <h2 className="text-lg font-semibold text-white mb-4 pr-12">
+        <ModalCloseButton onClick={onClose} className="absolute right-4 top-4 z-10" />
+        <h2 id={modalTitleId} className={`${OVERLAY_PANEL_TITLE_CLASS} mb-4 pr-12`}>
           Select Timeframe
         </h2>
         {body}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

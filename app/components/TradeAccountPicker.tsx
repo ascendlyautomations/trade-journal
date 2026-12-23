@@ -3,20 +3,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
+import { Settings } from "lucide-react"
 import { placePhoneWebAnchoredMenu } from "@/lib/mobileWebKeyboard"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
 import {
   navigateToManageAccounts,
 } from "./TradeFilterBar"
 import {
+  formatTradingAccountSelectorHoverTitle,
   formatTradingAccountSelectorParts,
 } from "@/lib/tradeAccountDisplay"
-import {
-  READABLE_ACCOUNT_DROPDOWN_META_CLASS,
-  READABLE_PRIMARY_CLASS,
-  READABLE_VIEW_ONLY_BADGE_CLASS,
-} from "@/lib/readableTextStyles"
-import { ACCOUNT_VIEW_ONLY_BADGE } from "@/lib/freePlanAccountSlots"
+import { READABLE_PRIMARY_CLASS } from "@/lib/readableTextStyles"
+import { TradingAccountSelectorLabel } from "@/app/components/TradingAccountSelectorLabel"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import {
   COPY_TRADING_ALL_FILTER_KEY,
@@ -82,62 +80,13 @@ type FilterOption = {
   value: string
   label: string
   labelName?: string
+  labelAccountNumberTail?: string | null
+  labelSecondary?: string
   labelSuffix?: string
   readOnly?: boolean
 }
 
 type MenuView = "accounts" | "copy-groups"
-
-function splitViewOnlySuffix(suffix: string): {
-  meta: string
-  badge: string | null
-} {
-  const badgeNeedle = ` • ${ACCOUNT_VIEW_ONLY_BADGE}`
-  const idx = suffix.indexOf(badgeNeedle)
-  if (idx === -1) return { meta: suffix, badge: null }
-  return {
-    meta: suffix.slice(0, idx),
-    badge: suffix.slice(idx),
-  }
-}
-
-function AccountSelectorLabelText({
-  name,
-  suffix,
-  className,
-  viewOnly = false,
-}: {
-  name: string
-  suffix: string
-  className?: string
-  viewOnly?: boolean
-}) {
-  const { meta, badge } = viewOnly
-    ? splitViewOnlySuffix(suffix)
-    : { meta: suffix, badge: null as string | null }
-
-  return (
-    <span
-      className={cn(
-        "flex min-w-0 flex-1 items-center",
-        READABLE_PRIMARY_CLASS,
-        className
-      )}
-    >
-      <span className="min-w-0 truncate font-normal">{name}</span>
-      {meta ? (
-        <span className={cn("shrink-0", READABLE_ACCOUNT_DROPDOWN_META_CLASS)}>
-          {meta}
-        </span>
-      ) : null}
-      {badge ? (
-        <span className={cn("shrink-0", READABLE_VIEW_ONLY_BADGE_CLASS)}>
-          {badge}
-        </span>
-      ) : null}
-    </span>
-  )
-}
 
 type TradeAccountPickerProps = {
   accounts: TradeAccountOption[]
@@ -197,7 +146,11 @@ function ManageRow({
       }}
       className={ACCOUNT_DROPDOWN_MANAGE_CLASS}
     >
-      <RowText>{children}</RowText>
+      {typeof children === "string" || typeof children === "number" ? (
+        <RowText>{children}</RowText>
+      ) : (
+        children
+      )}
     </div>
   )
 }
@@ -253,7 +206,7 @@ function ItemRow({
           onClick()
         }
       }}
-      className={className ?? ACCOUNT_DROPDOWN_ITEM_CLASS}
+      className={cn(className ?? ACCOUNT_DROPDOWN_ITEM_CLASS, "min-w-0 overflow-hidden")}
     >
       {content}
     </div>
@@ -266,8 +219,7 @@ const DEFAULT_COLLAPSED_ACCOUNT_LIMIT = 8
 function DropdownDivider() {
   return (
     <div className={ACCOUNT_DROPDOWN_DIVIDER_CLASS} aria-hidden="true">
-      <span className="md:hidden">────────</span>
-      <span className="hidden md:inline">────────────────────</span>
+      <div className="h-px w-full bg-[color:var(--tt-border)]" />
     </div>
   )
 }
@@ -339,6 +291,7 @@ export default function TradeAccountPicker({
     const trigger = triggerRef.current
     if (!trigger) return
     const rect = trigger.getBoundingClientRect()
+    const viewportPad = 8
     const phonePlacement = placePhoneWebAnchoredMenu({
       triggerTop: rect.top,
       triggerBottom: rect.bottom,
@@ -348,19 +301,27 @@ export default function TradeAccountPicker({
       minUsableBelow: 120,
     })
     if (phonePlacement) {
-      setMenuPosition(phonePlacement)
+      setMenuPosition({
+        ...phonePlacement,
+        width: rect.width,
+        left: Math.min(
+          rect.left,
+          Math.max(viewportPad, window.innerWidth - rect.width - viewportPad)
+        ),
+      })
       return
     }
-    const viewportPad = 8
+    const menuWidth = rect.width
     setMenuPosition({
       top: rect.bottom + 4,
       left: Math.min(
         rect.left,
-        Math.max(viewportPad, window.innerWidth - rect.width - viewportPad)
+        Math.max(viewportPad, window.innerWidth - menuWidth - viewportPad)
       ),
-      width: rect.width,
+      width: menuWidth,
     })
   }
+
 
   const selectedCopyGroup = useMemo(
     () =>
@@ -396,6 +357,8 @@ export default function TradeAccountPicker({
         return {
           kind: "parts" as const,
           name: option.labelName,
+          accountNumberTail: option.labelAccountNumberTail ?? null,
+          secondary: option.labelSecondary ?? "",
           suffix: option.labelSuffix ?? "",
           viewOnly: option.readOnly === true,
         }
@@ -413,6 +376,8 @@ export default function TradeAccountPicker({
       return {
         kind: "parts" as const,
         name: selectedAccountParts.name,
+        accountNumberTail: selectedAccountParts.accountNumberTail,
+        secondary: selectedAccountParts.secondary,
         suffix: selectedAccountParts.suffix,
       }
     }
@@ -424,6 +389,29 @@ export default function TradeAccountPicker({
     isFilterMode,
     selectedAccountParts,
     selectedCopyGroup,
+  ])
+
+  const triggerPartsHoverTitle = useMemo(() => {
+    if (triggerLabel.kind !== "parts") return undefined
+    if (isFilterMode && filterValue) {
+      const option = filterOptions.find((opt) => opt.value === filterValue)
+      if (option?.label) return option.label
+    }
+    if (selectedAccount) {
+      return formatTradingAccountSelectorHoverTitle({
+        name: selectedAccount.name,
+        size: selectedAccount.size,
+        account_number: selectedAccount.account_number,
+        mode: selectedAccount.mode,
+      })
+    }
+    return undefined
+  }, [
+    filterOptions,
+    filterValue,
+    isFilterMode,
+    selectedAccount,
+    triggerLabel,
   ])
 
   useLayoutEffect(() => {
@@ -443,7 +431,7 @@ export default function TradeAccountPicker({
       vv?.removeEventListener("resize", updateMenuPosition)
       vv?.removeEventListener("scroll", updateMenuPosition)
     }
-  }, [open, menuView, accountsExpanded])
+  }, [open, menuView, accountsExpanded, filterLayout, isFilterMode])
 
   useEffect(() => {
     if (!open) return
@@ -551,6 +539,8 @@ export default function TradeAccountPicker({
     ? filterOptions.map((opt) => ({
         key: opt.value,
         labelName: opt.labelName ?? opt.label,
+        labelAccountNumberTail: opt.labelAccountNumberTail ?? null,
+        labelSecondary: opt.labelSecondary ?? "",
         labelSuffix: opt.labelSuffix ?? "",
         onClick: () => handleSelectFilterOption(opt.value),
       }))
@@ -609,10 +599,14 @@ export default function TradeAccountPicker({
                       : ACCOUNT_DROPDOWN_ITEM_CLASS
                   }
                 >
-                  <AccountSelectorLabelText
+                  <TradingAccountSelectorLabel
                     name={row.labelName}
-                    suffix={row.labelSuffix}
+                    accountNumberTail={row.labelAccountNumberTail}
+                    secondary={row.labelSecondary ?? ""}
+                    suffix={row.labelSuffix ?? ""}
                     viewOnly={opt?.readOnly}
+                    title={opt?.label}
+                    truncate
                   />
                 </ItemRow>
               )
@@ -648,9 +642,18 @@ export default function TradeAccountPicker({
                   key={String(entry.account.id)}
                   onClick={() => handleSelectAccount(entry.account)}
                 >
-                  <AccountSelectorLabelText
+                  <TradingAccountSelectorLabel
                     name={parts.name}
+                    accountNumberTail={parts.accountNumberTail}
+                    secondary={parts.secondary}
                     suffix={parts.suffix}
+                    title={formatTradingAccountSelectorHoverTitle({
+                      name: entry.account.name,
+                      size: entry.account.size,
+                      account_number: entry.account.account_number,
+                      mode: entry.account.mode,
+                    })}
+                    truncate
                   />
                 </ItemRow>
               )
@@ -670,7 +673,10 @@ export default function TradeAccountPicker({
 
       {!hideManageAccounts ? (
         <ManageRow onClick={handleManageAccounts}>
-          ⚙️ Manage Accounts
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
+            <span className="min-w-0 truncate">Manage Accounts</span>
+          </span>
         </ManageRow>
       ) : null}
 
@@ -746,7 +752,10 @@ export default function TradeAccountPicker({
 
       <DropdownDivider />
       <ManageRow onClick={handleManageCopyGroups}>
-        ⚙️ Manage Copy Trading Groups
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
+          <span className="min-w-0 truncate">Manage Copy Trading Groups</span>
+        </span>
       </ManageRow>
     </>
   )
@@ -786,10 +795,16 @@ export default function TradeAccountPicker({
         >
           <span className="flex min-w-0 flex-1 items-center text-left">
             {triggerLabel.kind === "parts" ? (
-              <AccountSelectorLabelText
+              <TradingAccountSelectorLabel
                 name={triggerLabel.name}
+                accountNumberTail={triggerLabel.accountNumberTail}
+                secondary={
+                  "secondary" in triggerLabel ? triggerLabel.secondary : ""
+                }
                 suffix={triggerLabel.suffix}
                 viewOnly={"viewOnly" in triggerLabel && triggerLabel.viewOnly}
+                title={triggerPartsHoverTitle}
+                truncate
               />
             ) : (
               <span className={cn(ACCOUNT_DROPDOWN_ROW_TEXT_CLASS, "text-left")}>
@@ -812,22 +827,24 @@ export default function TradeAccountPicker({
                   isFilterMode &&
                     filterLayout === "v2" &&
                     "tt-trades-v2-portaled-menu",
-                  // Pin footer actions (Add Account) — do not clip the whole panel.
-                  "max-h-none overflow-hidden p-0 max-md:w-max max-md:min-w-full max-md:max-w-[calc(100vw-1.5rem)]"
+                  "max-h-none overflow-hidden p-0"
                 )}
                 style={{
                   top: menuPosition.top,
                   left: menuPosition.left,
                   width: menuPosition.width,
+                  minWidth: menuPosition.width,
+                  maxWidth: menuPosition.width,
+                  boxSizing: "border-box",
                   maxHeight: menuPosition.maxHeight,
                   overflowY: menuPosition.maxHeight ? "auto" : undefined,
                 }}
               >
                 {showCopyTrading ? (
-                  <div className="relative overflow-hidden">
+                  <div className="relative w-full overflow-hidden">
                     <div
                       className={cn(
-                        "flex w-[200%] transition-transform duration-200 ease-out",
+                        "flex w-[200%] max-w-[200%] transition-transform duration-200 ease-out",
                         menuView === "copy-groups"
                           ? "-translate-x-1/2"
                           : "translate-x-0"

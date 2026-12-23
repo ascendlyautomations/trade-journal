@@ -503,27 +503,14 @@ export default function PropFirmExpensesPageContent() {
         data-tt-presentation-migrated=""
         className={`tt-expense-v2-page max-lg:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
-        <div className="tt-expense-v2-stack py-4">
-          <header className="tt-expense-v2-toolbar">
-            <div className="min-w-0 flex-1">
-              <h1 className="tt-expense-v2-title lg:sr-only">Expense Tracker</h1>
-              <p className="tt-expense-v2-subtitle max-lg:sr-only">
-                Track evaluations, funded payouts, business costs, and tax-ready exports.
-              </p>
-            </div>
-          </header>
-          <div className="mx-auto w-full max-w-lg">
-            <TraxProFeaturePreviewCard
-              variant="page"
-              showBackLink
-              title="Prop Firm Expense Tracker"
-              message="Track evaluations, funded payouts, tools, and tax-ready exports with TraxPro."
-              feature="prop_firm"
-              previewFeature="expenseTracker"
-              testId="expenseTracker.upgrade"
-            />
-          </div>
-        </div>
+        <TraxProFeaturePreviewCard
+          variant="page"
+          title="Expense Tracker"
+          message="Log evaluation fees, funded payouts, business expenses, and tax-ready totals in one ledger tied to your prop journey. Preview with sample data to browse demo income and expense rows."
+          feature="prop_firm"
+          previewFeature="expenseTracker"
+          testId="expenseTracker.upgrade"
+        />
       </div>
     )
   }

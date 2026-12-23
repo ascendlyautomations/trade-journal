@@ -1,0 +1,74 @@
+{
+  "schema": "trading_preferences_reference_v1",
+  "namespace": "analytics_reference_4mo_v1",
+  "db_seed_namespace": "test_trading_seed:analytics-reference-4mo-001",
+  "global": {
+    "trading_style": "day_trader",
+    "preferred_sessions": [
+      "NY AM",
+      "NY PM",
+      "London",
+      "Asia"
+    ],
+    "primary_instruments": [
+      "MNQ",
+      "NQ",
+      "MES",
+      "ES"
+    ],
+    "target_rr": 2,
+    "max_trades_per_day": 8,
+    "daily_loss_limit": 800,
+    "daily_profit_target": 1200,
+    "max_weekly_loss": 2500,
+    "max_drawdown_goal": 3500,
+    "max_risk_per_trade": 400,
+    "min_acceptable_rr": 1.1,
+    "max_contracts_per_trade": 5,
+    "consecutive_loss_pause": 3,
+    "breakeven_tolerance": 25,
+    "planned_start_minute": 570,
+    "planned_end_minute": 960,
+    "allowed_trading_days": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday"
+    ]
+  },
+  "account_overrides": [
+    {
+      "account_key": "apex_50k_eval",
+      "max_risk_per_trade": 300,
+      "max_trades_per_day": 6
+    },
+    {
+      "account_key": "apex_150k_funded",
+      "max_risk_per_trade": 450
+    }
+  ],
+  "intentional_violation_markers": {
+    "trades_with_dollar_risk_over_cap": "dollar_risk > max_risk_per_trade",
+    "trades_with_followed_plan_false": "followed_plan=false",
+    "sample_rule_ids": [
+      "max_risk_per_trade",
+      "max_trades_per_day",
+      "daily_loss_limit",
+      "min_acceptable_rr",
+      "consecutive_loss_pause"
+    ]
+  },
+  "copy_trading_groups": [
+    {
+      "id": "copy_mirror_personal_to_funded",
+      "label": "Mirror Personal → Funded + Sim",
+      "leader_account_key": "personal_live",
+      "follower_account_keys": [
+        "apex_50k_funded",
+        "practice_sim"
+      ],
+      "mirrored_trade_count": 11
+    }
+  ]
+}

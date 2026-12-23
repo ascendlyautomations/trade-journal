@@ -19,6 +19,7 @@ import {
 } from "@/lib/freePlanAccountSlots"
 import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
 import { MODAL_PANEL_MAX_HEIGHT_CLASS, useModalScrollLock } from "@/app/components/ui/modalLayout"
+import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
 import { feedbackPresets, persistentError } from "@/lib/feedbackPresets"
 import { syncPropFirmAccountPurchaseExpense } from "@/lib/propFirmExpenses"
 import { useUserProfile } from "@/lib/useUserProfile"
@@ -263,10 +264,12 @@ export default function PostSetupImportModal({ open, onComplete }: Props) {
         aria-modal="true"
         aria-labelledby="post-setup-import-title"
       >
-        <div className={`${MODAL_PANEL_MAX_HEIGHT_CLASS} overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#0f172a]/95 p-6 shadow-2xl backdrop-blur-xl md:p-8`}>
+        <div
+          className={`tt-pres-overlay-panel ${AUTH_MODAL_PANEL_BASE_CLASS} ${MODAL_PANEL_MAX_HEIGHT_CLASS} overflow-x-hidden overflow-y-auto overscroll-contain p-6 md:p-8`}
+        >
           <h2
             id="post-setup-import-title"
-            className="text-center text-xl font-semibold tracking-tight text-white md:text-2xl"
+            className="text-center text-xl font-semibold tracking-tight text-[color:var(--tt-text)] md:text-2xl"
           >
             Finish Setting Up Your Account
           </h2>

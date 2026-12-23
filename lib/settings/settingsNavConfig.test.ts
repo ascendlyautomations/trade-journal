@@ -43,18 +43,19 @@ describe("SETTINGS_V2_NAV_SECTIONS", () => {
     assert.equal(rules && rules.kind === "panel" ? rules.label : null, "Trading Rules")
   })
 
-  it("places Plan and Billing directly below Privacy", () => {
+  it("orders Account section panels for desktop sidebar", () => {
     const account = SETTINGS_V2_NAV_SECTIONS.find((s) => s.id === "account")
     const ids =
       account?.items
         .filter((i) => i.kind === "panel")
         .map((i) => (i.kind === "panel" ? i.id : "")) ?? []
-    assert.deepEqual(ids.slice(0, 5), [
-      "profile",
+    assert.deepEqual(ids, [
       "account",
-      "privacy",
+      "profile",
       "subscription",
+      "privacy",
       "notifications",
+      "appearance",
     ])
   })
 

@@ -10,11 +10,6 @@ import {
   type PsychologyInsightsUnlockProgress,
 } from "@/lib/psychology/unlockProgress"
 
-type Props = {
-  scopeLabel: string | null | undefined
-  unlock: PsychologyInsightsUnlockProgress
-}
-
 function GateProgress({
   label,
   current,
@@ -31,15 +26,15 @@ function GateProgress({
   const pct = Math.min(100, Math.round((progressValue / required) * 100))
 
   return (
-    <div className="tt-psych-v2-gate-progress min-w-[8.5rem] flex-1">
-      <div className="flex items-baseline justify-between gap-2 text-[11px] leading-tight text-[color:var(--tt-text-muted)]">
-        <span>{label}</span>
-        <span className="shrink-0 tabular-nums font-medium text-[color:var(--tt-text-secondary)]">
+    <div className="tt-psych-v2-gate-progress">
+      <div className="tt-psych-v2-gate-progress-label-row">
+        <span className="tt-psych-v2-gate-progress-label">{label}</span>
+        <span className="tt-psych-v2-gate-progress-count tabular-nums">
           {labelValue}/{required}
         </span>
       </div>
       <div
-        className="tt-psych-v2-gate-progress-track mt-1"
+        className="tt-psych-v2-gate-progress-track"
         role="progressbar"
         aria-valuenow={progressValue}
         aria-valuemin={0}
@@ -55,61 +50,55 @@ function GateProgress({
   )
 }
 
-export default function PsychologyAnalyticsStatusRow({
+/** Scope label + value + help — sits at the trailing edge of the analytics filter toolbar. */
+export function PsychologyAnalyticsScopeCaption({
   scopeLabel,
+}: {
+  scopeLabel?: string | null
+}) {
+  return (
+    <div
+      className="tt-psych-v2-toolbar-scope"
+      data-testid="psychologyAnalytics.toolbar.scope"
+    >
+      <p className="tt-psych-v2-scope-caption m-0 inline-flex max-w-full flex-wrap items-center justify-end gap-x-1 text-right">
+        <span className="text-[color:var(--tt-text-muted)]">Scope</span>
+        {scopeLabel ? (
+          <span className="font-medium text-[color:var(--tt-text-secondary)]">
+            {scopeLabel}
+          </span>
+        ) : null}
+        <HelpHint body={PSYCHOLOGY_SCOPE_HELP} className="shrink-0" />
+      </p>
+    </div>
+  )
+}
+
+/** Unlock progress for Insights & patterns locked state (hidden once requirements are met). */
+export function PsychologyAnalyticsUnlockProgressBars({
   unlock,
-}: Props) {
-  const needsUnlock = showsPsychologyInsightsRequirement(unlock)
+}: {
+  unlock: PsychologyInsightsUnlockProgress
+}) {
+  if (!showsPsychologyInsightsRequirement(unlock)) return null
 
   return (
     <div
-      className="tt-psych-v2-status-row"
-      data-testid="psychologyAnalytics.statusRow"
+      className="tt-psych-v2-insights-gate-progress"
+      data-testid="psychologyAnalytics.progress"
     >
-      <div className="tt-psych-v2-status-row__scope min-w-0">
-        {scopeLabel ? (
-          <p className="tt-psych-v2-scope-caption m-0 inline-flex flex-wrap items-center gap-x-1">
-            <span className="text-[color:var(--tt-text-muted)]">Scope</span>
-            <span className="font-medium text-[color:var(--tt-text-secondary)]">
-              {scopeLabel}
-            </span>
-            <HelpHint body={PSYCHOLOGY_SCOPE_HELP} className="shrink-0" />
-          </p>
-        ) : (
-          <span className="text-xs text-[color:var(--tt-text-muted)]">Scope</span>
-        )}
-      </div>
-
-      <div
-        className="tt-psych-v2-status-row__eligibility min-w-0 text-right"
-        data-testid={
-          needsUnlock ? "psychologyAnalytics.progress" : "psychologyAnalytics.eligibility"
-        }
-      >
-        {needsUnlock ? (
-          <div className="tt-psych-v2-status-row__gates">
-            <p className="tt-psych-v2-status-row__gates-title m-0">Unlock insights</p>
-            <div className="tt-psych-v2-status-row__gates-bars">
-              <GateProgress
-                label="Journal check-in days"
-                current={unlock.tradingDayCheckInCount}
-                required={PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-                displayCurrent={displayCheckInDayCountForGate(unlock)}
-              />
-              <GateProgress
-                label="Scoped trades"
-                current={unlock.tradeCount}
-                required={PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-                displayCurrent={displayTradeCountForGate(unlock)}
-              />
-            </div>
-          </div>
-        ) : (
-          <p className="m-0 text-xs font-medium text-[color:var(--tt-positive)]">
-            Deeper comparisons unlocked
-          </p>
-        )}
-      </div>
+      <GateProgress
+        label="Check-in days"
+        current={unlock.tradingDayCheckInCount}
+        required={PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+        displayCurrent={displayCheckInDayCountForGate(unlock)}
+      />
+      <GateProgress
+        label="Scoped trades"
+        current={unlock.tradeCount}
+        required={PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+        displayCurrent={displayTradeCountForGate(unlock)}
+      />
     </div>
   )
 }

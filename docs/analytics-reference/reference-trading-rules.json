@@ -1,0 +1,54 @@
+{
+  "schema": "trading_preferences_reference_v1",
+  "namespace": "analytics_reference_v1",
+  "global": {
+    "trading_style": "day_trader",
+    "preferred_sessions": [
+      "NY AM",
+      "NY PM",
+      "London"
+    ],
+    "primary_instruments": [
+      "MNQ",
+      "NQ",
+      "ES"
+    ],
+    "target_rr": 2,
+    "max_trades_per_day": 6,
+    "daily_loss_limit": 750,
+    "daily_profit_target": 1000,
+    "max_drawdown_goal": 3000,
+    "max_risk_per_trade": 400,
+    "min_acceptable_rr": 1.1,
+    "max_contracts_per_trade": 4,
+    "consecutive_loss_pause": 3,
+    "breakeven_tolerance": 25,
+    "planned_start_minute": 570,
+    "planned_end_minute": 960,
+    "allowed_trading_days": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday"
+    ]
+  },
+  "intentional_violation_markers": {
+    "trades_with_dollar_risk_over_cap": "dollar_risk > 400",
+    "trades_with_followed_plan_false": "followed_plan=false",
+    "sample_rule_ids": [
+      "max_risk_per_trade",
+      "max_trades_per_day",
+      "min_acceptable_rr"
+    ]
+  },
+  "copy_trading_groups": [
+    {
+      "id": "copy_mirror_personal_to_sim",
+      "label": "Mirror Personal → Practice Sim",
+      "leader_account_key": "personal_live",
+      "follower_account_key": "practice_sim",
+      "mirrored_trade_count": 8
+    }
+  ]
+}

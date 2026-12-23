@@ -224,7 +224,12 @@ import {
 } from "@/lib/roomMessageReconciliation"
 import { pickInitialTradeRoomId } from "@/lib/tradeRoomsEntry"
 import { trackMobileWebAppStoreClick } from "@/lib/mobileWebAppInstallAnalytics"
-import { shouldShowTradeRoomsDiscoverView } from "@/lib/communityTradeRoomsDiscover"
+import {
+  resolveTradeRoomsDiscoverPane,
+  shouldShowTradeRoomsDiscoverView,
+  tradeRoomsCreateSidebarSelected,
+  tradeRoomsExploreSidebarSelected,
+} from "@/lib/communityTradeRoomsDiscover"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useSupabaseApiAccessToken } from "@/lib/useSupabaseApiAccessToken"
@@ -458,6 +463,7 @@ function CommunityContent() {
   const createMode =
     searchParams.get("create") === "true" ||
     searchParams.get("create") === "wizard"
+  const exploreMode = searchParams.get("explore") === "true"
   const [rooms, setRooms] = useState<Room[]>([])
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
   const [messages, setMessages] = useState<RoomMessage[]>([])
@@ -969,6 +975,7 @@ function CommunityContent() {
         needsJoin,
         roomParam,
         createMode,
+        exploreMode,
         mobileWebTradeRooms,
         memberRoomCount: rooms.length,
       }),
@@ -977,9 +984,20 @@ function CommunityContent() {
       needsJoin,
       roomParam,
       createMode,
+      exploreMode,
       mobileWebTradeRooms,
       rooms.length,
     ]
+  )
+
+  const discoverPane = useMemo(
+    () =>
+      resolveTradeRoomsDiscoverPane({
+        createMode,
+        exploreMode,
+        memberRoomCount: rooms.length,
+      }),
+    [createMode, exploreMode, rooms.length]
   )
 
   const memberRoomIds = useMemo(
@@ -987,11 +1005,26 @@ function CommunityContent() {
     [rooms]
   )
 
-  const navigateToCreateDiscover = useCallback(() => {
+  const navigateToCreateView = useCallback(() => {
     setMobileRoomsOpen(false)
     setSelectedRoomId(null)
     router.push("/community?create=true")
   }, [router])
+
+  const navigateToExploreView = useCallback(() => {
+    setMobileRoomsOpen(false)
+    setSelectedRoomId(null)
+    router.push("/community?explore=true")
+  }, [router])
+
+  const openRecommendedTradeRoomPreview = useCallback(
+    (room: { id: string; slug?: string | null }) => {
+      setMobileRoomsOpen(false)
+      const target = String(room.slug ?? room.id)
+      router.push(`/community?room=${encodeURIComponent(target)}`)
+    },
+    [router]
+  )
 
   const userOwnsRoom = useMemo(() => {
     if (!user?.id) return false
@@ -3523,7 +3556,7 @@ function CommunityContent() {
           }
           if (cachedRooms.length > 0) {
             setLoadingRooms(false)
-            if (!rp && !createMode && !mobileWebTradeRooms) {
+            if (!rp && !createMode && !exploreMode && !mobileWebTradeRooms) {
               const defaultRoomId = pickInitialTradeRoomId(cachedRooms, uid)
               if (defaultRoomId) setSelectedRoomId(defaultRoomId)
             }
@@ -3555,6 +3588,7 @@ function CommunityContent() {
           nextRooms.length > 0 &&
           !rp &&
           !createMode &&
+          !exploreMode &&
           !mobileWebTradeRooms &&
           !selectedRoomIdRef.current
         ) {
@@ -3690,12 +3724,6 @@ function CommunityContent() {
       (status) => setViewerJoinStatus(status)
     )
   }, [needsJoin, inviteTargetRoom?.id, user?.id])
-
-  useEffect(() => {
-    if (createMode && user?.id && !loadingRooms) {
-      setShowCreateWizard(true)
-    }
-  }, [createMode, user?.id, loadingRooms])
 
   useEffect(() => {
     if (!selectedRoomId || !isOwner) return
@@ -4826,7 +4854,16 @@ function CommunityContent() {
               if (!user?.id) return
               void refreshSidebarMemberRooms(user.id)
             }}
-            onExploreCreate={navigateToCreateDiscover}
+            onNavigateCreate={navigateToCreateView}
+            onNavigateExplore={navigateToExploreView}
+            createSidebarSelected={tradeRoomsCreateSidebarSelected({
+              showCreateDiscoverView,
+              createMode,
+            })}
+            exploreSidebarSelected={tradeRoomsExploreSidebarSelected({
+              showCreateDiscoverView,
+              createMode,
+            })}
             onRefreshRooms={async () => {
               if (!user?.id) return
               await refreshSidebarMemberRooms(user.id)
@@ -4836,7 +4873,6 @@ function CommunityContent() {
             unreadByRoomId={unreadByRoomId}
             showCreateFirstRoomCardInList={showCreateFirstRoomCard}
             creatingRoom={creatingRoom}
-            onNavigateCreateDiscover={navigateToCreateDiscover}
             onSelectRoom={selectTradeRoom}
             mobileRoomsOpen={mobileRoomsOpen}
             onToggleMobileRoomsOpen={() => setMobileRoomsOpen((o) => !o)}
@@ -4865,18 +4901,18 @@ function CommunityContent() {
                   : ""
             }`}
           >
-            {showCreateDiscoverView ? (
+            {showCreateDiscoverView && discoverPane ? (
               <TradeRoomsDiscoverView
-                showCreateSection={showCreateFirstRoomCard}
-                showExploreSection={createMode}
+                discoverPane={discoverPane}
                 creatingRoom={creatingRoom}
                 onCreateRoom={() => void handleCreateRoom()}
                 memberRoomIds={memberRoomIds}
                 onJoined={(room) => void handleRecommendedRoomJoined(room)}
+                onOpenRoom={openRecommendedTradeRoomPreview}
                 exploreHeading={
                   rooms.length === 0
                     ? "Recommended Trade Rooms"
-                    : "Explore More Trade Rooms"
+                    : "Explore Trade Rooms"
                 }
                 exploreSubheading={
                   rooms.length === 0

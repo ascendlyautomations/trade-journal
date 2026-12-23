@@ -14,6 +14,8 @@ type Props = {
   spanFull?: boolean
   /** Tighter row for scope selectors nested under a rule. */
   nested?: boolean
+  /** Label + control on one row (e.g. toggles). Description renders below. */
+  controlInline?: boolean
   children: ReactNode
 }
 
@@ -23,6 +25,7 @@ export default function SettingsTradingRulesField({
   infoKey,
   spanFull = false,
   nested = false,
+  controlInline = false,
   children,
 }: Props) {
   const infoBody = infoKey ? TRADING_RULES_FIELD_INFO[infoKey]?.body : null
@@ -30,13 +33,32 @@ export default function SettingsTradingRulesField({
 
   return (
     <div
-      className={`${SETTINGS_V2_GROUP} tt-settings-v2-trading-rules-field${spanFull ? " tt-settings-v2-trading-rules-field--span-full" : ""}${nested ? " tt-settings-v2-trading-rules-field--nested" : ""}`}
+      className={`${SETTINGS_V2_GROUP} tt-settings-v2-trading-rules-field${spanFull ? " tt-settings-v2-trading-rules-field--span-full" : ""}${nested ? " tt-settings-v2-trading-rules-field--nested" : ""}${controlInline ? " tt-settings-v2-trading-rules-field--control-inline" : ""}`}
     >
-      <div className="tt-settings-v2-trading-rules-label-row">
-        <span className="tt-settings-v2-trading-rules-label">{label}</span>
-        {hint ? <TradingRulesFieldInfoTrigger fieldLabel={label} hint={hint} /> : null}
-      </div>
-      <div className="tt-settings-v2-trading-rules-control">{children}</div>
+      {controlInline ? (
+        <>
+          <div className="tt-settings-v2-trading-rules-label-row tt-settings-v2-trading-rules-label-row--inline">
+            <div className="tt-settings-v2-trading-rules-label-inline-text min-w-0 flex-1">
+              <span className="tt-settings-v2-trading-rules-label">{label}</span>
+              {hint ? (
+                <TradingRulesFieldInfoTrigger fieldLabel={label} hint={hint} />
+              ) : null}
+            </div>
+            <div className="tt-settings-v2-trading-rules-control shrink-0">{children}</div>
+          </div>
+          {description ? (
+            <p className="tt-settings-v2-trading-rules-field-desc">{description}</p>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <div className="tt-settings-v2-trading-rules-label-row">
+            <span className="tt-settings-v2-trading-rules-label">{label}</span>
+            {hint ? <TradingRulesFieldInfoTrigger fieldLabel={label} hint={hint} /> : null}
+          </div>
+          <div className="tt-settings-v2-trading-rules-control">{children}</div>
+        </>
+      )}
     </div>
   )
 }

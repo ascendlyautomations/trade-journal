@@ -37,7 +37,7 @@ export default function CookieConsentBanner() {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-[9990] border-t border-white/10 bg-[#0b1f3a]/95 px-4 py-4 pb-[max(1rem,calc(var(--safe-area-bottom)+var(--app-tab-bar-height)+0.75rem))] text-white shadow-[0_-8px_32px_rgba(0,0,0,0.35)] backdrop-blur-md sm:px-6 sm:pb-4"
+      className="tt-pres-overlay-sheet fixed inset-x-0 bottom-0 z-[9990] border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-4 py-4 pb-[max(1rem,calc(var(--safe-area-bottom)+var(--app-tab-bar-height)+0.75rem))] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)] backdrop-blur-md sm:px-6 sm:pb-4"
       role="dialog"
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-description"

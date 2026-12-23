@@ -1,0 +1,22 @@
+check_in_id,check_in_date,sleep_hours,sleep_quality,morning_rating,stress_level,energy_level,focus_level,notes
+ac575e79-fb33-43b6-a81f-e684dd2f365b,2025-11-01,5.51,5,1,2,2,1,[analytics_reference_v1] reference check-in
+7e426e9a-53ef-4dca-a473-43586a81fa5b,2025-11-03,7.25,3,2,3,4,3,[analytics_reference_v1] reference check-in
+30b24439-3d15-4c31-a2b2-e5c66b1a456e,2025-11-04,6.59,5,5,3,4,1,[analytics_reference_v1] reference check-in
+edb5fc2f-8e16-465c-ab8b-d8e53d34090a,2025-11-06,5.57,1,5,5,2,1,[analytics_reference_v1] reference check-in
+2946641e-39b3-4238-a03c-b22dbb5f4e04,2025-11-07,6.68,2,2,5,1,1,[analytics_reference_v1] reference check-in
+24bae33b-df04-4527-ae26-fafc31bdad4e,2025-11-08,8.4,1,1,5,5,1,[analytics_reference_v1] reference check-in
+69a68e72-62e9-4986-a5c0-c35f75b330bf,2025-11-10,7.7,4,3,4,4,1,[analytics_reference_v1] reference check-in
+9b5bcc91-7e8f-421d-a96a-57142ad54f0f,2025-11-11,6.58,4,3,2,4,2,[analytics_reference_v1] reference check-in
+9cea52ce-0947-42ba-af7e-5efb9dd470f7,2025-11-13,7.28,3,5,4,4,5,[analytics_reference_v1] reference check-in
+0814f4c8-abeb-4bb8-a476-77b22b99ad32,2025-11-14,6.39,4,2,1,2,3,[analytics_reference_v1] reference check-in
+a35f4360-aed6-4396-af28-748eae7f932d,2025-11-15,5.93,5,1,5,5,1,[analytics_reference_v1] reference check-in
+ab64edaf-eaf7-4ffb-aa8d-f384d44bcbe4,2025-11-17,5.52,4,4,1,3,5,[analytics_reference_v1] reference check-in
+98e8444b-2399-4939-aeff-184d64e9b6d8,2025-11-18,7,1,2,1,1,3,[analytics_reference_v1] reference check-in
+925030d8-ca67-4896-a21c-32c139711468,2025-11-20,7.56,4,3,4,5,5,[analytics_reference_v1] reference check-in
+cfff10a7-556b-4abb-a3d3-6a88409310db,2025-11-21,6.65,3,5,4,3,1,[analytics_reference_v1] reference check-in
+7814b38c-5b63-4982-a84f-83acdb05cd14,2025-11-22,6.17,4,4,1,5,1,[analytics_reference_v1] reference check-in
+a8fec533-ab91-42c7-ae91-954884c03ae4,2025-11-24,8.12,2,2,2,1,4,[analytics_reference_v1] reference check-in
+dd02cf04-5805-40c6-a1e1-59608f090abe,2025-11-25,8.15,1,2,1,3,1,[analytics_reference_v1] reference check-in
+aa556132-d53d-4038-a081-2ce85077df7b,2025-11-27,7,2,1,2,3,2,[analytics_reference_v1] reference check-in
+0fff45cf-bef5-4b98-a0c5-ddee614dca2f,2025-11-28,5.58,2,4,2,5,3,[analytics_reference_v1] reference check-in
+7b340c4d-0251-454a-a2c5-16013a7f800b,2025-11-29,7.98,5,1,2,3,1,[analytics_reference_v1] reference check-in

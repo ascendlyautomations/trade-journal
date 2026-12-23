@@ -3,6 +3,7 @@ import { logAdminActionService } from "@/lib/adminAuditService"
 import { guardStagingExternalRoute } from "@/lib/env/guardStagingRoute"
 import { readStagingSafeIntegrationEnv } from "@/lib/env/stagingIntegrationEnv.ts"
 import { adminApproveAffiliateApplication } from "@/lib/affiliateAdmin"
+import { createAffiliateApplicationApprovedNotification } from "@/lib/server/affiliateReferralNotifications"
 import { createAffiliatePromotionCode } from "@/lib/affiliateStripeDiscount"
 import { getStripeServer } from "@/lib/stripeServer"
 import {
@@ -144,6 +145,17 @@ export async function POST(req: Request) {
 
     if (error) {
       return Response.json({ error: error.message }, { status: 400 })
+    }
+
+    try {
+      await createAffiliateApplicationApprovedNotification(supabaseServiceRole, {
+        affiliateUserId,
+        applicationId,
+        affiliateCode: String(result?.code ?? resolvedCode),
+        adminUserId: user.id,
+      })
+    } catch (notifErr) {
+      console.error("[admin/affiliates/approve] approval notification failed:", notifErr)
     }
 
     await logAdminActionService(supabaseServiceRole, {

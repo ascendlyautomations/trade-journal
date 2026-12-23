@@ -6,6 +6,7 @@ import {
   WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY,
   WEB_APPEARANCE_PREFS_STORAGE_KEY,
   ensureDerivedCustomVars,
+  getWebAppearanceLocalWriteGeneration,
   writeWebAppearancePreferencesLocal,
 } from "./preferences.ts"
 import { parseWebAppearancePreferences } from "./validate.ts"
@@ -56,6 +57,22 @@ test("ensureDerivedCustomVars returns null for non-custom mode", () => {
     custom: { basePreset: "dark", tokens: defaultCustomPalette("dark") },
   })
   assert.equal(ensureDerivedCustomVars(prefs, { persist: false }), null)
+})
+
+test("local write generation bumps on each prefs write", () => {
+  const ls = mockLocalStorage()
+  ;(globalThis as { localStorage?: typeof ls }).localStorage = ls as Storage
+  ;(globalThis as { window?: { localStorage: Storage } }).window = {
+    localStorage: ls as Storage,
+  }
+  const before = getWebAppearanceLocalWriteGeneration()
+  const prefs = parseWebAppearancePreferences({
+    version: 1,
+    mode: "light",
+    custom: { basePreset: "dark", tokens: defaultCustomPalette("dark") },
+  })
+  writeWebAppearancePreferencesLocal(prefs)
+  assert.ok(getWebAppearanceLocalWriteGeneration() > before)
 })
 
 test("derived cache invalid JSON triggers rebuild", () => {

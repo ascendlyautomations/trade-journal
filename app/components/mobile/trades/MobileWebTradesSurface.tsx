@@ -281,20 +281,22 @@ export default function MobileWebTradesSurface({
           retrying={retryingLoad}
         />
       ) : items.length === 0 ? (
-        <EmptyState
-          title={
-            hasAnyTrades
-              ? searchQuery.trim()
-                ? "No trades match these filters."
-                : "No trades match these filters."
-              : "No trades yet"
-          }
-          description={
-            hasAnyTrades
-              ? undefined
-              : "Log a trade to start building your journal."
-          }
-          action={
+        <div className="tt-trades-v2-empty-state-wrap">
+          <EmptyState
+            title={
+              hasAnyTrades
+                ? searchQuery.trim()
+                  ? "No trades match these filters."
+                  : "No trades match these filters."
+                : "No trades yet"
+            }
+            description={
+              hasAnyTrades
+                ? undefined
+                : "Log a trade to start building your journal."
+            }
+            className="tt-trades-v2-empty-state py-10"
+            action={
             hasAnyTrades ? (
               <button
                 type="button"
@@ -338,8 +340,8 @@ export default function MobileWebTradesSurface({
               </div>
             )
           }
-          className="py-10"
-        />
+          />
+        </div>
       ) : (
         <div className="tt-mobile-web-trades-list space-y-2">
           <p className="px-0.5 text-[13px] text-[color:var(--tt-text-muted,#c0cad6)]">

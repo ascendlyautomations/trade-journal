@@ -1,0 +1,5 @@
+scope,total_trades,priced_trades,wins,losses,breakeven_trades,win_rate_pct,gross_profit,gross_loss,net_pnl,avg_win,avg_loss,avg_trade_pnl,profit_factor,expectancy,avg_realized_rr,avg_targeted_rr,avg_max_rr_reached,avg_points,avg_holding_minutes,max_drawdown,best_trade_pnl,worst_trade_pnl,rule_compliance_evaluable,rule_violations_flagged,rule_compliance_rate_pct
+MNQ,123,117,55,59,3,47.01,15367.66,-15138.18,229.48,279.41,-256.58,1.96,1.02,1.96,-0.07,2.64,0.27,-2.6487,57.36,5249.83,540.8,-561.79,123,23,81.3
+NQ,119,114,61,48,5,53.51,16772.78,-13809.05,2963.73,274.96,-287.69,26,1.21,26,0.07,2.53,0.32,1.2999,56.79,6110.07,562.62,-574.6,113,22,81.42
+ES,134,132,62,61,9,46.97,17419.68,-16704.53,715.15,280.96,-273.84,5.42,1.04,5.42,0.03,2.67,0.33,0.1084,58.66,4064.03,569.17,-561.65,125,20,84.8
+MES,104,97,52,39,6,53.61,14004.61,-12055.63,1948.98,269.32,-309.12,20.09,1.16,20.09,0.05,2.53,0.27,0.6866,62.55,5163.83,573.89,-557.64,97,22,78.35

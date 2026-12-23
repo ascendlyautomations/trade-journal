@@ -192,7 +192,7 @@ export default function ReelViewer({ reel, creator, onClose }: ReelViewerProps) 
           onPlayingChange={setPlaying}
         />
 
-        <div className="mt-3 shrink-0 rounded-xl border border-white/10 bg-[#0b1f3a]/90 p-4 backdrop-blur-sm">
+        <div className="tt-pres-overlay-panel mt-3 shrink-0 rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)] backdrop-blur-sm">
           <div className="flex items-center gap-3">
             <ProfileAvatarImg
               src={creator?.avatar_url}

@@ -62,7 +62,6 @@ export default function PsychologyAnalyticsOverview({
     return (
       <section className="tt-psych-v2-overview" data-testid="psychologyAnalytics.overview">
         {filterRow}
-        {statusRow ? <div className="tt-psych-v2-overview-status">{statusRow}</div> : null}
 
         <div className="tt-psych-v2-overview-duo">
           <div className="tt-psych-v2-card tt-psych-v2-overview-card">

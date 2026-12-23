@@ -16,6 +16,12 @@ import { notifyGettingStartedChecklistMaybeCompleted } from "@/lib/gettingStarte
 import { invalidateUserStreaksCache } from "@/lib/userStreaksCache"
 import { useImageCropUpload } from "@/lib/useImageCropUpload"
 import { useProGate } from "@/lib/useProGate"
+import {
+  OVERLAY_MODAL_CENTER_CLASS,
+  OVERLAY_PANEL_CLASS,
+  OVERLAY_PANEL_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
 import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import {
   publishProfilePost,
@@ -332,7 +338,7 @@ export default function CreatePostComposer({
 
   return (
     <div
-      className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+      className={`${OVERLAY_MODAL_CENTER_CLASS} z-[10050] bg-overlay ${UI_THEME_BACKDROP}`}
       role="presentation"
       onClick={() => {
         if (creatingPost) return
@@ -341,7 +347,7 @@ export default function CreatePostComposer({
       }}
     >
       <div
-        className="w-full max-w-[400px] rounded-xl border border-white/10 bg-[#0f172a] p-6 shadow-2xl"
+        className={`${OVERLAY_PANEL_CLASS} relative z-10 w-full max-w-[400px]`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-post-title"
@@ -350,7 +356,7 @@ export default function CreatePostComposer({
         <div className="mb-3 flex items-center justify-between">
           <h2
             id="create-post-title"
-            className="text-lg font-semibold text-white"
+            className={OVERLAY_PANEL_TITLE_CLASS}
           >
             Create Post
           </h2>

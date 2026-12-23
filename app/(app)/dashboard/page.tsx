@@ -1712,7 +1712,7 @@ export default function Dashboard() {
               tradingReportDisabled={totalTrades === 0}
               performanceShareDisabled={totalTrades === 0}
               onOpenTradingReport={() => tradingReportsRef.current?.openReport()}
-              showPropFirmLink={showPropFirmLink}
+              showPropFirmLink={false}
               onRequestCopyGroups={requestCopyGroups}
             />
           ) : null}

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "cc7e6427-767c-4d8f-ab51-636941fafcc7",
+    "account_id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+    "user_id": "65447cf3-ef6c-43c5-a4ad-9f5843214977",
+    "amount": 750,
+    "payout_date": "2026-09-15",
+    "note": "[test_trading_seed:analytics-reference-4mo-001] benchmark entry payout:003",
+    "created_at": "2026-12-22T23:46:46.158721+00:00",
+    "updated_at": "2026-12-22T23:46:46.158721+00:00",
+    "image_url": null
+  },
+  {
+    "id": "6db2cf9e-af15-4f1b-acb2-295e412bfa93",
+    "account_id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+    "user_id": "65447cf3-ef6c-43c5-a4ad-9f5843214977",
+    "amount": 1200,
+    "payout_date": "2026-10-22",
+    "note": "[test_trading_seed:analytics-reference-4mo-001] benchmark entry payout:005",
+    "created_at": "2026-12-22T23:46:46.158721+00:00",
+    "updated_at": "2026-12-22T23:46:46.158721+00:00",
+    "image_url": null
+  },
+  {
+    "id": "f1265b1e-bf04-4682-ac1d-a98824614486",
+    "account_id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+    "user_id": "65447cf3-ef6c-43c5-a4ad-9f5843214977",
+    "amount": 600,
+    "payout_date": "2026-11-19",
+    "note": "[test_trading_seed:analytics-reference-4mo-001] benchmark entry payout:008",
+    "created_at": "2026-12-22T23:46:46.158721+00:00",
+    "updated_at": "2026-12-22T23:46:46.158721+00:00",
+    "image_url": null
+  },
+  {
+    "id": "70e565f1-bad8-41d1-aa03-5d00790ee604",
+    "account_id": "8c9af686-f7c5-4f92-a2d5-ed69e23f288a",
+    "user_id": "65447cf3-ef6c-43c5-a4ad-9f5843214977",
+    "amount": 950,
+    "payout_date": "2026-12-18",
+    "note": "[test_trading_seed:analytics-reference-4mo-001] benchmark entry payout:012",
+    "created_at": "2026-12-22T23:46:46.158721+00:00",
+    "updated_at": "2026-12-22T23:46:46.158721+00:00",
+    "image_url": null
+  }
+]

@@ -16,7 +16,6 @@ import { useUserProfile } from "@/lib/useUserProfile"
 import { profilePath } from "@/lib/profileRoutes"
 import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import { useProGate } from "@/lib/useProGate"
-import { NAVBAR_BRAND_LINK_CLASS } from "@/lib/navbarBrand"
 import CreateHubMenu from "@/app/components/create/CreateHubMenu"
 import { getAdminCheckResultForUser } from "@/lib/adminUsers"
 import { getSessionIsAdmin } from "@/lib/backendV2/sessionBootstrapCache.ts"
@@ -158,20 +157,38 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
         }`}
       >
         {collapsed ? (
-          <button
-            type="button"
-            className="tt-desktop-icon-btn tt-desktop-sidebar__collapse-toggle"
-            aria-label="Expand sidebar"
-            onClick={() => onSetCollapsed(false)}
-          >
-            <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
-          </button>
+          <div className="flex w-full flex-col items-center gap-1 py-0.5">
+            <IntentPrefetchLink
+              href="/"
+              className="tt-desktop-sidebar__brand-mark flex items-center justify-center rounded-md p-1"
+              title="TradeTraxs homepage"
+              aria-label="TradeTraxs homepage"
+            >
+              <Image
+                src="/App_Logo.png"
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 object-contain"
+                priority
+              />
+            </IntentPrefetchLink>
+            <button
+              type="button"
+              className="tt-desktop-icon-btn tt-desktop-sidebar__collapse-toggle"
+              aria-label="Expand sidebar"
+              onClick={() => onSetCollapsed(false)}
+            >
+              <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
+            </button>
+          </div>
         ) : (
           <>
             <IntentPrefetchLink
-              href="/dashboard"
-              className={`${NAVBAR_BRAND_LINK_CLASS} flex min-w-0 flex-1 items-center gap-2.5`}
-              title="TradeTraxs"
+              href="/"
+              className={`tt-desktop-sidebar__brand flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1 py-0.5`}
+              title="TradeTraxs homepage"
+              aria-label="TradeTraxs homepage"
             >
               <Image
                 src="/App_Logo.png"

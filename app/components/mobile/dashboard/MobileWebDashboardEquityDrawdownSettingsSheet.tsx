@@ -62,7 +62,7 @@ export default function MobileWebDashboardEquityDrawdownSettingsSheet({
         role="dialog"
         aria-modal="true"
         aria-label="Equity curve settings"
-        className="absolute inset-x-0 bottom-0 max-h-[min(85vh,520px)] overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b1f3a] text-white shadow-2xl"
+        className="tt-pres-overlay-sheet absolute inset-x-0 bottom-0 max-h-[min(85vh,520px)] overflow-hidden rounded-t-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div {...dismiss}>

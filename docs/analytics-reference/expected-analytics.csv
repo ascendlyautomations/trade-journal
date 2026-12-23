@@ -1,0 +1,2 @@
+scope,total_trades,priced_trades,wins,losses,breakeven_trades,win_rate_pct,gross_profit,gross_loss,net_pnl,avg_win,avg_loss,avg_trade_pnl,profit_factor,expectancy,avg_realized_rr,avg_targeted_rr,avg_max_rr_reached,avg_points,avg_holding_minutes,max_drawdown,rule_compliance_evaluable,rule_violations_flagged,rule_compliance_rate_pct
+all_accounts,100,91,32,52,7,35.16,8962.91,-11580.46,-2617.55,280.09,-222.7,-28.76,0.77,-28.76,1.13,2.31,1.27,-5.5674,45.68,3977.36,95,17,83.16

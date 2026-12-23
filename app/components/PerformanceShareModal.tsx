@@ -18,6 +18,12 @@ import {
   useModalScrollLock,
 } from "@/app/components/ui/modalLayout"
 import {
+  OVERLAY_MODAL_CENTER_CLASS,
+  OVERLAY_PANEL_CLASS,
+  OVERLAY_PANEL_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY, UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
+import {
   type PerformanceWindow,
   type PerformanceWindowOptions,
   buildEquityCurveFromTrades,
@@ -373,11 +379,9 @@ export default function PerformanceShareModal({
       </div>
 
       {perfShareActionsOpen ? (
-        <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0b1f3a] p-5 shadow-xl">
-            <h3 className="mb-4 text-lg font-semibold text-white">
-              Share performance
-            </h3>
+        <div className={`${OVERLAY_MODAL_CENTER_CLASS} z-[210] bg-overlay ${UI_THEME_BACKDROP}`}>
+          <div className={`${OVERLAY_PANEL_CLASS} w-full max-w-sm p-5`}>
+            <h3 className={`mb-4 ${OVERLAY_PANEL_TITLE_CLASS}`}>Share performance</h3>
             <div className="flex flex-col gap-3">
               <button
                 type="button"
@@ -386,7 +390,7 @@ export default function PerformanceShareModal({
                   setPerfShareActionsOpen(false)
                 }}
                 disabled={busy}
-                className="w-full rounded-lg bg-blue-500 py-2 font-medium text-white hover:bg-blue-600 disabled:opacity-50 disabled:hover:bg-blue-500"
+                className={`${UI_BUTTON_PRIMARY} w-full rounded-[var(--tt-radius-md)] py-2 text-sm font-semibold disabled:opacity-50`}
               >
                 Download Image
               </button>
@@ -396,7 +400,7 @@ export default function PerformanceShareModal({
                   setPerfShareActionsOpen(false)
                   setPerfDmOpen(true)
                 }}
-                className="w-full rounded-lg bg-white/10 py-2 text-white hover:bg-white/20"
+                className={`${UI_BUTTON_SECONDARY} w-full rounded-[var(--tt-radius-md)] py-2 text-sm font-medium`}
               >
                 Send in Messages
               </button>
@@ -404,7 +408,7 @@ export default function PerformanceShareModal({
             <button
               type="button"
               onClick={() => setPerfShareActionsOpen(false)}
-              className="mt-4 text-sm text-gray-400 hover:text-white"
+              className="mt-4 text-sm text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)]"
             >
               Cancel
             </button>

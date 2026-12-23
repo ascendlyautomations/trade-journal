@@ -21,7 +21,8 @@ type Props = {
   unlockTestId?: string
   testId?: string
   className?: string
-  buttonLayout?: "stack" | "row"
+  buttonLayout?: "stack" | "row" | "split"
+  benefitsLayout?: "list" | "grid"
 }
 
 /** Compact locked analytics surface — lock heading, benefit list, shared actions. */
@@ -35,7 +36,18 @@ export default function TraxProLockedBenefitsCard({
   testId,
   className,
   buttonLayout = "stack",
+  benefitsLayout = "list",
 }: Props) {
+  const benefitsListClass =
+    benefitsLayout === "grid"
+      ? "tt-traxpro-locked-benefits-grid grid gap-2 sm:grid-cols-3"
+      : "space-y-3"
+
+  const benefitItemClass =
+    benefitsLayout === "grid"
+      ? "tt-traxpro-locked-benefit-tile rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-subtle)] bg-[color:var(--tt-surface-nested)] p-3"
+      : "flex gap-2"
+
   return (
     <section
       className={cn(traxProGateCardClassName, "p-5", className)}
@@ -50,18 +62,20 @@ export default function TraxProLockedBenefitsCard({
           <h3 className="text-base font-semibold leading-snug text-[color:var(--tt-text)]">
             {heading}
           </h3>
-          <ul className="space-y-3">
+          <ul className={benefitsListClass}>
             {benefits.map((item) => (
-              <li key={item.title} className="flex gap-2">
-                <Lock
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--tt-text-muted)]"
-                  aria-hidden
-                />
+              <li key={item.title} className={benefitItemClass}>
+                {benefitsLayout === "list" ? (
+                  <Lock
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--tt-text-muted)]"
+                    aria-hidden
+                  />
+                ) : null}
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[color:var(--tt-text)]">
                     {item.title}
                   </p>
-                  <p className="text-sm text-[color:var(--tt-text-secondary)]">
+                  <p className="mt-0.5 text-xs leading-snug text-[color:var(--tt-text-secondary)]">
                     {item.detail}
                   </p>
                 </div>

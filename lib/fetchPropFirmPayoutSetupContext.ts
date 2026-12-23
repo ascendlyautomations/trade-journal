@@ -10,13 +10,11 @@ import {
   selectActivePayoutCycle,
   type AccountPayoutCycle,
 } from "./propfirmPayoutCycles"
+import { fetchPropfirmTradesForAccounts } from "./propfirmTradeLoad"
 import { toUserFacingErrorMessage } from "./userFacingError"
 
 const PROPFIRM_ACCOUNT_FIELDS =
   "id,name,account_size,account_number,mode,consistency,max_drawdown,daily_drawdown,profit_target,winning_days,winning_day_threshold,payout_drawdown_behavior,remember_payout_drawdown_behavior"
-
-const PROPFIRM_TRADE_FIELDS =
-  "id,pnl,date,trade_date,entry_time,exit_time,created_at"
 
 export type PropFirmPayoutSetupContext = {
   account: Record<string, unknown>
@@ -54,17 +52,16 @@ export async function fetchPropFirmPayoutSetupContext(
     return { context: null, error: new Error("Trading account not found.") }
   }
 
-  const { data: trades, error: tradesError } = await supabase
-    .from("trades")
-    .select(PROPFIRM_TRADE_FIELDS)
-    .eq("account_id", accountId)
-    .order("trade_date", { ascending: true })
-    .order("entry_time", { ascending: true })
+  const { trades, error: tradesError } = await fetchPropfirmTradesForAccounts(
+    supabase,
+    [accountId],
+    { userId }
+  )
 
   if (tradesError) {
     return {
       context: null,
-      error: new Error(toUserFacingErrorMessage(tradesError)),
+      error: new Error(tradesError),
     }
   }
 

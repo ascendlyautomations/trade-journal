@@ -13,7 +13,7 @@ type PlatformFeedHeaderProps = {
 
 /**
  * Native iOS Feed chrome only (sticky compact header).
- * Web returns null — use PlatformFeedModeToggle inside the feed column.
+ * Web returns null — scope + filters live in FeedFilterToolbar inside the feed column.
  */
 export default function PlatformFeedHeader({
   mode,

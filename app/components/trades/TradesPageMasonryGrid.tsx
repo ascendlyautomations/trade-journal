@@ -139,7 +139,10 @@ export default function TradesPageMasonryGrid({
 
   if (items.length === 0) {
     return (
-      <div ref={containerRef} className={`tt-trades-v2-masonry ${className}`.trim()}>
+      <div
+        ref={containerRef}
+        className={`tt-trades-v2-empty-state-wrap ${className}`.trim()}
+      >
         {emptyState}
       </div>
     )

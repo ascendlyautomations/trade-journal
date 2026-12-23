@@ -29,7 +29,7 @@ export default function LiveWithdrawalDrawdownPrompt({
       aria-labelledby="live-withdrawal-dd-title"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-xl border border-white/10 bg-[#0f172a] p-5 shadow-xl">
+      <div className="tt-pres-overlay-panel w-full max-w-md rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-5 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]">
         <h2
           id="live-withdrawal-dd-title"
           className={`text-lg font-semibold ${READABLE_PRIMARY_CLASS}`}

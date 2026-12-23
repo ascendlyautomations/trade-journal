@@ -7,6 +7,7 @@ import {
   readWebAppearancePreferences,
   writeWebAppearancePreferencesLocal,
 } from "@/lib/webAppearance"
+import { getWebAppearanceLocalWriteGeneration } from "@/lib/webAppearance/preferences.ts"
 import { fetchWebAppearancePreferencesForUser } from "@/lib/webAppearance/supabaseSync.ts"
 import { supabase } from "@/lib/supabaseClient"
 
@@ -24,8 +25,10 @@ export default function WebAppearancePreferencesSync() {
       if (syncedFor.current === userId) return
       syncedFor.current = userId
 
+      const writeGenerationAtFetch = getWebAppearanceLocalWriteGeneration()
       const remote = await fetchWebAppearancePreferencesForUser(userId)
       if (!remote || cancelled) return
+      if (getWebAppearanceLocalWriteGeneration() !== writeGenerationAtFetch) return
 
       const local = readWebAppearancePreferences()
       const merged = remote

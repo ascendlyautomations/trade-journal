@@ -54,7 +54,7 @@ function StoryAnalyticsSheet({ open, storyId, onClose }: StoryAnalyticsSheetProp
         className="absolute inset-0 cursor-default"
         onClick={onClose}
       />
-      <div className="relative z-[1] flex max-h-[min(85dvh,560px)] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0f172a] text-white shadow-2xl sm:rounded-2xl">
+      <div className="tt-pres-overlay-sheet relative z-[1] flex max-h-[min(85dvh,560px)] w-full max-w-md flex-col overflow-hidden rounded-t-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)] sm:rounded-[var(--tt-radius-xl)]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <h2 className="text-base font-semibold">Story insights</h2>
           <button
