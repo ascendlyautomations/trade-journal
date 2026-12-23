@@ -409,6 +409,20 @@ for (const appearanceCase of CASES) {
       await tokenColorInControlsHost(page, "--tt-on-accent"),
       "primary button on-accent foreground",
     )
+    expectRgbClose(
+      primaryBg,
+      await tokenBackground(page, "--tt-accent"),
+      "primary button background matches --tt-accent",
+      8,
+    )
+    const accentTokenBg = await tokenBackground(page, "--tt-accent")
+    const accentFillTokenBg = await tokenBackground(page, "--tt-accent-fill")
+    expectRgbClose(
+      accentTokenBg,
+      accentFillTokenBg,
+      "html --tt-accent and --tt-accent-fill resolve identically",
+      4,
+    )
 
     await page.getByTestId("appearance.preview").scrollIntoViewIfNeeded()
     const appearancePrimary = page.getByTestId("appearance.preview.button-primary")
@@ -425,13 +439,13 @@ for (const appearanceCase of CASES) {
     } else if (appearanceCase.id === "diagnostic-v2") {
       expectRgbClose(
         primaryBg,
-        await tokenBackgroundOnElement(primaryBtn, "--tt-accent-fill"),
+        await tokenBackgroundOnElement(primaryBtn, "--tt-accent"),
         "showcase primary accent background",
         12,
       )
       expectRgbClose(
         appearancePrimaryBg,
-        await tokenBackgroundOnElement(appearancePrimary, "--tt-accent-fill"),
+        await tokenBackgroundOnElement(appearancePrimary, "--tt-accent"),
         "appearance preview primary accent background",
         12,
       )

@@ -8,40 +8,9 @@
  * This file changes color only.
  */
 
+/* Preset palette tokens: authoritative definitions in app/web-v2-appearance.css */
 html[data-tt-appearance="dark"] {
   color-scheme: dark;
-  --tt-page: #0d1117;
-  --tt-surface: #222a34;
-  --tt-surface-nested: #1a222c;
-  --tt-surface-raised: #2a3440;
-  --tt-surface-hover: #303a48;
-  --tt-border: #3a4654;
-  --tt-border-strong: #4a5664;
-  --tt-text: #f0f3f6;
-  --tt-text-muted: #c0cad6;
-  --tt-text-tertiary: #a8b3c2;
-  --tt-text-label: #b8c4d2;
-  --tt-text-placeholder: #939dab;
-  --tt-text-disabled: #7d8590;
-  --tt-accent: #4ec4e0;
-  --tt-accent-fill: #4ec4e0;
-  --tt-on-accent: #041018;
-  --tt-accent-hover: #7dd3f0;
-  --tt-positive: #3ddc97;
-  --tt-negative: #ff7b72;
-  --tt-warning: #e3b341;
-  --tt-navbar: #0b1016;
-  --tt-selected: rgb(78 196 224 / 0.12);
-  --tt-positive-soft: rgb(61 220 151 / 0.14);
-  --tt-negative-soft: rgb(255 123 114 / 0.14);
-  --tt-warning-soft: rgb(227 179 65 / 0.14);
-  --tt-chart-grid: #3a4654;
-  --tt-chart-tick: #b8c4d2;
-  --tt-tooltip-bg: #2a3440;
-  --tt-tooltip-text: #f0f3f6;
-  --tt-ring: rgb(78 196 224 / 0.28);
-  --tt-leaderboard-you-line: #ffffff;
-  --tt-sidebar-bg: #0b1016;
   background-color: var(--tt-page);
   background-image: none;
 }
@@ -54,38 +23,6 @@ html[data-tt-appearance="og"] {
 
 html[data-tt-appearance="light"] {
   color-scheme: light;
-  --tt-page: #f6f8fa;
-  --tt-surface: #ffffff;
-  --tt-surface-nested: #f3f4f6;
-  --tt-surface-raised: #eaeef2;
-  --tt-surface-hover: #e2e7ec;
-  --tt-border: #d0d7de;
-  --tt-border-strong: #b8c0ca;
-  --tt-text: #0f172a;
-  --tt-text-secondary: #1e293b;
-  --tt-text-tertiary: #334155;
-  --tt-text-muted: #475569;
-  --tt-text-disabled: #94a3b8;
-  --tt-text-label: #334155;
-  --tt-accent: #0e7490;
-  --tt-accent-fill: #4ec4e0;
-  --tt-on-accent: #041018;
-  --tt-accent-hover: #7dd3f0;
-  --tt-positive: #1a7f37;
-  --tt-negative: #cf222e;
-  --tt-warning: #9a6700;
-  --tt-navbar: #ffffff;
-  --tt-selected: rgb(14 116 144 / 0.1);
-  --tt-positive-soft: rgb(26 127 55 / 0.12);
-  --tt-negative-soft: rgb(207 34 46 / 0.1);
-  --tt-warning-soft: rgb(154 103 0 / 0.12);
-  --tt-chart-grid: #d0d7de;
-  --tt-chart-tick: var(--tt-text-muted);
-  --tt-tooltip-bg: #ffffff;
-  --tt-tooltip-text: #1f2328;
-  --tt-ring: rgb(14 116 144 / 0.28);
-  --tt-leaderboard-you-line: #1f2328;
-  --tt-sidebar-bg: #f0f3f6;
   background-color: var(--tt-page);
   background-image: none;
 }
@@ -145,8 +82,8 @@ html[data-tt-appearance] :is(
   --color-surface-elevated: var(--tt-surface-raised);
   --input: var(--tt-surface-raised);
   --color-input: var(--tt-surface-raised);
-  --accent: var(--tt-accent-fill);
-  --color-accent: var(--tt-accent-fill);
+  --accent: var(--tt-accent);
+  --color-accent: var(--tt-accent);
   --accent-hover: var(--tt-accent-hover);
   --color-accent-hover: var(--tt-accent-hover);
   --accent-foreground: var(--tt-on-accent);
@@ -231,7 +168,7 @@ html[data-tt-appearance] .tt-app-navbar :is(
 }
 
 html[data-tt-appearance] .tt-app-navbar .bg-accent {
-  background-color: var(--tt-accent-fill);
+  background-color: var(--tt-accent);
   color: var(--tt-on-accent);
 }
 
@@ -698,7 +635,7 @@ html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Sto
   :is(.bg-blue-500, .bg-blue-600, .hover\:bg-blue-500:hover, .hover\:bg-blue-600:hover):not(
     :where([aria-label="Stories"] *, [aria-label="Clip viewer"] *, [data-tt-share-export] *)
   ) {
-  background-color: var(--tt-accent-fill);
+  background-color: var(--tt-accent);
   color: var(--tt-on-accent);
 }
 
@@ -730,7 +667,7 @@ html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Sto
 
 html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(.tt-trades-action, .rounded-xl.bg-blue-500:not(button):not(a)) {
-  background-color: var(--tt-accent-fill);
+  background-color: var(--tt-accent);
   color: var(--tt-on-accent);
 }
 
@@ -1223,7 +1160,7 @@ html[data-tt-appearance="light"] .tt-profile-stats .tt-profile-stats-mode-btn-in
 }
 
 html[data-tt-appearance="light"] .tt-profile-stats .tt-profile-stats-mode-btn-active {
-  background-color: var(--tt-accent-fill) !important;
+  background-color: var(--tt-accent) !important;
   border-color: transparent !important;
   color: var(--tt-on-accent) !important;
   box-shadow: none;

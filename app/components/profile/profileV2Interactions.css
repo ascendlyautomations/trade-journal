@@ -88,9 +88,18 @@
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  max-width: 100%;
+  width: 100%;
   min-width: 0;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-visitor-actions {
+    width: auto;
+    flex-shrink: 0;
+    align-self: flex-start;
+  }
 }
 
 [data-tt-profile-v2] .tt-profile-v2-header-icon-btn {
@@ -200,11 +209,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 auto;
-  min-width: 6.25rem;
+  flex: 0 0 auto;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  min-width: 0;
   border-radius: var(--tt-radius-md);
   border: 1px solid transparent;
-  padding: 0.4rem 0.875rem;
+  padding: 0 0.875rem;
   font-size: 0.8125rem;
   font-weight: var(--tt-weight-semibold);
   transition:
@@ -214,11 +225,15 @@
 
 [data-tt-profile-v2] .tt-profile-v2-follow-btn--primary {
   background-color: var(--tt-accent);
-  color: var(--tt-accent-foreground, #fff);
+  color: var(--tt-on-accent);
 }
 
-[data-tt-profile-v2] .tt-profile-v2-follow-btn--primary:hover {
-  filter: brightness(1.05);
+[data-tt-profile-v2] .tt-profile-v2-follow-btn--primary:hover:not(:disabled) {
+  background-color: var(--tt-accent-hover);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-follow-btn--primary:active:not(:disabled) {
+  background-color: var(--tt-accent-pressed);
 }
 
 [data-tt-profile-v2] .tt-profile-v2-follow-btn--muted {

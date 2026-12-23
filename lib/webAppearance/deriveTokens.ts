@@ -103,7 +103,7 @@ export function deriveCustomAppearanceCssVars(
     "--tt-text-accent": palette.accent,
     "--tt-text-link": accentHover,
     "--tt-accent": palette.accent,
-    "--tt-accent-fill": palette.accent,
+    "--tt-accent-fill": "var(--tt-accent)",
     "--tt-accent-hover": accentHover,
     "--tt-accent-pressed": accentPressed,
     "--tt-on-accent": onAccent,

@@ -38,6 +38,8 @@ html[data-tt-appearance] {
   --tt-weight-medium: 500;
   --tt-weight-semibold: 600;
   --tt-tabular: tabular-nums;
+  /* Deprecated alias — use --tt-accent for all primary interactive fills */
+  --tt-accent-fill: var(--tt-accent);
 }
 
 /* —— Dark —— */
@@ -67,6 +69,11 @@ html[data-tt-appearance="dark"] {
   --tt-accent-hover: #7dd8ee;
   --tt-accent-pressed: #3ab4d4;
   --tt-on-accent: #041018;
+  --tt-text-label: #b8c4d2;
+  --tt-text-placeholder: #939dab;
+  --tt-tooltip-bg: var(--tt-chart-tooltip-bg);
+  --tt-tooltip-text: var(--tt-chart-tooltip-text);
+  --tt-leaderboard-you-line: #ffffff;
   --tt-selected: rgb(78 196 224 / 0.12);
   --tt-positive: #3ddc97;
   --tt-negative: #ff7b72;
@@ -238,6 +245,11 @@ html[data-tt-appearance="light"] {
   --tt-accent-hover: #0e7490;
   --tt-accent-pressed: #155e75;
   --tt-on-accent: #ffffff;
+  --tt-text-label: #334155;
+  --tt-text-placeholder: #64748b;
+  --tt-tooltip-bg: var(--tt-chart-tooltip-bg);
+  --tt-tooltip-text: var(--tt-chart-tooltip-text);
+  --tt-leaderboard-you-line: #1f2328;
   --tt-selected: rgb(8 145 178 / 0.1);
   --tt-positive: #15803d;
   --tt-negative: #dc2626;
@@ -414,6 +426,11 @@ html[data-tt-appearance="og"] {
   --tt-accent-hover: #60a5fa;
   --tt-accent-pressed: #2563eb;
   --tt-on-accent: #ffffff;
+  --tt-text-label: #a0b5cc;
+  --tt-text-placeholder: #8ca3bc;
+  --tt-tooltip-bg: var(--tt-chart-tooltip-bg);
+  --tt-tooltip-text: var(--tt-chart-tooltip-text);
+  --tt-leaderboard-you-line: #edf2f7;
   --tt-selected: rgb(59 130 246 / 0.18);
   --tt-positive: #4ade80;
   --tt-negative: #f87171;
@@ -681,13 +698,17 @@ html[data-tt-appearance] body {
   border-radius: var(--tt-radius-md);
   font-size: var(--tt-font-body);
   font-weight: var(--tt-weight-medium);
-  background: var(--tt-accent-fill, var(--tt-accent));
+  background: var(--tt-accent);
   color: var(--tt-on-accent);
   transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
-.tt-v2-btn-primary:hover {
+.tt-v2-btn-primary:hover:not(:disabled) {
   background: var(--tt-accent-hover);
+}
+
+.tt-v2-btn-primary:active:not(:disabled) {
+  background: var(--tt-accent-pressed);
 }
 
 .tt-v2-btn-secondary {

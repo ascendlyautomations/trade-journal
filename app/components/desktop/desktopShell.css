@@ -9,6 +9,8 @@
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"] {
   --tt-sidebar-width: var(--tt-sidebar-width-collapsed);
+  --tt-sidebar-collapsed-tile: 2.75rem;
+  --tt-sidebar-collapsed-pad-x: 0.5rem;
 }
 
 @media (min-width: 768px) {
@@ -76,6 +78,16 @@
   font-weight: 500;
   color: var(--tt-text-secondary);
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tt-desktop-sidebar button.tt-desktop-sidebar__link {
+  box-sizing: border-box;
+  margin: 0;
+  border: none;
+  font: inherit;
+  text-align: inherit;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .tt-desktop-sidebar__link:hover {
@@ -146,33 +158,84 @@
   outline-offset: 2px;
 }
 
-/* —— Collapsed sidebar refinements —— */
+/* —— Collapsed sidebar rail (Create centerline = nav tile centerline) —— */
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
-  .tt-desktop-sidebar__link--collapsed {
+  .tt-desktop-sidebar__collapsed-pad {
+  padding-left: var(--tt-sidebar-collapsed-pad-x);
+  padding-right: var(--tt-sidebar-collapsed-pad-x);
+}
+
+[data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
+  .tt-desktop-sidebar__nav-scroll {
+  scrollbar-gutter: stable;
+}
+
+[data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
+  .tt-desktop-sidebar__collapsed-slot {
+  display: flex;
   justify-content: center;
-  align-self: center;
-  margin-inline: auto;
-  width: 2.75rem;
-  min-width: 2.75rem;
-  max-width: 3rem;
-  min-height: 2.75rem;
+  width: 100%;
+}
+
+[data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
+  .tt-desktop-sidebar__collapsed-tile {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--tt-sidebar-collapsed-tile);
+  min-width: var(--tt-sidebar-collapsed-tile);
+  max-width: var(--tt-sidebar-collapsed-tile);
+  height: var(--tt-sidebar-collapsed-tile);
+  min-height: var(--tt-sidebar-collapsed-tile);
   padding: 0;
   gap: 0;
 }
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
-  .tt-desktop-sidebar__nav-scroll
-  ul {
+  .tt-desktop-sidebar__link--collapsed {
+  justify-content: center;
+}
+
+/* Create — solid accent (collapsed + expanded share the same tokens) */
+.tt-desktop-sidebar .tt-desktop-sidebar__create-accent {
+  display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--tt-control-height);
+  border: none;
+  border-radius: var(--tt-radius-md);
+  background: var(--tt-accent);
+  color: var(--tt-on-accent);
+  font-size: var(--tt-font-body);
+  font-weight: var(--tt-weight-medium);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.15s ease;
+}
+
+.tt-desktop-sidebar .tt-desktop-sidebar__create-accent:hover:not(:disabled) {
+  background: var(--tt-accent-hover);
+}
+
+.tt-desktop-sidebar .tt-desktop-sidebar__create-accent:active:not(:disabled) {
+  background: var(--tt-accent-pressed);
+}
+
+.tt-desktop-sidebar .tt-desktop-sidebar__create-accent:focus-visible {
+  outline: 2px solid var(--tt-ring);
+  outline-offset: 2px;
 }
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
-  .tt-desktop-sidebar__nav-scroll
-  li {
-  display: flex;
-  justify-content: center;
+  .tt-desktop-sidebar__create-compact.tt-desktop-sidebar__create-accent {
+  margin: 0;
+  min-height: var(--tt-sidebar-collapsed-tile);
+  padding: 0;
 }
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
@@ -186,9 +249,9 @@
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
   .tt-desktop-sidebar__section-rule {
-  width: 1.75rem;
-  margin-left: auto;
-  margin-right: auto;
+  flex: none;
+  width: var(--tt-sidebar-collapsed-tile);
+  border-top: 1px solid var(--tt-border);
 }
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
@@ -196,43 +259,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-inline: 0.375rem;
+  padding-inline: var(--tt-sidebar-collapsed-pad-x);
 }
 
 [data-tt-desktop-shell-active][data-tt-sidebar-collapsed="1"]
-  .tt-desktop-sidebar__collapse-toggle {
-  width: 2.75rem;
-  height: 2.75rem;
-}
-
-.tt-desktop-sidebar__create-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  min-width: 2.75rem;
-  height: 2.75rem;
-  min-height: 2.75rem;
-  border-radius: var(--tt-radius-md);
-  border: 1px solid color-mix(in srgb, var(--tt-accent) 72%, var(--tt-border));
-  background: var(--tt-accent);
-  color: var(--tt-on-accent);
-  box-shadow: var(--tt-shadow-card);
-  transition:
-    background-color 0.15s ease,
-    transform 0.12s ease,
-    box-shadow 0.15s ease;
-}
-
-.tt-desktop-sidebar__create-btn:hover {
-  filter: brightness(1.06);
-}
-
-.tt-desktop-sidebar__create-btn:focus-visible {
-  outline: 2px solid var(--tt-ring);
-  outline-offset: 2px;
-}
-
-.tt-desktop-sidebar__create-btn--active {
-  background: color-mix(in srgb, var(--tt-accent) 88%, var(--tt-text));
+  .tt-desktop-sidebar__collapse-toggle--compact {
+  width: 1.375rem;
+  height: 1.375rem;
+  min-width: 1.375rem;
+  border-radius: var(--tt-radius-sm);
 }

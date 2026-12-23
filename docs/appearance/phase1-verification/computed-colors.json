@@ -1,0 +1,35 @@
+{
+  "capturedAt": "2026-12-23T22:46:07.068Z",
+  "before": {
+    "lightPrimaryBtn": "rgb(78, 196, 224) (legacy --tt-accent-fill #4ec4e0)"
+  },
+  "after": {
+    "cases": {
+      "dark": {
+        "accentRgb": "rgb(78, 196, 224)",
+        "accentFillRgb": "rgb(78, 196, 224)",
+        "primaryBtnRgb": "rgb(78, 196, 224)"
+      },
+      "light": {
+        "accentRgb": "rgb(8, 145, 178)",
+        "accentFillRgb": "rgb(8, 145, 178)",
+        "primaryBtnRgb": "rgb(8, 145, 178)"
+      },
+      "og": {
+        "accentRgb": "rgb(59, 130, 246)",
+        "accentFillRgb": "rgb(59, 130, 246)",
+        "primaryBtnRgb": "rgb(59, 130, 246)"
+      },
+      "diagnostic-v1": {
+        "accentRgb": "rgb(0, 0, 0)",
+        "accentFillRgb": "rgb(0, 0, 0)",
+        "primaryBtnRgb": "rgb(0, 0, 0)"
+      },
+      "diagnostic-v2": {
+        "accentRgb": "rgb(109, 40, 217)",
+        "accentFillRgb": "rgb(109, 40, 217)",
+        "primaryBtnRgb": "rgb(109, 40, 217)"
+      }
+    }
+  }
+}
