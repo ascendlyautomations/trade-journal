@@ -188,12 +188,12 @@ html[data-tt-appearance="light"] [data-tt-backtest-v2] .tt-backtest-v2-card {
   font-size: 0.8125rem;
   font-weight: 600;
   color: #ffffff;
-  background-color: var(--tt-accent, #2563eb);
-  transition: filter 0.15s ease;
+  background-color: var(--tt-accent);
+  transition: background-color 0.15s ease;
 }
 
-[data-tt-backtest-v2] .tt-backtest-v2-btn-primary:hover {
-  filter: brightness(1.06);
+[data-tt-backtest-v2] .tt-backtest-v2-btn-primary:hover:not(:disabled) {
+  background-color: var(--tt-accent-hover);
 }
 
 [data-tt-backtest-v2] .tt-backtest-v2-btn-secondary {

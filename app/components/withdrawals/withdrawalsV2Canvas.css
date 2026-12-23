@@ -134,8 +134,8 @@ body:has([data-tt-withdrawals-v2]) :is(
   white-space: nowrap;
 }
 
-[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary:hover {
-  filter: brightness(1.05);
+[data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary:hover:not(:disabled) {
+  background-color: var(--tt-accent-hover);
 }
 
 [data-tt-withdrawals-v2] .tt-withdrawals-v2-btn-primary--toolbar {

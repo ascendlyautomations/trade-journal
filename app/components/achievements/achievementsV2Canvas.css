@@ -63,8 +63,8 @@ body:has([data-tt-achievements-v2]) :is(
   white-space: nowrap;
 }
 
-[data-tt-achievements-v2] .tt-achievements-v2-btn-primary:hover {
-  filter: brightness(1.05);
+[data-tt-achievements-v2] .tt-achievements-v2-btn-primary:hover:not(:disabled) {
+  background-color: var(--tt-accent-hover);
 }
 
 [data-tt-achievements-v2] .tt-achievements-v2-filters {

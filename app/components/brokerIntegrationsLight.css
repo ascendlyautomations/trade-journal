@@ -122,7 +122,7 @@ html[data-tt-appearance="light"] .tt-broker-integrations .tt-rithmic-broker .tt-
 }
 
 html[data-tt-appearance="light"] .tt-broker-integrations .tt-rithmic-broker .tt-broker-btn-primary {
-  background-color: var(--tt-accent-fill);
+  background-color: var(--tt-accent);
   color: var(--tt-on-accent);
 }
 

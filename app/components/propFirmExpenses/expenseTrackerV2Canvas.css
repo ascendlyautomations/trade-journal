@@ -79,12 +79,12 @@ html[data-tt-appearance="light"] [data-tt-expense-tracker-v2] .tt-expense-v2-too
   white-space: nowrap;
 }
 
-[data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:hover {
-  filter: brightness(1.05);
+[data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:hover:not(:disabled) {
+  background-color: var(--tt-accent-hover);
 }
 
 [data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:active:not(:disabled) {
-  filter: brightness(0.96);
+  background-color: var(--tt-accent-pressed);
 }
 
 [data-tt-expense-tracker-v2] .tt-expense-v2-btn-primary:disabled {

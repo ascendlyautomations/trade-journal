@@ -745,6 +745,35 @@ html[data-tt-appearance] body {
   color: var(--tt-text);
 }
 
+html[data-tt-appearance] .tt-dash-v2-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-nested);
+  color: var(--tt-text);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+html[data-tt-appearance] .tt-dash-v2-btn-ghost:hover:not(:disabled) {
+  background: var(--tt-surface-hover);
+  border-color: var(--tt-border-strong);
+}
+
+html[data-tt-appearance] .tt-dash-selected {
+  background-color: var(--tt-selected);
+  color: var(--tt-text-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-accent) 28%, transparent);
+}
+
+html[data-tt-appearance] .tt-dash-selected:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tt-accent) 18%, var(--tt-surface-nested));
+}
+
 .tt-v2-input {
   min-height: var(--tt-control-height);
   width: 100%;

@@ -47,7 +47,7 @@ html[data-tt-appearance="light"] {
 }
 
 [data-tt-contextual-tour-card] button[data-tt-tour-primary] {
-  background-color: var(--tt-accent-fill) !important;
+  background-color: var(--tt-accent) !important;
   color: var(--tt-on-accent) !important;
 }
 

@@ -448,7 +448,7 @@ body:has([data-tt-explore-v2]) :is(
 }
 
 [data-tt-explore-v2] .tt-explore-v2-primary-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background-color: var(--tt-accent-hover);
 }
 
 [data-tt-explore-v2] .tt-explore-v2-primary-btn:disabled {

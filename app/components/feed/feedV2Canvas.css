@@ -484,8 +484,8 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail--
   color: var(--tt-on-accent, #041018);
 }
 
-[data-tt-feed-v2] .tt-feed-v2-load-more-btn:hover {
-  filter: brightness(1.06);
+[data-tt-feed-v2] .tt-feed-v2-load-more-btn:hover:not(:disabled) {
+  background-color: var(--tt-accent-hover);
 }
 
 [data-tt-feed-v2] .tt-feed-v2-empty-link {
