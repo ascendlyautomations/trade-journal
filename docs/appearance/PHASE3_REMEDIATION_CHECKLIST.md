@@ -34,7 +34,7 @@
 | Psychology Coach | **OK** | Production `variant="v2"` |
 | AI Analyst | **Remaining** | `analystTheme.css` legacy |
 | Achievements create modal | **Done** | — |
-| Community `page.tsx` | **Remaining** | Large file; scattered glass buttons |
+| Community `page.tsx` | **Partial** | Modals, settings, member tags tokenized; mobile shell borders remain |
 | Utility / help | **OK** | Utility shell tokens |
 
 ## Priority 3 — Legacy stylesheets

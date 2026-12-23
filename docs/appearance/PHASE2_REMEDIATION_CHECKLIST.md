@@ -41,13 +41,13 @@
 | `MobileWebTradesSurface` / filter sheet | **Done** | No `#0A6E8A` |
 | `EmptyState` | **OK** | `text-foreground` bridge |
 | `DropdownMenu` | **OK** | `UI_DROPDOWN_*` |
-| `DmStyleComposer` | **Remaining** | Navy composer shell on web DMs |
-| `AchievementUploadModal` | **Remaining** | `#0a1329` fields |
-| `InputTradeForm` chip rows | **Remaining** | `border-white/10` clusters |
-| `PostSetupImportModal` | **Remaining** | Glass buttons |
-| `GettingStartedChecklist` | **Remaining** | `hover:bg-white/5` |
+| `DmStyleComposer` | **Done** (Phase 3) | Token shell + V2 send/attach |
+| `AchievementUploadModal` | **Done** (Phase 3) | Overlay field primitives |
+| `InputTradeForm` chip rows | **Done** (Phase 3) | Native iOS quick actions **exception** |
+| `PostSetupImportModal` | **Done** (Phase 3) | Secondary token |
+| `GettingStartedChecklist` | **Done** (Phase 3) | Surface hover |
 | `PerformanceShareCard` | **Exception** | Share export visual design |
-| `TradeFilterBar` mobile glass shell | **Remaining** | `border-white/10 bg-white/5` wrapper (remapped in places) |
+| `TradeFilterBar` mobile glass shell | **Done** (Phase 3) | `FILTER_BAR_LEGACY_SHELL_CLASS` |
 
 ## Routes (priority matrix)
 
@@ -56,10 +56,10 @@
 | Dashboard V2 | **Improved** | Filter chrome; canvas legacy desktop rules remain |
 | Trades V2 | **Improved** | Mobile CTAs; desktop native theme partial |
 | Profile V2 | **Phase 1** | Primary accent unified |
-| Messages | **Partial** | Bubbles tokenized; composer shell legacy |
+| Messages | **Improved** (Phase 3) | Composer tokenized (`messagesV2Chrome`) |
 | Settings | **OK** | V2 chrome |
 | Help / support / feedback | **OK** | `submissionFormStyles` + utility theme remaps |
-| Community / trade rooms | **Remaining** | Large legacy pockets in `community/page.tsx` |
+| Community / trade rooms | **Partial** (Phase 3) | Modals, member tags, room settings V2 shell; mobile layout chrome still legacy utilities |
 | Admin | **Out of scope** | Not `data-tt-appearance` consumer |
 | Analyst / broker light CSS | **Partial** | Accent token fix only |
 
@@ -84,4 +84,4 @@ Documented in `lib/webAppearance/semanticColorContract.ts` header.
 
 ## Estimated remaining legacy heuristic count
 
-~1,850 line-matches unchanged; Phase 2 touched **~40** high-leverage files. Next passes: `DmStyleComposer`, `InputTradeForm`, `AchievementUploadModal`, `community/page.tsx` slices, incremental `authenticatedAppearance.css` deletion.
+~1,850 line-matches unchanged; Phase 2 touched **~40** high-leverage files. **Phase 3** (`555b513d`+): shared components + trade room modals. Next: incremental `community/page.tsx` mobile chrome, `analystTheme.css`, `authenticatedAppearance.css` deletion. See `PHASE3_REMEDIATION_CHECKLIST.md`.

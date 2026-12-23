@@ -223,7 +223,6 @@ import {
   resetRoomMessageReconciliation,
 } from "@/lib/roomMessageReconciliation"
 import { pickInitialTradeRoomId } from "@/lib/tradeRoomsEntry"
-import { trackMobileWebAppStoreClick } from "@/lib/mobileWebAppInstallAnalytics"
 import {
   resolveTradeRoomsDiscoverPane,
   shouldShowTradeRoomsDiscoverView,
@@ -244,6 +243,13 @@ import TradeRoomInfoDrawer, {
   type RoomInfoOwnerProfile,
 } from "@/app/components/tradeRooms/TradeRoomInfoDrawer"
 import TradeRoomV2ModalShell from "@/app/components/tradeRooms/TradeRoomV2ModalShell"
+import {
+  TRADE_ROOM_V2_MEMBER_ROW_CLASS,
+  TRADE_ROOM_V2_SECTION_LIST_ROW_IDLE_CLASS,
+  TRADE_ROOM_V2_SECTION_LIST_ROW_SELECTED_CLASS,
+  TRADE_ROOM_V2_TAG_CHIP_ACTIVE_CLASS,
+  TRADE_ROOM_V2_TAG_CHIP_INACTIVE_CLASS,
+} from "@/lib/tradeRoomsV2MemberChrome"
 import TradeRoomMemberRowMenu from "@/app/components/tradeRooms/TradeRoomMemberRowMenu"
 import { sortMemberRoomsWithFavorites } from "@/lib/tradeRoomFavoriteOrdering"
 import { setTradeRoomFavorited } from "@/lib/tradeRoomFavorites"
@@ -266,7 +272,6 @@ import { getCachedTrades } from "@/lib/appDataCache"
 import { isBacktestTradeRow } from "@/lib/tradeMode"
 import { logSupabaseError } from "@/lib/logSupabaseError"
 import { Bell, BellOff, Info } from "lucide-react"
-import { nativeIosAppStoreURL } from "@/lib/nativeIosAppStore"
 import { tradeRoomSharePath, tradeRoomShareUrl } from "@/lib/tradeRoomShareUrl"
 import { tradeRoomMemberCanShareMedia } from "@/lib/tradeRoomMediaPermissions"
 type Room = TradeRoomRow & {
@@ -5189,34 +5194,6 @@ function CommunityContent() {
                   </span>{" "}
                   to view channels and messages.
                 </p>
-                {!nativeIos && roomParam && inviteLink ? (
-                  <p className="mb-6 max-w-md text-sm text-gray-400">
-                    Have the TradeTraxs app?{" "}
-                    <a
-                      href={inviteLink}
-                      className="text-blue-300 underline-offset-2 hover:underline"
-                    >
-                      Open this invite
-                    </a>
-                    . New here?{" "}
-                    <a
-                      href={nativeIosAppStoreURL()}
-                      className="text-blue-300 underline-offset-2 hover:underline"
-                      rel="noopener noreferrer"
-                      target="_blank"
-                      onClick={() => {
-                        if (isPhoneWebTouchTarget()) {
-                          trackMobileWebAppStoreClick({
-                            surface: "community_room_invite",
-                          })
-                        }
-                      }}
-                    >
-                      Get the iOS app
-                    </a>
-                    .
-                  </p>
-                ) : null}
                 <button
                   type="button"
                   onClick={() => void joinRoom(inviteTargetRoom.id)}
@@ -5224,7 +5201,7 @@ function CommunityContent() {
                     joiningRoomId === inviteTargetRoom.id ||
                     viewerJoinStatus === "pending"
                   }
-                  className="rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-500"
+                  className="tt-v2-btn-primary tt-trade-rooms-v2-join-cta rounded-lg px-6 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {joiningRoomId === inviteTargetRoom.id
                     ? "Joining…"
@@ -5344,11 +5321,11 @@ function CommunityContent() {
                                   )
                                 }
                               }}
-                              className={`mb-1 flex min-h-[40px] w-full items-center rounded-lg border px-3 py-2 text-left text-sm transition ${
+                              className={
                                 selectedSectionId === section.id
-                                  ? "border-blue-400/30 bg-blue-500/20 font-medium text-blue-300"
-                                  : "border-transparent text-gray-300 hover:bg-white/10"
-                              }`}
+                                  ? TRADE_ROOM_V2_SECTION_LIST_ROW_SELECTED_CLASS
+                                  : TRADE_ROOM_V2_SECTION_LIST_ROW_IDLE_CLASS
+                              }
                             >
                               <span className="truncate">{section.name}</span>
                             </button>
@@ -5762,45 +5739,41 @@ function CommunityContent() {
       </TradeRoomV2ModalShell>
 
       {showInviteModal ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => setShowInviteModal(false)}
-          role="presentation"
+        <TradeRoomV2ModalShell
+          open
+          onClose={() => setShowInviteModal(false)}
+          ariaLabel="Invite link"
+          panelClassName="w-[320px] max-w-[320px]"
         >
-          <div
-            className="w-[320px] rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="mb-3 text-lg font-semibold text-blue-300">Invite Link</h2>
+          <h2 className="tt-trade-rooms-v2-modal-title mb-3">Invite Link</h2>
 
-            <input
-              readOnly
-              value={inviteLink}
-              className="mb-3 w-full rounded-lg border border-white/10 bg-white/5 focus:outline-none focus:ring-2 focus:ring-blue-400/40 px-2 py-1 text-xs text-gray-200"
-            />
+          <input
+            readOnly
+            value={inviteLink}
+            className="tt-trade-rooms-v2-modal-field mb-3 text-xs"
+          />
 
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!inviteLink) return
-                  void navigator.clipboard.writeText(inviteLink)
-                }}
-                className="rounded-lg bg-blue-500 px-3 py-1 text-xs text-blue-100 hover:bg-blue-600 disabled:hover:bg-blue-500"
-              >
-                Copy
-              </button>
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                if (!inviteLink) return
+                void navigator.clipboard.writeText(inviteLink)
+              }}
+              className="tt-v2-btn-primary px-3 py-1 text-xs"
+            >
+              Copy
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setShowInviteModal(false)}
-                className="text-xs text-gray-400"
-              >
-                Close
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowInviteModal(false)}
+              className="text-xs text-[color:var(--tt-text-muted)]"
+            >
+              Close
+            </button>
           </div>
-        </div>
+        </TradeRoomV2ModalShell>
       ) : null}
 
       {showManageMembers && canModerateRoom && selectedRoomId ? (
@@ -5903,7 +5876,9 @@ function CommunityContent() {
                                   </p>
                                 ) : null}
                                 {targetIsModerator ? (
-                                  <span className="mt-0.5 inline-flex rounded-full border border-blue-400/40 bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-200">
+                                  <span
+                                    className={`mt-0.5 inline-flex text-[10px] ${TRADE_ROOM_V2_TAG_CHIP_ACTIVE_CLASS}`}
+                                  >
                                     Moderator
                                   </span>
                                 ) : null}
@@ -5981,11 +5956,11 @@ function CommunityContent() {
                                           tag
                                         )
                                       }
-                                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium transition ${
+                                      className={
                                         active
-                                          ? "border-blue-400/50 bg-blue-500/20 text-blue-200"
-                                          : "border-white/10 bg-white/5 text-gray-400 hover:bg-white/10"
-                                      } disabled:opacity-50`}
+                                          ? TRADE_ROOM_V2_TAG_CHIP_ACTIVE_CLASS
+                                          : TRADE_ROOM_V2_TAG_CHIP_INACTIVE_CLASS
+                                      }
                                     >
                                       {tag.name}
                                     </button>
@@ -5999,7 +5974,7 @@ function CommunityContent() {
                     </div>
                   )}
 
-                  <div className="mt-4 border-t border-white/10 pt-4">
+                  <div className="mt-4 border-t border-[color:var(--tt-border)] pt-4">
                     <p className="mb-2 text-sm font-medium text-gray-300">
                       Banned Users
                     </p>
@@ -6021,7 +5996,7 @@ function CommunityContent() {
                           return (
                             <div
                               key={ban.id}
-                              className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2"
+                              className={TRADE_ROOM_V2_MEMBER_ROW_CLASS}
                             >
                               <ProfileAvatarLink
                                 userId={ban.user_id}
@@ -6033,10 +6008,10 @@ function CommunityContent() {
                                 <ProfileUsernameLink
                                   userId={ban.user_id}
                                   username={username}
-                                  className="block truncate text-sm font-medium text-white"
+                                  className="block truncate text-sm font-medium text-[color:var(--tt-text)]"
                                 />
                                 {displayName ? (
-                                  <p className="truncate text-xs text-gray-400">
+                                  <p className="truncate text-xs text-[color:var(--tt-text-muted)]">
                                     {displayName}
                                   </p>
                                 ) : null}
@@ -6051,7 +6026,7 @@ function CommunityContent() {
                                       banId: ban.id,
                                     })
                                   }
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-500/10 px-2 py-1 text-xs text-blue-400 hover:bg-blue-500/20 disabled:opacity-50"
+                                  className="tt-v2-btn-secondary inline-flex shrink-0 items-center gap-1 px-2 py-1 text-xs disabled:opacity-50"
                                 >
                                   {isUnbanning ? (
                                     <>
@@ -6092,8 +6067,8 @@ function CommunityContent() {
                 className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-black/60 p-4 backdrop-blur-sm"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="w-full max-w-[320px] rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-5 shadow-xl">
-                  <p className="mb-4 text-sm text-gray-200">
+                <div className="tt-trade-rooms-v2-modal-panel w-full max-w-[320px] p-5 shadow-xl">
+                  <p className="mb-4 text-sm text-[color:var(--tt-text-secondary)]">
                     {memberActionConfirmCopy(memberActionConfirm)}
                   </p>
                   <div className="flex justify-end gap-3">
@@ -6101,7 +6076,7 @@ function CommunityContent() {
                       type="button"
                       disabled={memberActionBusy}
                       onClick={() => setMemberActionConfirm(null)}
-                      className="text-sm text-gray-400 hover:text-white disabled:opacity-50"
+                      className="text-sm text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)] disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -6112,12 +6087,12 @@ function CommunityContent() {
                       className={
                         memberActionConfirm.kind === "unban" ||
                         memberActionConfirm.kind === "promoteModerator"
-                          ? "inline-flex items-center gap-1.5 rounded-lg border border-blue-400/30 bg-blue-500/20 px-3 py-1.5 text-sm text-blue-100 hover:bg-blue-500/30 disabled:opacity-50"
+                          ? "tt-v2-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm disabled:opacity-50"
                           : memberActionConfirm.kind === "demoteModerator"
-                            ? "inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-gray-100 hover:bg-white/15 disabled:opacity-50"
+                            ? "tt-v2-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm disabled:opacity-50"
                           : memberActionConfirm.kind === "ban"
-                            ? "inline-flex items-center gap-1.5 rounded bg-orange-500/20 px-3 py-1.5 text-sm text-orange-100 hover:bg-orange-500/30 disabled:opacity-50"
-                            : "inline-flex items-center gap-1.5 rounded bg-red-500/20 px-3 py-1.5 text-sm text-red-100 hover:bg-red-500/30 disabled:opacity-50"
+                            ? "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-[color:var(--tt-warning)] hover:bg-[color:color-mix(in_srgb,var(--tt-warning)_12%,transparent)] disabled:opacity-50"
+                            : "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-[color:var(--tt-negative)] hover:bg-[color:color-mix(in_srgb,var(--tt-negative)_12%,transparent)] disabled:opacity-50"
                       }
                     >
                       {memberActionBusy ? (
@@ -6145,139 +6120,135 @@ function CommunityContent() {
       ) : null}
 
       {showRoomSettings && isOwner && selectedRoomId ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => {
-            if (deletingSectionId || deleteSectionConfirm) return
-            setShowRoomSettings(false)
-          }}
-          role="presentation"
+        <TradeRoomV2ModalShell
+          open
+          closeDisabled={deletingSectionId != null || deleteSectionConfirm != null}
+          onClose={() => setShowRoomSettings(false)}
+          ariaLabel="Room settings"
+          panelClassName="relative max-h-[min(85svh,640px)] overflow-y-auto"
         >
-          <div
-            className="relative w-full max-w-[400px] rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-6 text-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <ModalCloseButton
-              onClick={() => {
-                if (deletingSectionId || deleteSectionConfirm) return
-                setShowRoomSettings(false)
-              }}
-              disabled={deletingSectionId != null || deleteSectionConfirm != null}
-              className="absolute right-4 top-4 z-10"
-            />
-            <h2 className="mb-3 pr-12 text-lg font-semibold text-blue-300">Room Settings</h2>
+          <ModalCloseButton
+            onClick={() => {
+              if (deletingSectionId || deleteSectionConfirm) return
+              setShowRoomSettings(false)
+            }}
+            disabled={deletingSectionId != null || deleteSectionConfirm != null}
+            className="absolute right-4 top-4 z-10"
+          />
+          <h2 className="tt-trade-rooms-v2-modal-title mb-3 pr-12">Room Settings</h2>
 
-            <input
-              type="text"
-              value={roomName}
-              onChange={(e) => setRoomName(e.target.value)}
-              className="mb-3 w-full rounded-lg border border-white/10 bg-white/5 focus:outline-none focus:ring-2 focus:ring-blue-400/40 px-3 py-2 text-sm text-white placeholder:text-gray-400"
-              placeholder="Room name"
-            />
+          <input
+            type="text"
+            value={roomName}
+            onChange={(e) => setRoomName(e.target.value)}
+            className="tt-trade-rooms-v2-modal-field mb-3"
+            placeholder="Room name"
+          />
 
-            <div className="mb-3">
-              <p className="mb-1 text-sm font-medium text-gray-300">
-                Trade Room Picture
-              </p>
-              <label className="inline-flex cursor-pointer items-center rounded-md border border-white/10 bg-white/10 px-3 py-2 text-sm font-medium text-gray-200 transition hover:bg-white/15">
-                Choose New Picture
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    e.target.value = ""
-                    roomImageCrop.handleFileSelected(file)
-                  }}
-                />
-              </label>
-            </div>
-
-            <label className="mt-3 flex items-center gap-2 text-sm text-gray-300">
+          <div className="mb-3">
+            <p className="mb-1 text-sm font-medium text-[color:var(--tt-text-secondary)]">
+              Trade Room Picture
+            </p>
+            <label className="tt-v2-btn-secondary inline-flex cursor-pointer items-center px-3 py-2 text-sm font-medium">
+              Choose New Picture
               <input
-                type="checkbox"
-                checked={showOnProfile}
-                onChange={(e) => setShowOnProfile(e.target.checked)}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  roomImageCrop.handleFileSelected(file)
+                }}
               />
-              Show on my profile
             </label>
+          </div>
+
+          <label className="mt-3 flex items-center gap-2 text-sm text-[color:var(--tt-text-secondary)]">
+            <input
+              type="checkbox"
+              checked={showOnProfile}
+              onChange={(e) => setShowOnProfile(e.target.checked)}
+            />
+            Show on my profile
+          </label>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMemberSearchQuery("")
+              setShowManageMembers(true)
+            }}
+            className="tt-v2-btn-secondary mt-3 w-full py-2 text-sm"
+          >
+            Manage Members
+          </button>
+
+          <div className="mt-4 border-t border-[color:var(--tt-border)] pt-4">
+            <p className="mb-2 text-sm font-medium text-[color:var(--tt-text-secondary)]">
+              Pages
+            </p>
+            <div className="mt-4 space-y-2">
+              {sections.map((section) => (
+                <div
+                  key={section.id}
+                  className={`${TRADE_ROOM_V2_MEMBER_ROW_CLASS} justify-between gap-2`}
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm text-[color:var(--tt-text)]">
+                    {section.name}
+                  </span>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={deletingSectionId != null}
+                      onClick={() => openChannelSettings(section)}
+                      className="rounded px-2 py-1 text-xs text-[color:var(--tt-text-secondary)] transition hover:bg-[color:var(--tt-surface-hover)] hover:text-[color:var(--tt-text)] disabled:opacity-50"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingSectionId != null}
+                      onClick={() => void promptDeleteSection(section.id)}
+                      className="rounded px-2 py-1 text-[color:var(--tt-negative)] transition hover:bg-[color:color-mix(in_srgb,var(--tt-negative)_10%,transparent)] disabled:opacity-50"
+                      aria-label={`Delete ${section.name}`}
+                    >
+                      {deletingSectionId === section.id ? "…" : "🗑"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
 
             <button
               type="button"
-              onClick={() => {
-                setMemberSearchQuery("")
-                setShowManageMembers(true)
-              }}
-              className="mt-3 w-full rounded-lg border border-white/10 bg-white/5 py-2 text-sm text-gray-200 hover:bg-white/10"
+              onClick={() => void handleAddSection()}
+              className="tt-v2-btn-secondary mt-3 w-full py-2 text-sm"
             >
-              Manage Members
+              + Add Channel
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleRenameRoom({ closeSettings: true })}
+              className="tt-v2-btn-primary px-4 py-2 text-sm"
+            >
+              Save Changes
             </button>
 
-            <div className="mt-4 border-t border-white/10 pt-4">
-              <p className="mb-2 text-sm font-medium text-gray-300">Pages</p>
-              <div className="mt-4 space-y-2">
-                {sections.map((section) => (
-                  <div
-                    key={section.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 p-2"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-sm text-white">
-                      {section.name}
-                    </span>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={deletingSectionId != null}
-                        onClick={() => openChannelSettings(section)}
-                        className="rounded px-2 py-1 text-xs text-gray-300 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingSectionId != null}
-                        onClick={() => void promptDeleteSection(section.id)}
-                        className="rounded px-2 py-1 text-red-400 transition hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
-                        aria-label={`Delete ${section.name}`}
-                      >
-                        {deletingSectionId === section.id ? "…" : "🗑"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => void handleAddSection()}
-                className="mt-3 w-full rounded-lg bg-blue-500 py-2 text-sm text-white hover:bg-blue-600"
-              >
-                + Add Channel
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleRenameRoom({ closeSettings: true })}
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm text-white hover:bg-blue-600 disabled:hover:bg-blue-500"
-              >
-                Save Changes
-              </button>
-
-              <button
-                type="button"
-                disabled={deletingSectionId != null || deleteSectionConfirm != null}
-                onClick={() => setShowRoomSettings(false)}
-                className="text-sm text-gray-400 hover:text-white disabled:opacity-50"
-              >
-                Close
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={deletingSectionId != null || deleteSectionConfirm != null}
+              onClick={() => setShowRoomSettings(false)}
+              className="text-sm text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)] disabled:opacity-50"
+            >
+              Close
+            </button>
           </div>
-        </div>
+        </TradeRoomV2ModalShell>
       ) : null}
 
       {deleteSectionConfirm ? (
@@ -6290,10 +6261,10 @@ function CommunityContent() {
           role="presentation"
         >
           <div
-            className="w-full max-w-[320px] rounded-xl border border-white/10 bg-card/90 backdrop-blur-md p-5 text-white shadow-xl"
+            className="tt-trade-rooms-v2-modal-panel w-full max-w-[320px] p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="mb-4 text-sm text-gray-200">
+            <p className="mb-4 text-sm text-[color:var(--tt-text-secondary)]">
               This channel contains {deleteSectionConfirm.messageCount} message
               {deleteSectionConfirm.messageCount === 1 ? "" : "s"}.
               <br />
@@ -6306,7 +6277,7 @@ function CommunityContent() {
                 type="button"
                 disabled={deletingSectionId != null}
                 onClick={() => setDeleteSectionConfirm(null)}
-                className="text-sm text-gray-400 hover:text-white disabled:opacity-50"
+                className="text-sm text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -6314,7 +6285,7 @@ function CommunityContent() {
                 type="button"
                 disabled={deletingSectionId != null}
                 onClick={() => void handleDeleteSectionConfirm()}
-                className="inline-flex items-center gap-1.5 rounded bg-red-500/20 px-3 py-1.5 text-sm text-red-100 hover:bg-red-500/30 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-[color:var(--tt-negative)] hover:bg-[color:color-mix(in_srgb,var(--tt-negative)_12%,transparent)] disabled:opacity-50"
               >
                 {deletingSectionId ? (
                   <>
