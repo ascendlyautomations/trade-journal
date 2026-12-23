@@ -5,8 +5,15 @@
  * arbitrary per-heading hues. Enforced via `--tt-*` tokens and shared utilities
  * in `app/web-v2-appearance.css`.
  *
- * Intentional exceptions (not covered here): story/black viewers, achievement
- * rarity, non-P/L status chips, marketing OG gradients, categorical analytics.
+ * Intentional exceptions (not covered here):
+ * - Story / clip / reel viewers (fixed black canvas)
+ * - Achievement rarity tiers
+ * - Marketing and legal pages without `data-tt-appearance`
+ * - Performance share export card capture (`data-tt-share-export`)
+ * - Categorical analytics swatches (`--tt-cat-*`)
+ * - Destructive / danger actions (`--tt-negative`, `--tt-error`)
+ * - Native iOS webview presentation branches in `messagesV2Ui.ts`
+ * - Admin console (out of authenticated appearance scope)
  */
 
 /** Page title, section headings, card titles, subsection headings, standard metrics */

@@ -1,22 +1,21 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, type Dispatch, type SetStateAction } from "react"
+import { type Dispatch, type SetStateAction } from "react"
 import EmptyState from "@/app/components/ui/EmptyState"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import type { TradesPageListItem } from "@/lib/copyTradePresentation"
-import {
-  buildMobileWebTradesChips,
-  type MobileWebTradesChipId,
-} from "@/lib/mobileWebTradesPresentation"
 import { DEFAULT_TRADES_PAGE_ADVANCED_FILTERS } from "@/lib/tradesPageFilters"
 import type { TradesSortKey } from "@/lib/tradesSort"
 import type {
   TradesPageAdvancedFilters,
   TradesResultFilter,
 } from "@/lib/tradesPageFilters"
-import { Search } from "lucide-react"
 import MobileWebNetworkNotice from "@/app/components/mobile/MobileWebNetworkNotice"
+import {
+  MOBILE_WEB_PRIMARY_BUTTON_CLASS,
+  MOBILE_WEB_SECONDARY_BUTTON_CLASS,
+} from "@/lib/mobileWebButtonChrome"
 import MobileWebTradeJournalCard from "./MobileWebTradeJournalCard"
 
 type MobileWebTradesSurfaceProps = {
@@ -114,146 +113,10 @@ export default function MobileWebTradesSurface({
   onRetryLoad,
   retryingLoad = false,
 }: MobileWebTradesSurfaceProps) {
-  const accountLabel = accounts.find((account) => account.value === accountFilter)
-    ?.label
-
-  const chips = useMemo(
-    () =>
-      buildMobileWebTradesChips({
-        search: searchQuery,
-        accountFilter,
-        accountLabel,
-        accountTypeFilter,
-        timeframe,
-        selectedDate,
-        customRangeStart,
-        customRangeEnd,
-        resultFilter,
-        showPublicOnly,
-        sortBy,
-        advancedFilters,
-      }),
-    [
-      accountFilter,
-      accountLabel,
-      accountTypeFilter,
-      customRangeEnd,
-      customRangeStart,
-      advancedFilters,
-      resultFilter,
-      searchQuery,
-      selectedDate,
-      showPublicOnly,
-      sortBy,
-      timeframe,
-    ]
-  )
-
   const items = displayedTradeItems
 
-  function removeChip(id: MobileWebTradesChipId) {
-    switch (id) {
-      case "search":
-        onSearchQueryChange("")
-        break
-      case "account":
-        onAccountChange("all")
-        break
-      case "mode":
-        onAccountTypeChange("all")
-        break
-      case "timeframe":
-        onTimeframeChange("all")
-        onSelectedDateChange("")
-        break
-      case "result":
-        onResultFilterChange("all")
-        break
-      case "public":
-        if (showPublicOnly) onTogglePublicOnly()
-        break
-      case "sort":
-        onSortByChange("newest")
-        break
-      case "session":
-        onAdvancedFiltersChange({
-          ...advancedFilters,
-          sessionFilter: "all",
-        })
-        break
-      case "symbol":
-        onAdvancedFiltersChange({ ...advancedFilters, symbolTicker: "" })
-        break
-      case "setup":
-        onAdvancedFiltersChange({ ...advancedFilters, setupStrategy: "" })
-        break
-      case "hold":
-        onAdvancedFiltersChange({ ...advancedFilters, holdDurationBucket: "" })
-        break
-      case "direction":
-        onAdvancedFiltersChange({
-          ...advancedFilters,
-          directionFilter: "any",
-        })
-        break
-      case "visibility":
-        onAdvancedFiltersChange({
-          ...advancedFilters,
-          visibilityFilter: "any",
-        })
-        break
-      case "pictures":
-        onAdvancedFiltersChange({ ...advancedFilters, pictureOnly: false })
-        break
-      case "clearAdvanced":
-        onAdvancedFiltersChange(DEFAULT_TRADES_PAGE_ADVANCED_FILTERS)
-        break
-      default:
-        break
-    }
-  }
-
   return (
-    <div className="mt-1 flex min-w-0 flex-col space-y-2 lg:hidden">
-      <label className="tt-trades-v2-search-wrap block">
-        <span className="sr-only">Search trades</span>
-        <Search
-          className="tt-trades-v2-search-icon"
-          strokeWidth={2}
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder="Search trades…"
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          className="tt-trades-v2-search-input min-h-11 text-[15px]"
-        />
-      </label>
-
-      {chips.length > 0 ? (
-        <div className="tt-mobile-web-hscroll flex gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {chips.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => removeChip(chip.id)}
-              className="tt-mobile-web-hit-y inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-2.5 py-1.5 text-[12px] text-[color:var(--tt-text)]"
-            >
-              {chip.title}
-              <span aria-hidden className="text-[color:var(--tt-text-tertiary,#a8b3c2)]">
-                ×
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-
+    <div className="flex min-w-0 flex-col gap-1.5 lg:hidden">
       {loadError && hasAnyTrades ? (
         <MobileWebNetworkNotice
           variant="inline"
@@ -311,7 +174,7 @@ export default function MobileWebTradesSurface({
                   onAdvancedFiltersChange(DEFAULT_TRADES_PAGE_ADVANCED_FILTERS)
                   if (showPublicOnly) onTogglePublicOnly()
                 }}
-                className="rounded-[14px] bg-[#0A6E8A] px-4 py-2.5 text-sm font-semibold text-white"
+                className={MOBILE_WEB_PRIMARY_BUTTON_CLASS}
               >
                 Clear Filters
               </button>
@@ -320,20 +183,20 @@ export default function MobileWebTradesSurface({
                 <button
                   type="button"
                   onClick={onOpenQuickInput}
-                  className="rounded-[14px] bg-[#0A6E8A] px-4 py-2.5 text-sm font-semibold text-white"
+                  className={MOBILE_WEB_PRIMARY_BUTTON_CLASS}
                 >
                   Add Trade
                 </button>
                 <button
                   type="button"
                   onClick={onImportCsv}
-                  className="rounded-[14px] border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white"
+                  className={MOBILE_WEB_SECONDARY_BUTTON_CLASS}
                 >
                   Import CSV
                 </button>
                 <Link
                   href="/settings#broker-integrations"
-                  className="rounded-[14px] border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-gray-100"
+                  className={`${MOBILE_WEB_SECONDARY_BUTTON_CLASS} no-underline`}
                 >
                   Connect Broker
                 </Link>
@@ -388,7 +251,7 @@ export default function MobileWebTradesSurface({
           <button
             type="button"
             onClick={onLoadMore}
-            className="min-h-11 rounded-[14px] bg-[#0A6E8A] px-4 text-sm font-semibold text-white"
+            className={MOBILE_WEB_PRIMARY_BUTTON_CLASS}
           >
             Load More
           </button>

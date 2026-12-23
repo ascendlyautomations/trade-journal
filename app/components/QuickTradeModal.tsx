@@ -43,6 +43,7 @@ import {
   QUICK_TRADE_LABEL_CLASS,
   TRADE_ENTRY_V2_ACCOUNT_TRIGGER_CLASS,
   TRADE_ENTRY_V2_PORTAL_MENU_CLASS,
+  TRADE_FIELD_TEXTAREA_CLASS,
   TRADE_OPTIONAL_ATTACHMENT_LABEL_CLASS,
 } from "@/lib/tradeFormUi"
 import {
@@ -1308,8 +1309,8 @@ export default function QuickTradeModal({
                     }}
                     placeholder={`Symbol,Entry Time,Exit Time,Contracts,Points,PnL\nES,2026-07-01 09:35,2026-07-01 09:48,2,18.5,450`}
                     className={cn(
-                      "w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 py-3 font-mono text-sm text-white outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20",
-                      READABLE_PLACEHOLDER_CLASS
+                      TRADE_FIELD_TEXTAREA_CLASS,
+                      "min-h-[6rem] font-mono"
                     )}
                   />
                   <button

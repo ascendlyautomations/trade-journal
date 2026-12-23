@@ -47,9 +47,9 @@ function stateFromSets(
 }
 
 const FOLLOWING_BUTTON_CLASS =
-  "shrink-0 rounded-md bg-white/10 px-3 py-1 text-sm font-medium text-white transition hover:bg-white/20 disabled:opacity-70"
+  "tt-v2-btn-secondary shrink-0 px-3 py-1 text-sm min-h-[var(--tt-control-height)]"
 const PRIMARY_BUTTON_CLASS =
-  "shrink-0 rounded-md bg-blue-500 px-3 py-1 text-sm font-medium text-white transition hover:bg-blue-600 disabled:opacity-70"
+  "tt-v2-btn-primary shrink-0 px-3 py-1 text-sm min-h-[var(--tt-control-height)]"
 
 export default function FollowButton({
   targetUserId,
@@ -229,12 +229,10 @@ export default function FollowButton({
         stopPropagation={stopPropagation}
         align={followMenuAlign}
         menuClassName={followMenuClass}
-        className={
-          profileV2 ? `min-w-0 flex-1 ${className}`.trim() : className
-        }
+        className={profileV2 ? `min-w-0 shrink-0 ${className}`.trim() : className}
         triggerButtonClassName={`${followingClass} gap-1 ${
-          profileV2 ? "w-full justify-center" : ""
-        } ${exploreV2 ? "tt-explore-v2-follow-btn" : ""} ${busy ? MICRO.syncPulse : ""}`}
+          exploreV2 ? "tt-explore-v2-follow-btn" : ""
+        } ${busy ? MICRO.syncPulse : ""}`}
         trigger={
           <span className="inline-flex items-center justify-center gap-1">
             <span>{relationshipLabel}</span>
@@ -280,9 +278,7 @@ export default function FollowButton({
       onClick={handlePrimaryClick}
       disabled={busy}
       aria-busy={busy || undefined}
-      className={`${buttonClass} inline-flex items-center justify-center gap-1.5 ${
-        profileV2 ? "w-full" : ""
-      } ${className} ${busy ? MICRO.syncPulse : ""}`}
+      className={`${buttonClass} inline-flex shrink-0 items-center justify-center gap-1.5 ${className} ${busy ? MICRO.syncPulse : ""}`}
     >
       <span>{label}</span>
       {busy ? (

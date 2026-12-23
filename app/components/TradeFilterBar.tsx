@@ -14,6 +14,7 @@ import {
   SELECT_FILTER_TRIGGER_CLASS,
 } from "@/lib/accountDropdownStyles"
 import { cn } from "@/app/components/ui/cn"
+import { FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS } from "@/lib/filterBarChrome"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import {
   DASHBOARD_ALL_TIMEFRAME_LABEL,
@@ -167,7 +168,6 @@ export default function TradeFilterBar({
         onFilterChange={onAccountChange}
         filterPlaceholder="All Accounts"
         showExternalCreateButton={false}
-        hideManageAccounts={false}
         onPickerOpen={onAccountPickerOpen}
         filterLayout={resolvedAccountPickerLayout}
       />
@@ -264,7 +264,7 @@ export default function TradeFilterBar({
                   className={
                     isTradesVariant
                       ? "tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn w-full md:h-[34px] md:w-auto"
-                      : "w-full rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 md:h-[34px] md:w-auto md:py-0"
+                      : `${FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS} md:py-0`
                   }
                 >
                   {timeframeButtonLabel}
@@ -393,7 +393,7 @@ export default function TradeFilterBar({
                   <button
                     type="button"
                     onClick={() => setTimeframeOpen(true)}
-                    className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition"
+                    className={FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS}
                   >
                     {timeframeButtonLabel}
                   </button>

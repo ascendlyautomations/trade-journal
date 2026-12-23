@@ -12,14 +12,13 @@ import type { GearDraftState } from "./dashboardGearTypes"
 import PlatformDashboardTradesButton from "@/app/components/platform/PlatformDashboardTradesButton"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
-import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
-import { useUserProfile } from "@/lib/useUserProfile"
 import NativeIosDashboardActionBar from "@/app/components/platform/native/NativeIosDashboardActionBar"
 import NativeIosDashboardFilterSheet from "@/app/components/platform/native/NativeIosDashboardFilterSheet"
 import MobileWebDashboardTools from "@/app/components/mobile/dashboard/MobileWebDashboardTools"
 import DashboardV2FilterBar from "./v2/DashboardV2FilterBar"
 import { dashV2LinkAction } from "./v2/dashboardV2Styles"
 import { writeDashboardDestinationAccountFilterSeed } from "@/lib/dashboardDestinationAccountFilterSeed"
+import { FILTER_TOOLBAR_GHOST_BUTTON_CLASS } from "@/lib/filterBarChrome"
 
 export type DashboardFiltersProps = {
   isPro: boolean
@@ -104,8 +103,6 @@ export default function DashboardFilters({
 }: DashboardFiltersProps) {
   const { isNativeIos } = usePlatformPresentation()
   const phoneWebCompactFilters = useMobileWebShellViewport() && !isNativeIos
-  const { user } = useUserProfile()
-  const { count: shellNavUnreadCount } = useSocialNotificationUnreadCount(user?.id)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
 
   if (isNativeIos || phoneWebCompactFilters) {
@@ -130,7 +127,6 @@ export default function DashboardFilters({
               setFilterSheetOpen(true)
             }}
             onAccountPickerOpen={onRequestCopyGroups}
-            shellNavUnreadCount={shellNavUnreadCount}
           />
         </div>
         <div className={DASHBOARD_MOBILE_FILTER_MARGIN_CLASS}>
@@ -278,14 +274,14 @@ export default function DashboardFilters({
             <Link
               href="/withdrawals"
               data-tt-tour-target="dashboardWithdrawals"
-              className="tt-dash-desktop-only h-[34px] shrink-0 rounded-md bg-white/10 px-3 text-sm text-white hover:bg-white/20"
+              className={`tt-dash-desktop-only ${FILTER_TOOLBAR_GHOST_BUTTON_CLASS}`}
             >
               Withdrawals
             </Link>
             <Link
               href="/calendar"
               data-tt-tour-target="dashboardCalendar"
-              className="tt-dash-desktop-only h-[34px] shrink-0 rounded-md bg-white/10 px-3 text-sm text-white hover:bg-white/20"
+              className={`tt-dash-desktop-only ${FILTER_TOOLBAR_GHOST_BUTTON_CLASS}`}
               onClick={() =>
                 writeDashboardDestinationAccountFilterSeed(accountFilter)
               }
@@ -303,7 +299,7 @@ export default function DashboardFilters({
                     : undefined
                 }
                 data-tt-tour-target="dashboardReports"
-                className="tt-dash-desktop-only h-[34px] shrink-0 rounded-md bg-white/10 px-3 text-sm text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white/10"
+                className={`tt-dash-desktop-only ${FILTER_TOOLBAR_GHOST_BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 Reports
               </button>
@@ -333,10 +329,10 @@ export default function DashboardFilters({
               <button
                 type="button"
                 onClick={onTogglePublicOnly}
-                className={`hidden lg:inline-flex h-[34px] items-center shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${
+                className={`hidden lg:inline-flex whitespace-nowrap ${
                   showPublicOnly
-                    ? "tt-dash-selected bg-blue-500 text-white hover:bg-blue-600"
-                    : "bg-white/10 text-white hover:bg-white/20"
+                    ? `tt-dash-selected ${FILTER_TOOLBAR_GHOST_BUTTON_CLASS}`
+                    : FILTER_TOOLBAR_GHOST_BUTTON_CLASS
                 }`}
               >
                 Public Trades

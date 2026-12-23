@@ -10,6 +10,7 @@ import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import { useMobileWebSheetDismiss } from "@/lib/useMobileWebSheetDismiss"
 import { usePhoneWebDialogFocus } from "@/lib/usePhoneWebDialogFocus"
 import { SELECT_FILTER_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
+import { MOBILE_WEB_PRIMARY_BUTTON_CLASS } from "@/lib/mobileWebButtonChrome"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import { DASHBOARD_TF_LABEL_FROM_VALUE } from "@/lib/dashboardTimeframeLabels"
 import type { TradesSortKey } from "@/lib/tradesSort"
@@ -154,7 +155,6 @@ export default function MobileWebTradesFilterSheet({
               onFilterChange={onAccountChange}
               filterPlaceholder="All Accounts"
               showExternalCreateButton={false}
-              hideManageAccounts={false}
             />
             <div className="mt-2">
               <CustomSelect
@@ -179,7 +179,7 @@ export default function MobileWebTradesFilterSheet({
               type="button"
               onClick={() => setTimeframePickerOpen(true)}
               aria-label={`Date, ${timeframeLabel}`}
-              className="inline-flex h-11 w-full items-center justify-between rounded-[14px] border border-white/15 bg-white/10 px-3 text-sm font-medium text-white"
+              className={`${SELECT_FILTER_TRIGGER_CLASS} h-11 w-full rounded-[14px]`}
             >
               <span className="truncate">{timeframeLabel}</span>
               <span className="text-[color:var(--tt-text-tertiary,#a8b3c2)]" aria-hidden>
@@ -207,8 +207,8 @@ export default function MobileWebTradesFilterSheet({
               aria-pressed={showPublicOnly}
               className={`flex h-11 w-full items-center justify-between rounded-[14px] px-3 text-sm font-medium ${
                 showPublicOnly
-                  ? "bg-[#0A6E8A] text-white"
-                  : "bg-white/5 text-[color:var(--tt-text-muted,#c0cad6)]"
+                  ? "tt-v2-btn-primary"
+                  : "tt-v2-btn-secondary border-transparent bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-muted)]"
               }`}
             >
               <span>Public trades only</span>
@@ -222,7 +222,7 @@ export default function MobileWebTradesFilterSheet({
                 onOpenPerformanceShare()
                 onClose()
               }}
-              className="flex h-11 w-full items-center rounded-[14px] bg-white/5 px-3 text-sm font-medium text-[color:var(--tt-text,#f0f3f6)]"
+              className="tt-v2-btn-secondary flex h-11 w-full items-center rounded-[14px] px-3 text-sm font-medium"
             >
               Share performance
             </button>
@@ -231,7 +231,7 @@ export default function MobileWebTradesFilterSheet({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 w-full rounded-[14px] bg-[#0A6E8A] py-3 text-sm font-semibold text-white"
+            className={`${MOBILE_WEB_PRIMARY_BUTTON_CLASS} w-full py-3`}
           >
             Done
           </button>

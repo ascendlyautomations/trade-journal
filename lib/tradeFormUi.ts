@@ -2,7 +2,6 @@ import {
   READABLE_FIELD_LABEL_CLASS,
   READABLE_HELPER_CLASS,
   READABLE_LABEL_CLASS,
-  READABLE_PLACEHOLDER_CLASS,
   READABLE_SECTION_TITLE_CLASS,
 } from "@/lib/readableTextStyles"
 
@@ -25,8 +24,7 @@ const TRADE_ENTRY_V2_FIELD_SURFACE = [
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tt-ring)]",
 ].join(" ")
 
-/** Dark-surface input value + placeholder (legacy readable utilities; canvas remaps in V2). */
-export const TRADE_FIELD_INPUT_TEXT_CLASS = `text-[color:var(--tt-text)] ${READABLE_PLACEHOLDER_CLASS}`
+export const TRADE_FIELD_INPUT_TEXT_CLASS = `text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-placeholder)]`
 
 /**
  * Standard Add Trade text/number control.
@@ -66,7 +64,7 @@ export const TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS =
  * Quick Trade modal field chrome — same readable text/placeholder as Add Trade.
  * Keeps Quick Trade height / focus ring; does not change layout.
  */
-export const QUICK_TRADE_INPUT_CLASS = `h-12 w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 text-base outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20 ${TRADE_FIELD_INPUT_TEXT_CLASS}`
+export const QUICK_TRADE_INPUT_CLASS = `h-12 w-full rounded-lg px-3 text-base ${TRADE_ENTRY_V2_FIELD_SURFACE} ${TRADE_FIELD_INPUT_TEXT_CLASS}`
 
 /** Quick Trade labels — Prop Firm label contrast with slight weight. */
 export const QUICK_TRADE_LABEL_CLASS = `block text-xs font-medium ${READABLE_LABEL_CLASS}`

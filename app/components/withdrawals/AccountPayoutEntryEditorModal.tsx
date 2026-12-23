@@ -9,10 +9,7 @@ import {
   validateAccountPayoutEntryDraft,
 } from "@/lib/accountPayoutEntry"
 import { stripWithdrawalDrawdownNotePrefix } from "@/lib/livePersonalDrawdownNote"
-import {
-  READABLE_FIELD_LABEL_CLASS,
-  READABLE_PRIMARY_CLASS,
-} from "@/lib/readableTextStyles"
+import { READABLE_FIELD_LABEL_CLASS } from "@/lib/readableTextStyles"
 
 export type AccountPayoutEntryEditorModalProps = {
   open: boolean
@@ -101,7 +98,7 @@ export default function AccountPayoutEntryEditorModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className={`rounded-lg px-4 py-2 text-sm ${READABLE_PRIMARY_CLASS} hover:bg-white/10`}
+            className="tt-v2-btn-secondary px-4 py-2 text-sm"
           >
             Cancel
           </button>
@@ -109,7 +106,7 @@ export default function AccountPayoutEntryEditorModal({
             type="button"
             disabled={!canSave}
             onClick={() => onSave(draft)}
-            className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+            className="tt-v2-btn-primary px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
             {busy ? "Saving…" : "Save"}
           </ActionButton>
