@@ -128,6 +128,13 @@ import {
   TRADE_ENTRY_V2_SELECT_TRIGGER_CLASS,
 } from "@/lib/tradeFormUi"
 import {
+  TRADE_FORM_CHIP_BASE,
+  TRADE_FORM_CHIP_DANGER,
+  TRADE_FORM_CHIP_SELECTED,
+  TRADE_FORM_SETTINGS_PANEL_CLASS,
+  TRADE_FORM_SETTINGS_ROW_CLASS,
+} from "@/lib/tradeFormChipStyles"
+import {
   deleteReel,
   fetchTradeReel,
   publishTradeReel,
@@ -2757,7 +2764,7 @@ export default function InputTradeForm({
               </div>
               <div>
                 <p className={fieldLabelClass}>Copied Accounts</p>
-                <div className="mt-1 max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-white/10 bg-black/20 p-2">
+                <div className="mt-1 max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2">
                   {pickerAccounts.filter(
                     (account) => String(account.id) !== copySourceAccountId
                   ).length === 0 ? (
@@ -2775,7 +2782,7 @@ export default function InputTradeForm({
                         return (
                           <label
                             key={id}
-                            className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm text-gray-200 hover:bg-white/5"
+                            className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
                           >
                             <input
                               type="checkbox"
@@ -3156,7 +3163,7 @@ export default function InputTradeForm({
                 <div className="mt-2 space-y-2">
                   {editScreenshotHasImage ? (
                     <div
-                      className="relative max-h-48 overflow-hidden rounded-lg border border-white/10"
+                      className="relative max-h-48 overflow-hidden rounded-lg border border-[color:var(--tt-border)]"
                       onDrop={handleDrop}
                       onDragOver={(e) => e.preventDefault()}
                     >
@@ -3193,11 +3200,7 @@ export default function InputTradeForm({
                         type="button"
                         disabled={screenshotModeBusy || submitting}
                         onClick={() => applyScreenshotDisplayMode("fit")}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
-                          screenshotDisplayMode === "fit"
-                            ? "border-blue-500 bg-blue-500/20 text-white"
-                            : "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10"
-                        }`}
+                        className={`${screenshotDisplayMode === "fit" ? TRADE_FORM_CHIP_SELECTED : TRADE_FORM_CHIP_BASE}`}
                       >
                         Fit
                       </button>
@@ -3205,11 +3208,7 @@ export default function InputTradeForm({
                         type="button"
                         disabled={screenshotModeBusy || submitting}
                         onClick={() => applyScreenshotDisplayMode("fill")}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-40 ${
-                          screenshotDisplayMode === "fill"
-                            ? "border-blue-500 bg-blue-500/20 text-white"
-                            : "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10"
-                        }`}
+                        className={`${screenshotDisplayMode === "fill" ? TRADE_FORM_CHIP_SELECTED : TRADE_FORM_CHIP_BASE}`}
                       >
                         Fill
                       </button>
@@ -3217,7 +3216,7 @@ export default function InputTradeForm({
                         type="button"
                         disabled={screenshotModeBusy || submitting}
                         onClick={() => void handleAdjustExistingScreenshot()}
-                        className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
+                        className={TRADE_FORM_CHIP_BASE}
                       >
                         Adjust
                       </button>
@@ -3232,7 +3231,7 @@ export default function InputTradeForm({
                           tabIndex={25}
                           disabled={screenshotModeBusy || submitting}
                           onClick={handleClickUpload}
-                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-40"
+                          className={TRADE_FORM_CHIP_BASE}
                         >
                           Replace image
                         </button>
@@ -3240,7 +3239,7 @@ export default function InputTradeForm({
                           type="button"
                           disabled={screenshotModeBusy || submitting}
                           onClick={handleRemoveScreenshot}
-                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-white/10 disabled:opacity-40"
+                          className={TRADE_FORM_CHIP_DANGER}
                         >
                           Remove
                         </button>
@@ -3538,20 +3537,20 @@ export default function InputTradeForm({
         <button
           type="button"
           onClick={() => setShowSettings(false)}
-          className="w-full rounded-lg bg-blue-500 py-2 font-semibold text-white transition hover:bg-blue-600"
+          className="tt-v2-btn-primary w-full py-2 font-semibold"
         >
           Done
         </button>
       }
     >
-      <div className="rounded-lg border border-white/10 bg-white/5 p-3 space-y-2">
-          <p className="text-sm font-medium text-white">Accounts</p>
-          <p className="text-xs text-gray-400">
+      <div className={TRADE_FORM_SETTINGS_PANEL_CLASS}>
+          <p className="text-sm font-medium text-[color:var(--tt-text)]">Accounts</p>
+          <p className="text-xs text-[color:var(--tt-text-muted)]">
             Inactive accounts stay linked to trades but are hidden from the
             account picker.
           </p>
           {accounts.length === 0 ? (
-            <p className="text-sm text-gray-400">No accounts yet.</p>
+            <p className="text-sm text-[color:var(--tt-text-muted)]">No accounts yet.</p>
           ) : (
             <>
               {visibleAccountsInSettings.map((account) => {
@@ -3564,18 +3563,18 @@ export default function InputTradeForm({
                 return (
                   <div
                     key={String(account.id)}
-                    className="relative rounded-lg border border-white/10 bg-white/[0.03] p-3"
+                    className={TRADE_FORM_SETTINGS_ROW_CLASS}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <span className="block truncate text-sm text-white">
+                        <span className="block truncate text-sm text-[color:var(--tt-text)]">
                           {title || "—"}
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-gray-400">
+                        <span className="mt-0.5 block truncate text-xs text-[color:var(--tt-text-muted)]">
                           · ID: {accountIdLabel}
                         </span>
                         {account.note?.trim() ? (
-                          <p className="mt-1 truncate text-xs text-gray-400">
+                          <p className="mt-1 truncate text-xs text-[color:var(--tt-text-muted)]">
                             {account.note.trim()}
                           </p>
                         ) : null}
@@ -3587,8 +3586,8 @@ export default function InputTradeForm({
                           onClick={() => void toggleAccount(account)}
                           className={`rounded px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50 ${
                             account.is_active !== false
-                              ? "bg-green-500/20 text-green-300"
-                              : "bg-red-500/20 text-red-300"
+                              ? "bg-[color:var(--tt-positive-soft)] text-[color:var(--tt-positive)]"
+                              : "bg-[color:var(--tt-negative-soft)] text-[color:var(--tt-negative)]"
                           }`}
                         >
                           {account.is_active !== false ? "Active" : "Inactive"}
@@ -3601,7 +3600,7 @@ export default function InputTradeForm({
                             type="button"
                             aria-label="Account options"
                             onClick={() => toggleMenu(String(account.id))}
-                            className="rounded px-1.5 py-0.5 text-lg leading-none text-gray-400 hover:bg-white/10 hover:text-white"
+                            className="rounded px-1.5 py-0.5 text-lg leading-none text-[color:var(--tt-text-muted)] hover:bg-[color:var(--tt-surface-hover)] hover:text-[color:var(--tt-text)]"
                           >
                             ⋯
                           </button>
@@ -3621,7 +3620,7 @@ export default function InputTradeForm({
                     </div>
                     {editingAccount &&
                     String(editingAccount.id) === String(account.id) ? (
-                      <div className="mt-3 space-y-2 rounded border border-white/10 bg-white/[0.04] p-3">
+                      <div className="mt-3 space-y-2 rounded border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-3">
                         <input
                           value={editingAccount.note ?? ""}
                           onChange={(e) =>
@@ -3631,7 +3630,7 @@ export default function InputTradeForm({
                             })
                           }
                           placeholder="Note (e.g. blown, passed...)"
-                          className="w-full rounded border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white placeholder:text-gray-400"
+                          className="w-full rounded border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-2 py-1.5 text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-placeholder)]"
                         />
                         <div className="flex flex-wrap items-center gap-3">
                           <button
@@ -3724,7 +3723,7 @@ export default function InputTradeForm({
           overlayClassName="z-[10050] bg-black/70 py-3 backdrop-blur-sm md:py-4"
           backdropClassName="bg-transparent"
           panelClassName="tt-scroll-modal-panel tt-trade-entry-v2-modal !h-[min(92dvh,calc(100dvh-1.5rem))] !max-h-[min(92dvh,calc(100dvh-1.5rem))] !w-[min(95vw,90rem)] !max-w-[95vw] rounded-xl max-lg:!h-[min(94dvh,calc(100dvh-env(safe-area-inset-top)-0.5rem))] max-lg:!max-h-[min(94dvh,calc(100dvh-env(safe-area-inset-top)-0.5rem))] max-lg:!w-full max-lg:!max-w-full max-lg:rounded-b-none max-lg:rounded-t-[20px]"
-          headerClassName="border-white/10 px-4 py-3 md:px-6 lg:px-7 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-[color:var(--tt-surface-raised,#0f1419)]"
+          headerClassName="border-[color:var(--tt-border)] px-4 py-3 md:px-6 lg:px-7 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-[color:var(--tt-surface-raised)]"
           bodyClassName="px-4 pt-3 pb-4 md:px-6 md:pt-4 md:pb-5 lg:px-7 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-lg:overscroll-contain"
           header={
             <div className="flex items-center justify-between gap-4">

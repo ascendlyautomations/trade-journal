@@ -14,7 +14,10 @@ import {
   SELECT_FILTER_TRIGGER_CLASS,
 } from "@/lib/accountDropdownStyles"
 import { cn } from "@/app/components/ui/cn"
-import { FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS } from "@/lib/filterBarChrome"
+import {
+  FILTER_BAR_LEGACY_SHELL_CLASS,
+  FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS,
+} from "@/lib/filterBarChrome"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import {
   DASHBOARD_ALL_TIMEFRAME_LABEL,
@@ -202,7 +205,7 @@ export default function TradeFilterBar({
             className={`relative z-50 flex max-w-full overflow-visible w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:px-4 md:py-3 ${
               isTradesVariant
                 ? `tt-trades-v2-filter-bar px-2 py-3${trailingEnd ? " md:pr-[9.5rem]" : ""}`
-                : "rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md"
+                : `${FILTER_BAR_LEGACY_SHELL_CLASS} flex flex-wrap items-center justify-center gap-2`
             }`}
           >
             {isTradesVariant && trailingEnd ? (
@@ -283,8 +286,8 @@ export default function TradeFilterBar({
               : {})}
             className={
               mobileThreeRowLayout
-                ? `relative z-50 flex w-full max-w-full flex-col items-stretch gap-2 overflow-visible rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md ${DASHBOARD_MOBILE_FILTER_SHELL_CLASS} md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-3 md:px-4 md:py-3 lg:flex-nowrap`
-                : `relative z-50 flex max-w-full overflow-visible rounded-xl border border-white/10 bg-white/5 px-3 py-2 backdrop-blur-md md:gap-3 md:px-4 md:py-3 flex-wrap items-center justify-center gap-2 lg:flex-nowrap`
+                ? `flex w-full max-w-full flex-col items-stretch gap-2 ${FILTER_BAR_LEGACY_SHELL_CLASS} ${DASHBOARD_MOBILE_FILTER_SHELL_CLASS} md:flex-row md:flex-wrap md:items-center md:justify-center lg:flex-nowrap`
+                : `${FILTER_BAR_LEGACY_SHELL_CLASS} flex max-w-full flex-wrap items-center justify-center gap-2 lg:flex-nowrap`
             }
           >
             {renderLeading()}

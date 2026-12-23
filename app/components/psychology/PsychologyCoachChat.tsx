@@ -203,7 +203,7 @@ export default function PsychologyCoachChat({
       ? `tt-psych-coach-v2-card tt-psych-coach-v2-chat-shell${
           layout === "workspace" ? " tt-psych-coach-v2-chat-shell--workspace" : ""
         }${hasThread ? " tt-psych-coach-v2-chat-shell--thread" : ""}`
-      : "tt-psych-coach flex min-h-[60vh] flex-col rounded-xl border border-white/10 bg-white/5"
+      : "tt-psych-coach flex min-h-[60vh] flex-col rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)]"
 
   return (
     <div className={shellClass} data-testid="psychologyCoach.view">

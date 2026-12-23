@@ -30,8 +30,46 @@ export type GettingStartedChecklistProps = {
   /** Dashboard empty-state: show Welcome headline above Getting Started. */
   showWelcomeHeading?: boolean
   /** Tighter card for zero-trade dashboard (collapsible header + slim progress). */
-  variant?: "default" | "compact"
+  variant?: "default" | "compact" | "dropdown"
   className?: string
+}
+
+function ChecklistCheckbox({
+  complete,
+  dropdown,
+}: {
+  complete: boolean
+  dropdown: boolean
+}) {
+  if (!dropdown) {
+    return (
+      <span className="mt-0.5 shrink-0 text-base leading-none" aria-hidden>
+        {complete ? "☑" : "☐"}
+      </span>
+    )
+  }
+  return (
+    <span
+      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+        complete
+          ? "border-[color:var(--tt-accent)] bg-[color:var(--tt-accent)] text-[color:var(--tt-on-accent)]"
+          : "border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]"
+      }`}
+      aria-hidden
+    >
+      {complete ? (
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path
+            d="M2 5.2 3.9 7 8 3"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : null}
+    </span>
+  )
 }
 
 function ChecklistItemRow({
@@ -39,25 +77,31 @@ function ChecklistItemRow({
   profileId,
   firstPrivateTradeId,
   onOpenPopularRooms,
+  dropdown = false,
 }: {
   item: GettingStartedProgress["items"][number]
   profileId?: string
   firstPrivateTradeId?: string | null
   onOpenPopularRooms: () => void
+  dropdown?: boolean
 }) {
   const help = <HelpHint body={GETTING_STARTED_ITEM_HELP[item.id].body} />
 
+  const rowInteractiveClass = dropdown
+    ? "min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:bg-[color:var(--tt-surface-hover)]"
+    : "-mx-2 min-w-0 flex-1 rounded-lg px-2 py-1 text-left transition hover:bg-[color:var(--tt-surface-hover)]"
+
   const labelRow = (
     <span
-      className={`flex min-w-0 flex-1 items-start gap-2.5 text-sm ${
+      className={`flex min-w-0 flex-1 items-center gap-2.5 text-sm ${
         item.complete
           ? "text-[var(--tt-text-tertiary)]"
-          : "text-[var(--tt-text-muted)]"
+          : dropdown
+            ? "text-[color:var(--tt-text-secondary)]"
+            : "text-[var(--tt-text-muted)]"
       }`}
     >
-      <span className="mt-0.5 shrink-0 text-base leading-none" aria-hidden>
-        {item.complete ? "☑" : "☐"}
-      </span>
+      <ChecklistCheckbox complete={item.complete} dropdown={dropdown} />
       <span
         className={
           item.complete
@@ -70,9 +114,13 @@ function ChecklistItemRow({
     </span>
   )
 
+  const liClass = dropdown
+    ? "flex items-center gap-1 py-0.5"
+    : "flex items-center gap-2"
+
   if (item.complete) {
     return (
-      <li className="flex items-center gap-2">
+      <li className={liClass}>
         {labelRow}
         {help}
       </li>
@@ -81,11 +129,11 @@ function ChecklistItemRow({
 
   if (item.id === "room") {
     return (
-      <li className="flex items-center gap-2">
+      <li className={liClass}>
         <button
           type="button"
           onClick={onOpenPopularRooms}
-          className="-mx-2 min-w-0 flex-1 rounded-lg px-2 py-1 text-left transition hover:bg-white/5"
+          className={rowInteractiveClass}
         >
           {labelRow}
         </button>
@@ -96,16 +144,13 @@ function ChecklistItemRow({
 
   const href = gettingStartedItemHref(item.id, { profileId, firstPrivateTradeId })
   return (
-    <li className="flex items-center gap-2">
+    <li className={liClass}>
       {href ? (
-        <Link
-          href={href}
-          className="-mx-2 min-w-0 flex-1 rounded-lg px-2 py-1 transition hover:bg-white/5"
-        >
+        <Link href={href} className={rowInteractiveClass}>
           {labelRow}
         </Link>
       ) : (
-        <div className="min-w-0 flex-1">{labelRow}</div>
+        <div className="min-w-0 flex-1 px-2 py-1.5">{labelRow}</div>
       )}
       {help}
     </li>
@@ -126,6 +171,7 @@ export default function GettingStartedChecklist({
   className = "",
 }: GettingStartedChecklistProps) {
   const compact = variant === "compact"
+  const dropdown = variant === "dropdown"
   const { items, completedCount, totalCount } = progress
   const progressPct =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
@@ -169,11 +215,15 @@ export default function GettingStartedChecklist({
     ? className
     : compact
       ? `rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md lg:p-4 ${className}`
-      : `rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-md lg:p-8 ${className}`
+      : dropdown
+        ? className
+        : `rounded-xl border border-white/10 bg-white/5 p-6 backdrop-blur-md lg:p-8 ${className}`
 
   const progressBar = (
     <div
-      className={`overflow-hidden rounded-full bg-[var(--tt-surface-raised)] ${compact ? "mt-2.5 h-1.5" : "mt-4 h-2"}`}
+      className={`overflow-hidden rounded-full bg-[var(--tt-surface-raised)] ${
+        dropdown ? "mt-3 h-1.5" : compact ? "mt-2.5 h-1.5" : "mt-4 h-2"
+      }`}
       role="progressbar"
       aria-valuenow={completedCount}
       aria-valuemin={0}
@@ -191,14 +241,22 @@ export default function GettingStartedChecklist({
     <div className="flex w-full items-center justify-between gap-3">
       <h3
         className={
-          compact
-            ? "text-sm font-semibold text-white lg:text-base"
-            : "text-lg font-semibold text-white"
+          dropdown
+            ? "text-sm font-semibold text-[color:var(--tt-text)]"
+            : compact
+              ? "text-sm font-semibold text-white lg:text-base"
+              : "text-lg font-semibold text-white"
         }
       >
         Getting started
       </h3>
-      <p className="text-xs font-medium tabular-nums text-gray-300 lg:text-sm">
+      <p
+        className={
+          dropdown
+            ? "text-xs font-medium tabular-nums text-[color:var(--tt-text-muted)]"
+            : "text-xs font-medium tabular-nums text-gray-300 lg:text-sm"
+        }
+      >
         {completedCount}/{totalCount}
       </p>
     </div>
@@ -252,7 +310,15 @@ export default function GettingStartedChecklist({
           <>
             {progressBar}
 
-            <ul className={compact ? "mt-3 space-y-1.5" : "mt-5 space-y-3"}>
+            <ul
+              className={
+                dropdown
+                  ? "mt-3 space-y-0.5"
+                  : compact
+                    ? "mt-3 space-y-1.5"
+                    : "mt-5 space-y-3"
+              }
+            >
               {items.map((item) => (
                 <ChecklistItemRow
                   key={item.id}
@@ -260,6 +326,7 @@ export default function GettingStartedChecklist({
                   profileId={profileId}
                   firstPrivateTradeId={firstPrivateTradeId}
                   onOpenPopularRooms={() => setPopularRoomsOpen(true)}
+                  dropdown={dropdown}
                 />
               ))}
             </ul>

@@ -95,6 +95,10 @@ import {
   OVERLAY_SECTION_LABEL_CLASS,
 } from "@/lib/webAppearance/overlayPresentation"
 import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY } from "@/lib/uiPrimitiveStyles"
+import {
+  OVERLAY_DATE_FIELD_CLASS,
+  OVERLAY_PANEL_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
 
 const ACHIEVEMENT_LEGACY_LABEL = `${OVERLAY_SECTION_LABEL_CLASS} text-xs`
 const ACHIEVEMENT_LEGACY_FIELD = `mt-1.5 h-11 ${AUTH_MODAL_FIELD_INPUT_CLASS}`
@@ -979,7 +983,7 @@ export default function AchievementUploadModal({
               className={
                 onCreatePage
                   ? "mt-1.5 h-[var(--tt-control-height)] rounded-[var(--tt-radius-md)] border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)]"
-                  : "mt-1.5 rounded-lg border-white/15 bg-[#0a1329]"
+                  : `mt-1.5 ${OVERLAY_DATE_FIELD_CLASS}`
               }
               value={form.achieved_at}
               onChange={(e) =>
@@ -1027,7 +1031,7 @@ export default function AchievementUploadModal({
                   className={
                     onCreatePage
                       ? "mt-2 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)]"
-                      : "mt-2 rounded-md border border-white/10"
+                      : "mt-2 rounded-md border border-[color:var(--tt-border)]"
                   }
                   logContext="achievement-upload-preview"
                 />
@@ -1037,7 +1041,7 @@ export default function AchievementUploadModal({
                     src={form.image_url}
                     preset={CONTENT_IMAGE_DISPLAY_PRESET}
                     alt="Current achievement image"
-                    className="rounded-md border border-white/10"
+                    className="rounded-md border border-[color:var(--tt-border)]"
                     logContext="achievement-upload-existing"
                   />
                   <button
@@ -1197,13 +1201,13 @@ export default function AchievementUploadModal({
       overlayClassName="z-[150] bg-black/75 backdrop-blur-md"
       backdropClassName="bg-transparent"
       panelClassName={`max-w-3xl ${AUTH_MODAL_PANEL_BASE_CLASS} shadow-2xl`}
-      headerClassName="border-white/10 px-4 pb-3 pt-4 sm:px-6"
+      headerClassName="border-[color:var(--tt-border)] px-4 pb-3 pt-4 sm:px-6"
       bodyClassName="px-4 sm:px-6"
-      footerClassName="border-white/10 px-4 py-4 sm:px-6"
+      footerClassName="border-[color:var(--tt-border)] px-4 py-4 sm:px-6"
       header={
         <>
-          <h2 className="text-xl font-semibold tracking-tight text-white">{heading}</h2>
-          <p className="mt-0.5 text-sm text-slate-300">{subheading}</p>
+          <h2 className={OVERLAY_PANEL_TITLE_CLASS}>{heading}</h2>
+          <p className="mt-0.5 text-sm text-[color:var(--tt-text-secondary)]">{subheading}</p>
         </>
       }
       footer={
@@ -1212,7 +1216,7 @@ export default function AchievementUploadModal({
             type="button"
             disabled={busy}
             onClick={handleClose}
-            className="h-10 rounded-lg border border-white/20 bg-white/5 px-4 text-sm font-medium text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+            className={`h-10 px-4 text-sm font-medium ${UI_BUTTON_SECONDARY}`}
           >
             Cancel
           </button>
@@ -1220,7 +1224,7 @@ export default function AchievementUploadModal({
             type="button"
             disabled={busy}
             onClick={() => void saveAchievement()}
-            className="h-10 rounded-lg bg-blue-500 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-blue-500"
+            className={`h-10 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${UI_BUTTON_PRIMARY}`}
           >
             {submitLabel}
           </button>

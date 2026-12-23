@@ -219,7 +219,7 @@ export default function DmStyleComposer({
 
   const shellClassName = messagesV2Chrome
     ? `relative mt-auto shrink-0 overflow-visible border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] ${shellPaddingClass} tt-messages-v2-composer-shell`
-    : `relative mt-auto shrink-0 overflow-visible border-t border-white/10 bg-[#0B1220] ${shellPaddingClass} md:bg-[#020617]`
+    : `relative mt-auto shrink-0 overflow-visible border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] ${shellPaddingClass}`
 
   return (
     <div
@@ -271,8 +271,8 @@ export default function DmStyleComposer({
             onClick={() => void handleVoiceSend()}
             className={
               messagesV2Chrome
-                ? "shrink-0 rounded-md bg-[color:var(--tt-accent)] px-3 py-2 text-sm font-medium text-[color:var(--tt-on-accent)] hover:brightness-105"
-                : "shrink-0 rounded bg-blue-500 px-3 py-2 text-sm font-medium text-white hover:bg-blue-600"
+                ? "shrink-0 rounded-md bg-[color:var(--tt-accent)] px-3 py-2 text-sm font-medium text-[color:var(--tt-on-accent)] hover:bg-[color:var(--tt-accent-hover)]"
+                : "tt-v2-btn-primary shrink-0 px-3 py-2 text-sm"
             }
           >
             Send
@@ -363,7 +363,7 @@ export default function DmStyleComposer({
               aria-label="Share photo or trade"
               title="Share photo or trade"
               onClick={() => setMobileAttachOpen(true)}
-              className={`flex h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-blue-500 text-white shadow-md transition active:scale-95 lg:hidden hover:bg-blue-600${
+              className={`tt-v2-btn-primary flex h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full shadow-md transition active:scale-95 lg:hidden${
                 mobileWebPresentation ? " max-lg:h-11 max-lg:w-11 max-lg:min-h-11 max-lg:min-w-11" : ""
               }`}
             >
@@ -420,7 +420,7 @@ export default function DmStyleComposer({
               aria-label="Send message"
               onClick={onSend}
               disabled={sendDisabled || !canSendText}
-              className="tt-messages-v2-composer-send flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] bg-[color:var(--tt-accent)] text-[color:var(--tt-on-accent)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
+              className="tt-messages-v2-composer-send flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] bg-[color:var(--tt-accent)] text-[color:var(--tt-on-accent)] transition hover:bg-[color:var(--tt-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <SendHorizontal className="h-4 w-4" aria-hidden />
             </button>
@@ -429,7 +429,7 @@ export default function DmStyleComposer({
               type="button"
               onClick={onSend}
               disabled={sendDisabled}
-              className={`shrink-0 whitespace-nowrap rounded bg-blue-500 px-3 py-2 text-sm hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50${
+              className={`tt-v2-btn-primary shrink-0 whitespace-nowrap px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50${
                 mobileWebPresentation
                   ? " max-lg:min-h-11 max-lg:rounded-[var(--tt-radius-md)] max-lg:px-4 max-lg:text-[15px] max-lg:font-semibold"
                   : ""
@@ -456,13 +456,13 @@ export default function DmStyleComposer({
             className="tt-pres-overlay-sheet absolute bottom-0 left-0 right-0 rounded-t-[var(--tt-radius-xl)] border-t border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 pb-[max(1rem,var(--safe-area-bottom))] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[color:var(--tt-border-strong)]" />
             <div className="space-y-1">
               <button
                 type="button"
                 disabled={imageDisabled}
                 onClick={openPhotoPicker}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span aria-hidden>📷</span>
                 <span>Send Photo</span>
@@ -472,7 +472,7 @@ export default function DmStyleComposer({
                   type="button"
                   disabled={tradeDisabled}
                   onClick={openTradePicker}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span aria-hidden>📊</span>
                   <span>Send Trade</span>
@@ -487,7 +487,7 @@ export default function DmStyleComposer({
                       if (started) setMobileAttachOpen(false)
                     })
                   }}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-[color:var(--tt-text)] hover:bg-[color:var(--tt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span aria-hidden>🎤</span>
                   <span>Voice Message</span>
@@ -497,7 +497,7 @@ export default function DmStyleComposer({
             <button
               type="button"
               onClick={() => setMobileAttachOpen(false)}
-              className="mt-3 w-full rounded-lg py-2.5 text-sm text-gray-400 hover:text-white"
+              className="mt-3 w-full rounded-lg py-2.5 text-sm text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)]"
             >
               Cancel
             </button>

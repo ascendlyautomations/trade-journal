@@ -289,7 +289,6 @@ export default function PostSetupImportModal({ open, onComplete }: Props) {
             onSelect={setSelectedAccount}
             onOpenCreate={() => setShowCreateModal(true)}
             disableCreate={!canCreateMoreAccounts}
-            hideManageAccounts
           />
           {!selectedAccount ? (
             <p className="mt-2 text-sm text-amber-200/90">
@@ -322,7 +321,7 @@ export default function PostSetupImportModal({ open, onComplete }: Props) {
             <button
               type="button"
               onClick={() => void handleSkip()}
-              className="rounded-xl border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-gray-200 transition hover:bg-white/10"
+              className="tt-v2-btn-secondary px-6 py-3 text-sm font-semibold"
             >
               Skip for now
             </button>

@@ -241,7 +241,7 @@ export default function FollowRequestsPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleApprove(request.id)}
-                  className="rounded-md bg-blue-500 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-blue-600 disabled:opacity-50"
+                  className="tt-v2-btn-primary px-3 py-1.5 text-sm disabled:opacity-50"
                 >
                   Approve
                 </button>
@@ -249,7 +249,7 @@ export default function FollowRequestsPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleDecline(request.id)}
-                  className="rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
+                  className="tt-v2-btn-secondary px-3 py-1.5 text-sm disabled:opacity-50"
                 >
                   Decline
                 </button>
