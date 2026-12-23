@@ -7,6 +7,15 @@ import { CircleDashed, SquarePen, Video, Zap } from "lucide-react"
 import Button from "@/app/components/ui/Button"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import { useMobileWebSheetDismiss } from "@/lib/useMobileWebSheetDismiss"
+import {
+  OVERLAY_BACKDROP_SCRIM_CLASS,
+  OVERLAY_SHEET_BACKDROP_CLASS,
+  OVERLAY_SHEET_HANDLE_CLASS,
+  OVERLAY_SHEET_HEADER_BORDER,
+  OVERLAY_SHEET_PANEL_CLASS,
+  OVERLAY_SHEET_TITLE_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_SECONDARY } from "@/lib/uiPrimitiveStyles"
 
 type CreateMenuEntry = {
   id: string
@@ -236,28 +245,23 @@ export default function ProfileCreateMenu({
   const sheet = open && isMobile && mounted
     ? createPortal(
         <div
-          className="fixed inset-0 z-[10050] md:hidden"
+          className={`${OVERLAY_SHEET_BACKDROP_CLASS} md:hidden`}
           role="presentation"
           onClick={close}
         >
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            aria-hidden
-          />
+          <div className={OVERLAY_BACKDROP_SCRIM_CLASS} aria-hidden />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Create content"
-            className="absolute inset-x-0 bottom-0 rounded-t-2xl border border-white/10 bg-[#0b1f3a] shadow-2xl shadow-black/50"
+            className={`${OVERLAY_SHEET_PANEL_CLASS} absolute inset-x-0 bottom-0`}
             onClick={(e) => e.stopPropagation()}
           >
             <div {...sheetDismiss}>
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="h-1 w-10 rounded-full bg-white/20" aria-hidden />
-            </div>
-            <div className="border-b border-white/10 px-4 pb-3">
-              <h2 className="text-base font-semibold text-white">Create</h2>
-              <p className="mt-0.5 text-xs text-gray-400">
+            <div className={OVERLAY_SHEET_HANDLE_CLASS} aria-hidden />
+            <div className={`${OVERLAY_SHEET_HEADER_BORDER} flex-col items-start gap-0.5 px-4 py-3`}>
+              <h2 className={OVERLAY_SHEET_TITLE_CLASS}>Create</h2>
+              <p className="mt-0.5 text-xs text-[color:var(--tt-text-secondary)]">
                 Share content with your followers
               </p>
             </div>
@@ -268,11 +272,11 @@ export default function ProfileCreateMenu({
               touch
               profileV2={profileV2}
             />
-            <div className="border-t border-white/10 p-3">
+            <div className="border-t border-[color:var(--tt-border)] p-3">
               <button
                 type="button"
                 onClick={close}
-                className="min-h-11 w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-gray-200 transition hover:bg-white/10"
+                className={`${UI_BUTTON_SECONDARY} min-h-11 w-full px-4 py-2.5 text-sm font-medium`}
               >
                 Cancel
               </button>
@@ -300,7 +304,7 @@ export default function ProfileCreateMenu({
           className={
             profileV2
               ? "tt-profile-v2-create-menu absolute right-0 top-full z-50 mt-2 w-56"
-              : "absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#0b1f3a] shadow-xl shadow-black/40"
+              : "tt-pres-overlay-popover absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-[var(--tt-shadow-elevated)]"
           }
         >
           <div

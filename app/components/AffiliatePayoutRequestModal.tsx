@@ -135,7 +135,7 @@ export default function AffiliatePayoutRequestModal({
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
                 disabled={busy}
-                className="w-full rounded-lg border border-white/15 bg-[#0f172a]/80 py-2 pl-7 pr-3 font-mono text-sm text-white placeholder:text-gray-400 focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50"
+                className="tt-pres-overlay-field w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)] py-2 pl-7 pr-3 font-mono text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)] focus:border-[color:var(--tt-accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--tt-ring)] disabled:opacity-50"
                 placeholder={max >= min && min > 0 ? `${min.toFixed(2)} – ${max.toFixed(2)}` : "0.00"}
               />
             </div>

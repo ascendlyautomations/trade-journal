@@ -43,11 +43,13 @@ import {
   settingsTabForTourTarget,
 } from "./settingsTourTab"
 import { prepareTourNavForTarget } from "./navMenuBridge"
+import { effectiveTourTarget } from "./stepTarget"
 import {
   notifyTourOnboardingEnded,
   setTourActive,
   setTourInviteOpen,
 } from "./tourOnboardingGate"
+import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 
 type ContextualTourContextValue = {
   phase: ContextualTourPhase
@@ -99,7 +101,10 @@ function spotlightTargetForStep(
   if (role === "sectionContinue" || role === "finish" || role === "tradingRulesPrompt") {
     return null
   }
-  return step.target ?? null
+  if (role === "narration" && !step.target && !step.mobileTarget) {
+    return null
+  }
+  return effectiveTourTarget(step) ?? null
 }
 
 type ProviderProps = {
@@ -119,6 +124,9 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
   const [hasPresentedStep, setHasPresentedStep] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
   const previousFrameRef = useRef<TourRect | null>(null)
+  const pendingTradingRulesConfigureRef = useRef(false)
+  const { progress: gettingStartedProgress, signalsReady: gettingStartedReady } =
+    useGettingStartedProgress()
   const resolveStartedAtRef = useRef<number | null>(null)
   const scrollIssuedForStepRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -182,7 +190,7 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
     (step: ContextualTourStep) => {
       if (!userId) return
       if (stepRole(step) === "sectionContinue") return
-      const targetId = step.target
+      const targetId = effectiveTourTarget(step)
       if (targetId) prepareTourNavForTarget(targetId)
       if (!pathnameMatchesTourStep(pathname, step, userId)) {
         router.push(routeForTourStep(step, userId))
@@ -273,12 +281,20 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
 
   const completeTradingRulesPrompt = useCallback(
     (configureNow: boolean) => {
-      if (configureNow) {
-        router.push("/settings#trading-analytics")
+      pendingTradingRulesConfigureRef.current = configureNow
+      const finishIndex = definition.steps.findIndex(
+        (s) => stepRole(s) === "finish"
+      )
+      if (finishIndex < 0) {
+        if (configureNow) {
+          router.push("/settings#trading-analytics")
+        }
+        endTour(true)
+        return
       }
-      endTour(true)
+      startMeasuringStep(finishIndex)
     },
-    [endTour, router]
+    [definition.steps, endTour, router, startMeasuringStep]
   )
 
   const advance = useCallback(() => {
@@ -293,12 +309,17 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
   const next = useCallback(() => {
     const step = definition.steps[stepIndex]
     if (!step) return
+    if (stepRole(step) === "tradingRulesPrompt") return
     if (stepRole(step) === "finish") {
-      finish()
+      if (pendingTradingRulesConfigureRef.current) {
+        router.push("/settings#trading-analytics")
+      }
+      pendingTradingRulesConfigureRef.current = false
+      endTour(true)
       return
     }
     advance()
-  }, [advance, definition.steps, finish, stepIndex])
+  }, [advance, definition.steps, endTour, router, stepIndex])
 
   const back = useCallback(() => {
     const prevIndex = Math.max(0, stepIndex - 1)
@@ -357,7 +378,20 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
       return
     }
 
-    prepareTourNavForTarget(targetId!)
+    if (targetId) prepareTourNavForTarget(targetId)
+
+    const gettingStartedComplete =
+      gettingStartedReady && gettingStartedProgress.allComplete
+    if (
+      currentStep.target === "dashboardGettingStarted" &&
+      gettingStartedComplete
+    ) {
+      setSpotlightRect(null)
+      setPhase("presenting")
+      setHasPresentedStep(true)
+      setDisplayedStepIndex(stepIndex)
+      return
+    }
 
     if (!targetId) {
       setPhase("presenting")
@@ -441,6 +475,8 @@ export function ContextualTourProvider({ userId, children }: ProviderProps) {
     pathname,
     phase,
     stepIndex,
+    gettingStartedProgress.allComplete,
+    gettingStartedReady,
     userId,
   ])
 

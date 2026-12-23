@@ -3,9 +3,6 @@
 import Link from "next/link"
 import { buildPostUnlockInsightGapMessages } from "@/lib/psychology/psychologyProgressMessaging"
 import {
-  displayCheckInDayCountForGate,
-  displayTradeCountForGate,
-  PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT,
   showsPsychologyInsightsRequirement,
   type PsychologyInsightsUnlockProgress,
 } from "@/lib/psychology/unlockProgress"
@@ -14,6 +11,8 @@ import type {
   PsychologyReportTrade,
 } from "@/lib/psychology/reports/types"
 import { psychologyInsightsDisclaimerText } from "@/app/components/psychology/PsychologyAnalyticsOverview"
+import { PsychologyAnalyticsUnlockProgressBars } from "@/app/components/psychology/PsychologyAnalyticsStatusRow"
+import HelpHint from "@/app/components/ui/HelpHint"
 
 type Props = {
   unlock: PsychologyInsightsUnlockProgress
@@ -35,26 +34,15 @@ export default function PsychologyAnalyticsInsightsEmptyState({
     <div className="tt-psych-v2-card" data-testid="psychologyAnalytics.insights.empty">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="tt-psych-v2-section-title m-0">Insights &amp; patterns</h2>
-        <button
-          type="button"
-          className="tt-psych-v2-info-btn"
-          aria-label="About psychology insights"
-          title={psychologyInsightsDisclaimerText()}
-        >
-          i
-        </button>
+        <HelpHint body={psychologyInsightsDisclaimerText()} />
       </div>
 
       {gateActive ? (
         <div className="tt-psych-v2-insights-locked-compact" data-testid="psychologyAnalytics.insights.locked">
           <p className="m-0 text-xs leading-relaxed text-[color:var(--tt-text-secondary)]">
-            Complete the requirements above to unlock personalized insight cards.
+            Complete the requirements below to unlock personalized insight cards.
           </p>
-          <p className="m-0 mt-2 text-xs tabular-nums text-[color:var(--tt-text-muted)]">
-            {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}{" "}
-            journal days · {displayTradeCountForGate(unlock)}/
-            {PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT} scoped trades
-          </p>
+          <PsychologyAnalyticsUnlockProgressBars unlock={unlock} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/check-in-history" className="tt-psych-v2-link-btn">
               Check-in history

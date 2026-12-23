@@ -966,6 +966,9 @@ export function affiliateNotificationTitle(notification: NotificationRecord): st
   if (notification.type === "affiliate_commission_earned") {
     return "Commission Earned"
   }
+  if (notification.type === "affiliate_application_approved") {
+    return "Affiliate application approved"
+  }
   return "New Referral"
 }
 
@@ -974,6 +977,9 @@ export function affiliateNotificationBody(notification: NotificationRecord): str
   if (meta.body?.trim()) return meta.body.trim()
   if (notification.type === "affiliate_commission_earned") {
     return "You earned a commission from a referred subscription."
+  }
+  if (notification.type === "affiliate_application_approved") {
+    return "Open your affiliate dashboard to copy your referral link and complete payout setup."
   }
   return "Someone signed up using your referral code."
 }

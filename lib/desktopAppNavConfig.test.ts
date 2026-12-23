@@ -57,12 +57,12 @@ describe("desktopAppNavConfig", () => {
     assert.ok(!ids.includes("import"))
   })
 
-  it("routes Trading Payouts to journal withdrawals, not affiliate payouts", () => {
+  it("routes Withdrawals to journal withdrawals, not affiliate payouts", () => {
     const payouts = DESKTOP_APP_NAV_SECTIONS.flatMap((s) => s.items).find(
       (i) => i.id === "payouts"
     )
     assert.ok(payouts)
-    assert.equal(payouts.label, "Trading Payouts")
+    assert.equal(payouts.label, "Withdrawals")
     assert.equal(payouts.href, "/withdrawals")
     assert.deepEqual(payouts.matchPrefixes, ["/withdrawals"])
     assert.equal(
@@ -82,6 +82,7 @@ describe("desktopAppNavConfig", () => {
     )
     assert.ok(expense)
     assert.equal(expense.href, "/prop-firm-expenses")
+    assert.equal(expense.proOnly, true)
     assert.equal(
       isDesktopNavItemActive("/prop-firm-expenses", expense),
       true

@@ -2,6 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 export type AffiliatePayoutBalance = {
   referralCount: number
+  /** Gross commission from referrals ledger (before adjustments). */
+  lifetimeCommissions: number
+  /** Sum of referral_commission_adjustments (typically negative clawbacks). */
+  totalAdjustments: number
+  /** Net ledger: lifetimeCommissions + totalAdjustments (may be negative). */
   totalEarnings: number
   totalPaid: number
   earningsSinceLastPayout: number
@@ -75,9 +80,18 @@ export function parseAffiliatePayoutBalance(raw: unknown): AffiliatePayoutBalanc
   const referralCountRaw = pickNum(o, "referralCount", "referral_count")
   const referralCount = Number.isFinite(referralCountRaw) ? Math.max(0, Math.floor(referralCountRaw)) : 0
 
+  const lifetimeCommissions = hasKey(o, "lifetimeCommissions", "lifetime_commissions")
+    ? pickNum(o, "lifetimeCommissions", "lifetime_commissions")
+    : pickNum(o, "totalEarnings", "total_earnings")
+
+  const totalAdjustments = pickNum(o, "totalAdjustments", "total_adjustments")
+  const totalEarnings = pickNum(o, "totalEarnings", "total_earnings")
+
   return {
     referralCount,
-    totalEarnings: pickNum(o, "totalEarnings", "total_earnings"),
+    lifetimeCommissions,
+    totalAdjustments,
+    totalEarnings,
     totalPaid: pickNum(o, "totalPaid", "total_paid"),
     earningsSinceLastPayout: pickNum(o, "earningsSinceLastPayout", "earnings_since_last_payout"),
     pendingReserved: pickNum(o, "pendingReserved", "pending_reserved"),

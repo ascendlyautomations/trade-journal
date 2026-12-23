@@ -16,11 +16,12 @@ import {
   type AccountPayoutCycle,
 } from "@/lib/propfirmPayoutCycles"
 import { isCopyGroupFilterValue } from "@/lib/tradeAccountSelection"
-import { formatAccountNameWithSizeDisplay } from "@/lib/tradeAccountDisplay"
+import { formatTradingAccountSelectorLabel } from "@/lib/tradeAccountDisplay"
 
 export type DashboardPropFirmAccount = PropfirmAccountRules & {
   id: string
   name?: string | null
+  account_number?: string | null
   mode?: string | null
   category?: string | null
   daily_drawdown?: number | string | null
@@ -159,10 +160,10 @@ export function buildDashboardPropFirmSnapshot(
     consistencyMet: metrics.cycleConsistencyMetrics.isConsistent,
   })
   const status = statusPresentation(phase, evalStatus, fundedStatus)
-  const nameSize = formatAccountNameWithSizeDisplay(
-    account.name ?? "",
-    account.account_size != null ? String(account.account_size) : null
-  )
+  const displayName = formatTradingAccountSelectorLabel({
+    name: account.name,
+    account_number: account.account_number ?? null,
+  })
   const profitTarget = Number(account.profit_target) || 0
   const maxDrawdown = Number(account.max_drawdown) || 0
   const remainingTarget = Math.max(0, profitTarget - metrics.cyclePnL)
@@ -177,7 +178,7 @@ export function buildDashboardPropFirmSnapshot(
   return {
     accountId: account.id,
     phase,
-    heading: nameSize || account.name || "Account",
+    heading: displayName || account.name || "Account",
     phaseLabel: phase === "funded" ? "Funded" : "Eval",
     statusLabel: status.label,
     statusTone: status.tone,

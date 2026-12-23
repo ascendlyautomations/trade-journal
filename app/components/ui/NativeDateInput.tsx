@@ -1,5 +1,6 @@
 "use client"
 
+import { Calendar } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { cn } from "./cn"
 
@@ -186,7 +187,7 @@ export default function NativeDateInput({
         {...props}
       />
       <span className="tt-date-field-icon text-gray-300" aria-hidden="true">
-        📅
+        <Calendar className="h-4 w-4" strokeWidth={1.75} />
       </span>
     </div>
   )

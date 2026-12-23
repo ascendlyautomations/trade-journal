@@ -1,0 +1,6 @@
+scope,total_trades,priced_trades,wins,losses,breakeven_trades,win_rate_pct,gross_profit,gross_loss,net_pnl,avg_win,avg_loss,avg_trade_pnl,profit_factor,expectancy,avg_realized_rr,avg_targeted_rr,avg_max_rr_reached,avg_points,avg_holding_minutes,max_drawdown,best_trade_pnl,worst_trade_pnl,rule_compliance_evaluable,rule_violations_flagged,rule_compliance_rate_pct
+Reversal,96,92,44,43,5,47.83,11105.54,-11728.21,-622.67,252.4,-272.75,-6.77,0.95,-6.77,-0.02,2.52,0.22,0.9258,61.74,4020.18,538.14,-557.64,89,15,84.27
+VWAP Fade,87,82,46,32,4,56.1,12762.9,-8453.31,4309.59,277.45,-264.17,52.56,1.51,52.56,0.16,2.56,0.43,2.3489,50.39,2996.65,573.89,-536.86,85,16,81.18
+Pullback,99,95,52,40,3,54.74,14743.93,-10664.13,4079.8,283.54,-266.6,42.95,1.38,42.95,0.12,2.61,0.4,0.135,63.9,4001.71,548.24,-551.82,96,19,80.21
+Breakout,109,105,45,56,4,42.86,13238.24,-15889.76,-2651.52,294.18,-283.75,-25.25,0.83,-25.25,-0.06,2.68,0.25,-1.9011,60.29,6953.85,523.46,-561.65,102,20,81.37
+ORB,89,86,43,36,7,50,11714.12,-10971.98,742.14,272.42,-304.78,8.63,1.07,8.63,-0.1,2.59,0.2,-1.9977,55.84,3853.07,567.39,-574.6,86,17,81.4

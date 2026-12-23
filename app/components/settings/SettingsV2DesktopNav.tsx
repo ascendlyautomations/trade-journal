@@ -9,6 +9,7 @@ import type { SettingsTabId } from "@/lib/settings/settingsHash"
 type SettingsV2DesktopNavProps = {
   activeTab: SettingsTabId
   isAdmin: boolean
+  planLabel?: string | null
   onSelectPanel: (id: SettingsTabId) => void
   onReview: () => void
   onSignOut: () => void
@@ -21,6 +22,7 @@ function navItemClass(selected: boolean): string {
 export default function SettingsV2DesktopNav({
   activeTab,
   isAdmin,
+  planLabel,
   onSelectPanel,
   onReview,
   onSignOut,
@@ -90,7 +92,17 @@ export default function SettingsV2DesktopNav({
       ) : null}
       {SETTINGS_V2_NAV_SECTIONS.map((section) => (
         <div key={section.id} className="tt-settings-v2-nav-group">
-          <p className="tt-settings-v2-nav-category">{section.title}</p>
+          {section.id === "account" && planLabel ? (
+            <p className="tt-settings-v2-nav-category tt-settings-v2-nav-category--with-plan">
+              <span>{section.title}</span>
+              <span className="tt-settings-v2-nav-category-sep" aria-hidden>
+                |
+              </span>
+              <span className="tt-settings-v2-nav-plan">Plan: {planLabel}</span>
+            </p>
+          ) : (
+            <p className="tt-settings-v2-nav-category">{section.title}</p>
+          )}
           {section.items.map((item) => renderItem(item))}
         </div>
       ))}

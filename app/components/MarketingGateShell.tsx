@@ -2,18 +2,30 @@
 
 import { useEffect, type ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { isMarketingRoute } from "@/lib/authRoutes"
-import { isInAppEntryFlow } from "@/lib/marketingAccess"
+import {
+  isMarketingRoute,
+  isPublicLegalRoute,
+} from "@/lib/authRoutes"
+import {
+  isAuthenticatedAppUser,
+} from "@/lib/marketingAccess"
 import { profileNeedsOnboarding } from "@/lib/profileOnboardingGate"
 import {
   isSubscriptionGateSuspended,
   resolvePostAuthAppPath,
 } from "@/lib/subscriptionAccess"
-import { resolveSignupProfileSetupPath } from "@/lib/signupFlow"
+import { isSignupFlowActive, resolveSignupProfileSetupPath } from "@/lib/signupFlow"
 import { useUserProfile } from "@/lib/useUserProfile"
 
+function mayBrowseMarketingWhileFinishingSignup(pathname: string | null): boolean {
+  if (!pathname) return false
+  return isMarketingRoute(pathname) || isPublicLegalRoute(pathname)
+}
+
 /**
- * Keeps authenticated signup-flow users off marketing pages (/ , /faq, /pricing).
+ * Keeps authenticated signup-flow users off marketing pages (/ , /faq, /pricing),
+ * except when they intentionally browse the public homepage or legal pages.
+ * Does not redirect members who still owe checkout — they may view the marketing site.
  */
 export default function MarketingGateShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -24,28 +36,45 @@ export default function MarketingGateShell({ children }: { children: ReactNode }
     membershipReconciling,
   })
   const onMarketingRoute = isMarketingRoute(pathname)
+  const browsingMarketingFreely =
+    mayBrowseMarketingWhileFinishingSignup(pathname) && isSignupFlowActive()
+  const needsOnboarding = !!profile && profileNeedsOnboarding(profile)
+  const signupBlocksMarketing =
+    !!user &&
+    isAuthenticatedAppUser(user) &&
+    isSignupFlowActive() &&
+    !browsingMarketingFreely
+
   const inEntryFlow =
     onMarketingRoute &&
     !gateSuspended &&
     !!user &&
     !loading &&
-    isInAppEntryFlow(user, profile, false)
+    (needsOnboarding || signupBlocksMarketing)
 
   useEffect(() => {
     if (!onMarketingRoute || loading || !user) return
     if (gateSuspended) return
-    // Wait for a real profile row — `profile ?? {}` always looks like needs-onboarding.
     if (!profile) return
 
-    if (profileNeedsOnboarding(profile)) {
+    if (needsOnboarding) {
       router.replace(resolveSignupProfileSetupPath())
       return
     }
 
-    if (isInAppEntryFlow(user, profile, false)) {
+    if (signupBlocksMarketing) {
       router.replace(resolvePostAuthAppPath(profile))
     }
-  }, [onMarketingRoute, loading, user, profile, router, gateSuspended])
+  }, [
+    onMarketingRoute,
+    loading,
+    user,
+    profile,
+    router,
+    gateSuspended,
+    needsOnboarding,
+    signupBlocksMarketing,
+  ])
 
   if (inEntryFlow) {
     return (

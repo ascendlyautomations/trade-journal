@@ -366,14 +366,14 @@ export default function DashboardGearSettings({
           className={
             isV2
               ? "tt-dash-v2-gear-panel absolute right-0 top-full z-[100] mt-2 w-[min(22.5rem,calc(100vw-1.5rem))] max-h-[min(85vh,36rem)] overflow-y-auto rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 shadow-[var(--tt-shadow-elevated)]"
-              : "absolute right-0 top-full z-[100] mt-2 w-[min(22rem,calc(100vw-1.5rem))] max-h-[min(85vh,36rem)] overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a]/95 p-4 shadow-xl shadow-black/40 backdrop-blur-md"
+              : "tt-pres-overlay-popover absolute right-0 top-full z-[100] mt-2 w-[min(22rem,calc(100vw-1.5rem))] max-h-[min(85vh,36rem)] overflow-y-auto rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 shadow-[var(--tt-shadow-elevated)]"
           }
         >
           <p
             className={
               isV2
                 ? "mb-3 border-b border-[color:var(--tt-border)] pb-2 text-sm font-semibold text-[color:var(--tt-text)]"
-                : "mb-3 border-b border-white/10 pb-2 text-sm font-semibold text-white"
+                : "mb-3 border-b border-[color:var(--tt-border)] pb-2 text-sm font-semibold text-[color:var(--tt-text)]"
             }
           >
             Dashboard preferences

@@ -9,7 +9,11 @@ import DashboardTimeframePicker, {
 } from "@/app/components/dashboard/DashboardTimeframePicker"
 import TradeAccountPicker from "@/app/components/TradeAccountPicker"
 import CustomSelect from "@/app/components/CustomSelect"
-import { SELECT_FILTER_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
+import {
+  ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS,
+  SELECT_FILTER_TRIGGER_CLASS,
+} from "@/lib/accountDropdownStyles"
+import { cn } from "@/app/components/ui/cn"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import {
   DASHBOARD_ALL_TIMEFRAME_LABEL,
@@ -210,13 +214,26 @@ export default function TradeFilterBar({
 
             {accountSelectAccessory ? (
               <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
-                <div className="min-w-0 flex-1 md:flex-none">
+                <div
+                  className={cn(
+                    "min-w-0",
+                    isTradesVariant
+                      ? ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS
+                      : "flex-1 md:flex-none"
+                  )}
+                >
                   {renderAccountSelect()}
                 </div>
                 <div className="shrink-0 md:hidden">{accountSelectAccessory}</div>
               </div>
             ) : (
-              <div className="w-full md:w-auto">
+              <div
+                className={cn(
+                  isTradesVariant
+                    ? ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS
+                    : "w-full md:w-auto"
+                )}
+              >
                 {renderAccountSelect()}
               </div>
             )}

@@ -5,6 +5,8 @@ export type PsychologyScopeAccountFilterOption = {
   value: string
   label: string
   labelName?: string
+  labelAccountNumberTail?: string | null
+  labelSecondary?: string
   labelSuffix?: string
   readOnly?: boolean
 }

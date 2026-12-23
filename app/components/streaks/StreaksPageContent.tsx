@@ -6,6 +6,7 @@ import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useUserStreaks } from "@/lib/useUserStreaks"
 import type { StreakStats } from "@/lib/userStreaksLogic"
+import { BookOpen, Megaphone, Trophy } from "lucide-react"
 
 const EMPTY_JOURNAL: StreakStats = {
   current: 0,
@@ -69,15 +70,7 @@ export default function StreaksPageContent() {
       className={`tt-streaks-v2-page max-md:px-3 ${AUTH_PAGE_CONTAINER_CLASS}`}
     >
       <div className="tt-streaks-v2-stack">
-        <header className="tt-streaks-v2-toolbar">
-          <div className="min-w-0 flex-1">
-            <h1 className="tt-streaks-v2-title lg:sr-only">Streaks</h1>
-            <p className="tt-streaks-v2-subtitle">
-              Consistency across journaling, sharing, and winning runs — weekdays
-              count for habit streaks; weekends never break them.
-            </p>
-          </div>
-        </header>
+        <h1 className="sr-only">Streaks</h1>
 
         {!user && !profileLoading ? (
           <p className="tt-streaks-v2-empty" role="status">
@@ -89,37 +82,27 @@ export default function StreaksPageContent() {
 
             <div className="tt-streaks-v2-layout">
               <StreakCard
-                variant="primary"
-                icon="📓"
+                icon={BookOpen}
                 title="Trading Journal Streak"
                 description="Log at least one trade each weekday. Weekends never break your streak."
                 stats={journal}
                 loading={loading}
               />
-              <div className="tt-streaks-v2-side">
-                <StreakCard
-                  icon="📣"
-                  title="Posting Streak"
-                  description="Share at least one public trade, post, or clip each weekday. Weekends are free."
-                  stats={posting}
-                  loading={loading}
-                />
-                <StreakCard
-                  icon="🏆"
-                  title="Winning Streak"
-                  description="Consecutive winning trades. Break-even trades do not reset your streak."
-                  stats={winning}
-                  loading={loading}
-                />
-              </div>
+              <StreakCard
+                icon={Megaphone}
+                title="Posting Streak"
+                description="Share at least one public trade, post, or clip each weekday. Weekends are free."
+                stats={posting}
+                loading={loading}
+              />
+              <StreakCard
+                icon={Trophy}
+                title="Winning Streak"
+                description="Consecutive winning trades. Break-even trades do not reset your streak."
+                stats={winning}
+                loading={loading}
+              />
             </div>
-
-            <p className="tt-streaks-v2-footnote">
-              Journal and posting streaks use your local calendar day from trade
-              times and post timestamps. Habit streaks are not tied to the 18:00 ET
-              futures trading-day boundary used on Calendar. Unlockable milestones
-              live under Achievements → Milestones.
-            </p>
           </>
         )}
       </div>
@@ -153,10 +136,7 @@ function StreaksOverview({
   }
 
   return (
-    <section
-      className="tt-streaks-v2-overview"
-      aria-label="Streak summary"
-    >
+    <section className="tt-streaks-v2-overview" aria-label="Streak summary">
       <OverviewStat
         label="Journal — current"
         value={journal.current}

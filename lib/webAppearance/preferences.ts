@@ -6,6 +6,13 @@ import { parseWebAppearancePreferences } from "./validate.ts"
 export const WEB_APPEARANCE_PREFS_STORAGE_KEY = "tt-web-appearance-prefs"
 export const WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY = "tt-web-appearance-custom-derived"
 
+/** Bumped on every local prefs write so async cloud sync cannot overwrite a newer selection. */
+let localWriteGeneration = 0
+
+export function getWebAppearanceLocalWriteGeneration(): number {
+  return localWriteGeneration
+}
+
 export function readWebAppearancePreferences(): WebAppearancePreferencesV1 {
   if (typeof window === "undefined") return parseWebAppearancePreferences(null)
   try {
@@ -33,6 +40,7 @@ function migrateLegacyAppearanceOnly(): WebAppearancePreferencesV1 {
 }
 
 export function writeWebAppearancePreferencesLocal(prefs: WebAppearancePreferencesV1) {
+  localWriteGeneration += 1
   const sanitized = parseWebAppearancePreferences(prefs)
   window.localStorage.setItem(WEB_APPEARANCE_PREFS_STORAGE_KEY, JSON.stringify(sanitized))
   window.localStorage.setItem("tt-web-appearance", sanitized.mode)

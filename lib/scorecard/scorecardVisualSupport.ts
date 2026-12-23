@@ -22,7 +22,10 @@ function scoredCategories(result: ScorecardResult): ScorecardCategoryResult[] {
   )
 }
 
-export function postLossScorePoolCount(category: ScorecardCategoryResult): number {
+export function postLossScorePoolCount(
+  category: ScorecardCategoryResult | null | undefined
+): number {
+  if (!category?.subMetrics?.length) return 0
   const scored = category.subMetrics.find((m) => m.id === "consistency.scored_pool")
   if (scored) return scored.sampleSize
   const postLoss = category.subMetrics.find((m) => m.id === "consistency.plan_after_loss")
@@ -32,9 +35,11 @@ export function postLossScorePoolCount(category: ScorecardCategoryResult): numbe
   return 0
 }
 
-export function planTaggedTradeCount(category: ScorecardCategoryResult): number {
+export function planTaggedTradeCount(
+  category: ScorecardCategoryResult | null | undefined
+): number {
   return (
-    category.subMetrics.find((m) => m.id === "discipline.plan_coverage")?.sampleSize ?? 0
+    category?.subMetrics?.find((m) => m.id === "discipline.plan_coverage")?.sampleSize ?? 0
   )
 }
 
@@ -96,8 +101,8 @@ export function scorecardOverallBuildingGateChips(result: ScorecardResult): Scor
   ]
 
   const consistency = result.categories.find((c) => c.id === "consistency")
-  if (consistency?.score == null) {
-    const postLossTagged = postLossScorePoolCount(consistency!)
+  if (consistency != null && consistency.score == null) {
+    const postLossTagged = postLossScorePoolCount(consistency)
     chips.push({
       id: "post_loss_tags",
       label: `${postLossTagged}/${MIN_POST_LOSS_PLAN_TAGGED} post-loss tags`,
@@ -106,8 +111,8 @@ export function scorecardOverallBuildingGateChips(result: ScorecardResult): Scor
   }
 
   const discipline = result.categories.find((c) => c.id === "discipline")
-  if (discipline?.score == null) {
-    const tagged = planTaggedTradeCount(discipline!)
+  if (discipline != null && discipline.score == null) {
+    const tagged = planTaggedTradeCount(discipline)
     chips.push({
       id: "plan_tags",
       label: `${tagged}/${MIN_PLAN_TAGGED_FOR_SCORE} plan tags`,

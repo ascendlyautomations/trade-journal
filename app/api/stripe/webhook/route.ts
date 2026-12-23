@@ -19,6 +19,12 @@ import {
   createAffiliateCommissionNotification,
   createAffiliateReferralNotification,
 } from "@/lib/server/affiliateReferralNotifications"
+import { resolveApprovedAffiliateByCode } from "@/lib/affiliateEligibility"
+import {
+  applyAffiliateCommissionRestorationForDispute,
+  applyAffiliateCommissionReversalForDisputeWithdrawal,
+  applyAffiliateCommissionReversalForRefund,
+} from "@/lib/server/affiliateCommissionReversalHandler"
 import { resolveTraxProBillingIntervalFromStripePriceId } from "@/lib/traxProBillingPlans.server"
 import { mirrorBillingAccountsStripeCustomerId } from "@/lib/profileSplitMirrorWrites"
 import { enableAllAccountsForTradeEntry } from "@/lib/enableAllAccountsForTradeEntry"
@@ -54,6 +60,25 @@ function stripeCustomerId(
   if (!customer) return null
   if (typeof customer === "string") return customer
   return "deleted" in customer && customer.deleted ? null : customer.id
+}
+
+function stripeInvoiceIdFromCharge(
+  charge: Stripe.Charge & { invoice?: string | Stripe.Invoice | null }
+): string | null {
+  const invoiceRef = charge.invoice
+  if (typeof invoiceRef === "string") return invoiceRef
+  if (invoiceRef != null && typeof invoiceRef === "object" && "id" in invoiceRef) {
+    return invoiceRef.id ?? null
+  }
+  return null
+}
+
+async function resolveStripeInvoiceIdForChargeId(
+  stripe: Stripe,
+  chargeId: string
+): Promise<string | null> {
+  const charge = await stripe.charges.retrieve(chargeId)
+  return stripeInvoiceIdFromCharge(charge)
 }
 
 function buildSubscriptionProfileUpdatePayload(
@@ -878,38 +903,41 @@ export async function POST(req: Request) {
           { referral_code_eq: referredBy }
         )
 
-        const { data: referrer, error: refError } = await supabase
+        const affiliateReferrer = await resolveApprovedAffiliateByCode(
+          supabase,
+          referredBy
+        )
+
+        if (!affiliateReferrer?.user_id) {
+          console.log(
+            "[invoice.paid][AFFILIATE TEMP] BRANCH EXIT: no approved affiliate for code",
+            { referredBy }
+          )
+          return new Response("OK", { status: 200 })
+        }
+
+        const { data: earningsProfile, error: refError } = await supabase
           .from("profiles")
-          .select("id, referral_earnings")
-          .eq("referral_code", referredBy)
+          .select("referral_earnings")
+          .eq("id", affiliateReferrer.user_id)
           .maybeSingle()
 
+        const referrer = {
+          id: affiliateReferrer.user_id,
+          referral_earnings: earningsProfile?.referral_earnings ?? null,
+        }
+
         console.log(
-          "[invoice.paid][AFFILIATE TEMP] AFTER referrer lookup",
+          "[invoice.paid][AFFILIATE TEMP] AFTER approved affiliate lookup",
           {
             referral_code_eq: referredBy,
-            referrerFound: Boolean(referrer?.id),
-            referrerId: referrer?.id ?? null,
-            referrer_referral_earnings: referrer?.referral_earnings ?? null,
-            error: refError
-              ? {
-                  message: refError.message,
-                  code: refError.code,
-                  details: refError.details,
-                  hint: refError.hint,
-                }
-              : null,
+            referrerId: referrer.id,
+            error: refError?.message ?? null,
           }
         )
 
-        if (refError || !referrer?.id) {
-          console.log(
-            "[invoice.paid][AFFILIATE TEMP] BRANCH EXIT: referrer NOT found",
-            { referredBy, refError: refError?.message ?? null }
-          )
-          console.error("[invoice.paid] referrer not found", refError, {
-            referredBy,
-          })
+        if (refError) {
+          console.error("[invoice.paid] referrer earnings lookup", refError)
           return new Response("OK", { status: 200 })
         }
 
@@ -1189,6 +1217,118 @@ export async function POST(req: Request) {
           stack: err instanceof Error ? err.stack : null,
         })
         console.error("[invoice.paid] handler error:", err)
+      }
+    }
+
+    // ======================================================
+    // CHARGE REFUNDED → affiliate commission clawback (idempotent)
+    // ======================================================
+    if (event.type === "charge.refunded") {
+      try {
+        const charge = event.data.object as Stripe.Charge
+        const invoiceId = stripeInvoiceIdFromCharge(charge)
+        if (invoiceId) {
+          const result = await applyAffiliateCommissionReversalForRefund(
+            supabase,
+            {
+              stripeEventId: event.id,
+              stripeInvoiceId: invoiceId,
+              stripeChargeId: charge.id,
+              stripeRefundId:
+                charge.refunds?.data?.[0]?.id != null
+                  ? String(charge.refunds.data[0].id)
+                  : null,
+              refundAmountCents: charge.amount_refunded ?? 0,
+              reason: "charge.refunded",
+            }
+          )
+          if (
+            !result.ok &&
+            (result.skipped === "adjustments_table_missing" ||
+              result.skipped === "adjustments_rpc_missing")
+          ) {
+            console.warn(
+              "[charge.refunded] affiliate commission adjustment schema not fully migrated yet"
+            )
+          }
+        }
+      } catch (err) {
+        console.error("[charge.refunded] affiliate reversal error:", err)
+      }
+    }
+
+    // ======================================================
+    // DISPUTE → commission clawback / restoration (idempotent)
+    // ======================================================
+    if (event.type === "charge.dispute.funds_withdrawn") {
+      try {
+        const dispute = event.data.object as Stripe.Dispute
+        const chargeId =
+          typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id
+        if (chargeId) {
+          const stripe = getStripeServer()
+          const invoiceId = await resolveStripeInvoiceIdForChargeId(stripe, chargeId)
+          if (invoiceId) {
+            const result = await applyAffiliateCommissionReversalForDisputeWithdrawal(
+              supabase,
+              {
+                stripeEventId: event.id,
+                stripeInvoiceId: invoiceId,
+                stripeChargeId: chargeId,
+                stripeDisputeId: dispute.id,
+                disputeAmountCents: dispute.amount ?? 0,
+                reason: "charge.dispute.funds_withdrawn",
+              }
+            )
+            if (
+              !result.ok &&
+              (result.skipped === "adjustments_table_missing" ||
+                result.skipped === "adjustments_rpc_missing")
+            ) {
+              console.warn(
+                "[charge.dispute.funds_withdrawn] affiliate commission adjustment schema not fully migrated yet"
+              )
+            }
+          }
+        }
+      } catch (err) {
+        console.error("[charge.dispute.funds_withdrawn] affiliate adjustment error:", err)
+      }
+    }
+
+    if (event.type === "charge.dispute.funds_reinstated") {
+      try {
+        const dispute = event.data.object as Stripe.Dispute
+        const chargeId =
+          typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id
+        if (chargeId) {
+          const stripe = getStripeServer()
+          const invoiceId = await resolveStripeInvoiceIdForChargeId(stripe, chargeId)
+          if (invoiceId) {
+            const result = await applyAffiliateCommissionRestorationForDispute(
+              supabase,
+              {
+                stripeEventId: event.id,
+                stripeInvoiceId: invoiceId,
+                stripeChargeId: chargeId,
+                stripeDisputeId: dispute.id,
+                reinstatedAmountCents: dispute.amount ?? 0,
+                reason: "charge.dispute.funds_reinstated",
+              }
+            )
+            if (
+              !result.ok &&
+              (result.skipped === "adjustments_table_missing" ||
+                result.skipped === "adjustments_rpc_missing")
+            ) {
+              console.warn(
+                "[charge.dispute.funds_reinstated] affiliate commission adjustment schema not fully migrated yet"
+              )
+            }
+          }
+        }
+      } catch (err) {
+        console.error("[charge.dispute.funds_reinstated] affiliate adjustment error:", err)
       }
     }
 

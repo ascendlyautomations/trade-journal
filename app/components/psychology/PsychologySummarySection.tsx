@@ -23,8 +23,11 @@ export default function PsychologySummarySection({
 
   if (variant === "v2" && recommendationsOnly) {
     return (
-      <section className="tt-psych-v2-recommendations" data-testid="psychologyCoach.summary">
-        <h2 className="tt-psych-v2-section-title">Recommendations</h2>
+      <section
+        className="tt-psych-v2-card tt-psych-v2-recommendations-card"
+        data-testid="psychologyCoach.summary"
+      >
+        <h2 className="tt-psych-v2-section-title m-0">Recommendations</h2>
         <ul className="tt-psych-v2-recommendation-list">
           {summary.recommendations.map((item) => (
             <li key={item} className="tt-psych-v2-recommendation-row">

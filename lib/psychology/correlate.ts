@@ -1,4 +1,6 @@
+import { checkInDateKey } from "../dailyCheckIn/dateKey.ts"
 import type { TraderDailyCheckIn } from "../dailyCheckIn/types.ts"
+import { resolveDashboardTradeTimeSource } from "../dashboardTradeDate.ts"
 import {
   psychologyTradeDateKey,
   type PsychologyTradeDateFields,
@@ -21,6 +23,26 @@ export function checkInsByDate(
   return byDate
 }
 
+/**
+ * Check-ins are keyed by Eastern calendar date; trades use the 6 PM ET trading day.
+ * After the futures rollover, match the trade to a check-in saved on the entry's calendar day.
+ */
+export function resolveCheckInForTrade<T extends PsychologyTradeDateFields>(
+  trade: T,
+  checkInsByTradingOrCalendarDate: ReadonlyMap<string, TraderDailyCheckIn>
+): TraderDailyCheckIn | null {
+  const tradingDayKey = psychologyTradeDateKey(trade)
+  if (tradingDayKey) {
+    const direct = checkInsByTradingOrCalendarDate.get(tradingDayKey)
+    if (direct) return direct
+  }
+  const src = resolveDashboardTradeTimeSource(trade)
+  if (!src) return null
+  const calendarKey = checkInDateKey(new Date(src))
+  if (!calendarKey) return null
+  return checkInsByTradingOrCalendarDate.get(calendarKey) ?? null
+}
+
 export function correlateTradesToCheckIns<T extends PsychologyTradeDateFields>(
   trades: readonly T[],
   checkIns: readonly TraderDailyCheckIn[]
@@ -31,7 +53,7 @@ export function correlateTradesToCheckIns<T extends PsychologyTradeDateFields>(
     return {
       trade,
       tradeDateKey,
-      checkIn: tradeDateKey ? byDate.get(tradeDateKey) ?? null : null,
+      checkIn: resolveCheckInForTrade(trade, byDate),
     }
   })
 }
@@ -45,10 +67,9 @@ export function checkInsMatchingTrades<T extends PsychologyTradeDateFields>(
   const matched = new Map<string, TraderDailyCheckIn>()
   for (const trade of trades) {
     const key = psychologyTradeDateKey(trade)
-    const checkIn = key ? byDate.get(key) : undefined
-    if (key && checkIn && !matched.has(key)) {
-      matched.set(key, checkIn)
-    }
+    const checkIn = resolveCheckInForTrade(trade, byDate)
+    if (!key || !checkIn || matched.has(key)) continue
+    matched.set(key, checkIn)
   }
   return [...matched.values()]
 }

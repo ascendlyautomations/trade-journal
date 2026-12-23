@@ -48,6 +48,31 @@ describe("buildMatchedTradingDays", () => {
     assert.equal(days[0]?.lossCount, 1)
   })
 
+  it("matches check-ins across the 6PM trading-day rollover", () => {
+    const afterSix = "2026-09-02T22:30:00.000Z"
+    const days = buildMatchedTradingDays(
+      [{ id: "t1", entry_time: afterSix, created_at: afterSix, pnl: 100 }],
+      [
+        {
+          id: "c1",
+          ownerProfileId: "u",
+          checkInDate: "2026-09-02",
+          sleepHours: 7,
+          sleepQuality: 4,
+          morningRating: 4,
+          stressLevel: 2,
+          energyLevel: 4,
+          focusLevel: 4,
+          notes: null,
+          createdAt: "2026-09-02T12:00:00.000Z",
+          updatedAt: "2026-09-02T12:00:00.000Z",
+        },
+      ]
+    )
+    assert.equal(days.length, 1)
+    assert.equal(days[0]?.dateKey, "2026-09-03")
+  })
+
   it("ignores check-ins with no trades in the filtered set", () => {
     const days = buildMatchedTradingDays(
       [trade("a", "2026-09-02T14:00:00.000Z", 10)],

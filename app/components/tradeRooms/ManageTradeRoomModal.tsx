@@ -40,10 +40,18 @@ import {
 } from "@/lib/tradeRoomManagementPermission"
 import { supabase } from "@/lib/supabaseClient"
 import { ProfileAvatarLink, ProfileUsernameLink } from "@/app/components/ProfileLink"
+import { AUTH_MODAL_FIELD_INPUT_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  OVERLAY_DROPDOWN_MENU_CLASS,
+  OVERLAY_LINK_CANCEL_CLASS,
+  OVERLAY_PANEL_CLASS,
+  OVERLAY_PANEL_LG_CLASS,
+  OVERLAY_SECTION_LABEL_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
 
-const FIELD =
-  "w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white placeholder:text-gray-400 focus:border-blue-400/45 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
-const LABEL = "mb-1.5 block text-xs font-medium text-gray-300"
+const FIELD = AUTH_MODAL_FIELD_INPUT_CLASS
+const LABEL = `${OVERLAY_SECTION_LABEL_CLASS} mb-1.5 block text-xs font-medium`
 
 const TAG_COLORS = [
   "accent",
@@ -224,10 +232,10 @@ export default function ManageTradeRoomModal({
 
   if (!canManage && isMember && !isOwner) {
     return (
-      <div className="fixed inset-0 z-[10055] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-        <div className="w-full max-w-md rounded-xl border border-white/10 bg-[#0f172a]/95 p-6 backdrop-blur-md">
-          <h2 className="text-lg font-semibold text-blue-300">Trade Room settings</h2>
-          <p className="mt-2 text-sm text-gray-400">Leave this room from settings below.</p>
+      <div className={`fixed inset-0 z-[10055] flex items-center justify-center bg-overlay p-4 ${UI_THEME_BACKDROP}`}>
+        <div className={`${OVERLAY_PANEL_CLASS} w-full max-w-md p-6`} role="dialog" aria-modal>
+          <h2 className="text-lg font-semibold text-[color:var(--tt-text)]">Trade Room settings</h2>
+          <p className={`mt-2 ${OVERLAY_SECTION_LABEL_CLASS}`}>Leave this room from settings below.</p>
           <button
             type="button"
             onClick={onLeaveRoom}
@@ -235,7 +243,7 @@ export default function ManageTradeRoomModal({
           >
             Leave room
           </button>
-          <button type="button" onClick={onClose} className="mt-3 w-full text-sm text-gray-400">
+          <button type="button" onClick={onClose} className={`${OVERLAY_LINK_CANCEL_CLASS} mt-3`}>
             Close
           </button>
         </div>
@@ -247,23 +255,29 @@ export default function ManageTradeRoomModal({
 
   return (
     <div
-      className="fixed inset-0 z-[10055] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className={`fixed inset-0 z-[10055] flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-4 ${UI_THEME_BACKDROP}`}
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="flex max-h-[min(90dvh,780px)] w-full max-w-3xl flex-col rounded-t-2xl border border-white/10 bg-[#0f172a]/95 shadow-2xl backdrop-blur-md sm:rounded-2xl"
+        className={OVERLAY_PANEL_LG_CLASS}
+        role="dialog"
+        aria-modal
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between border-b border-white/10 px-5 py-4">
+        <div className="flex items-start justify-between border-b border-[color:var(--tt-border)] px-5 py-4">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-blue-300">Manage room</p>
-            <h2 className="text-lg font-semibold text-white">{room.name ?? "Trade Room"}</h2>
+            <p className="text-[11px] uppercase tracking-widest text-[color:var(--tt-text-muted)]">
+              Manage room
+            </p>
+            <h2 className="text-lg font-semibold text-[color:var(--tt-text)]">
+              {room.name ?? "Trade Room"}
+            </h2>
           </div>
           <ModalCloseButton onClick={onClose} />
         </div>
 
-        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/10 px-3 py-2">
+        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[color:var(--tt-border)] px-3 py-2">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -271,8 +285,8 @@ export default function ManageTradeRoomModal({
               onClick={() => setTab(t.id)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                 tab === t.id
-                  ? "bg-blue-500/20 text-blue-100"
-                  : "text-gray-400 hover:bg-white/5"
+                  ? "bg-[color:var(--tt-selected)] text-[color:var(--tt-text)] font-semibold"
+                  : "text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
               }`}
             >
               {t.label}
@@ -284,7 +298,7 @@ export default function ManageTradeRoomModal({
               onOpenManageMembers()
               onClose()
             }}
-            className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-gray-400 hover:bg-white/5"
+            className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
           >
             Members & bans
           </button>
@@ -322,7 +336,7 @@ export default function ManageTradeRoomModal({
                     }))
                   }
                   triggerClassName={`${FIELD} flex h-10 items-center justify-between`}
-                  menuClassName="fixed z-[10070] max-h-60 overflow-y-auto rounded-lg border border-white/10 bg-[#0f172a]"
+                  menuClassName={OVERLAY_DROPDOWN_MENU_CLASS}
                   options={TRADE_ROOM_CATEGORIES.map((c) => ({
                     label: c.label,
                     value: c.value,

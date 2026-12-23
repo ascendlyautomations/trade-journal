@@ -1,0 +1,5 @@
+scope,total_trades,priced_trades,wins,losses,breakeven_trades,win_rate_pct,gross_profit,gross_loss,net_pnl,avg_win,avg_loss,avg_trade_pnl,profit_factor,expectancy,avg_realized_rr,avg_targeted_rr,avg_max_rr_reached,avg_points,avg_holding_minutes,max_drawdown,rule_compliance_evaluable,rule_violations_flagged,rule_compliance_rate_pct
+personal_live,30,28,13,13,2,46.43,3646.3,-2634.08,1012.22,280.48,-202.62,36.15,1.38,36.15,1.12,2.36,1.29,-5.8681,49.43,871.83,29,5,82.76
+prop_funded,28,25,4,19,2,16,1223.69,-4210.22,-2986.53,305.92,-221.59,-119.46,0.29,-119.46,1.09,2.14,1.22,-8.2971,45.86,2986.53,26,6,80.77
+prop_eval,22,20,7,10,3,35,1669.77,-2079.58,-409.81,238.54,-207.96,-20.49,0.8,-20.49,0.94,2.32,1.04,0.3462,43.91,830.76,21,3,85.71
+practice_sim,20,18,8,10,0,44.44,2423.15,-2656.58,-233.43,302.89,-265.66,-12.97,0.91,-12.97,1.41,2.44,1.58,-7.8792,41.75,1790.86,19,3,84.21

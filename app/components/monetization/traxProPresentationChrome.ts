@@ -14,3 +14,13 @@ export const traxProPreviewCalloutClassName = cn(
   traxProGateCardClassName,
   "border border-[color:var(--tt-accent)]/25 bg-[color:var(--tt-accent)]/5 px-4 py-3 text-sm"
 )
+
+/** Centers full-page TraxPro locks below the authenticated page header. */
+export const traxProPageGateShellClassName =
+  "mx-auto w-full max-w-[42.5rem] px-3 pt-6 md:px-4 md:pt-8 lg:px-0"
+
+export const traxProPageGateIconShellClassName = cn(
+  "flex h-12 w-12 items-center justify-center rounded-xl",
+  "border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)]",
+  "shadow-sm"
+)

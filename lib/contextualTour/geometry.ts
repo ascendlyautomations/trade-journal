@@ -15,6 +15,24 @@ const NAV_CHIP_TARGETS: ReadonlySet<ContextualTourTargetId> = new Set([
   "mainTabProfile",
   "profileSettings",
   "profileInsights",
+  "desktopNavDashboard",
+  "desktopNavTrades",
+  "desktopNavCalendar",
+  "desktopNavScorecard",
+  "desktopNavPsychologyAnalytics",
+  "desktopNavPropFirm",
+  "desktopNavPayouts",
+  "desktopNavExpenseTracker",
+  "desktopNavAnalyst",
+  "desktopNavPsychologyCoach",
+  "desktopNavBacktest",
+  "desktopNavFeed",
+  "desktopNavMessages",
+  "desktopNavTradeRooms",
+  "desktopNavExplore",
+  "desktopNavCreate",
+  "desktopNavProfile",
+  "desktopNavSettings",
 ])
 
 export function resolveTimeoutMsForTarget(
@@ -119,6 +137,24 @@ export function skipsTourAutoscroll(target: ContextualTourTargetId): boolean {
     case "feedExplore":
     case "feedTradeRooms":
     case "feedContentFilters":
+    case "desktopNavDashboard":
+    case "desktopNavTrades":
+    case "desktopNavCalendar":
+    case "desktopNavScorecard":
+    case "desktopNavPsychologyAnalytics":
+    case "desktopNavPropFirm":
+    case "desktopNavPayouts":
+    case "desktopNavExpenseTracker":
+    case "desktopNavAnalyst":
+    case "desktopNavPsychologyCoach":
+    case "desktopNavBacktest":
+    case "desktopNavFeed":
+    case "desktopNavMessages":
+    case "desktopNavTradeRooms":
+    case "desktopNavExplore":
+    case "desktopNavCreate":
+    case "desktopNavProfile":
+    case "desktopNavSettings":
       return true
     default:
       return false

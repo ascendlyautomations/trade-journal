@@ -4,6 +4,12 @@ import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
+import {
+  OVERLAY_BACKDROP_SCRIM_CLASS,
+  OVERLAY_SHEET_BACKDROP_CLASS,
+  OVERLAY_SHEET_PANEL_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY } from "@/lib/uiPrimitiveStyles"
 
 type Props = {
   open: boolean
@@ -41,20 +47,20 @@ export default function CsvImportFailureModal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[10050] flex items-end justify-center p-4 pb-[max(1rem,var(--safe-area-bottom))] md:items-center md:pb-4 ${overlayClassName ?? ""}`}
+      className={`${OVERLAY_SHEET_BACKDROP_CLASS} p-4 pb-[max(1rem,var(--safe-area-bottom))] md:items-center md:pb-4 ${overlayClassName ?? ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="csv-import-failure-title"
     >
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className={OVERLAY_BACKDROP_SCRIM_CLASS}
         aria-hidden
         onClick={() => {
           if (!submitting) onCancel()
         }}
       />
       <div
-        className="relative flex w-full max-w-md max-h-[min(85vh,560px)] flex-col overflow-hidden rounded-t-2xl border border-amber-500/40 bg-[#0f172a] shadow-xl md:max-h-[min(90vh,520px)] md:rounded-xl"
+        className={`${OVERLAY_SHEET_PANEL_CLASS} relative flex w-full max-w-md max-h-[min(85vh,560px)] border-amber-500/40 md:max-h-[min(90vh,520px)] md:rounded-[var(--tt-radius-xl)]`}
         onClick={(e) => e.stopPropagation()}
       >
         <ModalCloseButton
@@ -63,7 +69,7 @@ export default function CsvImportFailureModal({
           className="absolute right-4 top-4 z-10"
         />
         <div className="overflow-y-auto overscroll-contain px-5 py-5 md:px-6">
-          <h3 id="csv-import-failure-title" className="pr-12 text-base font-semibold text-white">
+          <h3 id="csv-import-failure-title" className="pr-12 text-base font-semibold text-[color:var(--tt-text)]">
             {TITLE}
           </h3>
           <p className="mt-3 text-sm leading-relaxed text-amber-100/90">{BODY}</p>
@@ -72,7 +78,7 @@ export default function CsvImportFailureModal({
               type="button"
               disabled={submitting}
               onClick={onSubmit}
-              className={`${buttonBase} bg-blue-500 text-white transition hover:bg-blue-600 hover:scale-[1.01] disabled:hover:bg-blue-500`}
+              className={`${buttonBase} ${UI_BUTTON_PRIMARY} hover:scale-[1.01]`}
             >
               {submitting ? "Submitting..." : "Submit CSV to TradeTraxs"}
             </button>
@@ -80,7 +86,7 @@ export default function CsvImportFailureModal({
               type="button"
               disabled={submitting}
               onClick={onTryAnother}
-              className={`${buttonBase} border border-white/20 bg-white/10 font-medium text-white hover:bg-white/15`}
+              className={`${buttonBase} ${UI_BUTTON_SECONDARY} font-medium`}
             >
               Try another file
             </button>

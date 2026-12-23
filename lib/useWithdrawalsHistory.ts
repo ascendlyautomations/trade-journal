@@ -37,10 +37,17 @@ export type WithdrawalsHistoryState = {
     name?: string | null
     mode?: unknown
     category?: unknown
+    account_number?: string | null
   }>
   accountsById: Record<
     string,
-    { id: string; name?: string | null; mode?: unknown; category?: unknown }
+    {
+      id: string
+      name?: string | null
+      mode?: unknown
+      category?: unknown
+      account_number?: string | null
+    }
   >
   refresh: () => Promise<void>
 }

@@ -1,8 +1,10 @@
 "use client"
 
-import { useEffect } from "react"
+import { useLayoutEffect } from "react"
 import {
   WEB_APPEARANCE_CHANGE_EVENT,
+  applyWebAppearanceForPath,
+  writeWebAppearance,
   writeWebAppearancePreferencesLocal,
   readWebAppearancePreferences,
 } from "@/lib/webAppearance"
@@ -16,6 +18,8 @@ import type { WebAppearanceMode } from "@/lib/webAppearance/types"
 export type PresentationTestBridgeApi = {
   applyMode: (mode: WebAppearanceMode) => void
   applyDiagnosticPalette: (id: DiagnosticPaletteId) => void
+  /** Same entry point as Settings and profile dropdown theme picks. */
+  writeWebAppearance: (mode: WebAppearanceMode) => void
   resolveTokenColor: (cssVar: string) => string
   resolveTokenBackground: (cssVar: string) => string
 }
@@ -47,7 +51,11 @@ function installPresentationTestBridge(): void {
     applyMode(mode) {
       const prefs = readWebAppearancePreferences()
       writeWebAppearancePreferencesLocal({ ...prefs, mode })
+      applyWebAppearanceForPath(window.location.pathname)
       window.dispatchEvent(new Event(WEB_APPEARANCE_CHANGE_EVENT))
+    },
+    writeWebAppearance(mode) {
+      writeWebAppearance(mode)
     },
     applyDiagnosticPalette(id) {
       const prefs = readWebAppearancePreferences()
@@ -58,6 +66,7 @@ function installPresentationTestBridge(): void {
         custom: { basePreset: "dark", tokens },
       })
       deriveCustomAppearanceCssVars(tokens, "dark")
+      applyWebAppearanceForPath(window.location.pathname)
       window.dispatchEvent(new Event(WEB_APPEARANCE_CHANGE_EVENT))
     },
     resolveTokenColor(cssVar) {
@@ -72,9 +81,17 @@ function installPresentationTestBridge(): void {
   document.documentElement.dataset.ttPresentationTestBridge = "ready"
 }
 
+if (typeof window !== "undefined") {
+  try {
+    installPresentationTestBridge()
+  } catch (error) {
+    window.__ttPresentationTestInitError = String(error)
+  }
+}
+
 /** Dev-only hooks for Playwright computed-style verification. */
 export default function PresentationTestBridge() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       installPresentationTestBridge()
     } catch (error) {

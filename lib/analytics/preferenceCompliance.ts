@@ -190,7 +190,17 @@ export function rulesActiveAt(
 ): ResolvedTradingPreferences {
   if (!context) return emptyResolvedTradingPreferences()
   if (context.revisions.length === 0) {
-    return emptyResolvedTradingPreferences()
+    // Native parity: live globals do not score trades without revision history unless
+    // the user explicitly enables retroactive application.
+    if (!context.global?.applyRulesToPastTrades) {
+      return emptyResolvedTradingPreferences()
+    }
+    const override =
+      context.overrides.find((row) => row.accountId === accountId) ?? null
+    const current = resolveTradingPreferences(context.global, override)
+    return resolvedTradingPreferencesHasActiveChecks(current)
+      ? current
+      : emptyResolvedTradingPreferences()
   }
 
   const historical = tradingPreferencesActiveAt(

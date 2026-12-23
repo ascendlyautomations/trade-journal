@@ -786,19 +786,23 @@ export default function TradovateIntegrationSettingsSection({
             onConfirm={() => void submitLinkExisting()}
           />
         ) : (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0f172a] p-5 shadow-xl">
-              <h4 className="text-sm font-semibold text-white">Link Tradovate account</h4>
-              <p className="mt-1 text-sm text-gray-400">{brokerDisplayName}</p>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay px-4 ui-theme-backdrop">
+            <div className="tt-pres-overlay-panel w-full max-w-md rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-5 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]">
+              <h4 className="text-sm font-semibold text-[color:var(--tt-text)]">
+                Link Tradovate account
+              </h4>
+              <p className="mt-1 text-sm text-[color:var(--tt-text-secondary)]">
+                {brokerDisplayName}
+              </p>
               <button
                 type="button"
-                className="mt-4 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-gray-300"
+                className="tt-v2-btn-secondary mt-4 rounded-[var(--tt-radius-md)] px-3 py-1.5 text-xs"
                 onClick={() => setLinkMode("create")}
               >
                 Create new trading account
               </button>
               <select
-                className="mt-4 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white"
+                className="tt-pres-overlay-field mt-4 w-full rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)] px-3 py-2 text-sm text-[color:var(--tt-text)]"
                 value={selectedAccountId}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
               >

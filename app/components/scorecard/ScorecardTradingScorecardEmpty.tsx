@@ -1,8 +1,12 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
-import { BarChart3, Filter, LineChart } from "lucide-react"
 import { CREATE_ROUTE } from "@/lib/createRoutes"
+import { buildScorecardPlaceholderResult } from "@/lib/scorecard/scorecardEmptyPlaceholders"
+import ScorecardDisciplineBreakdown from "./ScorecardDisciplineBreakdown"
+import ScorecardHeroHeader from "./ScorecardHeroHeader"
+import ScorecardTradingScorecardCard from "./ScorecardTradingScorecardCard"
 
 export type ScorecardEmptyVariant =
   | "no_journal_trades"
@@ -14,27 +18,38 @@ type Props = {
   scopeLabel: string
 }
 
-const COPY: Record<
-  ScorecardEmptyVariant,
-  { title: string; description: string; icon: typeof BarChart3 }
-> = {
+const SCORECARD_HELP =
+  "Composite plan-adherence score for trades in this scope. Session trading days count toward score gates; check-ins use psychology calendar days with logged trades."
+
+const COPY: Record<ScorecardEmptyVariant, { message: string; action: ReactNode }> = {
   no_journal_trades: {
-    title: "No trades to score yet",
-    description:
-      "Log trades in your journal to unlock plan adherence, discipline metrics, and your composite trading score.",
-    icon: LineChart,
+    message: "Log trades to unlock your composite score and discipline metrics.",
+    action: (
+      <Link href={CREATE_ROUTE.addTrade} className="tt-v2-btn-primary text-sm">
+        Add Trade
+      </Link>
+    ),
   },
   scope_filtered: {
-    title: "No trades in this scope",
-    description:
-      "Your journal has trades, but none match the current account, mode, and timeframe filters.",
-    icon: Filter,
+    message: "No trades match the current filters. Widen account, mode, or timeframe above.",
+    action: (
+      <Link href={CREATE_ROUTE.addTrade} className="tt-v2-btn-secondary text-sm">
+        Add Trade
+      </Link>
+    ),
   },
   insufficient_data: {
-    title: "Scorecard needs more data",
-    description:
-      "Trades in this scope do not yet meet scorecard eligibility. Keep journaling and tagging setups to unlock metrics.",
-    icon: BarChart3,
+    message: "Trades in this scope need more tags and trading days before the score can publish.",
+    action: (
+      <div className="flex flex-wrap gap-2">
+        <Link href="/trades" className="tt-v2-btn-secondary text-sm">
+          Review trades
+        </Link>
+        <Link href={CREATE_ROUTE.addTrade} className="tt-v2-btn-secondary text-sm">
+          Add Trade
+        </Link>
+      </div>
+    ),
   },
 }
 
@@ -51,46 +66,35 @@ export default function ScorecardTradingScorecardEmpty({
   variant,
   scopeLabel,
 }: Props) {
-  const { title, description, icon: Icon } = COPY[variant]
+  const { message, action } = COPY[variant]
+  const placeholder = buildScorecardPlaceholderResult(scopeLabel, message)
 
   return (
     <section
-      className="tt-scorecard-v2-card tt-scorecard-v2-score-card tt-scorecard-v2-empty-score"
+      className="tt-scorecard-v2-card tt-scorecard-v2-hero-combined flex min-h-0 flex-col"
       data-testid="scorecard.detail.emptyScope"
     >
-      <h2 className="tt-scorecard-v2-section-heading">Trading Scorecard</h2>
-      <p className="tt-scorecard-v2-section-subtitle">{scopeLabel}</p>
+      <ScorecardHeroHeader
+        title="Trading Scorecard"
+        help={SCORECARD_HELP}
+        scopeLabel={scopeLabel}
+        subtitle="Plan adherence and discipline metrics for this scope."
+      />
 
-      <div className="tt-scorecard-v2-inline-empty" role="status">
-        <div className="tt-scorecard-v2-inline-empty-icon" aria-hidden>
-          <Icon className="h-5 w-5" strokeWidth={1.75} />
-        </div>
-        <div className="min-w-0 flex-1 text-left">
-          <p className="text-sm font-semibold text-[color:var(--tt-text)]">{title}</p>
-          <p className="mt-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
-            {description}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {variant === "no_journal_trades" ? (
-              <Link href={CREATE_ROUTE.addTrade} className="tt-v2-btn-primary text-sm">
-                Add Trade
-              </Link>
-            ) : variant === "scope_filtered" ? (
-              <p className="text-xs text-[color:var(--tt-text-muted)]">
-                Widen account, mode, or timeframe using the toolbar above.
-              </p>
-            ) : (
-              <Link href="/trades" className="tt-v2-btn-secondary text-sm">
-                Review trades
-              </Link>
-            )}
-            {variant !== "no_journal_trades" ? (
-              <Link href={CREATE_ROUTE.addTrade} className="tt-v2-btn-secondary text-sm">
-                Add Trade
-              </Link>
-            ) : null}
-          </div>
-        </div>
+      <div className="tt-scorecard-v2-hero-combined-grid min-h-0 flex-1">
+        <ScorecardTradingScorecardCard
+          result={placeholder}
+          scopeLabel={scopeLabel}
+          embedded
+          ringUnavailable
+          primaryAction={action}
+        />
+        <ScorecardDisciplineBreakdown
+          result={placeholder}
+          embedded
+          showInsights={false}
+          neutralEmptyBars
+        />
       </div>
     </section>
   )

@@ -1,0 +1,74 @@
+{
+  "seed_id": "analytics-reference-4mo-001",
+  "namespace": "test_trading_seed:analytics-reference-4mo-001",
+  "environment": "production",
+  "project_ref": "fobudrkniacatvilbofw",
+  "target_user": {
+    "email": "bruh@gmail.com",
+    "userId": "65447cf3-ef6c-43c5-a4ad-9f5843214977"
+  },
+  "calc_ref_timestamp": "2026-12-22T23:59:59-05:00",
+  "prng_seed": 20251222,
+  "period": {
+    "start": "2026-08-24",
+    "end": "2026-12-22"
+  },
+  "record_counts": {
+    "trades": 480,
+    "check_ins": 66,
+    "payout_cycles": 8,
+    "payout_entries": 4,
+    "prop_firm_expenses": 30
+  },
+  "financial_headline": {
+    "withdrawal_count": 12,
+    "total_withdrawals_usd": 16370,
+    "prop_firm_payouts_usd": 12870,
+    "total_expenses_usd": 2639.44,
+    "net_prop_business_profit_usd": 10230.56,
+    "roi_percent": 387.6
+  },
+  "analytics_all_accounts": {
+    "scope": "all_accounts",
+    "total_trades": 480,
+    "priced_trades": 480,
+    "wins": 276,
+    "losses": 204,
+    "breakeven_trades": 0,
+    "win_rate_pct": 57.5,
+    "gross_profit": 84662.38,
+    "gross_loss": -50199.52,
+    "net_pnl": 34462.86,
+    "avg_win": 306.75,
+    "avg_loss": -246.08,
+    "avg_trade_pnl": 71.8,
+    "profit_factor": 1.69,
+    "expectancy": 71.8,
+    "avg_realized_rr": 0.33,
+    "avg_targeted_rr": 2.09,
+    "avg_max_rr_reached": 1.39,
+    "avg_points": 14.9577,
+    "avg_holding_minutes": 30.65,
+    "max_drawdown": 8070.46,
+    "best_trade_pnl": 4787.88,
+    "worst_trade_pnl": -1774.62,
+    "rule_compliance_evaluable": 480,
+    "rule_violations_flagged": 0,
+    "rule_compliance_rate_pct": 100
+  },
+  "psychology": {
+    "psychology_coverage_trades_pct": 96.04,
+    "avg_conviction": 2.64,
+    "avg_execution_quality": 2.78,
+    "plan_adherence_pct": 30.8,
+    "check_in_count": 66,
+    "complete_check_in_count": 66,
+    "matched_trading_days": 66,
+    "avg_sleep_hours": 7.25,
+    "avg_stress_level": 3
+  },
+  "cleanup_command": "SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes SEED_TEST_TRADING_CONFIRM=yes npm run production:seed-test-trading-account -- cleanup --user-id \"65447cf3-ef6c-43c5-a4ad-9f5843214977\" --email \"bruh@gmail.com\" --seed-id \"analytics-reference-4mo-001\"",
+  "cleanup_financials_command": "SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes SEED_TEST_TRADING_CONFIRM=yes SEED_FINANCIALS_CONFIRM=yes node scripts/seed-production-benchmark-financials.mjs cleanup",
+  "exported_from": "/Users/TradeTraxs/Developer/trade-journal/docs/analytics-reference/4-month-benchmark/production-export",
+  "rebuilt_at": "2026-12-22T23:46:51.874Z"
+}

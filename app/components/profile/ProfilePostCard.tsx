@@ -238,7 +238,7 @@ export default function ProfilePostCard({
           }
         }}
         placeholder={replyTarget ? "Add to reply…" : "Add a comment..."}
-        className="flex-1 rounded-lg border border-white/10 bg-[#0f172a] px-3 py-2 text-sm text-white placeholder:text-gray-400"
+        className="tt-pres-overlay-field flex-1 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border-strong)] bg-[color:var(--tt-surface-nested)] px-3 py-2 text-sm text-[color:var(--tt-text)] placeholder:text-[color:var(--tt-text-muted)]"
       />
       <button
         type="button"

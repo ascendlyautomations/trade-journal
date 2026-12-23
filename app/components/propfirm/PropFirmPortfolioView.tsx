@@ -16,7 +16,13 @@ import {
   formatPortfolioUsdFromCents,
   type PropFirmAccountLifecycleCounts,
 } from "@/lib/propFirmPortfolioAnalytics"
-import { PropFirmDesktopHeader } from "./PropFirmDesktopView"
+import PropFirmSectionHeading from "@/app/components/propfirm/PropFirmSectionHeading"
+import {
+  PROP_FIRM_ACCOUNTS_SECTION_HELP,
+  PROP_FIRM_DAILY_PERFORMANCE_HELP,
+  PROP_FIRM_PORTFOLIO_OVERVIEW_HELP,
+  PROP_FIRM_SPENDING_BY_FIRM_HELP,
+} from "@/lib/propFirmAnalyticsSectionCopy"
 
 type AccountRow = {
   id: string | number
@@ -28,8 +34,6 @@ type AccountRow = {
 
 type PropFirmPortfolioViewProps = {
   accounts: AccountRow[]
-  selector: ReactNode
-  actions: ReactNode
   expenseAnalytics: PropFirmExpenseAnalytics | null
   expenseLoading: boolean
   onSelectAccount: (accountId: string) => void
@@ -44,8 +48,6 @@ function phaseLabel(mode: string | null | undefined): string {
 
 export default function PropFirmPortfolioView({
   accounts,
-  selector,
-  actions,
   expenseAnalytics,
   expenseLoading,
   onSelectAccount,
@@ -58,28 +60,22 @@ export default function PropFirmPortfolioView({
 
   return (
     <div className="tt-propfirm-desktop tt-propfirm-v2-stack">
-      <PropFirmDesktopHeader selector={selector} actions={actions} />
-
       <section className="tt-propfirm-v2-card p-4">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="tt-propfirm-v2-section-title">Portfolio overview</h2>
-            <p className="tt-propfirm-v2-muted mt-1 text-sm">
-              Prop firm business profitability uses recorded payouts and expenses — not trading P&amp;L alone.
-            </p>
-          </div>
-          <div className="tt-propfirm-v2-link-row">
-            <Link href="/withdrawals" className="tt-propfirm-v2-workflow-link">
-              Payouts
-            </Link>
-            <Link href="/prop-firm-expenses" className="tt-propfirm-v2-workflow-link">
-              Expense tracker
-            </Link>
-            <Link href="/settings#trading-accounts" className="tt-propfirm-v2-workflow-link">
-              Manage accounts
-            </Link>
-          </div>
-        </div>
+        <PropFirmSectionHeading
+          title="Portfolio overview"
+          help={PROP_FIRM_PORTFOLIO_OVERVIEW_HELP}
+          trailing={
+            <div className="tt-propfirm-v2-link-row">
+              <Link href="/prop-firm-expenses" className="tt-propfirm-v2-workflow-link">
+                Expense tracker
+              </Link>
+              <Link href="/settings#trading-accounts" className="tt-propfirm-v2-workflow-link">
+                Manage accounts
+              </Link>
+            </div>
+          }
+          className="mb-3"
+        />
 
         <div className="tt-propfirm-v2-kpi-grid">
           <Kpi
@@ -130,64 +126,67 @@ export default function PropFirmPortfolioView({
         </div>
       </section>
 
-      <section className="tt-propfirm-v2-card overflow-hidden p-0">
-        <div className="border-b border-[var(--tt-border)] px-4 py-3">
-          <h2 className="tt-propfirm-v2-section-title">Accounts</h2>
-          <p className="tt-propfirm-v2-muted mt-1 text-xs">
-            Select an account for rule progress, drawdown room, and payout workflows.
-          </p>
-        </div>
-        <div className="max-h-80 overflow-y-auto">
-          <table className="w-full min-w-0 text-left text-sm">
-            <thead className="sticky top-0 bg-[var(--tt-surface)] text-xs text-[var(--tt-text-muted)]">
-              <tr>
-                <th className="px-4 py-2 font-medium">Account</th>
-                <th className="hidden px-4 py-2 font-medium sm:table-cell">Phase</th>
-                <th className="px-4 py-2 text-right font-medium"> </th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((account) => {
-                const label = formatTradingAccountSelectorLabel({
-                  name: account.name,
-                  account_size: account.account_size as string | null | undefined,
-                  account_number: account.account_number,
-                  mode: account.mode,
-                })
-                return (
-                  <tr
-                    key={String(account.id)}
-                    className="border-t border-[var(--tt-border)]"
-                  >
-                    <td className="max-w-0 truncate px-4 py-2.5 font-medium text-[var(--tt-text)]">
-                      {label}
-                    </td>
-                    <td className="hidden px-4 py-2.5 sm:table-cell text-[var(--tt-text-muted)]">
-                      {phaseLabel(account.mode)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onSelectAccount(String(account.id))}
-                        className="text-xs font-semibold text-[var(--tt-accent,var(--tt-text))] hover:underline"
-                      >
-                        Open
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div className="tt-propfirm-v2-portfolio-split">
+        <section className="tt-propfirm-v2-card flex min-h-0 flex-col overflow-hidden p-0">
+          <div className="border-b border-[var(--tt-border)] px-4 py-3">
+            <PropFirmSectionHeading
+              title="Accounts"
+              help={PROP_FIRM_ACCOUNTS_SECTION_HELP}
+            />
+          </div>
+          <div className="min-h-0 flex-1 max-h-80 overflow-y-auto lg:max-h-none lg:min-h-[16rem]">
+            <table className="w-full min-w-0 text-left text-sm">
+              <thead className="sticky top-0 z-[1] bg-[var(--tt-surface)] text-xs text-[var(--tt-text-muted)]">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Account</th>
+                  <th className="hidden px-4 py-2 font-medium sm:table-cell">Phase</th>
+                  <th className="px-4 py-2 text-right font-medium"> </th>
+                </tr>
+              </thead>
+              <tbody>
+                {accounts.map((account) => {
+                  const label = formatTradingAccountSelectorLabel({
+                    name: account.name,
+                    account_number: account.account_number,
+                  })
+                  return (
+                    <tr
+                      key={String(account.id)}
+                      className="border-t border-[var(--tt-border)]"
+                    >
+                      <td className="max-w-0 truncate px-4 py-2.5 font-medium text-[var(--tt-text)]">
+                        {label}
+                      </td>
+                      <td className="hidden px-4 py-2.5 sm:table-cell text-[var(--tt-text-muted)]">
+                        {phaseLabel(account.mode)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onSelectAccount(String(account.id))}
+                          className="text-xs font-semibold text-[var(--tt-accent,var(--tt-text))] hover:underline"
+                        >
+                          Open
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {dailySection}
+      </div>
 
       {expenseAnalytics && expenseAnalytics.byFirm.length > 0 ? (
         <section className="tt-propfirm-v2-card p-4">
-          <h2 className="tt-propfirm-v2-section-title">Spending by firm</h2>
-          <p className="tt-propfirm-v2-muted mb-3 mt-1 text-xs">
-            From expense tracker records (calendar year expansion). Full comparisons live on Expense Tracker.
-          </p>
+          <PropFirmSectionHeading
+            title="Spending by firm"
+            help={PROP_FIRM_SPENDING_BY_FIRM_HELP}
+            className="mb-3"
+          />
           <ul className="space-y-2">
             {expenseAnalytics.byFirm.slice(0, 6).map((row) => (
               <li
@@ -203,8 +202,6 @@ export default function PropFirmPortfolioView({
           </ul>
         </section>
       ) : null}
-
-      {dailySection}
     </div>
   )
 }
@@ -235,3 +232,5 @@ function Kpi({
     </div>
   )
 }
+
+export { PROP_FIRM_DAILY_PERFORMANCE_HELP }

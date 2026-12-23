@@ -652,7 +652,7 @@ export default function Calendar({
                 onClick={() => setSelectedTrade(null)}
               >
                 <div
-                  className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a] p-4"
+                  className="tt-pres-overlay-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] p-4 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="mb-3 flex items-center justify-between">

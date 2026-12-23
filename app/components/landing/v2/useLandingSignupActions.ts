@@ -21,7 +21,6 @@ import { startTraxProCheckout } from "@/lib/startTraxProCheckout"
 import {
   hasActiveMembership,
   isSubscriptionGateSuspended,
-  needsSubscriptionCheckout,
 } from "@/lib/subscriptionAccess"
 import type { TraxProBillingIntervalId } from "@/lib/traxProBillingPlans"
 import { profileHasUsedCheckoutTrial } from "@/lib/checkoutTrial"
@@ -51,10 +50,6 @@ export function useLandingSignupActions() {
     if (isSubscriptionGateSuspended(user.id, { membershipReconciling })) return
     if (profile && profileNeedsOnboarding(profile)) {
       router.replace(resolveSignupProfileSetupPath())
-      return
-    }
-    if (profile && needsSubscriptionCheckout(profile)) {
-      router.replace("/dashboard")
     }
   }, [loading, isAuthenticatedUser, user?.id, profile, router, membershipReconciling])
 

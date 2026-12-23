@@ -28,7 +28,10 @@ type MobileWebTradeRoomsHomeProps = {
   needsJoin: boolean
   onSelectRoom: (room: MobileWebTradeRoomsHomeRoom) => void
   onRetryLoad: () => void
-  onExploreCreate: () => void
+  onNavigateCreate: () => void
+  onNavigateExplore: () => void
+  createSidebarSelected?: boolean
+  exploreSidebarSelected?: boolean
   onRefresh: () => Promise<void>
 }
 
@@ -54,7 +57,10 @@ export default function MobileWebTradeRoomsHome({
   needsJoin,
   onSelectRoom,
   onRetryLoad,
-  onExploreCreate,
+  onNavigateCreate,
+  onNavigateExplore,
+  createSidebarSelected = false,
+  exploreSidebarSelected = false,
   onRefresh,
 }: MobileWebTradeRoomsHomeProps) {
   return (
@@ -83,19 +89,19 @@ export default function MobileWebTradeRoomsHome({
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="flex min-h-[72px] items-center gap-3 rounded-[14px] bg-white/[0.04] px-3 py-3"
+                className="flex min-h-[72px] items-center gap-3 rounded-[14px] bg-[color:var(--tt-surface-nested)] px-3 py-3"
               >
-                <div className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-full bg-white/10" />
-                <div className="h-4 flex-1 max-w-[160px] animate-pulse rounded bg-white/10" />
+                <div className="h-[52px] w-[52px] shrink-0 animate-pulse rounded-full bg-[color:var(--tt-surface-hover)]" />
+                <div className="h-4 max-w-[160px] flex-1 animate-pulse rounded bg-[color:var(--tt-surface-hover)]" />
               </div>
             ))}
           </div>
         ) : loadError && rooms.length === 0 ? (
           <div className="space-y-2 px-2 py-4">
-            <p className="text-sm text-red-300/90">{loadError}</p>
+            <p className="text-sm text-[color:var(--tt-danger)]">{loadError}</p>
             <button
               type="button"
-              className="text-sm font-medium text-[#4EC4E0]"
+              className="text-sm font-medium text-[color:var(--tt-accent)]"
               onClick={onRetryLoad}
             >
               Retry
@@ -108,12 +114,16 @@ export default function MobileWebTradeRoomsHome({
         ) : (
           <div className="space-y-1">
             {loadError && rooms.length > 0 ? (
-              <div className="mb-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-100/90">
+              <div className="mb-2 rounded-lg border border-[color:color-mix(in_srgb,var(--tt-warning)_35%,var(--tt-border))] bg-[color:color-mix(in_srgb,var(--tt-warning)_10%,var(--tt-surface))] px-2 py-1.5 text-xs text-[color:var(--tt-text)]">
                 {loadError}
               </div>
             ) : null}
             {showCreateFirstRoomCard ? (
-              <CreateFirstTradeRoomCard className="mb-2" onClick={onExploreCreate} />
+              <CreateFirstTradeRoomCard
+                className="mb-2"
+                onClick={onNavigateCreate}
+                selected={createSidebarSelected}
+              />
             ) : null}
             {rooms.map((room) => {
               const isOwnRoom = Boolean(userId && room.owner_user_id === userId)
@@ -122,7 +132,7 @@ export default function MobileWebTradeRoomsHome({
                   key={room.id}
                   type="button"
                   onClick={() => onSelectRoom(room)}
-                  className="mb-1 flex min-h-[72px] w-full items-center gap-3 rounded-[14px] bg-white/[0.04] px-3 py-3 text-left transition active:bg-white/10"
+                  className="mb-1 flex min-h-[72px] w-full items-center gap-3 rounded-[14px] bg-[color:var(--tt-surface-nested)] px-3 py-3 text-left transition active:bg-[color:var(--tt-surface-hover)]"
                 >
                   <StorageImage
                     src={roomAvatarSrc(room)}
@@ -147,8 +157,8 @@ export default function MobileWebTradeRoomsHome({
             })}
             {!loading && !needsJoin ? (
               <ExploreMoreTradeRoomsCard
-                onClick={onExploreCreate}
-                selected={false}
+                onClick={onNavigateExplore}
+                selected={exploreSidebarSelected}
                 className="mb-1"
               />
             ) : null}

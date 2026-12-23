@@ -66,6 +66,7 @@ import MobileWebHamburgerMenu, {
 } from "@/app/components/mobile/MobileWebHamburgerMenu"
 import MobileWebShellNavActions from "@/app/components/mobile/MobileWebShellNavActions"
 import { resolveMobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
+import { resolveAffiliateMenuItem } from "@/lib/affiliateMenuItem"
 import { buildMobileWebNavSections } from "@/lib/mobileWebNavConfig"
 import { isMobileWebCompactToolbarRoute } from "@/lib/mobileWebCompactToolbar"
 import { publishMobileWebHamburgerOpen } from "@/lib/mobileWebHamburgerOpen"
@@ -310,6 +311,9 @@ export default function Navbar() {
       const detail = (event as CustomEvent<ContextualTourNavMenuDetail>).detail
       if (!detail?.menu) return
       if (detail.openMobileNav) setIsOpen(true)
+      if (detail.openHamburgerSection) {
+        setOpenSection(detail.openHamburgerSection)
+      }
       setActiveMenu(detail.menu)
       setMoreSubmenu(detail.menu === "community" ? "community" : null)
       setAccountMenuOpen(false)
@@ -786,12 +790,7 @@ export default function Navbar() {
     { label: "Explore", href: "/explore" },
   ]
 
-  const affiliateReferralCode =
-    profile?.referral_code != null ? String(profile.referral_code).trim() : ""
-  const hasAffiliateAccess = affiliateReferralCode.length > 0
-  const affiliateMenuItem = hasAffiliateAccess
-    ? { label: "Affiliate Dashboard", href: "/affiliate/dashboard" }
-    : { label: "Become an Affiliate", href: "/affiliate" }
+  const affiliateMenuItem = resolveAffiliateMenuItem(profile?.referral_code)
 
   const mobileNavBuildContext = useMemo(
     () => ({

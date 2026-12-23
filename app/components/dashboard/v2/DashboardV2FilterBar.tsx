@@ -10,6 +10,7 @@ import DashboardTimeframePicker, {
 } from "@/app/components/dashboard/DashboardTimeframePicker"
 import PerformanceShareButton from "@/app/components/PerformanceShareButton"
 import DashboardGearSettings from "../DashboardGearSettings"
+import { ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS } from "@/lib/accountDropdownStyles"
 import DashboardV2MoreFiltersPopover from "./DashboardV2MoreFiltersPopover"
 import type { DashboardFiltersProps } from "../DashboardFilters"
 
@@ -87,7 +88,9 @@ export default function DashboardV2FilterBar({
         role="toolbar"
         aria-label="Dashboard filters and actions"
       >
-        <div className="tt-dash-v2-filter-toolbar__account min-w-0 w-full max-w-[9.5rem] shrink-0 sm:w-[9.5rem]">
+        <div
+          className={`tt-dash-v2-filter-toolbar__account ${ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS}`}
+        >
           <TradeAccountPicker
             accounts={[]}
             isPro={isPro}
@@ -194,17 +197,6 @@ export default function DashboardV2FilterBar({
             />
           ) : null}
       </div>
-
-      {showPropFirmLink ? (
-        <p className="mt-2 text-center text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-muted)]">
-          <Link
-            href="/analytics/propfirm"
-            className="text-[color:var(--tt-text-link)] hover:underline"
-          >
-            Prop firm dashboard →
-          </Link>
-        </p>
-      ) : null}
 
       <DashboardTimeframePicker
         open={timeframeOpen}

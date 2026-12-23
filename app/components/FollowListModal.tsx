@@ -330,14 +330,14 @@ export default function FollowListModal({
         className={`flex max-h-[min(80dvh,28rem)] w-full max-w-xs flex-col overflow-hidden ${
           profileV2
             ? "tt-profile-v2-follow-modal-panel"
-            : "rounded-xl border border-white/15 bg-[#0f172a] text-gray-100 shadow-xl"
+            : "tt-pres-overlay-panel rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)]"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative shrink-0 border-b border-white/10 px-4 py-3 pr-14">
+        <div className="relative shrink-0 border-b border-[color:var(--tt-border)] px-4 py-3 pr-14">
           <h2
             id="follow-list-modal-title"
-            className="text-lg font-semibold text-white"
+            className="text-lg font-semibold text-[color:var(--tt-text)]"
           >
             {title}
           </h2>

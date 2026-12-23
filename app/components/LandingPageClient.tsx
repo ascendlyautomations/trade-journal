@@ -26,7 +26,6 @@ import { profileNeedsOnboarding } from "@/lib/profileOnboardingGate"
 import {
   hasActiveMembership,
   isSubscriptionGateSuspended,
-  needsSubscriptionCheckout,
 } from "@/lib/subscriptionAccess"
 import { clearSignupFlow, enterSignupFlow, getCheckoutBillingInterval, resolveSignupProfileSetupPath, setCheckoutBillingInterval } from "@/lib/signupFlow"
 import type { TraxProBillingIntervalId } from "@/lib/traxProBillingPlans"
@@ -76,10 +75,6 @@ export default function LandingPageClient({
     if (isSubscriptionGateSuspended(user.id, { membershipReconciling })) return
     if (profile && profileNeedsOnboarding(profile)) {
       router.replace(resolveSignupProfileSetupPath())
-      return
-    }
-    if (profile && needsSubscriptionCheckout(profile)) {
-      router.replace("/dashboard")
     }
   }, [loading, isAuthenticatedUser, user?.id, profile, router, membershipReconciling])
 

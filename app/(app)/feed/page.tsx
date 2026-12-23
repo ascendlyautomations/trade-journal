@@ -53,9 +53,8 @@ import { useFeedDiscoveryRailEligible } from "@/lib/useFeedDiscoveryRailEligible
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import FeedContentFilterSwipeSurface from "@/app/components/feed/FeedContentFilterSwipeSurface"
 import FeedContentToggle from "../../components/feed/FeedContentToggle"
-import PlatformFeedHeader, {
-  PlatformFeedModeToggle,
-} from "@/app/components/platform/PlatformFeedHeader"
+import FeedFilterToolbar from "../../components/feed/FeedFilterToolbar"
+import PlatformFeedHeader from "@/app/components/platform/PlatformFeedHeader"
 import FeedPostList from "../../components/feed/FeedPostList"
 import FeedStoriesBar from "../../components/feed/FeedStoriesBar"
 import MobileWebClipsPager from "../../components/mobile/feed/MobileWebClipsPager"
@@ -3546,21 +3545,12 @@ function FeedPageContent() {
               data-tt-feed-chrome
               className="tt-feed-v2-chrome-stack w-full min-w-0"
             >
-              <div className="tt-feed-v2-nav-cluster w-full min-w-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
-                <PlatformFeedModeToggle
-                  mode={mode}
-                  onModeChange={handleFeedModeChange}
-                />
-                <div
-                  data-tt-tour-target="feedContentFilters"
-                  className="w-full min-w-0"
-                >
-                  <FeedContentToggle
-                    contentType={contentType}
-                    onContentTypeChange={setContentType}
-                  />
-                </div>
-              </div>
+              <FeedFilterToolbar
+                mode={mode}
+                onModeChange={handleFeedModeChange}
+                contentType={contentType}
+                onContentTypeChange={setContentType}
+              />
 
               {mode === "following" && user ? (
                 <div

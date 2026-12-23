@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import EntitlementStatusNotice from "@/app/components/monetization/EntitlementStatusNotice"
 import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
 import { useUserProfile } from "@/lib/useUserProfile"
@@ -18,25 +18,13 @@ export default function PsychologyCoachEntitlementGate({ children }: Props) {
     showsEntitlementVerification,
     entitlementStatus,
     refreshEntitlement,
-    presentFeature,
   } = useProGate(profile)
-  const didPresentRef = useRef(false)
 
   useEffect(() => {
     if (showsEntitlementVerification) {
       void refreshEntitlement()
     }
   }, [showsEntitlementVerification, refreshEntitlement])
-
-  useEffect(() => {
-    if (!restrictsPremiumFeatures) {
-      didPresentRef.current = false
-      return
-    }
-    if (didPresentRef.current) return
-    didPresentRef.current = true
-    presentFeature("premium_analytics")
-  }, [presentFeature, restrictsPremiumFeatures])
 
   if (showsEntitlementVerification) {
     return (
@@ -49,12 +37,14 @@ export default function PsychologyCoachEntitlementGate({ children }: Props) {
 
   if (restrictsPremiumFeatures) {
     return (
-      <div className="tt-psych-coach-v2-stack" data-testid="psychologyCoach.upgrade">
+      <div data-testid="psychologyCoach.upgrade">
         <TraxProFeaturePreviewCard
-          title="TraxPro psychology coach"
-          message="AI coaching from your journal facts is included with TraxPro."
+          variant="page"
+          title="Psychology Coach"
+          message="Get AI coaching grounded in your trades, check-ins, and patterns—so you can spot tilt earlier and stick to your process."
           feature="premium_analytics"
-          testId="dashboard.psychology.upgrade.traxpro"
+          showPreview={false}
+          testId="psychologyCoach.upgrade.card"
         />
       </div>
     )

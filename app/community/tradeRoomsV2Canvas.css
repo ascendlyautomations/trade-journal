@@ -106,6 +106,120 @@ body:has([data-tt-trade-rooms-v2]) :is(
   background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-nested));
 }
 
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid transparent;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  font-size: 0.875rem;
+  color: var(--tt-text);
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action:hover:not(:disabled) {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action--selected {
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface-nested));
+  font-weight: var(--tt-weight-semibold);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action--explore:not(.tt-trade-rooms-v2-sidebar-action--selected) {
+  border-style: dashed;
+  border-color: var(--tt-border);
+  background-color: transparent;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action-icon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 28%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 10%, var(--tt-surface-nested));
+  color: var(--tt-accent);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action--selected .tt-trade-rooms-v2-sidebar-action-icon {
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 18%, var(--tt-surface-nested));
+  color: var(--tt-accent);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-sidebar-action-label {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-discover-shell {
+  color: var(--tt-text);
+  background-color: var(--tt-surface);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-discover-card {
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  padding: 1.25rem 1.5rem;
+  color: var(--tt-text);
+  box-shadow: none;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-popular-room-row {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-discover-info-panel {
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0.875rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--tt-text-secondary);
+}
+
+/* Legacy blue / glass empty-state utilities still used in older markup */
+[data-tt-trade-rooms-v2] :is(
+    .text-blue-100,
+    .text-blue-200,
+    .text-blue-50,
+    .text-blue-50\/90,
+    .text-blue-100\/90
+  ) {
+  color: var(--tt-text) !important;
+}
+
+[data-tt-trade-rooms-v2] :is(.bg-blue-500\/10, .bg-blue-500\/25, .border-blue-400\/20, .border-blue-400\/30, .border-blue-400\/40) {
+  border-color: var(--tt-border) !important;
+  background-color: var(--tt-surface-nested) !important;
+}
+
 [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row--owned {
   font-weight: var(--tt-weight-semibold);
 }

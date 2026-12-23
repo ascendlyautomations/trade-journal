@@ -13,6 +13,8 @@ import { psychologyScopeAccountPickerProps } from "@/lib/psychology/psychologySc
 import type { PsychologyAnalyticsScopePrefs } from "@/lib/psychology/psychologyAnalyticsScopePrefs"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
+import { PsychologyAnalyticsScopeCaption } from "@/app/components/psychology/PsychologyAnalyticsStatusRow"
+import { ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS } from "@/lib/accountDropdownStyles"
 const MODE_OPTIONS = [
   { label: "All modes", value: "all" },
   { label: "Live", value: "live" },
@@ -40,6 +42,9 @@ type Props = {
   onRequestCopyGroups?: () => void
   /** Analytics toolbar: compact link to Psychology Coach. */
   showCoachNav?: boolean
+  /** Coach: filters left, Check-in History far right on one desktop row. */
+  toolbarVariant?: "analytics" | "coach"
+  scopeLabel?: string | null
 }
 
 export default function PsychologyAnalyticsV2ScopeToolbar({
@@ -50,7 +55,10 @@ export default function PsychologyAnalyticsV2ScopeToolbar({
   copyGroups,
   onRequestCopyGroups,
   showCoachNav = false,
+  toolbarVariant = "analytics",
+  scopeLabel,
 }: Props) {
+  const isCoachToolbar = toolbarVariant === "coach"
   const accountOptions = useMemo(
     () => buildAccountFilterOptionsFromRows(accounts),
     [accounts]
@@ -66,65 +74,86 @@ export default function PsychologyAnalyticsV2ScopeToolbar({
     )
   }, [prefs.timeFilter, prefs.selectedDate])
 
+  const checkInLink = (
+    <Link
+      href="/check-in-history"
+      className={`${TOOLBAR_GHOST} text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)]`}
+      data-testid="psychologyAnalytics.checkInHistory"
+    >
+      Check-in history
+    </Link>
+  )
+
   return (
-    <div className="tt-psych-v2-filter-bar-root" data-testid="psychologyAnalytics.filterBar">
-      <div
-        className="tt-trades-v2-filter-bar tt-dash-v2-filter-toolbar relative z-50 flex w-full max-w-full flex-wrap items-center justify-center gap-2 overflow-visible px-2 py-3"
-        style={{ ["--tt-control-height" as string]: "34px" }}
-        role="toolbar"
-        aria-label="Psychology evaluation scope"
-      >
-        <div className="tt-dash-v2-filter-toolbar__account min-w-0 w-full max-w-[9.5rem] shrink-0 sm:w-[9.5rem]">
-          <TradeAccountPicker
-            {...psychologyScopeAccountPickerProps({
-              accountFilter: prefs.accountFilter,
-              onAccountFilterChange: (value) =>
-                onPrefsChange({ ...prefs, accountFilter: value }),
-              filterOptions: accountOptions,
-              copyGroups: [...copyGroups],
-              isPro,
-              onPickerOpen: onRequestCopyGroups,
-            })}
-            className="h-full w-full min-h-0"
-          />
-        </div>
-        <div className="tt-dash-v2-filter-toolbar__mode min-w-0 w-full max-w-[7rem] shrink-0 sm:w-[7rem]">
-          <CustomSelect
-            value={prefs.accountTypeFilter}
-            onChange={(value) => onPrefsChange({ ...prefs, accountTypeFilter: value })}
-            options={[...MODE_OPTIONS]}
-            className="h-full w-full min-h-0"
-            triggerClassName="tt-trades-v2-toolbar-select tt-mobile-web-hit-y h-full w-full min-h-0"
-            menuClassName={PORTAL_MENU_CLASS}
-          />
-        </div>
-        <div className="tt-dash-v2-filter-toolbar__timeframe min-w-0 w-full max-w-[8rem] shrink-0 sm:w-[8rem]">
-          <button
-            type="button"
-            className={`${TOOLBAR_GHOST} tt-trades-v2-timeframe-btn h-[34px] w-full min-w-0 truncate`}
-            title={timeframeLabel}
-            onClick={() => setTimeframeOpen(true)}
-          >
-            {timeframeLabel}
-          </button>
-        </div>
-        <Link
-          href="/check-in-history"
-          className={`${TOOLBAR_GHOST} text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)]`}
-          data-testid="psychologyAnalytics.checkInHistory"
+    <div
+      className={`tt-psych-v2-filter-bar-root${isCoachToolbar ? " tt-psych-coach-v2-scope-toolbar-root" : ""}`}
+      data-testid="psychologyAnalytics.filterBar"
+    >
+      <div className="tt-trades-v2-filter-bar tt-psych-v2-filter-bar-card">
+        <div
+          className={`tt-dash-v2-filter-toolbar tt-psych-v2-filter-bar-controls relative z-50 flex w-full max-w-full flex-wrap items-center overflow-visible px-2 py-3${isCoachToolbar ? " tt-psych-coach-v2-filter-bar-controls" : ""}`}
+          style={{ ["--tt-control-height" as string]: "34px" }}
+          role="toolbar"
+          aria-label="Psychology evaluation scope"
+          data-testid="psychologyAnalytics.statusRow"
         >
-          Check-in history
-        </Link>
-        {showCoachNav ? (
-          <Link
-            href="/psychology/coach"
-            className={`${TOOLBAR_GHOST} text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)]`}
-            data-testid="psychologyCoach.open"
-          >
-            <Sparkles className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden />
-            Psychology Coach
-          </Link>
-        ) : null}
+          <div className="tt-psych-v2-filter-bar-leading">
+            <div
+              className={`tt-dash-v2-filter-toolbar__account ${ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS}`}
+            >
+              <TradeAccountPicker
+                {...psychologyScopeAccountPickerProps({
+                  accountFilter: prefs.accountFilter,
+                  onAccountFilterChange: (value) =>
+                    onPrefsChange({ ...prefs, accountFilter: value }),
+                  filterOptions: accountOptions,
+                  copyGroups: [...copyGroups],
+                  isPro,
+                  onPickerOpen: onRequestCopyGroups,
+                })}
+                className="h-full w-full min-h-0"
+              />
+            </div>
+            <div className="tt-dash-v2-filter-toolbar__mode min-w-0 w-full max-w-[7rem] shrink-0 sm:w-[7rem]">
+              <CustomSelect
+                value={prefs.accountTypeFilter}
+                onChange={(value) => onPrefsChange({ ...prefs, accountTypeFilter: value })}
+                options={[...MODE_OPTIONS]}
+                className="h-full w-full min-h-0"
+                triggerClassName="tt-trades-v2-toolbar-select tt-mobile-web-hit-y h-full w-full min-h-0"
+                menuClassName={PORTAL_MENU_CLASS}
+              />
+            </div>
+            <div className="tt-dash-v2-filter-toolbar__timeframe min-w-0 w-full max-w-[8rem] shrink-0 sm:w-[8rem]">
+              <button
+                type="button"
+                className={`${TOOLBAR_GHOST} tt-trades-v2-timeframe-btn h-[34px] w-full min-w-0 truncate`}
+                title={timeframeLabel}
+                onClick={() => setTimeframeOpen(true)}
+              >
+                {timeframeLabel}
+              </button>
+            </div>
+            {!isCoachToolbar ? checkInLink : null}
+            {showCoachNav ? (
+              <Link
+                href="/psychology/coach"
+                className={`${TOOLBAR_GHOST} text-[length:var(--tt-font-caption)] font-[number:var(--tt-weight-medium)]`}
+                data-testid="psychologyCoach.open"
+              >
+                <Sparkles className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden />
+                Psychology Coach
+              </Link>
+            ) : null}
+          </div>
+          {!isCoachToolbar ? (
+            <div className="tt-psych-v2-filter-bar-trailing">
+              <PsychologyAnalyticsScopeCaption scopeLabel={scopeLabel} />
+            </div>
+          ) : (
+            <div className="tt-psych-v2-filter-bar-trailing">{checkInLink}</div>
+          )}
+        </div>
       </div>
       <DashboardTimeframePicker
         open={timeframeOpen}

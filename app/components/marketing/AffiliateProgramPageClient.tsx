@@ -35,9 +35,18 @@ export default function AffiliateProgramPageClient() {
 
           <CompanySectionCard title="Commission Structure">
             <p>
-              Affiliates earn a recurring {Math.round(COMMISSION_RATE * 100)}% commission on
-              qualifying Pro subscriptions. Payout details and performance tracking are available
-              in your affiliate dashboard after approval.
+              Affiliates earn {Math.round(COMMISSION_RATE * 100)}% commission on qualifying paid
+              TraxPro subscriptions billed through Stripe on the web. Payouts require a{" "}
+              <strong>$100</strong> available balance and Stripe Connect onboarding. App Store
+              custom offer code redemptions may appear in your dashboard for attribution visibility
+              only — they do not generate payable commissions.
+            </p>
+            <p className="mt-3 text-sm text-gray-400">
+              Full disclosures, promotional restrictions, and payout rules are in the{" "}
+              <Link href="/affiliate-terms" className="text-blue-300 hover:text-blue-200">
+                Affiliate Terms
+              </Link>
+              .
             </p>
           </CompanySectionCard>
 

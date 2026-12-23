@@ -313,7 +313,7 @@ export default function ProfileOnboarding({
   const inputClass = `${CONTROL_BASE} ${CONTROL_HEIGHT}`
   const selectTriggerClass = `${CONTROL_BASE} ${CONTROL_HEIGHT} flex cursor-pointer items-center justify-between`
   const selectMenuClass =
-    "fixed z-[200] max-h-60 overflow-y-auto rounded-lg border border-white/10 bg-[#0f172a] shadow-lg"
+    "tt-pres-overlay-popover fixed z-[200] max-h-60 overflow-y-auto rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-[var(--tt-shadow-elevated)]"
 
   return (
     <>

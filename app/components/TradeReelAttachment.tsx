@@ -1,10 +1,12 @@
 "use client"
 
+import { Film } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import ReelIdlePoster from "@/app/components/ReelIdlePoster"
 import ReelVideoFilePreview from "@/app/components/ReelVideoFilePreview"
 import type { ReelRow } from "@/lib/reels"
 import {
+  TRADE_FIELD_LABEL_CLASS,
   TRADE_OPTIONAL_ATTACHMENT_LABEL_CLASS,
   TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS,
 } from "@/lib/tradeFormUi"
@@ -106,13 +108,18 @@ export default function TradeReelAttachment({
     labelClassName ??
     (variant === "quick"
       ? TRADE_OPTIONAL_ATTACHMENT_LABEL_CLASS
-      : "block text-xs text-gray-400 mb-1")
+      : TRADE_FIELD_LABEL_CLASS)
 
   const resolvedLabel =
-    label ?? (variant === "quick" ? "🎥 Add Clip (Optional)" : "Add Clip (Optional)")
+    label ?? (variant === "quick" ? "Add Clip (Optional)" : "Add Clip (Optional)")
+
+  const rootClassName =
+    variant === "full"
+      ? "tt-trade-entry-v2-reel-block"
+      : "border-t border-white/10 pt-4 mt-4"
 
   return (
-    <div className="border-t border-white/10 pt-4 mt-4">
+    <div className={rootClassName}>
       <label className={resolvedLabelClass}>{resolvedLabel}</label>
 
       <input
@@ -209,7 +216,16 @@ export default function TradeReelAttachment({
           onClick={() => fileInputRef.current?.click()}
           className={uploadButtonClass}
         >
-          {validating ? "Checking video…" : "Upload Clip"}
+          {variant === "full" ? (
+            <span className="flex flex-col items-center gap-1.5 text-center">
+              <Film className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
+              <span>{validating ? "Checking video…" : "Upload Clip"}</span>
+            </span>
+          ) : validating ? (
+            "Checking video…"
+          ) : (
+            "Upload Clip"
+          )}
         </button>
       )}
 

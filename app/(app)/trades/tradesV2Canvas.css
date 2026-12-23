@@ -243,6 +243,20 @@ body:has([data-tt-trades-v2]) :is(
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--tt-accent) 65%, transparent);
 }
 
+/* Empty journal — centered below stats, outside masonry columns */
+[data-tt-trades-v2] .tt-trades-v2-empty-state-wrap {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  padding-top: 0.625rem;
+}
+
+[data-tt-trades-v2] .tt-trades-v2-empty-state {
+  width: 100%;
+  max-width: 26rem;
+}
+
 [data-tt-trades-v2] .tt-trades-v2-card-screenshot {
   min-height: 9.5rem;
 }
@@ -505,7 +519,10 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   [data-tt-scorecard-v2],
   [data-tt-psychology-v2],
   [data-tt-psychology-coach-v2],
-  [data-tt-expense-tracker-v2]
+  [data-tt-expense-tracker-v2],
+  [data-tt-withdrawals-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-propfirm-v2]
 ) .tt-trades-v2-filter-bar {
   border-radius: var(--tt-radius-lg);
   border: 1px solid var(--tt-border);
@@ -520,14 +537,18 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   [data-tt-dashboard-v2],
   [data-tt-scorecard-v2],
   [data-tt-psychology-v2],
-  [data-tt-psychology-coach-v2]
+  [data-tt-psychology-coach-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-propfirm-v2]
 ) .tt-trades-v2-toolbar-select,
 :is(
   [data-tt-trades-v2],
   [data-tt-dashboard-v2],
   [data-tt-scorecard-v2],
   [data-tt-psychology-v2],
-  [data-tt-psychology-coach-v2]
+  [data-tt-psychology-coach-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-propfirm-v2]
 ) .tt-trades-v2-toolbar-select.tt-mobile-web-hit-y {
   display: flex;
   height: 34px;
@@ -554,7 +575,9 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   [data-tt-dashboard-v2],
   [data-tt-scorecard-v2],
   [data-tt-psychology-v2],
-  [data-tt-psychology-coach-v2]
+  [data-tt-psychology-coach-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-propfirm-v2]
 ) .tt-trades-v2-toolbar-select:hover {
   background-color: var(--tt-surface-hover);
 }
@@ -564,7 +587,9 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   [data-tt-dashboard-v2],
   [data-tt-scorecard-v2],
   [data-tt-psychology-v2],
-  [data-tt-psychology-coach-v2]
+  [data-tt-psychology-coach-v2],
+  [data-tt-leaderboard-v2],
+  [data-tt-propfirm-v2]
 ) .tt-trades-v2-toolbar-select .text-gray-400 {
   color: var(--tt-text-placeholder);
 }
@@ -590,6 +615,41 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   color: var(--tt-text-muted);
 }
 
+/* Shared account filter column width (Dashboard, Trades, Scorecard, Psychology, Withdrawals, …) */
+:is(
+  [data-tt-trades-v2],
+  [data-tt-dashboard-v2],
+  [data-tt-scorecard-v2],
+  [data-tt-psychology-v2],
+  [data-tt-psychology-coach-v2],
+  [data-tt-withdrawals-v2],
+  [data-tt-propfirm-v2]
+) .tt-v2-toolbar-account-slot {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (min-width: 640px) {
+  :is(
+    [data-tt-trades-v2],
+    [data-tt-dashboard-v2],
+    [data-tt-scorecard-v2],
+    [data-tt-psychology-v2],
+    [data-tt-psychology-coach-v2],
+    [data-tt-withdrawals-v2],
+    [data-tt-propfirm-v2]
+  ) .tt-v2-toolbar-account-slot {
+    width: clamp(14rem, 22vw, 19.5rem);
+    min-width: 14rem;
+    max-width: 19.5rem;
+  }
+}
+
+[data-tt-propfirm-v2] .tt-v2-toolbar-account-slot .tt-propfirm-v2-toolbar-select {
+  width: 100%;
+}
+
 [data-tt-trades-v2] .tt-trades-v2-filter-chip:not(.tt-trades-chip-selected) {
   color: var(--tt-text-secondary);
   background-color: var(--tt-surface-nested);
@@ -602,7 +662,9 @@ body:has(
       [data-tt-trades-v2],
       [data-tt-dashboard-v2],
       [data-tt-psychology-v2],
-      [data-tt-psychology-coach-v2]
+      [data-tt-psychology-coach-v2],
+      [data-tt-leaderboard-v2],
+      [data-tt-propfirm-v2]
     )
   )
   .tt-trades-v2-portaled-menu {
@@ -617,7 +679,9 @@ body:has(
       [data-tt-trades-v2],
       [data-tt-dashboard-v2],
       [data-tt-psychology-v2],
-      [data-tt-psychology-coach-v2]
+      [data-tt-psychology-coach-v2],
+      [data-tt-leaderboard-v2],
+      [data-tt-propfirm-v2]
     )
   )
   .tt-trades-v2-portaled-menu
@@ -630,7 +694,9 @@ body:has(
       [data-tt-trades-v2],
       [data-tt-dashboard-v2],
       [data-tt-psychology-v2],
-      [data-tt-psychology-coach-v2]
+      [data-tt-psychology-coach-v2],
+      [data-tt-leaderboard-v2],
+      [data-tt-propfirm-v2]
     )
   )
   .tt-trades-v2-portaled-menu
@@ -643,7 +709,9 @@ body:has(
       [data-tt-trades-v2],
       [data-tt-dashboard-v2],
       [data-tt-psychology-v2],
-      [data-tt-psychology-coach-v2]
+      [data-tt-psychology-coach-v2],
+      [data-tt-leaderboard-v2],
+      [data-tt-propfirm-v2]
     )
   )
   .tt-trades-v2-portaled-menu
@@ -656,7 +724,9 @@ body:has(
       [data-tt-trades-v2],
       [data-tt-dashboard-v2],
       [data-tt-psychology-v2],
-      [data-tt-psychology-coach-v2]
+      [data-tt-psychology-coach-v2],
+      [data-tt-leaderboard-v2],
+      [data-tt-propfirm-v2]
     )
   )
   .tt-trades-v2-portaled-menu

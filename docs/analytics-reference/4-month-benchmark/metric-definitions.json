@@ -1,0 +1,32 @@
+[
+  {
+    "metric": "win_rate_pct",
+    "definition": "wins / priced_trades; break-even trades in denominator",
+    "rounding": "2 dp display"
+  },
+  {
+    "metric": "net_pnl",
+    "definition": "Sum of finite trade pnl; commissions not subtracted separately in reference (pnl net of fees as stored)",
+    "rounding": "2 dp currency"
+  },
+  {
+    "metric": "avg_realized_rr",
+    "definition": "Mean of realized_rr where not null; null rows excluded (not zero)",
+    "rounding": "2 dp"
+  },
+  {
+    "metric": "max_drawdown",
+    "definition": "Peak-to-trough on cumulative priced P&L ordered by exit_time",
+    "rounding": "2 dp"
+  },
+  {
+    "metric": "calendar_day",
+    "definition": "ET civil date of entry_time (analyticsCalendarDay parity target)",
+    "rounding": "n/a"
+  },
+  {
+    "metric": "copy_trades",
+    "definition": "Each copy row counts as its own trade unless app rollup says otherwise — VERIFY",
+    "rounding": "n/a"
+  }
+]

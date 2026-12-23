@@ -16,21 +16,15 @@ export async function resolveAffiliateUserIdFromCode(
 
   const { data: affiliateRow } = await admin
     .from("affiliates")
-    .select("user_id")
-    .eq("code", code)
+    .select("user_id, is_active")
+    .ilike("code", code)
     .maybeSingle()
 
-  if (affiliateRow?.user_id) {
-    return String(affiliateRow.user_id)
+  if (!affiliateRow?.user_id || affiliateRow.is_active === false) {
+    return null
   }
 
-  const { data: profileRow } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("referral_code", code)
-    .maybeSingle()
-
-  return profileRow?.id != null ? String(profileRow.id) : null
+  return String(affiliateRow.user_id)
 }
 
 /** One notification per affiliate + referred user pair (deduped by unique index). */
@@ -46,6 +40,25 @@ export async function createAffiliateReferralNotification(
 }
 
 /** One commission notification per affiliate + referred user pair (first paid invoice only). */
+/** One in-app (+ optional push) alert when an affiliate application is approved. */
+export async function createAffiliateApplicationApprovedNotification(
+  _admin: SupabaseClient,
+  params: {
+    affiliateUserId: string
+    applicationId: string
+    affiliateCode: string
+    adminUserId: string
+  }
+): Promise<void> {
+  await notify({
+    type: "affiliate_application_approved",
+    affiliateUserId: params.affiliateUserId,
+    applicationId: params.applicationId,
+    affiliateCode: params.affiliateCode,
+    adminUserId: params.adminUserId,
+  })
+}
+
 export async function createAffiliateCommissionNotification(
   _admin: SupabaseClient,
   params: {

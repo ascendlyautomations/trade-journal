@@ -43,7 +43,8 @@ import type { TradingRuleTemplateSuggestion } from "@/lib/analytics/tradingRuleT
 import type { TradingRulesDraftApi } from "@/app/components/settings/tradingRulesDraft"
 import SettingsTradingRulesField from "@/app/components/settings/SettingsTradingRulesField"
 import TradingRulesNumericControl from "@/app/components/settings/TradingRulesNumericControl"
-import { RotateCcw } from "lucide-react"
+import { RotateCcw, X } from "lucide-react"
+import TradingRulesCheckboxMultiSelect from "@/app/components/settings/TradingRulesCheckboxMultiSelect"
 import type { TradingRulesFieldInfoKey } from "@/lib/analytics/tradingRulesFieldInfo"
 import {
   tradingRulesChrome,
@@ -61,6 +62,7 @@ import {
 import { tradingRulesPreviewPreferenceContext } from "@/lib/analytics/tradingRulesAnalyticsPreviewSupport"
 import TradingAnalyticsFreeTierRulesFields from "@/app/components/settings/TradingAnalyticsFreeTierRulesFields"
 import TradingRulesPremiumSettingsLockedSection from "@/app/components/settings/TradingRulesPremiumSettingsLockedSection"
+import TradingRulesRuleApplicationSection from "@/app/components/settings/TradingRulesRuleApplicationSection"
 import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
 
 type AccountOption = { id: string; name: string }
@@ -197,6 +199,7 @@ export default function TradingAnalyticsPreferencesSection({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [saveAcknowledgedAt, setSaveAcknowledgedAt] = useState<number | null>(null)
   const saveGuardRef = useRef(createTradingRulesSaveGuard())
   const { profile } = useUserProfile()
   const { restrictsPremiumFeatures } = useProGate(profile)
@@ -303,6 +306,12 @@ export default function TradingAnalyticsPreferencesSection({
     return () => window.removeEventListener("beforeunload", onBeforeUnload)
   }, [hasUnsavedChanges])
 
+  useEffect(() => {
+    if (!saveAcknowledgedAt) return
+    const timer = window.setTimeout(() => setSaveAcknowledgedAt(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [saveAcknowledgedAt])
+
   const allowedFreePatchKeys = useMemo(
     () =>
       new Set<keyof TradingPreferenceGlobal>([
@@ -378,6 +387,7 @@ export default function TradingAnalyticsPreferencesSection({
       setOverrides(nextSaved)
       setSavedOverrides(nextSaved)
       void recordTradingPreferenceDiscovery(supabase, userId, "completed").catch(() => undefined)
+      setSaveAcknowledgedAt(Date.now())
       return true
     } catch (cause) {
       if (saveGuardRef.current.isCurrent(saveToken)) {
@@ -404,6 +414,7 @@ export default function TradingAnalyticsPreferencesSection({
     if (savedGlobalPrefs) setGlobalPrefs(savedGlobalPrefs)
     setOverrides(savedOverrides)
     setError(null)
+    setSaveAcknowledgedAt(null)
   }, [savedGlobalPrefs, savedOverrides])
 
   useEffect(() => {
@@ -434,67 +445,70 @@ export default function TradingAnalyticsPreferencesSection({
 
   const prefs = globalPrefs
 
-  const saveStatusMessage = rulesPreviewActive
-    ? "Sample rules only — exit preview to edit your journal."
-    : hasUnsavedChanges
-      ? "Unsaved changes"
-      : "All changes saved"
+  const showSaveAcknowledgement =
+    saveAcknowledgedAt != null && !hasUnsavedChanges && !rulesPreviewActive
 
-  const saveFooter =
-    presentation === "settings-v2" ? (
-      <div className={chrome.saveFooter}>
-        <p
-          className={`${chrome.saveBarMessage}${hasUnsavedChanges ? " tt-settings-v2-trading-rules-unsaved" : ""}`}
+  function renderSaveControls(position: "top" | "bottom") {
+    const previewNote = rulesPreviewActive
+      ? "Sample rules only — exit preview to edit your journal."
+      : null
+
+    if (presentation === "settings-v2") {
+      return (
+        <div
+          className={`tt-settings-v2-trading-rules-save-row${position === "top" ? " tt-settings-v2-trading-rules-save-row--top" : ""}`}
+          data-testid={
+            position === "top"
+              ? "settings.tradingRules.saveToolbarTop"
+              : "settings.tradingRules.saveToolbarBottom"
+          }
         >
-          {saveStatusMessage}
-        </p>
-        <div className={chrome.saveFooterActions}>
-          <button
-            type="button"
-            className={chrome.buttonSecondary}
-            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
-            onClick={() => discardChanges()}
-          >
-            Discard
-          </button>
-          <button
-            type="button"
-            className={chrome.buttonPrimary}
-            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
-            onClick={() => void saveAll()}
-          >
-            {saving ? "Saving…" : "Save changes"}
-          </button>
+          <div className="tt-settings-v2-trading-rules-save-status min-w-0">
+            {previewNote ? (
+              <p className={chrome.saveBarMessage}>{previewNote}</p>
+            ) : hasUnsavedChanges ? (
+              <p className="tt-settings-v2-trading-rules-unsaved" role="status">
+                Unsaved changes
+              </p>
+            ) : showSaveAcknowledgement ? (
+              <p className="tt-settings-v2-trading-rules-saved" role="status">
+                Changes saved
+              </p>
+            ) : null}
+          </div>
+          <div className={chrome.saveFooterActions}>
+            <button
+              type="button"
+              className={chrome.buttonSecondary}
+              disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+              onClick={() => discardChanges()}
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              className={chrome.buttonPrimary}
+              disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
+              onClick={() => void saveAll()}
+            >
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </div>
         </div>
-      </div>
-    ) : (
-      <div className={chrome.saveBar}>
-        <p className={chrome.saveBarMessage}>{saveStatusMessage}</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={chrome.buttonSecondary}
-            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
-            onClick={() => discardChanges()}
-          >
-            Discard
-          </button>
-          <button
-            type="button"
-            className={chrome.buttonPrimary}
-            disabled={!hasUnsavedChanges || saving || rulesPreviewActive}
-            onClick={() => void saveAll()}
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </div>
-      </div>
-    )
+      )
+    }
 
-  const saveBar =
-    presentation === "settings-v2" ? null : (
+    const legacyMessage = rulesPreviewActive
+      ? previewNote
+      : hasUnsavedChanges
+        ? "Unsaved changes"
+        : showSaveAcknowledgement
+          ? "Changes saved"
+          : null
+
+    return (
       <div className={chrome.saveBar}>
-        <p className={chrome.saveBarMessage}>{saveStatusMessage}</p>
+        {legacyMessage ? <p className={chrome.saveBarMessage}>{legacyMessage}</p> : <span />}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -515,6 +529,12 @@ export default function TradingAnalyticsPreferencesSection({
         </div>
       </div>
     )
+  }
+
+  const saveFooter = presentation === "settings-v2" ? renderSaveControls("bottom") : renderSaveControls("bottom")
+  const saveToolbarTop =
+    presentation === "settings-v2" ? renderSaveControls("top") : null
+  const saveBar = presentation === "settings-v2" ? null : renderSaveControls("top")
 
   const FormShell = presentation === "settings-v2" ? "article" : "div"
   const formShellClass =
@@ -538,6 +558,7 @@ export default function TradingAnalyticsPreferencesSection({
         >
           View Trading Rules Analytics →
         </Link>
+        {saveToolbarTop}
         {saveBar}
         <TradingAnalyticsFreeTierRulesFields
           prefs={prefs}
@@ -549,6 +570,15 @@ export default function TradingAnalyticsPreferencesSection({
           onPatch={updateGlobal}
         />
         {!rulesPreviewActive ? <TradingRulesPremiumSettingsLockedSection /> : null}
+        <TradingRulesRuleApplicationSection
+          presentation={presentation}
+          prefs={prefs}
+          saving={saving}
+          disabled={rulesPreviewActive}
+          premiumLocked
+          embedded={presentation === "settings-v2"}
+          onChange={() => undefined}
+        />
         {saveFooter}
       </FormShell>
     )
@@ -566,14 +596,38 @@ export default function TradingAnalyticsPreferencesSection({
       ) : null}
       {error ? <p className={chrome.error}>{error}</p> : null}
 
+      {saveToolbarTop}
       {saveBar}
 
-      <TradingRulesSection
-        presentation={presentation}
-        title="Trading preferences"
-        first
-      >
-        <div className={presentation === "settings-v2" ? chrome.numGrid : undefined}>
+      <TradingRulesSection presentation={presentation} title="Rule templates" first>
+        <div
+          className={
+            presentation === "settings-v2"
+              ? "tt-settings-v2-trading-rules-top-split"
+              : "space-y-4"
+          }
+        >
+          <TradingRuleTemplatesField
+            current={prefs}
+            disabled={saving || rulesPreviewActive}
+            presentation={presentation}
+            onApply={(patch: TradingRuleTemplateSuggestion) => {
+              if (rulesPreviewActive) return
+              updateGlobal(patch)
+            }}
+          />
+          <TradingRulesRuleApplicationSection
+            presentation={presentation}
+            prefs={prefs}
+            saving={saving}
+            disabled={rulesPreviewActive}
+            embedded={presentation === "settings-v2"}
+            onChange={(next) => updateGlobal({ applyRulesToPastTrades: next })}
+          />
+        </div>
+      </TradingRulesSection>
+
+      <TradingRulesSection presentation={presentation} title="Trading preferences">
         <RulesField
           presentation={presentation}
           label="Trading style"
@@ -581,7 +635,7 @@ export default function TradingAnalyticsPreferencesSection({
           infoKey="tradingStyle"
           spanFull
         >
-          <div className="flex flex-wrap gap-2">
+          <div className="tt-settings-v2-trading-style-grid">
             {TRADING_STYLE_OPTIONS.map((option) => {
               const selected = prefs.tradingStyle === option.id
               return (
@@ -589,127 +643,103 @@ export default function TradingAnalyticsPreferencesSection({
                   key={option.id}
                   type="button"
                   disabled={saving}
+                  aria-pressed={selected}
                   className={
-                    selected ? chrome.chipSelected : chrome.chipUnselected
+                    selected
+                      ? "tt-settings-v2-trading-style-card is-selected"
+                      : "tt-settings-v2-trading-style-card"
                   }
                   onClick={() => {
                     const next: TradingStyleId | null = selected ? null : option.id
                     updateGlobal({ tradingStyle: next })
                   }}
                 >
-                  <span className="block font-medium">{option.label}</span>
-                  <span className={chrome.chipDescription}>{option.description}</span>
+                  <span className="tt-settings-v2-trading-style-card__title">{option.label}</span>
+                  <span className="tt-settings-v2-trading-style-card__desc">{option.description}</span>
                 </button>
               )
             })}
           </div>
         </RulesField>
 
-        <RulesField
-          presentation={presentation}
-          label="Preferred trading sessions"
-          description="Sessions you plan to trade. None selected means this rule stays off."
-          infoKey="preferredSessions"
-          spanFull
+        <div
+          className={
+            presentation === "settings-v2"
+              ? "tt-settings-v2-trading-rules-pair-grid"
+              : undefined
+          }
         >
-          <div className="flex flex-wrap gap-2">
-            {TRADING_PREFERENCE_SESSIONS.map((session) => {
-              const selected = prefs.preferredSessions.includes(session)
-              return (
-                <button
-                  key={session}
-                  type="button"
-                  disabled={saving}
-                  className={
-                    selected
-                      ? chrome.sessionChipSelected
-                      : chrome.sessionChipUnselected
-                  }
-                  onClick={() => {
-                    const next = selected
-                      ? prefs.preferredSessions.filter((item) => item !== session)
-                      : [...prefs.preferredSessions, session as TradingPreferenceSession]
-                    updateGlobal({ preferredSessions: next })
-                  }}
-                >
-                  {session}
-                </button>
-              )
-            })}
-          </div>
-        </RulesField>
+          <RulesField
+            presentation={presentation}
+            label="Preferred trading sessions"
+            description="Sessions you plan to trade. None selected means this rule stays off."
+            infoKey="preferredSessions"
+            spanFull={presentation !== "settings-v2"}
+          >
+            {presentation === "settings-v2" ? (
+              <TradingRulesCheckboxMultiSelect
+                options={TRADING_PREFERENCE_SESSIONS.map((session) => ({
+                  value: session,
+                  label: session,
+                }))}
+                selected={prefs.preferredSessions}
+                disabled={saving}
+                placeholder="Select sessions…"
+                emptySelectionLabel="No sessions"
+                testId="settings.tradingRules.sessions"
+                onChange={(next) => {
+                  const ordered = TRADING_PREFERENCE_SESSIONS.filter((session) =>
+                    next.includes(session)
+                  ) as TradingPreferenceSession[]
+                  updateGlobal({ preferredSessions: ordered })
+                }}
+              />
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {TRADING_PREFERENCE_SESSIONS.map((session) => {
+                  const selected = prefs.preferredSessions.includes(session)
+                  return (
+                    <button
+                      key={session}
+                      type="button"
+                      disabled={saving}
+                      className={
+                        selected
+                          ? chrome.sessionChipSelected
+                          : chrome.sessionChipUnselected
+                      }
+                      onClick={() => {
+                        const next = selected
+                          ? prefs.preferredSessions.filter((item) => item !== session)
+                          : [...prefs.preferredSessions, session as TradingPreferenceSession]
+                        updateGlobal({ preferredSessions: next })
+                      }}
+                    >
+                      {session}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </RulesField>
 
-        <RulesField
-          presentation={presentation}
-          label="Primary trading instruments"
-          description="Symbols you want analytics to recognize, such as ES or NQ. Leave this empty to skip it."
-          infoKey="primaryInstruments"
-          spanFull
-        >
-          <div className="flex gap-2">
-            <input
-              className={chrome.input}
-              value={instrumentDraft}
-              placeholder="Add a symbol"
-              onChange={(event) => setInstrumentDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return
-                event.preventDefault()
-                const symbol = instrumentDraft.trim().toUpperCase()
-                if (!symbol) return
-                if (!/^[A-Z0-9./-]{1,16}$/.test(symbol)) {
-                  setError("Use 1–16 letters, numbers, or . / - for a symbol.")
-                  return
-                }
-                if (prefs.primaryInstruments.includes(symbol)) {
-                  setInstrumentDraft("")
-                  return
-                }
-                updateGlobal({
-                  primaryInstruments: [...prefs.primaryInstruments, symbol].slice(0, 12),
-                })
-                setInstrumentDraft("")
-              }}
+          <RulesField
+            presentation={presentation}
+            label="Primary trading instruments"
+            description="Symbols you want analytics to recognize, such as ES or NQ. Leave this empty to skip it."
+            infoKey="primaryInstruments"
+            spanFull={presentation !== "settings-v2"}
+          >
+            <TradingRulesInstrumentEditor
+              chrome={chrome}
+              prefs={prefs}
+              saving={saving}
+              instrumentDraft={instrumentDraft}
+              onInstrumentDraftChange={setInstrumentDraft}
+              onError={setError}
+              onPatch={updateGlobal}
             />
-            <button
-              type="button"
-              className={chrome.buttonSecondary}
-              disabled={saving || !instrumentDraft.trim()}
-              onClick={() => {
-                const symbol = instrumentDraft.trim().toUpperCase()
-                if (!/^[A-Z0-9./-]{1,16}$/.test(symbol)) {
-                  setError("Use 1–16 letters, numbers, or . / - for a symbol.")
-                  return
-                }
-                updateGlobal({
-                  primaryInstruments: [...new Set([...prefs.primaryInstruments, symbol])].slice(
-                    0,
-                    12
-                  ),
-                })
-                setInstrumentDraft("")
-              }}
-            >
-              Add
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {prefs.primaryInstruments.map((symbol) => (
-              <button
-                key={symbol}
-                type="button"
-                className={chrome.buttonSecondary}
-                onClick={() =>
-                  updateGlobal({
-                    primaryInstruments: prefs.primaryInstruments.filter((item) => item !== symbol),
-                  })
-                }
-              >
-                {symbol} · Remove
-              </button>
-            ))}
-          </div>
-        </RulesField>
+          </RulesField>
         </div>
       </TradingRulesSection>
 
@@ -941,32 +971,52 @@ export default function TradingAnalyticsPreferencesSection({
           infoKey="allowedTradingDays"
           spanFull
         >
-          <div className="flex flex-wrap gap-2">
-            {TRADING_RULE_WEEKDAYS.map((day) => {
-              const selected = prefs.allowedTradingDays.includes(day)
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  className={chrome.buttonSecondary}
-                  disabled={saving}
-                  onClick={() => {
-                    const next = selected
-                      ? prefs.allowedTradingDays.filter((item) => item !== day)
-                      : [...prefs.allowedTradingDays, day as TradingRuleWeekday]
-                    updateGlobal({
-                      allowedTradingDays: TRADING_RULE_WEEKDAYS.filter((d) =>
-                        next.includes(d)
-                      ) as TradingRuleWeekday[],
-                    })
-                  }}
-                >
-                  {weekdayDisplayLabel(day)}
-                  {selected ? " · On" : ""}
-                </button>
-              )
-            })}
-          </div>
+          {presentation === "settings-v2" ? (
+            <TradingRulesCheckboxMultiSelect
+              options={TRADING_RULE_WEEKDAYS.map((day) => ({
+                value: day,
+                label: weekdayDisplayLabel(day),
+              }))}
+              selected={prefs.allowedTradingDays}
+              disabled={saving}
+              placeholder="Select weekdays…"
+              emptySelectionLabel="No days"
+              testId="settings.tradingRules.weekdays"
+              onChange={(next) => {
+                const ordered = TRADING_RULE_WEEKDAYS.filter((day) =>
+                  next.includes(day)
+                ) as TradingRuleWeekday[]
+                updateGlobal({ allowedTradingDays: ordered })
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {TRADING_RULE_WEEKDAYS.map((day) => {
+                const selected = prefs.allowedTradingDays.includes(day)
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={chrome.buttonSecondary}
+                    disabled={saving}
+                    onClick={() => {
+                      const next = selected
+                        ? prefs.allowedTradingDays.filter((item) => item !== day)
+                        : [...prefs.allowedTradingDays, day as TradingRuleWeekday]
+                      updateGlobal({
+                        allowedTradingDays: TRADING_RULE_WEEKDAYS.filter((d) =>
+                          next.includes(d)
+                        ) as TradingRuleWeekday[],
+                      })
+                    }}
+                  >
+                    {weekdayDisplayLabel(day)}
+                    {selected ? " · On" : ""}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </RulesField>
         <NumberRule
           presentation={presentation}
@@ -1093,6 +1143,7 @@ export default function TradingAnalyticsPreferencesSection({
               label="Account"
               description="Pick which account gets custom dollar limits. Overrides apply only to that account."
               infoKey="accountPicker"
+              spanFull
             >
               <select
                 className={chrome.input}
@@ -1106,6 +1157,7 @@ export default function TradingAnalyticsPreferencesSection({
                 ))}
               </select>
             </RulesField>
+            <div className={presentation === "settings-v2" ? chrome.numGrid : undefined}>
             <OverrideRule
               presentation={presentation}
               infoKey="accountDailyLossLimit"
@@ -1154,24 +1206,91 @@ export default function TradingAnalyticsPreferencesSection({
                 })
               }
             />
+            </div>
           </>
         )}
       </TradingRulesSection>
 
-      <TradingRulesSection presentation={presentation} title="Rule templates">
-        <TradingRuleTemplatesField
-          current={prefs}
-          disabled={saving || rulesPreviewActive}
-          presentation={presentation}
-          onApply={(patch: TradingRuleTemplateSuggestion) => {
-            if (rulesPreviewActive) return
-            updateGlobal(patch)
-          }}
-        />
-      </TradingRulesSection>
-
       {saveFooter}
     </FormShell>
+  )
+}
+
+function TradingRulesInstrumentEditor({
+  chrome,
+  prefs,
+  saving,
+  instrumentDraft,
+  onInstrumentDraftChange,
+  onError,
+  onPatch,
+}: {
+  chrome: ReturnType<typeof tradingRulesChrome>
+  prefs: TradingPreferenceGlobal
+  saving: boolean
+  instrumentDraft: string
+  onInstrumentDraftChange: (value: string) => void
+  onError: (message: string | null) => void
+  onPatch: (patch: Partial<TradingPreferenceGlobal>) => void
+}) {
+  function addSymbol() {
+    const symbol = instrumentDraft.trim().toUpperCase()
+    if (!symbol) return
+    if (!/^[A-Z0-9./-]{1,16}$/.test(symbol)) {
+      onError("Use 1–16 letters, numbers, or . / - for a symbol.")
+      return
+    }
+    onPatch({
+      primaryInstruments: [...new Set([...prefs.primaryInstruments, symbol])].slice(0, 12),
+    })
+    onInstrumentDraftChange("")
+  }
+
+  return (
+    <>
+      <div className="flex gap-2">
+        <input
+          className={chrome.input}
+          value={instrumentDraft}
+          placeholder="Add a symbol"
+          disabled={saving}
+          onChange={(event) => onInstrumentDraftChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return
+            event.preventDefault()
+            addSymbol()
+          }}
+        />
+        <button
+          type="button"
+          className={chrome.buttonSecondary}
+          disabled={saving || !instrumentDraft.trim()}
+          onClick={() => addSymbol()}
+        >
+          Add
+        </button>
+      </div>
+      <div className="tt-settings-v2-instrument-chips">
+        {prefs.primaryInstruments.map((symbol) => (
+          <span key={symbol} className="tt-settings-v2-instrument-chip">
+            <span className="tabular-nums">{symbol}</span>
+            <button
+              type="button"
+              className="tt-settings-v2-instrument-chip__remove"
+              disabled={saving}
+              aria-label={`Remove ${symbol}`}
+              onClick={() =>
+                onPatch({
+                  primaryInstruments: prefs.primaryInstruments.filter((item) => item !== symbol),
+                })
+              }
+            >
+              <X className="size-3.5" strokeWidth={2} aria-hidden />
+            </button>
+          </span>
+        ))}
+      </div>
+    </>
   )
 }
 

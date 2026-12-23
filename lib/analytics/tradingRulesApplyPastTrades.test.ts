@@ -17,7 +17,10 @@ describe("trading rules persistence parity", () => {
       new URL("./preferenceCompliance.ts", import.meta.url),
       "utf8"
     )
-    assert.match(src, /context\.revisions\.length === 0/)
+    assert.match(
+      src,
+      /context\.revisions\.length === 0[\s\S]*applyRulesToPastTrades[\s\S]*resolveTradingPreferences/
+    )
     assert.match(src, /applyRulesToPastTrades/)
     assert.match(src, /firstGlobalRuleEffectiveAtMs/)
   })

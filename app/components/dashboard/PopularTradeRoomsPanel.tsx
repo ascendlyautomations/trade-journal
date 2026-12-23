@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { cn } from "@/app/components/ui/cn"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import EmptyState from "@/app/components/ui/EmptyState"
 import { supabase } from "@/lib/supabaseClient"
@@ -21,6 +22,8 @@ export type PopularTradeRoomsPanelProps = {
   /** When true, loads and displays recommended rooms. */
   active: boolean
   onJoined?: (room: PopularTradeRoom) => void
+  /** Navigate to room preview / join gate without joining. */
+  onOpenRoom?: (room: PopularTradeRoom) => void
   /** Room ids the viewer is already a member of — hidden from recommendations. */
   memberRoomIds?: ReadonlySet<string>
   heading?: string
@@ -51,7 +54,7 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
 
   return (
     <div
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-gray-200"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-hover)] text-xs font-semibold text-[color:var(--tt-text-secondary)]"
       aria-hidden
     >
       {initials}
@@ -59,40 +62,78 @@ function RoomAvatar({ room }: { room: PopularTradeRoom }) {
   )
 }
 
+function memberCountLabel(count: number): string {
+  const n = count.toLocaleString()
+  return `${n} member${count === 1 ? "" : "s"}`
+}
+
 function RoomListItem({
   room,
   joiningId,
   onJoin,
+  onOpenRoom,
 }: {
   room: PopularTradeRoom
   joiningId: string | null
   onJoin: (room: PopularTradeRoom) => void
+  onOpenRoom?: (room: PopularTradeRoom) => void
 }) {
+  const viewLabel = `View ${room.name}`
+
+  function openRoomPreview() {
+    onOpenRoom?.(room)
+  }
+
+  function handleCardKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      openRoomPreview()
+    }
+  }
+
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-white/10 bg-black/20 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 gap-3">
+    <li className="tt-trade-rooms-v2-popular-room-row group relative flex flex-col gap-3 p-3 sm:flex-row sm:items-stretch sm:gap-4 sm:p-3">
+      <div
+        role="button"
+        tabIndex={onOpenRoom ? 0 : -1}
+        aria-label={onOpenRoom ? viewLabel : undefined}
+        onClick={onOpenRoom ? openRoomPreview : undefined}
+        onKeyDown={onOpenRoom ? handleCardKeyDown : undefined}
+        className={cn(
+          "flex min-w-0 flex-1 gap-3 rounded-[var(--tt-radius-md)] text-left outline-none sm:pr-2",
+          onOpenRoom &&
+            "cursor-pointer transition-colors hover:bg-[color:var(--tt-surface-hover)] focus-visible:ring-2 focus-visible:ring-[color:var(--tt-ring)]"
+        )}
+      >
         <RoomAvatar room={room} />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-white">{room.name}</p>
-          <p className="mt-1 text-xs text-gray-400">
-            {room.memberCount.toLocaleString()} member
-            {room.memberCount === 1 ? "" : "s"}
+          <p className="text-base font-semibold leading-snug text-[color:var(--tt-text)]">
+            <span>{room.name}</span>
+            <span className="font-normal text-[color:var(--tt-text-secondary)]">
+              {" "}
+              · {memberCountLabel(room.memberCount)}
+            </span>
           </p>
           {room.description ? (
-            <p className="mt-2 line-clamp-2 text-sm text-gray-300">
+            <p className="mt-1 line-clamp-2 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
               {room.description}
             </p>
           ) : null}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => onJoin(room)}
-        disabled={joiningId === room.id}
-        className="shrink-0 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
-      >
-        {joiningId === room.id ? "Joining…" : "Join"}
-      </button>
+      <div className="relative z-10 flex shrink-0 items-center sm:items-center">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onJoin(room)
+          }}
+          disabled={joiningId === room.id}
+          className="tt-v2-btn-primary w-full px-4 py-2 text-sm font-semibold disabled:opacity-60 sm:w-auto"
+        >
+          {joiningId === room.id ? "Joining…" : "Join"}
+        </button>
+      </div>
     </li>
   )
 }
@@ -100,6 +141,7 @@ function RoomListItem({
 export default function PopularTradeRoomsPanel({
   active,
   onJoined,
+  onOpenRoom,
   memberRoomIds,
   heading,
   subheading,
@@ -231,10 +273,10 @@ export default function PopularTradeRoomsPanel({
   return (
     <div className={className}>
       {heading ? (
-        <h2 className="text-xl font-semibold text-white lg:text-2xl">{heading}</h2>
+        <h2 className="text-xl font-semibold text-[color:var(--tt-text)] lg:text-2xl">{heading}</h2>
       ) : null}
       {subheading ? (
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-300 lg:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[color:var(--tt-text-secondary)] lg:text-base">
           {subheading}
         </p>
       ) : null}
@@ -246,13 +288,13 @@ export default function PopularTradeRoomsPanel({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search Trade Rooms..."
-          className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-blue-400/50 focus:outline-none focus:ring-1 focus:ring-blue-400/40"
+          className="tt-trade-rooms-v2-search"
           autoComplete="off"
         />
       </label>
 
       {listLoading ? (
-        <p className="mt-4 text-sm text-gray-400">
+        <p className="mt-4 text-sm text-[color:var(--tt-text-muted)]">
           {isSearchActive ? "Searching rooms…" : "Loading rooms…"}
         </p>
       ) : displayRooms.length === 0 ? (
@@ -273,6 +315,7 @@ export default function PopularTradeRoomsPanel({
               room={room}
               joiningId={joiningId}
               onJoin={(next) => void handleJoin(next)}
+              onOpenRoom={onOpenRoom}
             />
           ))}
         </ul>

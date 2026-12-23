@@ -95,6 +95,13 @@ body:has([data-tt-calendar-v2]) :is(
   max-width: none;
 }
 
+/* Calendar keeps flex growth; ignore fixed toolbar slot width when both classes apply */
+[data-tt-calendar-v2] .tt-calendar-v2-account-picker.tt-v2-toolbar-account-slot {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
 [data-tt-calendar-v2] .tt-calendar-v2-account-picker .tt-dash-v2-toolbar-trigger :is(.text-white, .text-gray-400) {
   color: var(--tt-text) !important;
 }

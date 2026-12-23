@@ -1,6 +1,7 @@
 "use client"
 
 import "./leaderboardV2Canvas.css"
+import "@/app/(app)/trades/tradesV2Canvas.css"
 import LeaderboardV2PersonalSummary from "@/app/components/leaderboard/LeaderboardV2PersonalSummary"
 import LeaderboardV2Podium from "@/app/components/leaderboard/LeaderboardV2Podium"
 import LeaderboardV2RankingsTable from "@/app/components/leaderboard/LeaderboardV2RankingsTable"

@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation"
 import "@/app/components/psychology/psychologyV2Canvas.css"
 import "../../trades/tradesV2Canvas.css"
 import PsychologyAnalyticsDetail from "@/app/components/psychology/PsychologyAnalyticsDetail"
-import PsychologyAnalyticsStatusRow from "@/app/components/psychology/PsychologyAnalyticsStatusRow"
 import { computePsychologyInsightsUnlockProgress } from "@/lib/psychology/unlockProgress"
 import PsychologyAnalyticsEntitlementGate from "@/app/components/psychology/PsychologyAnalyticsEntitlementGate"
 import {
@@ -19,6 +18,7 @@ import { useEffect } from "react"
 import TradingPreferenceDiscovery from "@/app/components/analytics/TradingPreferenceDiscovery"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
+import { usePsychologyAnalyticsEntitlement } from "@/app/components/psychology/psychologyAnalyticsEntitlement"
 
 function PsychologyAnalyticsPageContent() {
   useScrollPageTopOnMount()
@@ -43,6 +43,7 @@ function PsychologyAnalyticsPageContent() {
     isPro,
   } = usePsychologyAnalyticsScopeHydration()
   const { user } = useUserProfile()
+  const { premiumLocked } = usePsychologyAnalyticsEntitlement()
 
   useEffect(() => {
     if (highlight) {
@@ -119,6 +120,7 @@ function PsychologyAnalyticsPageContent() {
         behavioralPatternCards={behavioralPatternCards}
         scopePsychologyMetrics={scopePsychologyMetrics}
         unlock={unlockProgress}
+        gatePremiumSections={premiumLocked}
         filterRow={
           <PsychologyAnalyticsV2ScopeToolbar
             prefs={prefs}
@@ -130,12 +132,7 @@ function PsychologyAnalyticsPageContent() {
               /* copy groups load when account picker opens */
             }}
             showCoachNav
-          />
-        }
-        statusRow={
-          <PsychologyAnalyticsStatusRow
             scopeLabel={scopeLabel ?? scope?.label ?? null}
-            unlock={unlockProgress}
           />
         }
       />

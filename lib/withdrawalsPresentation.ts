@@ -114,7 +114,7 @@ export function buildWithdrawalsAccountFilterOptions(
         ? String(account.mode)
         : null,
     account_size: null,
-    account_number: null,
+    account_number: account.account_number ?? null,
   }))
   return buildAccountFilterOptionsFromRows(rows)
 }
@@ -127,4 +127,96 @@ export function filterPayoutHistoryBySelectedDate(
   return items.filter(
     (item) => payoutHistoryItemDateKey(item) === selectedDateKey
   )
+}
+
+function payoutUtcDateKeyFromNow(now: Date): string {
+  const y = now.getUTCFullYear()
+  const m = String(now.getUTCMonth() + 1).padStart(2, "0")
+  const day = String(now.getUTCDate()).padStart(2, "0")
+  return `${y}-${m}-${day}`
+}
+
+function addDaysToDateKey(dateKey: string, dayDelta: number): string {
+  const ms = Date.parse(`${dateKey}T12:00:00.000Z`) + dayDelta * 86_400_000
+  return payoutUtcDateKeyFromNow(new Date(ms))
+}
+
+export const WITHDRAWALS_TIMEFRAME_OPTIONS = [
+  { label: "All Time", value: "all" },
+  { label: "Today", value: "daily" },
+  { label: "This Week", value: "weekly" },
+  { label: "This Month", value: "monthly" },
+  { label: "Last 30 Days", value: "30d" },
+  { label: "Last 90 Days", value: "90d" },
+  { label: "This Year", value: "yearly" },
+  { label: "Custom", value: "custom" },
+] as const
+
+export type WithdrawalsTimeframeScope = {
+  timeFilter: string
+  customRangeStart: string
+  customRangeEnd: string
+  now?: Date
+}
+
+/** Filters by payout / withdrawal date (`payout_date` or cycle display instant), not record created_at. */
+export function filterPayoutHistoryByTimeframe(
+  items: readonly PayoutHistoryItem[],
+  scope: WithdrawalsTimeframeScope
+): PayoutHistoryItem[] {
+  const now = scope.now ?? new Date()
+  const todayKey = payoutUtcDateKeyFromNow(now)
+  const tf = scope.timeFilter.trim().toLowerCase() || "all"
+
+  if (tf === "all") return [...items]
+
+  if (tf === "custom") {
+    const start = scope.customRangeStart.trim()
+    const end = scope.customRangeEnd.trim()
+    if (!start || !end) return [...items]
+    return items.filter((item) => {
+      const key = payoutHistoryItemDateKey(item)
+      return key && key >= start && key <= end
+    })
+  }
+
+  return items.filter((item) => {
+    const key = payoutHistoryItemDateKey(item)
+    if (!key) return false
+
+    switch (tf) {
+      case "daily":
+        return key === todayKey
+      case "weekly":
+      case "7d":
+        return key >= addDaysToDateKey(todayKey, -6)
+      case "monthly":
+        return key.slice(0, 7) === todayKey.slice(0, 7)
+      case "30d":
+        return key >= addDaysToDateKey(todayKey, -29)
+      case "90d":
+        return key >= addDaysToDateKey(todayKey, -89)
+      case "yearly":
+        return key.slice(0, 4) === todayKey.slice(0, 4)
+      case "1y":
+        return key >= addDaysToDateKey(todayKey, -364)
+      default:
+        return true
+    }
+  })
+}
+
+export function withdrawalsTimeframeSelectValue(
+  timeFilter: string,
+  customRangeStart: string,
+  customRangeEnd: string
+): string {
+  if (
+    timeFilter === "custom" &&
+    customRangeStart.trim() &&
+    customRangeEnd.trim()
+  ) {
+    return "custom"
+  }
+  return timeFilter || "all"
 }

@@ -8,6 +8,7 @@ import {
   computeTourPopoverPlacement,
 } from "@/lib/contextualTour/popoverLayout"
 import { findTourTargetElement } from "@/lib/contextualTour/geometry"
+import { effectiveTourTarget } from "@/lib/contextualTour/stepTarget"
 import { stepRole } from "@/lib/contextualTour/types"
 import ContextualTourHighlightRing from "./ContextualTourHighlightRing"
 import ContextualTourScrim from "./ContextualTourScrim"
@@ -70,7 +71,7 @@ function TourStepActions({
             className="rounded-xl px-2 py-1.5 text-sm font-medium transition hover:text-[var(--tt-text)]"
             onClick={tour.skip}
           >
-            Skip tour
+            Skip
           </button>
         ) : null}
       </div>
@@ -78,10 +79,7 @@ function TourStepActions({
         type="button"
         data-tt-tour-primary
         className="shrink-0 rounded-xl px-3 py-1.5 text-sm font-semibold transition"
-        onClick={() => {
-          if (isClassicFinish) tour.finish()
-          else tour.next()
-        }}
+        onClick={() => tour.next()}
       >
         {primaryLabel}
       </button>
@@ -159,19 +157,20 @@ export default function ContextualTourOverlay() {
   const popover = useMemo(() => {
     if (viewport.width <= 0) return null
     return computeTourPopoverPlacement(tour.spotlightRect, viewport, {
-      targetId: step?.target ?? null,
+      targetId: step ? effectiveTourTarget(step) ?? null : null,
     })
-  }, [step?.target, tour.spotlightRect, viewport])
+  }, [step, tour.spotlightRect, viewport])
 
   useEffect(() => {
-    if (!tour.showsOverlay || !step?.target || !tour.spotlightRect) return
-    const el = findTourTargetElement(step.target)
+    const targetId = step ? effectiveTourTarget(step) : null
+    if (!tour.showsOverlay || !targetId || !tour.spotlightRect) return
+    const el = findTourTargetElement(targetId)
     if (!el) return
     el.setAttribute("data-tt-tour-spotlight-active", "")
     return () => {
       el.removeAttribute("data-tt-tour-spotlight-active")
     }
-  }, [step?.target, tour.showsOverlay, tour.spotlightRect])
+  }, [step, tour.showsOverlay, tour.spotlightRect])
 
   if (!mounted || !tour.showsOverlay || !step || !popover) return null
 

@@ -91,6 +91,12 @@ export function mapAffiliatePayoutInsertError(error: PostgrestError): string {
     return "You already have a pending payout request. Please wait until it is reviewed."
   }
   const m = `${error.message} ${error.details ?? ""}`.toLowerCase()
+  if (m.includes("exceeds available balance")) {
+    return "That amount exceeds your available payout balance."
+  }
+  if (m.includes("payout not available") || m.includes("below minimum")) {
+    return "You are not eligible to request that payout amount right now."
+  }
   if (m.includes("row-level security") || m.includes("policy")) {
     return "You must be an active affiliate to request a payout."
   }

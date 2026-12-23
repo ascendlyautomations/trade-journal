@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState } from "react"
 import ImageCropModal from "@/app/components/ImageCropModal"
 import CustomSelect from "@/app/components/CustomSelect"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
+import TradeRoomDiscoveryTagsMultiSelect from "@/app/components/tradeRooms/TradeRoomDiscoveryTagsMultiSelect"
+import { cn } from "@/app/components/ui/cn"
+import { ChevronDown, ChevronUp, Plus } from "lucide-react"
 import { useImageCropUpload } from "@/lib/useImageCropUpload"
 import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import { supabase } from "@/lib/supabaseClient"
@@ -125,21 +128,6 @@ export default function TradeRoomCreateWizard({
     })
   }
 
-  function toggleDiscoveryTag(tag: string) {
-    setConfig((prev) => {
-      if (prev.discoveryTags.includes(tag)) {
-        return {
-          ...prev,
-          discoveryTags: prev.discoveryTags.filter((t) => t !== tag),
-        }
-      }
-      if (prev.discoveryTags.length >= TRADE_ROOM_VALIDATION.maxDiscoveryTags) {
-        return prev
-      }
-      return { ...prev, discoveryTags: [...prev.discoveryTags, tag] }
-    })
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
@@ -199,7 +187,7 @@ export default function TradeRoomCreateWizard({
       >
         <div
           data-tt-create-v2
-          className="flex max-h-[min(92dvh,820px)] w-full max-w-2xl flex-col rounded-t-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] shadow-[var(--tt-shadow-elevated)] sm:rounded-[var(--tt-radius-lg)]"
+          className="flex max-h-[min(92dvh,820px)] w-full max-w-3xl flex-col rounded-t-2xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] shadow-[var(--tt-shadow-elevated)] sm:rounded-[var(--tt-radius-lg)]"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-labelledby="create-trade-room-title"
@@ -235,45 +223,30 @@ export default function TradeRoomCreateWizard({
               onSubmit={(e) => void handleSubmit(e)}
               className="flex min-h-0 flex-1 flex-col"
             >
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              <section className="tt-create-v2-form-section mb-4">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
+              <section className="tt-create-v2-form-section mb-3">
                 <h3 className={`${SECTION_TITLE} mb-2`}>Basic info</h3>
-                <div className="space-y-3">
-                  <div>
-                    <label className={LABEL}>Room name *</label>
-                    <input
-                      className={FIELD}
-                      value={config.name}
-                      onChange={(e) =>
-                        setConfig((p) => ({ ...p, name: e.target.value }))
-                      }
-                      placeholder="Room name"
-                      maxLength={TRADE_ROOM_VALIDATION.nameMaxLength}
-                    />
-                  </div>
-                  <div>
-                    <label className={LABEL}>Description</label>
-                    <textarea
-                      className={`${FIELD_TEXTAREA} min-h-[4.5rem] resize-y`}
-                      value={config.description}
-                      onChange={(e) =>
-                        setConfig((p) => ({ ...p, description: e.target.value }))
-                      }
-                      placeholder="Optional description"
-                      maxLength={TRADE_ROOM_VALIDATION.descriptionMaxLength}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                  <div className="flex shrink-0 flex-col items-center gap-1 sm:w-[4.5rem]">
                     {imagePreview ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={imagePreview}
                         alt=""
-                        className="h-16 w-16 rounded-lg border border-white/10 object-cover"
+                        className="h-[4.5rem] w-[4.5rem] rounded-lg border border-[color:var(--tt-border)] object-cover"
                       />
-                    ) : null}
-                    <label className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} cursor-pointer text-xs`}>
-                      {imagePreview ? "Replace picture" : "Choose picture"}
+                    ) : (
+                      <div
+                        className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-lg border border-dashed border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-xs text-[color:var(--tt-text-muted)]"
+                        aria-hidden
+                      >
+                        Photo
+                      </div>
+                    )}
+                    <label
+                      className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} cursor-pointer px-2 py-0.5 text-xs`}
+                    >
+                      {imagePreview ? "Replace" : "Add"}
                       <input
                         type="file"
                         accept="image/*"
@@ -287,23 +260,53 @@ export default function TradeRoomCreateWizard({
                     {imagePreview ? (
                       <button
                         type="button"
-                        className="text-xs text-gray-400 hover:text-white"
+                        className="text-xs leading-tight text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)]"
                         onClick={() => {
                           setImagePreview(null)
                           setPendingImageFile(null)
                         }}
                       >
-                        Remove picture
+                        Remove
                       </button>
                     ) : null}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <label className={LABEL}>Room name *</label>
+                      <input
+                        className={FIELD}
+                        value={config.name}
+                        onChange={(e) =>
+                          setConfig((p) => ({ ...p, name: e.target.value }))
+                        }
+                        placeholder="Room name"
+                        maxLength={TRADE_ROOM_VALIDATION.nameMaxLength}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL}>Description</label>
+                      <textarea
+                        className={`${FIELD_TEXTAREA} min-h-[2.75rem] resize-y py-2`}
+                        rows={2}
+                        value={config.description}
+                        onChange={(e) =>
+                          setConfig((p) => ({
+                            ...p,
+                            description: e.target.value,
+                          }))
+                        }
+                        placeholder="Optional description"
+                        maxLength={TRADE_ROOM_VALIDATION.descriptionMaxLength}
+                      />
+                    </div>
                   </div>
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-4">
+              <section className="tt-create-v2-form-section mb-3">
                 <h3 className={`${SECTION_TITLE} mb-2`}>Discovery</h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label className={LABEL}>Category</label>
                     <CustomSelect
                       value={config.category}
@@ -313,7 +316,7 @@ export default function TradeRoomCreateWizard({
                           category: value as TradeRoomConfiguration["category"],
                         }))
                       }
-                      triggerClassName={`${CREATE_V2_SELECT_TRIGGER_CLASS}`}
+                      triggerClassName={CREATE_V2_SELECT_TRIGGER_CLASS}
                       menuClassName={SELECT_MENU}
                       options={TRADE_ROOM_CATEGORIES.map((c) => ({
                         label: c.label,
@@ -321,97 +324,132 @@ export default function TradeRoomCreateWizard({
                       }))}
                     />
                   </div>
-                </div>
-                <p className="mb-2 mt-3 text-xs text-[color:var(--tt-text-muted)]">
-                  Tags help traders find your room in Explore. Choose up to 5.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {TRADE_ROOM_PRESET_DISCOVERY_TAGS.map((tag) => {
-                    const selected = config.discoveryTags.includes(tag)
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => toggleDiscoveryTag(tag)}
-                        className={`rounded-full border px-2.5 py-1 text-xs transition ${
-                          selected
-                            ? "border-blue-400/40 bg-blue-500/20 text-blue-100"
-                            : "border-white/10 bg-white/5 text-gray-300 hover:bg-white/10"
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    )
-                  })}
+                  <div className="min-w-0">
+                    <label className={LABEL}>Discovery tags</label>
+                    <TradeRoomDiscoveryTagsMultiSelect
+                      options={TRADE_ROOM_PRESET_DISCOVERY_TAGS.map((tag) => ({
+                        value: tag,
+                        label: tag,
+                      }))}
+                      selected={config.discoveryTags}
+                      maxSelected={TRADE_ROOM_VALIDATION.maxDiscoveryTags}
+                      onChange={(next) =>
+                        setConfig((p) => ({ ...p, discoveryTags: next }))
+                      }
+                    />
+                  </div>
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-4">
+              <section className="tt-create-v2-form-section mb-3">
                 <h3 className={`${SECTION_TITLE} mb-2`}>Access</h3>
-                <div className="space-y-3">
-                  <div>
-                    <label className={LABEL}>Room access</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {TRADE_ROOM_ACCESS_OPTIONS.map((opt) => (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    {TRADE_ROOM_ACCESS_OPTIONS.map((opt) => {
+                      const active = tradeRoomAccessMode(config) === opt.value
+                      return (
                         <button
                           key={opt.value}
                           type="button"
                           onClick={() =>
                             setConfig((p) => applyTradeRoomAccessMode(p, opt.value))
                           }
-                          className={`rounded-lg border px-3 py-2 text-sm ${
-                            tradeRoomAccessMode(config) === opt.value
-                              ? "border-blue-400/40 bg-blue-500/15 text-blue-100"
-                              : "border-white/10 bg-white/5 text-gray-300"
-                          }`}
+                          className={cn(
+                            "rounded-lg border px-3 py-2 text-sm transition-colors",
+                            active
+                              ? "border-[color:var(--tt-accent)] bg-[color-mix(in_srgb,var(--tt-accent)_12%,var(--tt-surface-nested))] text-[color:var(--tt-text)]"
+                              : "border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
+                          )}
                         >
                           {opt.label}
                         </button>
-                      ))}
-                    </div>
+                      )
+                    })}
                   </div>
 
-                  <label className="flex items-start gap-2 text-sm text-gray-300">
+                  <label className="flex items-start gap-2 text-sm text-[color:var(--tt-text-secondary)]">
                     <input
                       type="checkbox"
                       checked={config.showsOnProfile}
                       onChange={(e) =>
                         setConfig((p) => ({ ...p, showsOnProfile: e.target.checked }))
                       }
-                      className="mt-1"
+                      className="mt-0.5 shrink-0"
                     />
-                    <span>
-                      <span className="font-medium text-white">Show on my profile</span>
-                      <span className="mt-1 block text-xs text-gray-500">
-                        Profile visibility is separate — hiding from your profile does not
-                        make the room private.
+                    <span className="min-w-0">
+                      <span className="font-medium text-[color:var(--tt-text)]">
+                        Show on my profile
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-snug text-[color:var(--tt-text-muted)]">
+                        Hiding from your profile does not make the room private.
                       </span>
                     </span>
                   </label>
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-4">
-                <h3 className={`${SECTION_TITLE} mb-2`}>Sub-rooms</h3>
-                <p className="mb-3 text-xs text-[color:var(--tt-text-muted)]">
-                  Each sub-room has its own post permissions. Room-wide trade and media
-                  sharing use defaults until you edit the room later.
-                </p>
+              <section className="tt-create-v2-form-section mb-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className={SECTION_TITLE}>Sub-rooms</h3>
+                  {config.channels.length < TRADE_ROOM_VALIDATION.maxChannels ? (
+                    <button
+                      type="button"
+                      onClick={addChannel}
+                      className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[color:var(--tt-accent)] hover:underline"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden />
+                      Add sub-room
+                    </button>
+                  ) : null}
+                </div>
                 <div className="space-y-2">
                   {config.channels.map((channel, index) => (
                     <div
                       key={channel.id}
-                      className="rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-3"
+                      className="rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2.5"
                     >
-                      <input
-                        className={FIELD}
-                        value={channel.name}
-                        onChange={(e) =>
-                          updateChannel(channel.id, { name: e.target.value })
-                        }
-                        placeholder="Sub-room name"
-                      />
-                      <label className="mt-2 flex items-center gap-2 text-xs text-gray-300">
+                      <div className="flex items-start gap-2">
+                        <input
+                          className={cn(FIELD, "min-w-0 flex-1 py-2 text-sm")}
+                          value={channel.name}
+                          onChange={(e) =>
+                            updateChannel(channel.id, { name: e.target.value })
+                          }
+                          placeholder="Sub-room name"
+                        />
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            title="Move up"
+                            aria-label="Move sub-room up"
+                            onClick={() => moveChannel(channel.id, -1)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[color:var(--tt-text-muted)] hover:bg-[color:var(--tt-surface-hover)] hover:text-[color:var(--tt-text)] disabled:opacity-30"
+                          >
+                            <ChevronUp className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === config.channels.length - 1}
+                            title="Move down"
+                            aria-label="Move sub-room down"
+                            onClick={() => moveChannel(channel.id, 1)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[color:var(--tt-text-muted)] hover:bg-[color:var(--tt-surface-hover)] hover:text-[color:var(--tt-text)] disabled:opacity-30"
+                          >
+                            <ChevronDown className="h-4 w-4" />
+                          </button>
+                          {config.channels.length > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => removeChannel(channel.id)}
+                              className="ml-1 text-xs text-[color:var(--tt-danger,#f87171)]"
+                            >
+                              Remove
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      <label className="mt-1.5 flex items-center gap-2 text-xs text-[color:var(--tt-text-secondary)]">
                         <input
                           type="checkbox"
                           checked={channel.allowMembersChat}
@@ -423,51 +461,15 @@ export default function TradeRoomCreateWizard({
                         />
                         Members can post in this sub-room
                       </label>
-                      <div className="mt-2 flex gap-2">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => moveChannel(channel.id, -1)}
-                          className="text-xs text-gray-400 disabled:opacity-40"
-                        >
-                          Move up
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === config.channels.length - 1}
-                          onClick={() => moveChannel(channel.id, 1)}
-                          className="text-xs text-gray-400 disabled:opacity-40"
-                        >
-                          Move down
-                        </button>
-                        {config.channels.length > 1 ? (
-                          <button
-                            type="button"
-                            onClick={() => removeChannel(channel.id)}
-                            className="text-xs text-red-400"
-                          >
-                            Delete
-                          </button>
-                        ) : null}
-                      </div>
                     </div>
                   ))}
                 </div>
-                {config.channels.length < TRADE_ROOM_VALIDATION.maxChannels ? (
-                  <button
-                    type="button"
-                    onClick={addChannel}
-                    className="mt-2 text-sm text-blue-300 hover:text-blue-200"
-                  >
-                    + Add sub-room
-                  </button>
-                ) : null}
               </section>
 
               <section className="tt-create-v2-form-section mb-3">
                 <h3 className={`${SECTION_TITLE} mb-2`}>Room rules</h3>
                 <textarea
-                  className={`${FIELD_TEXTAREA} min-h-[5rem] resize-y`}
+                  className={`${FIELD_TEXTAREA} min-h-[3.5rem] resize-y`}
                   value={config.rules}
                   onChange={(e) => setConfig((p) => ({ ...p, rules: e.target.value }))}
                   placeholder="Optional guidelines for members"
@@ -495,7 +497,7 @@ export default function TradeRoomCreateWizard({
                   disabled={!canSubmit}
                   className="tt-v2-btn-primary h-[var(--tt-control-height)] min-w-[9rem] px-4 text-sm font-semibold disabled:opacity-50"
                 >
-                  {submitting ? "Creating…" : "Create Room"}
+                  {submitting ? "Creating…" : "Create Trade Room"}
                 </button>
               </div>
             </form>

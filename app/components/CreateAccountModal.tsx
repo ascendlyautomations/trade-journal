@@ -17,7 +17,10 @@ import {
   type AccountType,
 } from "@/lib/createAccountForm"
 import type { TradingAccountPropFirmRules } from "@/lib/tradingAccounts"
-import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  AUTH_MODAL_FIELD_INPUT_CLASS,
+  AUTH_MODAL_PANEL_BASE_CLASS,
+} from "@/lib/authenticatedModalPanel"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import CustomSelect from "@/app/components/CustomSelect"
 import { SELECT_MODAL_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
@@ -98,16 +101,10 @@ const emptyForm = {
   winningDayThreshold: "",
 }
 
-const inputClass = cn(
-  "mt-1 w-full rounded-lg border border-white/10 bg-[#0f172a] p-2.5 text-white focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/30",
-  READABLE_PLACEHOLDER_CLASS
-)
+const inputClass = cn("mt-1", AUTH_MODAL_FIELD_INPUT_CLASS, READABLE_PLACEHOLDER_CLASS)
 
 /** Prop-firm rule inputs share the same readable chrome as primary fields. */
-const propFirmInputClass = cn(
-  "w-full rounded-lg border border-white/10 bg-[#0f172a] py-2 text-white focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/30",
-  READABLE_PLACEHOLDER_CLASS
-)
+const propFirmInputClass = cn(AUTH_MODAL_FIELD_INPUT_CLASS, "py-2", READABLE_PLACEHOLDER_CLASS)
 
 function formatNumber(value: string | number) {
   if (!value) return ""

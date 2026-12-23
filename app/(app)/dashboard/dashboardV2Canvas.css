@@ -30,6 +30,28 @@
   margin-bottom: 12px;
 }
 
+[data-tt-dashboard-v2] .tt-dash-prop-firm-status {
+  border: 1px solid var(--tt-border);
+  line-height: 1.2;
+}
+
+[data-tt-dashboard-v2] .tt-dash-prop-firm-status--positive {
+  border-color: color-mix(in srgb, var(--tt-positive) 42%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-positive) 16%, var(--tt-surface));
+  color: var(--tt-positive);
+}
+
+[data-tt-dashboard-v2] .tt-dash-prop-firm-status--negative {
+  border-color: color-mix(in srgb, var(--tt-negative) 42%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-negative) 16%, var(--tt-surface));
+  color: var(--tt-negative);
+}
+
+[data-tt-dashboard-v2] .tt-dash-prop-firm-status--neutral {
+  background-color: var(--tt-surface-nested);
+  color: var(--tt-text-secondary);
+}
+
 /* Single centered toolbar row — dashboard only (not Trades filter bar). */
 [data-tt-dashboard-v2] .tt-dash-v2-filter-toolbar {
   gap: 0.5rem;

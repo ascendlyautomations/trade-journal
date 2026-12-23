@@ -1,5 +1,6 @@
 import type { TourRect } from "./geometry"
 import type { ContextualTourTargetId } from "./types"
+import { isDesktopSidebarTourTarget } from "./desktopNavTourTargets"
 import { isMainTabTourTarget } from "./mainTabTourTargets"
 
 export type TourPopoverPlacement = {
@@ -37,6 +38,33 @@ export function computeTourPopoverPlacement(
   }
 
   const targetId = options?.targetId
+
+  if (targetId != null && isDesktopSidebarTourTarget(targetId)) {
+    if (viewport.width < 1024) {
+      return {
+        width,
+        left: Math.max(VIEWPORT_MARGIN, (viewport.width - width) / 2),
+        top:
+          viewport.height -
+          MOBILE_TAB_BAR_CLEARANCE -
+          CARD_ESTIMATED_HEIGHT -
+          VIEWPORT_MARGIN,
+      }
+    }
+    const left = Math.min(
+      Math.max(target.x + target.width + GAP, VIEWPORT_MARGIN + 248),
+      viewport.width - width - VIEWPORT_MARGIN
+    )
+    const top = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(
+        target.y,
+        viewport.height - CARD_ESTIMATED_HEIGHT - VIEWPORT_MARGIN
+      )
+    )
+    return { top, left, width }
+  }
+
   const preferAbove =
     (targetId != null && isMainTabTourTarget(targetId)) ||
     target.y > viewport.height * 0.62

@@ -8,6 +8,7 @@ import {
   buildWithdrawalsAccountFilterOptions,
   filterPayoutHistoryByAccountFilter,
   filterPayoutHistoryBySelectedDate,
+  filterPayoutHistoryByTimeframe,
   groupWithdrawalsByDateKey,
   payoutHistoryItemDateKey,
 } from "./withdrawalsPresentation.ts"
@@ -33,6 +34,28 @@ describe("withdrawalsPresentation", () => {
   it("parses account id from filter token", () => {
     assert.equal(accountIdFromWithdrawalsAccountFilter("all"), null)
     assert.equal(accountIdFromWithdrawalsAccountFilter("mode|live|acct-9"), "acct-9")
+  })
+
+  it("filters history by payout date timeframe", () => {
+    const rows = [
+      item({ id: "old", amount: 10, payoutDate: "2024-01-01" }),
+      item({ id: "new", amount: 20, payoutDate: "2024-06-15" }),
+    ]
+  const june = filterPayoutHistoryByTimeframe(rows, {
+      timeFilter: "monthly",
+      customRangeStart: "",
+      customRangeEnd: "",
+      now: new Date("2024-06-20T12:00:00.000Z"),
+    })
+    assert.equal(june.length, 1)
+    assert.equal(june[0]!.id, "new")
+
+    const all = filterPayoutHistoryByTimeframe(rows, {
+      timeFilter: "all",
+      customRangeStart: "",
+      customRangeEnd: "",
+    })
+    assert.equal(all.length, 2)
   })
 
   it("filters history by account and selected date consistently", () => {

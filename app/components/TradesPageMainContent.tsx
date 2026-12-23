@@ -311,7 +311,7 @@ function TradesPageMainContent({
           </div>
         )
       }
-      className="py-10"
+      className="tt-trades-v2-empty-state py-10"
     />
   )
 
@@ -597,26 +597,15 @@ function TradesPageMainContent({
           {showPhotosLayout ? (
             <div className="hidden md:block mt-2.5 w-full">
               {visibleTradesLength === 0 ? (
-                <EmptyState
-                  title={
-                    hasAnyTrades
-                      ? "No Trades Match Your Filters"
-                      : "No Trades Yet"
-                  }
-                  description={
-                    hasAnyTrades
-                      ? "Try adjusting your account, date range, or result filters to see more trades."
-                      : "Start tracking your performance by logging your first trade."
-                  }
-                  action={undefined}
-                  className="py-10"
-                />
+                <div className="tt-trades-v2-empty-state-wrap">{tradesListEmptyState}</div>
               ) : allPhotoGridEntries.length === 0 ? (
-                <EmptyState
-                  title="No Trades With Screenshots"
-                  description="Trades in this view need an attached screenshot. Switch to List or load more trades, or add screenshots when logging trades."
-                  className="py-10"
-                />
+                <div className="tt-trades-v2-empty-state-wrap">
+                  <EmptyState
+                    title="No Trades With Screenshots"
+                    description="Trades in this view need an attached screenshot. Switch to List or load more trades, or add screenshots when logging trades."
+                    className="tt-trades-v2-empty-state py-10"
+                  />
+                </div>
               ) : (
                 <TradesPagePhotosGrid
                   entries={photoGridEntries}

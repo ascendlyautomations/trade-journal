@@ -1,51 +1,30 @@
 "use client"
 
-import type { ReactNode } from "react"
 import Link from "next/link"
-import { useMemo } from "react"
-import { Scale } from "lucide-react"
-import { useTradingRulesCompliance } from "@/lib/analytics/useTradingRulesCompliance"
-import { buildTradingRulesPreviewAnalytics } from "@/lib/analytics/tradingRulesAnalyticsPreviewSupport"
+import type { TradingRulesComplianceEligibilitySummary } from "@/lib/analytics/tradingRulesComplianceEligibility"
+import { TRADING_RULES_HISTORICAL_EVALUATION_SETTINGS_HREF } from "@/lib/analytics/tradingRulesComplianceEligibility"
+import type { TradingRulesComplianceAnalytics } from "@/lib/analytics/tradingRulesComplianceAnalytics"
 import HelpHint from "@/app/components/ui/HelpHint"
-import TraxProPreviewBanner from "@/app/components/monetization/TraxProPreviewBanner"
 import TradingRulesComplianceBreakdown from "./TradingRulesComplianceBreakdown"
 import ScorecardScoreRing from "./ScorecardScoreRing"
-import TradingRulesPremiumAnalyticsLockedSection from "./TradingRulesPremiumAnalyticsLockedSection"
-import ScorecardTradingRulesAdvancedAnalytics from "./ScorecardTradingRulesAdvancedAnalytics"
 
-type Props = {
-  userId: string
-  trades: readonly Record<string, unknown>[]
+export type ScorecardRulesComplianceSectionProps = {
+  analytics: TradingRulesComplianceAnalytics | null
+  loading: boolean
+  error: string | null
   enabled: boolean
-  restrictsFullAnalytics: boolean
   tradingRulesPreviewActive: boolean
+  eligibility: TradingRulesComplianceEligibilitySummary | null
 }
 
 export default function ScorecardRulesComplianceSection({
-  userId,
-  trades,
+  analytics,
+  loading,
+  error,
   enabled,
-  restrictsFullAnalytics,
   tradingRulesPreviewActive,
-}: Props) {
-  const previewAnalytics = useMemo(() => {
-    if (!tradingRulesPreviewActive) return null
-    return buildTradingRulesPreviewAnalytics(userId)
-  }, [tradingRulesPreviewActive, userId])
-
-  const rules = useTradingRulesCompliance(
-    tradingRulesPreviewActive ? null : userId,
-    tradingRulesPreviewActive ? [] : trades,
-    enabled && !tradingRulesPreviewActive,
-    {
-      freeTierOnly: restrictsFullAnalytics && !tradingRulesPreviewActive,
-    }
-  )
-
-  const analytics = tradingRulesPreviewActive ? previewAnalytics : rules.analytics
-  const loading = tradingRulesPreviewActive ? false : rules.loading
-  const error = tradingRulesPreviewActive ? null : rules.error
-
+  eligibility,
+}: ScorecardRulesComplianceSectionProps) {
   const percent = analytics?.score.adherencePercent ?? null
   const score = analytics?.score
   const revisionNote = analytics?.usesHistoricalRevisions
@@ -56,117 +35,141 @@ export default function ScorecardRulesComplianceSection({
       "Compliance is the share of evaluated rule checks that were followed. Checks missing required trade fields stay unevaluated — they are excluded from the rate, not counted as violations.") +
     revisionNote
 
-  return (
-    <>
-      {tradingRulesPreviewActive ? (
-        <TraxProPreviewBanner feature="premium_analytics" className="mb-4" />
-      ) : null}
+  const showBreakdown =
+    enabled &&
+    !loading &&
+    !error &&
+    analytics &&
+    analytics.score.evaluated > 0
 
-      <section
-        className="tt-scorecard-v2-card tt-scorecard-v2-rules-card"
-        data-testid="scorecard.rulesCompliance"
-      >
-        <div className="tt-scorecard-v2-card-header tt-scorecard-v2-card-header--row">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="tt-scorecard-v2-section-heading">Trading Rules Compliance</h2>
-              <HelpHint body={complianceHelp} />
-            </div>
-            <p className="tt-scorecard-v2-section-subtitle">
-              {tradingRulesPreviewActive
-                ? "Sample trades and demo rule settings."
-                : "Automated checks for this scope."}
-            </p>
+  const showStats =
+    enabled && !loading && !error && analytics && score != null
+
+  const emptyNote = (() => {
+    if (tradingRulesPreviewActive) return null
+    if (!enabled) return "Log trades in this scope to calculate compliance."
+    if (loading) return null
+    if (error) return error
+    if (showBreakdown) return null
+    return eligibility?.statusMessage ?? null
+  })()
+
+  const showConfigureRulesLink =
+    !tradingRulesPreviewActive &&
+    enabled &&
+    !loading &&
+    !error &&
+    !showBreakdown &&
+    eligibility?.emptyReason === "no_configured_rules"
+
+  const showEnableHistoricalLink =
+    !tradingRulesPreviewActive &&
+    enabled &&
+    !loading &&
+    !error &&
+    !showBreakdown &&
+    eligibility?.showEnableHistoricalEvaluationAction === true
+
+  return (
+    <section
+      className="tt-scorecard-v2-card tt-scorecard-v2-rules-card tt-scorecard-v2-rules-card--compliance"
+      data-testid="scorecard.rulesCompliance"
+    >
+      <div className="tt-scorecard-v2-card-header tt-scorecard-v2-card-header--row">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h2 className="tt-scorecard-v2-section-heading">Trading Rules Compliance</h2>
+            <HelpHint body={complianceHelp} />
           </div>
+          <p className="tt-scorecard-v2-section-subtitle">
+            {tradingRulesPreviewActive
+              ? "Sample trades and demo rule settings."
+              : "Automated checks for this scope."}
+          </p>
         </div>
+      </div>
 
-        {!enabled && !tradingRulesPreviewActive ? (
-          <ComplianceUnavailable
-            title="Compliance unavailable"
-            description="Add trades in this evaluation scope to calculate rule compliance."
-          />
-        ) : loading ? (
-          <p className="text-sm text-[color:var(--tt-text-muted)]">Loading compliance…</p>
-        ) : error ? (
-          <ComplianceUnavailable title="Could not load compliance" description={error} />
-        ) : !analytics || analytics.score.evaluated === 0 ? (
-          <ComplianceUnavailable
-            title="No evaluable checks yet"
-            description={
-              tradingRulesPreviewActive
-                ? "Sample preview could not build compliance for this scope."
-                : "Configure trading rules in Settings and log trades with the fields each rule needs. Missing fields stay unevaluated — not counted as compliant."
-            }
-            action={
-              tradingRulesPreviewActive ? undefined : (
-                <Link href="/settings#trading-analytics" className="tt-v2-btn-secondary text-sm">
-                  Configure rules
-                </Link>
-              )
-            }
-          />
-        ) : (
-          <div className="tt-scorecard-v2-compliance-body">
-            <div className="tt-scorecard-v2-compliance-hero">
-              <ScorecardScoreRing
-                score={percent}
-                size={88}
-                lineWidth={8}
-                buildingCaption="—"
-                centerVariant="percent"
-                testId="scorecard.compliance.ring"
+      {loading ? (
+        <p className="text-sm text-[color:var(--tt-text-muted)]">Loading compliance…</p>
+      ) : (
+        <div className="tt-scorecard-v2-compliance-body">
+          <div className="tt-scorecard-v2-compliance-hero">
+            <ScorecardScoreRing
+              score={showBreakdown ? percent : null}
+              size={88}
+              lineWidth={8}
+              buildingCaption="—"
+              centerVariant="percent"
+              testId="scorecard.compliance.ring"
+            />
+            <dl className="tt-scorecard-v2-compliance-stats tt-scorecard-v2-compliance-stats--compact">
+              <StatInline
+                label="Evaluated"
+                value={showStats ? String(score.evaluated) : "—"}
+                tone={showStats && score.evaluated === 0 ? "muted" : "default"}
               />
-              {score ? (
-                <dl className="tt-scorecard-v2-compliance-stats tt-scorecard-v2-compliance-stats--compact">
-                  <StatInline label="Evaluated" value={String(score.evaluated)} />
-                  <StatInline label="Followed" value={String(score.followed)} tone="positive" />
-                  <StatInline label="Violated" value={String(score.violated)} tone="negative" />
-                  <StatInline label="Unevaluated" value={String(score.unevaluated)} tone="muted" />
-                </dl>
-              ) : null}
-            </div>
-
-            <TradingRulesComplianceBreakdown analytics={analytics} />
+              <StatInline
+                label="Followed"
+                value={showStats ? String(score.followed) : "—"}
+                tone={
+                  showStats && score.followed > 0
+                    ? "positive"
+                    : showStats
+                      ? "muted"
+                      : "muted"
+                }
+              />
+              <StatInline
+                label="Violated"
+                value={showStats ? String(score.violated) : "—"}
+                tone={
+                  showStats && score.violated > 0
+                    ? "negative"
+                    : showStats
+                      ? "muted"
+                      : "muted"
+                }
+              />
+              <StatInline
+                label="Unevaluated"
+                value={showStats ? String(score.unevaluated) : "—"}
+                tone="muted"
+              />
+            </dl>
           </div>
-        )}
-      </section>
-
-      {restrictsFullAnalytics && !tradingRulesPreviewActive ? (
-        <TradingRulesPremiumAnalyticsLockedSection />
-      ) : null}
-
-      {analytics && (!restrictsFullAnalytics || tradingRulesPreviewActive) ? (
-        <ScorecardTradingRulesAdvancedAnalytics
-          analytics={analytics}
-          previewSampleActive={tradingRulesPreviewActive}
-        />
-      ) : null}
-    </>
-  )
-}
-
-function ComplianceUnavailable({
-  title,
-  description,
-  action,
-}: {
-  title: string
-  description: string
-  action?: ReactNode
-}) {
-  return (
-    <div className="tt-scorecard-v2-inline-empty" role="status">
-      <div className="tt-scorecard-v2-inline-empty-icon" aria-hidden>
-        <Scale className="h-5 w-5" strokeWidth={1.75} />
-      </div>
-      <div className="min-w-0 flex-1 text-left">
-        <p className="text-sm font-semibold text-[color:var(--tt-text)]">{title}</p>
-        <p className="mt-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
-          {description}
-        </p>
-        {action ? <div className="mt-3">{action}</div> : null}
-      </div>
-    </div>
+          {showBreakdown && analytics ? (
+            <TradingRulesComplianceBreakdown analytics={analytics} />
+          ) : null}
+          {emptyNote ? (
+            <p className="text-xs leading-snug text-[color:var(--tt-text-muted)]" role="status">
+              {emptyNote}
+              {showConfigureRulesLink ? (
+                <>
+                  {" "}
+                  <Link
+                    href="/settings#trading-analytics"
+                    className="font-medium text-[color:var(--tt-accent)] underline-offset-2 hover:underline"
+                  >
+                    Configure rules
+                  </Link>
+                </>
+              ) : null}
+              {showEnableHistoricalLink ? (
+                <>
+                  {" "}
+                  <Link
+                    href={TRADING_RULES_HISTORICAL_EVALUATION_SETTINGS_HREF}
+                    className="font-medium text-[color:var(--tt-accent)] underline-offset-2 hover:underline"
+                  >
+                    Enable historical evaluation
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </section>
   )
 }
 

@@ -3,7 +3,7 @@ import type { AccountPayoutEntryRecord } from "@/lib/accountPayoutEntry"
 import type { PayoutHistoryAccount } from "@/lib/payoutHistory"
 import type { AccountPayoutCycle } from "@/lib/propfirmPayoutCycles"
 
-const ACCOUNT_SUMMARY_SELECT = "id,name,mode,category" as const
+const ACCOUNT_SUMMARY_SELECT = "id,name,mode,category,account_number" as const
 
 function mapAccountSummaryRow(
   row: Record<string, unknown>
@@ -15,6 +15,8 @@ function mapAccountSummaryRow(
     name: row.name != null ? String(row.name) : null,
     mode: row.mode,
     category: row.category,
+    account_number:
+      row.account_number != null ? String(row.account_number) : null,
   }
 }
 

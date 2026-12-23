@@ -88,13 +88,18 @@ import {
   CREATE_V2_SELECT_TRIGGER_CLASS,
   CREATE_V2_VISIBILITY_ROW_CLASS,
 } from "@/lib/createFormUi"
+import { AUTH_MODAL_FIELD_INPUT_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  OVERLAY_DROPDOWN_MENU_CLASS,
+  OVERLAY_FIELD_SELECT_TRIGGER_CLASS,
+  OVERLAY_SECTION_LABEL_CLASS,
+} from "@/lib/webAppearance/overlayPresentation"
+import { UI_BUTTON_PRIMARY, UI_BUTTON_SECONDARY } from "@/lib/uiPrimitiveStyles"
 
-const ACHIEVEMENT_LEGACY_LABEL = "text-xs text-gray-300"
-const ACHIEVEMENT_LEGACY_FIELD =
-  "mt-1.5 h-11 w-full rounded-lg border border-white/15 bg-[#0a1329] px-3 text-sm text-white placeholder:text-gray-400 outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
-const ACHIEVEMENT_LEGACY_TEXTAREA = `${ACHIEVEMENT_LEGACY_FIELD} py-2.5`
-const ACHIEVEMENT_LEGACY_SELECT_TRIGGER =
-  "flex h-11 w-full min-w-0 cursor-pointer items-center justify-between rounded-lg border border-white/15 bg-[#0a1329] px-3 text-left text-sm text-white outline-none transition focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/20"
+const ACHIEVEMENT_LEGACY_LABEL = `${OVERLAY_SECTION_LABEL_CLASS} text-xs`
+const ACHIEVEMENT_LEGACY_FIELD = `mt-1.5 h-11 ${AUTH_MODAL_FIELD_INPUT_CLASS}`
+const ACHIEVEMENT_LEGACY_TEXTAREA = `${AUTH_MODAL_FIELD_INPUT_CLASS} mt-1.5 py-2.5`
+const ACHIEVEMENT_LEGACY_SELECT_TRIGGER = `${OVERLAY_FIELD_SELECT_TRIGGER_CLASS} h-11`
 
 export type AchievementFormState = {
   achievement_type: string
@@ -883,13 +888,13 @@ export default function AchievementUploadModal({
     : "mb-4 rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200"
   const formImageShellClass = onCreatePage
     ? CREATE_V2_IMAGE_UPLOAD_SHELL_CLASS
-    : "mt-1.5 rounded-lg border border-white/15 bg-[#0a1329] p-2.5"
+    : "mt-1.5 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2.5"
   const formVisibilityClass = onCreatePage
     ? `${CREATE_V2_VISIBILITY_ROW_CLASS} sm:col-span-2`
-    : "mt-1 flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 sm:col-span-2"
+    : "mt-1 flex items-center justify-between rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-2.5 sm:col-span-2"
   const chooseImageBtnClass = onCreatePage
     ? CREATE_V2_ATTACHMENT_BUTTON_CLASS
-    : "h-9 rounded-md border border-blue-300/30 bg-blue-500/15 px-3 text-sm font-medium text-blue-100 transition hover:bg-blue-500/25"
+    : `${UI_BUTTON_SECONDARY} h-9 px-3 text-sm font-medium`
   const formGridClass = onCreatePage
     ? "grid gap-3 sm:grid-cols-2"
     : "grid gap-2 sm:grid-cols-2 sm:gap-3"
@@ -916,7 +921,7 @@ export default function AchievementUploadModal({
               menuClassName={
                 onCreatePage
                   ? `fixed z-[10070] max-h-60 overflow-y-auto rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-lg ${CREATE_V2_PORTAL_MENU_CLASS}`
-                  : undefined
+                  : OVERLAY_DROPDOWN_MENU_CLASS
               }
               options={ACHIEVEMENT_TYPE_OPTIONS.map((option) => ({
                 label: option.label,
@@ -1011,7 +1016,7 @@ export default function AchievementUploadModal({
                 className={
                   onCreatePage
                     ? `${CREATE_V2_FIELD_CONTROL_CLASS} mt-2 h-9 text-xs`
-                    : "mt-2 w-full rounded-md border border-white/10 bg-[#0b1220] px-2 py-1.5 text-xs text-slate-300"
+                    : `mt-2 ${AUTH_MODAL_FIELD_INPUT_CLASS} h-9 text-xs`
                 }
               />
               {previewUrl ? (
@@ -1075,7 +1080,7 @@ export default function AchievementUploadModal({
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, is_public: e.target.checked }))
                 }
-                className="h-4 w-4 rounded border-white/20 bg-[#0b1220] accent-blue-500"
+                className="h-4 w-4 rounded border-[color:var(--tt-border-strong)] accent-[color:var(--tt-accent)]"
               />
               Public
             </label>
@@ -1119,7 +1124,7 @@ export default function AchievementUploadModal({
                 setPayoutConfirmOpen(false)
                 pendingAchievementSaveRef.current = false
               }}
-              className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-gray-200 transition hover:bg-white/10"
+              className={`${UI_BUTTON_SECONDARY} px-4 py-2 text-sm font-medium`}
             >
               Cancel
             </button>
@@ -1130,7 +1135,7 @@ export default function AchievementUploadModal({
                 setPayoutSetupKey((key) => key + 1)
                 setPayoutSetupOpen(true)
               }}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-500"
+              className={`${UI_BUTTON_PRIMARY} px-4 py-2 text-sm font-medium`}
             >
               Continue
             </button>

@@ -274,7 +274,9 @@ export default function CreateHubMenu({
     variant === "navbar" ? (
       <button
         type="button"
-        data-tt-tour-target="mainTabCreate"
+        data-tt-tour-target={
+          variant === "navbar" ? "desktopNavCreate" : "mainTabCreate"
+        }
         data-tt-tour-prefer="compact"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}

@@ -2,6 +2,10 @@
 
 import Link from "next/link"
 import { ChevronRight, LineChart, Sparkles } from "lucide-react"
+import { cn } from "@/app/components/ui"
+import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
+import TraxProFeatureGateButtonStack from "@/app/components/monetization/TraxProFeatureGateButtonStack"
+import { traxProGateCardClassName } from "@/app/components/monetization/traxProPresentationChrome"
 import {
   dashV2QuickActionCard,
   dashV2QuickActionChevron,
@@ -9,8 +13,6 @@ import {
   dashV2QuickActionIconWrap,
   dashV2QuickActionTitle,
 } from "@/app/components/dashboard/v2/dashboardV2Styles"
-import { useProUpgradeOptional } from "@/app/components/monetization/ProUpgradeProvider"
-import { TRAXPRO_UNLOCK_BUTTON } from "@/lib/monetization/traxProPresentationCopy"
 
 type Props = {
   proFeatureUnlocked: boolean
@@ -22,19 +24,15 @@ function NavCard({
   title,
   description,
   testId,
-  locked,
-  onUpgrade,
 }: {
   href: string
   icon: typeof LineChart
   title: string
   description: string
   testId: string
-  locked?: boolean
-  onUpgrade?: () => void
 }) {
-  const body = (
-    <>
+  return (
+    <Link href={href} className={dashV2QuickActionCard} data-testid={testId}>
       <span className={dashV2QuickActionIconWrap} aria-hidden>
         <Icon className="h-5 w-5" strokeWidth={1.75} />
       </span>
@@ -43,70 +41,73 @@ function NavCard({
         <span className={`mt-0.5 block ${dashV2QuickActionDesc}`}>{description}</span>
       </span>
       <ChevronRight className={dashV2QuickActionChevron} aria-hidden />
-    </>
+    </Link>
   )
+}
 
-  if (locked && onUpgrade) {
-    return (
-      <button
-        type="button"
-        className={`${dashV2QuickActionCard} w-full`}
-        data-testid={testId}
-        onClick={onUpgrade}
-      >
-        {body}
-      </button>
-    )
-  }
-
+function LockedNavLink({
+  href,
+  icon: Icon,
+  title,
+  description,
+  testId,
+}: {
+  href: string
+  icon: typeof LineChart
+  title: string
+  description: string
+  testId: string
+}) {
   return (
-    <Link href={href} className={dashV2QuickActionCard} data-testid={testId}>
-      {body}
+    <Link
+      href={href}
+      className={cn(
+        traxProGateCardClassName,
+        dashV2QuickActionCard,
+        "border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)]"
+      )}
+      data-testid={testId}
+    >
+      <span className={dashV2QuickActionIconWrap} aria-hidden>
+        <Icon className="h-5 w-5" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={dashV2QuickActionTitle}>{title}</span>
+        <span className={`mt-0.5 block ${dashV2QuickActionDesc}`}>{description}</span>
+      </span>
+      <ChevronRight className={dashV2QuickActionChevron} aria-hidden />
     </Link>
   )
 }
 
 export default function ScorecardPsychologyNavCards({ proFeatureUnlocked }: Props) {
-  const upgrade = useProUpgradeOptional()
-
   if (!proFeatureUnlocked) {
     return (
       <section className="tt-scorecard-v2-psych-section" data-testid="scorecard.psychology.promo">
         <h2 className="tt-scorecard-v2-psych-section-title">Trading psychology</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <NavCard
+          <LockedNavLink
             href="/psychology/analytics"
             icon={LineChart}
             title="Psychology Analytics"
             description="Charts and patterns from your journal."
             testId="scorecard.psychologyAnalytics"
           />
-          <NavCard
-            href="/psychology/coach"
-            icon={Sparkles}
+          <TraxProFeaturePreviewCard
+            variant="teaser"
             title="Psychology Coach"
-            description="TraxPro AI coaching from your data."
+            feature="premium_analytics"
             testId="scorecard.psychologyCoach"
-            locked
-            onUpgrade={() =>
-              upgrade?.presentProUpgrade({
-                reason: { type: "feature", feature: "premium_analytics" },
-              })
-            }
+            className="min-h-0"
           />
         </div>
-        <button
-          type="button"
-          className="tt-v2-btn-primary mt-3 w-full text-sm sm:w-auto"
-          data-testid="scorecard.psychology.upgrade"
-          onClick={() =>
-            upgrade?.presentProUpgrade({
-              reason: { type: "feature", feature: "premium_analytics" },
-            })
-          }
-        >
-          {TRAXPRO_UNLOCK_BUTTON}
-        </button>
+        <TraxProFeatureGateButtonStack
+          feature="premium_analytics"
+          layout="row"
+          className="mt-3"
+          previewTestId="scorecard.psychology.preview"
+          unlockTestId="scorecard.psychology.upgrade"
+        />
       </section>
     )
   }

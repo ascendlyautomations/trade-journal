@@ -25,6 +25,7 @@ import {
   Shield,
   type LucideIcon,
 } from "lucide-react"
+import { desktopNavTourTargetForItem } from "@/lib/contextualTour/desktopNavTourTargets"
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
 
 const CREATE_ENTRIES = [
@@ -192,15 +193,15 @@ export default function MobileWebHamburgerMenu({
             <IntentPrefetchLink
               key={item.id}
               href={item.href}
-              data-tt-tour-target={
-                item.href === "/community"
-                  ? "feedTradeRooms"
-                  : item.href === "/explore"
-                    ? "feedExplore"
-                    : item.href === "/trades"
-                      ? "dashboardTrades"
-                      : undefined
-              }
+              {...(() => {
+                const tourTarget = desktopNavTourTargetForItem(item.id)
+                return tourTarget
+                  ? {
+                      "data-tt-tour-target": tourTarget,
+                      "data-tt-tour-prefer": "compact",
+                    }
+                  : {}
+              })()}
               className={rowClass(item.active)}
               onClick={onNavigate}
             >
@@ -291,6 +292,8 @@ export default function MobileWebHamburgerMenu({
       <IntentPrefetchLink
         href="/settings"
         className={rowClass(settingsActive)}
+        data-tt-tour-target="desktopNavSettings"
+        data-tt-tour-prefer="compact"
         onClick={onNavigate}
       >
         <Settings className={ICON} aria-hidden />

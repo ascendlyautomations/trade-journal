@@ -1,7 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { AUTH_MODAL_PANEL_BASE_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  AUTH_MODAL_FIELD_INPUT_CLASS,
+  AUTH_MODAL_PANEL_BASE_CLASS,
+} from "@/lib/authenticatedModalPanel"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import { cn } from "@/app/components/ui/cn"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
@@ -20,8 +23,7 @@ type CopyTradingGroupEditorModalProps = {
   onSave: (payload: { name: string; accountIds: string[] }) => void
 }
 
-const inputClass =
-  "mt-1.5 w-full rounded-lg border border-white/10 bg-[#0f172a] p-2.5 text-white placeholder:text-gray-400 focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/30"
+const inputClass = cn("mt-1.5", AUTH_MODAL_FIELD_INPUT_CLASS)
 
 export default function CopyTradingGroupEditorModal({
   open,

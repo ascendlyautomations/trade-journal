@@ -31,7 +31,7 @@
 -- 4) v_run_mode := 'apply' — create/reuse tagged accounts + insert namespaced rows.
 -- 5) v_run_mode := 'cleanup' — remove namespaced seed rows (preserves manual data).
 --
--- Default dataset: 500 trades / 12 months / 180 check-ins / 5 accounts (see CONFIG).
+-- Default dataset: 480 trades (quota sum) / 12 months / 180 check-ins / 5 accounts (see CONFIG).
 --
 -- Fingerprints: `import_fingerprint` = `<namespace>:trade:<date>:<seq>`
 -- Check-in notes prefix: `[<namespace>]`
@@ -39,19 +39,28 @@
 
 BEGIN;
 
--- Staging guard (apply/cleanup via guarded runner sets tradetraxs.seed.project_ref)
+-- Environment guard (apply/cleanup require guarded runner + allowed project_ref)
 DO $guard$
+DECLARE
+  v_mode text := coalesce(current_setting('tradetraxs.seed.run_mode', true), '');
+  v_ref text := coalesce(current_setting('tradetraxs.seed.project_ref', true), '');
+  v_guarded text := coalesce(current_setting('tradetraxs.seed.guarded_runner', true), '');
+  v_prod_auth text := coalesce(current_setting('tradetraxs.seed.production_authorized', true), '');
 BEGIN
-  IF coalesce(current_setting('tradetraxs.seed.run_mode', true), '') IN ('apply', 'cleanup') THEN
-    IF current_setting('tradetraxs.seed.project_ref', true) IS DISTINCT FROM 'vasclfbyzwlhngbiwiaq' THEN
+  IF v_mode IN ('apply', 'cleanup') THEN
+    IF v_guarded IS DISTINCT FROM 'true' THEN
       RAISE EXCEPTION
-        'Refusing % — use scripts/run-seed-test-trading-account.mjs (staging vasclfbyzwlhngbiwiaq only)',
-        current_setting('tradetraxs.seed.run_mode', true);
+        'Refusing % — use guarded Node runner (staging or production)',
+        v_mode;
     END IF;
-    IF current_setting('tradetraxs.seed.guarded_runner', true) IS DISTINCT FROM 'true' THEN
+    IF v_ref = 'vasclfbyzwlhngbiwiaq' THEN
+      NULL;
+    ELSIF v_ref = 'fobudrkniacatvilbofw' AND v_prod_auth = 'true' THEN
+      NULL;
+    ELSE
       RAISE EXCEPTION
-        'Refusing % — set SEED_TEST_TRADING_CONFIRM=yes and run the guarded Node runner',
-        current_setting('tradetraxs.seed.run_mode', true);
+        'Refusing % — project_ref % not allowed (staging vasclfbyzwlhngbiwiaq or production with production_authorized)',
+        v_mode, v_ref;
     END IF;
   END IF;
 END $guard$;
@@ -92,7 +101,7 @@ DECLARE
   -- Volume & window (Eastern trade dates, Mon–Fri trading days only)
   v_trade_count        integer := coalesce(
     nullif(current_setting('tradetraxs.seed.trade_count', true), '')::integer,
-    500
+    480
   );
   v_check_in_count     integer := coalesce(
     nullif(current_setting('tradetraxs.seed.check_in_count', true), '')::integer,
@@ -353,7 +362,7 @@ BEGIN
       pg_temp.tt_seed_det_uuid(v_namespace || ':acct:sim'),
       'Practice Sim',
       'Personal', 'Sim', '50000',
-      50, 500,
+      30, 480,
       NULL, NULL, NULL, NULL, NULL,
       '[' || v_namespace || '] Sim'
     );
@@ -568,16 +577,28 @@ BEGIN
   -- Ensure tagged synthetic accounts exist (apply only)
   -- -------------------------------------------------------------------------
   IF v_run_mode = 'apply' THEN
+    PERFORM set_config('tradetraxs.account_lifecycle_graduation', 'on', true);
+
     INSERT INTO public.accounts (
       id, user_id, name, category, mode, account_size, can_add_trades, is_active,
       show_in_account_dropdowns, profit_target, max_drawdown, daily_drawdown,
-      drawdown_type, payout_drawdown_behavior, winning_day_threshold, note
+      drawdown_type, payout_drawdown_behavior, winning_day_threshold, note,
+      account_lifecycle_id
     )
     SELECT
       a.account_id, v_user_id, a.name, a.category, a.mode, a.account_size,
       true, true, true,
       a.profit_target, a.max_drawdown, a.daily_drawdown,
-      a.drawdown_type, a.payout_drawdown_behavior, 150, a.note
+      a.drawdown_type, a.payout_drawdown_behavior, 150, a.note,
+      CASE a.slot_key
+        WHEN 'funded_150k' THEN (
+          SELECT fa.account_id FROM _tt_seed_accounts fa WHERE fa.slot_key = 'funded_50k'
+        )
+        WHEN 'sim' THEN (
+          SELECT pa.account_id FROM _tt_seed_accounts pa WHERE pa.slot_key = 'personal_live'
+        )
+        ELSE a.account_id
+      END
     FROM _tt_seed_accounts a
   ON CONFLICT (id) DO UPDATE SET
       name = EXCLUDED.name,

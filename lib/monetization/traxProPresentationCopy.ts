@@ -2,8 +2,11 @@ import type { ProFeatureKind } from "@/lib/proGateReason"
 
 /** Shared TraxPro UI copy — aligned with iOS `MonetizationPlanCopy` where noted. */
 
-export const TRAXPRO_PREVIEW_SAMPLE_BUTTON = "Preview with Sample Data"
-export const TRAXPRO_UNLOCK_BUTTON = "Unlock TraxPro"
+export const TRAXPRO_PREVIEW_SAMPLE_BUTTON = "Preview with sample data"
+export const TRAXPRO_UPGRADE_BUTTON = "Upgrade to TraxPro"
+export const TRAXPRO_MODAL_HEADING = TRAXPRO_UPGRADE_BUTTON
+/** @deprecated Use TRAXPRO_UPGRADE_BUTTON */
+export const TRAXPRO_UNLOCK_BUTTON = TRAXPRO_UPGRADE_BUTTON
 export const TRAXPRO_EXIT_PREVIEW_BUTTON = "Exit Preview"
 export const TRAXPRO_SAMPLE_DATA_TITLE = "Sample Data"
 
@@ -20,7 +23,7 @@ export function proGateFeatureTitle(feature: ProFeatureKind): string {
     case "backtest_lab":
       return "Backtest Lab"
     case "prop_firm":
-      return "Expense Tracker"
+      return "Prop Firm tools"
     case "copy_trading":
       return "Copy Trading"
     case "premium_analytics":

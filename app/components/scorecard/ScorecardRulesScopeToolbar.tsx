@@ -8,6 +8,7 @@ import { scorecardScopeAccountPickerProps } from "@/lib/scorecard/scorecardScope
 import type { ScorecardScopeFilters } from "@/lib/scorecard/scorecardSessionStore"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import { useMemo } from "react"
+import { ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS } from "@/lib/accountDropdownStyles"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 
 const MODE_OPTIONS = [
@@ -65,7 +66,7 @@ export default function ScorecardRulesScopeToolbar({
         role="toolbar"
         aria-label="Scorecard evaluation scope"
       >
-        <div className="min-w-0 w-full max-w-[9.5rem] shrink-0 sm:w-[9.5rem]">
+        <div className={ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS}>
           <TradeAccountPicker
             {...scorecardScopeAccountPickerProps({
               accountFilter: scopeFilters.accountFilter,

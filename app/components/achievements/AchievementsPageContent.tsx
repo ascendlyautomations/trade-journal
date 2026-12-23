@@ -153,35 +153,34 @@ export default function AchievementsPageContent() {
         className={`tt-achievements-v2-page tt-ach-page ${AUTH_PAGE_CONTAINER_CLASS}`}
       >
         <div className="tt-achievements-v2-stack">
-          <header className="tt-achievements-v2-toolbar">
-            <div className="min-w-0 flex-1">
-              <h1 className="tt-achievements-v2-title lg:sr-only">Achievements</h1>
-              <p className="tt-achievements-v2-subtitle max-md:sr-only">
-                Payouts, passed evals, and milestones you choose to record — not
-                gamification points.
-              </p>
+          <h1 className="sr-only">Achievements</h1>
+
+          <div
+            className="tt-achievements-v2-action-bar"
+            role="toolbar"
+            aria-label="Achievement filters"
+          >
+            <div className="tt-achievements-v2-filter-row-desktop tt-achievements-v2-filters">
+              {ACHIEVEMENT_TYPE_FILTER_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setFilter(option.value)}
+                  data-active={filter === option.value ? "true" : "false"}
+                  className="tt-achievements-v2-filter"
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
+
             <button
               type="button"
               onClick={openCreate}
-              className="tt-achievements-v2-btn-primary max-md:min-h-11 max-md:w-full"
+              className="tt-achievements-v2-btn-primary tt-achievements-v2-action-bar-create max-md:min-h-11 max-md:w-full"
             >
               Create achievement
             </button>
-          </header>
-
-          <div className="tt-achievements-v2-filter-row-desktop tt-achievements-v2-filters">
-            {ACHIEVEMENT_TYPE_FILTER_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setFilter(option.value)}
-                data-active={filter === option.value ? "true" : "false"}
-                className="tt-achievements-v2-filter"
-              >
-                {option.label}
-              </button>
-            ))}
           </div>
 
           <div className="tt-achievements-v2-filter-row-mobile">
@@ -257,17 +256,6 @@ export default function AchievementsPageContent() {
                 achievements.length === 0
                   ? "Track payouts, passed evals, and milestone moments you want to remember."
                   : "Try another filter or create a new achievement."
-              }
-              action={
-                achievements.length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={openCreate}
-                    className="tt-achievements-v2-btn-primary"
-                  >
-                    Create achievement
-                  </button>
-                ) : undefined
               }
               className="py-10"
             />

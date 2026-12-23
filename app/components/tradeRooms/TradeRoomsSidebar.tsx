@@ -32,14 +32,16 @@ type Props = {
   needsJoin: boolean
   onSelectRoomMobile: (room: TradeRoomsSidebarRoom) => void
   onRetryLoadRooms: () => void
-  onExploreCreate: () => void
+  onNavigateCreate: () => void
+  onNavigateExplore: () => void
+  createSidebarSelected: boolean
+  exploreSidebarSelected: boolean
   onRefreshRooms: () => Promise<void>
   rooms: TradeRoomsSidebarRoom[]
   selectedRoomId: string | null
   unreadByRoomId: Record<string, boolean>
   showCreateFirstRoomCardInList: boolean
   creatingRoom: boolean
-  onNavigateCreateDiscover: () => void
   onSelectRoom: (room: TradeRoomsSidebarRoom) => void
   mobileRoomsOpen: boolean
   onToggleMobileRoomsOpen: () => void
@@ -85,14 +87,16 @@ export default function TradeRoomsSidebar({
   needsJoin,
   onSelectRoomMobile,
   onRetryLoadRooms,
-  onExploreCreate,
+  onNavigateCreate,
+  onNavigateExplore,
+  createSidebarSelected,
+  exploreSidebarSelected,
   onRefreshRooms,
   rooms,
   selectedRoomId,
   unreadByRoomId,
   showCreateFirstRoomCardInList,
   creatingRoom,
-  onNavigateCreateDiscover,
   onSelectRoom,
   mobileRoomsOpen,
   onToggleMobileRoomsOpen,
@@ -136,7 +140,10 @@ export default function TradeRoomsSidebar({
           needsJoin={needsJoin}
           onSelectRoom={onSelectRoomMobile}
           onRetryLoad={() => onRetryLoadRooms()}
-          onExploreCreate={onExploreCreate}
+          onNavigateCreate={onNavigateCreate}
+          onNavigateExplore={onNavigateExplore}
+          createSidebarSelected={createSidebarSelected}
+          exploreSidebarSelected={exploreSidebarSelected}
           onRefresh={onRefreshRooms}
         />
       ) : null}
@@ -185,7 +192,9 @@ export default function TradeRoomsSidebar({
                 </svg>
                 <span className="truncate text-sm font-semibold text-[color:var(--tt-text)]">
                   {showCreateDiscoverView
-                    ? "Create & Explore"
+                    ? createSidebarSelected
+                      ? "Create Trade Room"
+                      : "Explore Trade Rooms"
                     : selectedRoom?.name ||
                       inviteTargetRoom?.name ||
                       "Select room"}
@@ -277,7 +286,10 @@ export default function TradeRoomsSidebar({
                   showCreateFirstRoomCard={showCreateFirstRoomCardInList}
                   showCreateDiscoverView={showCreateDiscoverView}
                   creatingRoom={creatingRoom}
-                  onNavigateCreateDiscover={onNavigateCreateDiscover}
+                  onNavigateCreate={onNavigateCreate}
+                  onNavigateExplore={onNavigateExplore}
+                  createSidebarSelected={createSidebarSelected}
+                  exploreSidebarSelected={exploreSidebarSelected}
                   onRetryLoadRooms={onRetryLoadRooms}
                   userId={userId}
                   needsJoin={needsJoin}
@@ -304,7 +316,10 @@ function RoomsListBody({
   showCreateFirstRoomCard,
   showCreateDiscoverView,
   creatingRoom,
-  onNavigateCreateDiscover,
+  onNavigateCreate,
+  onNavigateExplore,
+  createSidebarSelected,
+  exploreSidebarSelected,
   onRetryLoadRooms,
   userId,
   needsJoin,
@@ -321,7 +336,10 @@ function RoomsListBody({
   showCreateFirstRoomCard: boolean
   showCreateDiscoverView: boolean
   creatingRoom: boolean
-  onNavigateCreateDiscover: () => void
+  onNavigateCreate: () => void
+  onNavigateExplore: () => void
+  createSidebarSelected: boolean
+  exploreSidebarSelected: boolean
   onRetryLoadRooms: () => void
   userId: string | null
   needsJoin: boolean
@@ -384,9 +402,9 @@ function RoomsListBody({
       ) : null}
       {showCreateFirstRoomCard ? (
         <CreateFirstTradeRoomCard
-          onClick={onNavigateCreateDiscover}
+          onClick={onNavigateCreate}
           disabled={creatingRoom}
-          selected={showCreateDiscoverView && showCreateFirstRoomCard}
+          selected={createSidebarSelected}
         />
       ) : null}
       {phoneWebRoomList.length === 0 &&
@@ -444,7 +462,7 @@ function RoomsListBody({
                   {room.name || "Room"}
                 </span>
                 {unreadByRoomId[room.id] ? (
-                  <span className="rounded-full bg-[color:var(--tt-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                  <span className="rounded-full bg-[color:var(--tt-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--tt-on-accent)]">
                     New
                   </span>
                 ) : null}
@@ -459,8 +477,8 @@ function RoomsListBody({
       })}
       {!loadingRooms && !needsJoin ? (
         <ExploreMoreTradeRoomsCard
-          onClick={onNavigateCreateDiscover}
-          selected={showCreateDiscoverView && !showCreateFirstRoomCard}
+          onClick={onNavigateExplore}
+          selected={exploreSidebarSelected}
           className="mb-1"
         />
       ) : null}

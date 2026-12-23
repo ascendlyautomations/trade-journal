@@ -408,14 +408,14 @@ export default function AnalystPageContent() {
             className="mx-auto w-full max-w-lg"
           />
         ) : !canUseAnalyst ? (
-          <div className="mx-auto w-full max-w-lg">
-            <TraxProFeaturePreviewCard
-              variant="page"
-              title="AI Analyst"
-              feature="ai_analyst"
-              testId="analyst.upgrade"
-            />
-          </div>
+          <TraxProFeaturePreviewCard
+            variant="page"
+            title="AI Analyst"
+            message="Ask trade-by-trade questions, surface mistakes, and get structured feedback from your journal—powered by AI on TraxPro."
+            feature="ai_analyst"
+            showPreview={false}
+            testId="analyst.upgrade"
+          />
         ) : (
           <>
             <div className="tt-analyst-v2-workspace tt-analyst-v2-workspace--fill">

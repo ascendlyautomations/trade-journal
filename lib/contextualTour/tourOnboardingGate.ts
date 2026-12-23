@@ -46,6 +46,11 @@ export function shouldSuppressGettingStartedProgressUi(): boolean {
   return state.inviteOpen || state.tourActive
 }
 
+/** Block paywalls / auto-upgrade prompts while invite or walkthrough is active. */
+export function shouldSuppressProUpgradePresentation(): boolean {
+  return state.inviteOpen || state.tourActive
+}
+
 export const TOUR_ONBOARDING_ENDED_EVENT = "tt-tour-onboarding-ended"
 
 export function notifyTourOnboardingEnded(): void {

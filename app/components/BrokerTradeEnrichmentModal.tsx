@@ -23,6 +23,7 @@ import {
 import { supabase } from "@/lib/supabaseClient"
 import { READABLE_FIELD_LABEL_CLASS, READABLE_PLACEHOLDER_CLASS } from "@/lib/readableTextStyles"
 import { cn } from "@/app/components/ui/cn"
+import { AUTH_MODAL_FIELD_INPUT_CLASS } from "@/lib/authenticatedModalPanel"
 
 type Props = {
   open: boolean
@@ -34,10 +35,7 @@ type Props = {
   importCountLabel?: string | null
 }
 
-const inputClass = cn(
-  "mt-1 w-full rounded-lg border border-white/10 bg-[#0f172a] p-2.5 text-white focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/30",
-  READABLE_PLACEHOLDER_CLASS
-)
+const inputClass = cn("mt-1", AUTH_MODAL_FIELD_INPUT_CLASS, READABLE_PLACEHOLDER_CLASS)
 
 export default function BrokerTradeEnrichmentModal({
   open,

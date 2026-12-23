@@ -20,7 +20,7 @@ export type SettingsTabId =
   | "legal"
 
 /** Optional subsection focus after opening a tab (scroll target only). */
-export type SettingsHashFocus = "copy-trading" | null
+export type SettingsHashFocus = "copy-trading" | "trading-rules-rule-application" | null
 
 export type SettingsHashResolution = {
   tab: SettingsTabId | null
@@ -74,6 +74,10 @@ export function resolveSettingsFromHash(hash: string): SettingsHashResolution {
     return { tab: "trading-analytics", focus: null }
   }
 
+  if (requested === SETTINGS_TRADING_RULES_RULE_APPLICATION_SECTION_ID) {
+    return { tab: "trading-analytics", focus: "trading-rules-rule-application" }
+  }
+
   if (
     requested === "trading-accounts" ||
     requested === "dashboard-risk" ||
@@ -107,3 +111,6 @@ export function resolveSettingsTabFromHash(hash: string): SettingsTabId | null {
 }
 
 export const SETTINGS_COPY_TRADING_SECTION_ID = "settings-copy-trading-section"
+
+export const SETTINGS_TRADING_RULES_RULE_APPLICATION_SECTION_ID =
+  "trading-rules-rule-application"

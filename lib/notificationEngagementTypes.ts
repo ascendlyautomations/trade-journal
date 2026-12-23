@@ -19,6 +19,7 @@ export const NOTIFICATION_ENGAGEMENT_TYPES = [
 export const NOTIFICATION_AFFILIATE_TYPES = [
   "affiliate_referral",
   "affiliate_commission_earned",
+  "affiliate_application_approved",
 ] as const
 
 export const NOTIFICATION_TRADING_REPORT_TYPES = ["trading_report"] as const

@@ -1,21 +1,20 @@
+import type { LucideIcon } from "lucide-react"
 import type { StreakStats } from "@/lib/userStreaksLogic"
 
 type StreakCardProps = {
-  icon: string
+  icon: LucideIcon
   title: string
   description: string
   stats: StreakStats
   loading?: boolean
-  variant?: "default" | "primary"
 }
 
 export default function StreakCard({
-  icon,
+  icon: Icon,
   title,
   description,
   stats,
   loading = false,
-  variant = "default",
 }: StreakCardProps) {
   const progressPct = Math.round(stats.progressRatio * 100)
   const nextLabel =
@@ -24,14 +23,15 @@ export default function StreakCard({
       : `${stats.current}`
 
   return (
-    <article
-      className={`tt-streak-card${variant === "primary" ? " tt-streak-card--primary" : ""}`}
-    >
-      <div className="mb-4">
-        <h2 className="tt-streak-card-title">
-          <span aria-hidden>{icon}</span> {title}
-        </h2>
-        <p className="tt-streak-card-desc">{description}</p>
+    <article className="tt-streak-card">
+      <div className="tt-streak-card-head">
+        <div className="tt-streak-card-icon-shell" aria-hidden>
+          <Icon className="h-5 w-5 text-[color:var(--tt-accent)]" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 className="tt-streak-card-title">{title}</h2>
+          <p className="tt-streak-card-desc">{description}</p>
+        </div>
       </div>
 
       {loading ? (
@@ -66,9 +66,9 @@ export default function StreakCard({
           </div>
 
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-xs text-[var(--tt-text-secondary)]">
+            <div className="mb-1.5 flex items-center justify-between text-xs text-[color:var(--tt-text-secondary)]">
               <span>Progress</span>
-              <span className="font-medium tabular-nums text-[var(--tt-text)]">
+              <span className="font-medium tabular-nums text-[color:var(--tt-text)]">
                 {nextLabel}
               </span>
             </div>

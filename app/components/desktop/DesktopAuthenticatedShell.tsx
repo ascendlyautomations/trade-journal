@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, type ReactNode } from "react"
+import { CONTEXTUAL_TOUR_SIDEBAR_PREPARE_EVENT } from "@/lib/contextualTour/sidebarBridge"
 import DesktopAppSidebar from "./DesktopAppSidebar"
 import DesktopAppTopBar from "./DesktopAppTopBar"
 import { useEffectiveDesktopSidebar } from "@/lib/useEffectiveDesktopSidebar"
@@ -22,6 +23,19 @@ export default function DesktopAuthenticatedShell({
       root.removeAttribute("data-tt-sidebar-collapsed")
     }
   }, [collapsed])
+
+  useEffect(() => {
+    function onSidebarPrepare() {
+      setCollapsed(false)
+    }
+    window.addEventListener(CONTEXTUAL_TOUR_SIDEBAR_PREPARE_EVENT, onSidebarPrepare)
+    return () => {
+      window.removeEventListener(
+        CONTEXTUAL_TOUR_SIDEBAR_PREPARE_EVENT,
+        onSidebarPrepare
+      )
+    }
+  }, [setCollapsed])
 
   return (
     <div

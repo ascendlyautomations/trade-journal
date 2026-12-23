@@ -4,7 +4,6 @@ import Link from "next/link"
 import {
   Brain,
   CalendarClock,
-  Settings2,
   Shield,
   Target,
 } from "lucide-react"
@@ -15,33 +14,17 @@ import {
   type TradingPreferenceGlobal,
 } from "@/lib/analytics/tradingPreferences"
 import type { PreferenceRuleContext } from "@/lib/analytics/preferenceCompliance"
+import { hasConfiguredGlobalTradingRules } from "@/lib/analytics/tradingRulesConfigured"
 import { scopeBucketLabel, weekdayDisplayLabel } from "@/lib/analytics/tradingRuleScope"
 
 const EDIT_RULES_HREF = "/settings#trading-analytics"
 
-function hasConfiguredGlobalRules(global: TradingPreferenceGlobal | null | undefined): boolean {
-  if (!global) return false
-  return (
-    global.tradingStyle != null ||
-    global.preferredSessions.length > 0 ||
-    global.primaryInstruments.length > 0 ||
-    global.targetRr != null ||
-    global.maxTradesPerDay != null ||
-    global.dailyLossLimit != null ||
-    global.dailyProfitTarget != null ||
-    global.maxDrawdownGoal != null ||
-    global.plannedStartMinute != null ||
-    global.plannedEndMinute != null ||
-    global.maxRiskPerTrade != null ||
-    global.minAcceptableRr != null ||
-    global.maxContractsPerTrade != null ||
-    global.maxWeeklyLoss != null ||
-    global.allowedTradingDays.length > 0 ||
-    global.consecutiveLossPause != null ||
-    global.waitAfterLossMinutes != null ||
-    global.breakevenTolerance != null
-  )
-}
+const UNCONFIGURED_RULE_CATEGORIES = [
+  { icon: CalendarClock, title: "Sessions & schedule" },
+  { icon: Shield, title: "Risk & limits" },
+  { icon: Target, title: "Trade quality" },
+  { icon: Brain, title: "Discipline preferences" },
+] as const
 
 function formatStyle(id: TradingPreferenceGlobal["tradingStyle"]): string | null {
   if (!id) return null
@@ -97,34 +80,36 @@ export default function TradingRulesConfiguredSummary({
     )
   }
 
-  if (!hasConfiguredGlobalRules(global)) {
+  if (!hasConfiguredGlobalTradingRules(global)) {
     return (
       <section
         className="tt-scorecard-v2-card tt-scorecard-v2-rules-card"
         data-testid="scorecard.configuredRules.empty"
       >
         <div className="tt-scorecard-v2-card-header tt-scorecard-v2-card-header--row">
-          <div>
+          <div className="min-w-0">
             <h2 className="tt-scorecard-v2-section-heading">Your Trading Rules</h2>
             <p className="tt-scorecard-v2-section-subtitle">
               Set limits and session preferences to power compliance checks.
             </p>
           </div>
+          <Link href={EDIT_RULES_HREF} className="tt-v2-btn-primary shrink-0 text-sm">
+            Configure rules
+          </Link>
         </div>
-        <div className="tt-scorecard-v2-inline-empty" role="status">
-          <div className="tt-scorecard-v2-inline-empty-icon" aria-hidden>
-            <Settings2 className="h-5 w-5" strokeWidth={1.75} />
-          </div>
-          <div className="min-w-0 flex-1 text-left">
-            <p className="text-sm font-semibold text-[color:var(--tt-text)]">No rules configured</p>
-            <p className="mt-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
-              Add sessions, limits, and discipline preferences in Settings.
-            </p>
-            <Link href={EDIT_RULES_HREF} className="tt-v2-btn-primary mt-3 inline-block text-sm">
-              Configure rules
-            </Link>
-          </div>
-        </div>
+        <ul className="tt-scorecard-v2-rule-category-status-grid">
+          {UNCONFIGURED_RULE_CATEGORIES.map(({ icon: Icon, title }) => (
+            <li key={title} className="tt-scorecard-v2-rule-category-status-tile">
+              <span className="tt-scorecard-v2-rule-category-icon" aria-hidden>
+                <Icon className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-[color:var(--tt-text)]">{title}</p>
+                <p className="text-xs text-[color:var(--tt-text-muted)]">Not configured</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }

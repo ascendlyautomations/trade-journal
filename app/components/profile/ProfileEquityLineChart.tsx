@@ -10,33 +10,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
-import { chartTooltipStyles } from "@/lib/chartTheme"
 import {
-  DEFAULT_WEB_APPEARANCE,
-  parseWebAppearance,
-  WEB_APPEARANCE_CHANGE_EVENT,
-  type WebAppearance,
-} from "@/lib/webAppearance"
-
-/** Y-axis dollar labels — light chart surface vs dark / OG navy surfaces. */
-const PROFILE_EQUITY_Y_AXIS_TICK_FILL: Record<WebAppearance, string> = {
-  light: "#64748b",
-  dark: "var(--tt-chart-tick, #b8c4d2)",
-  og: "#cbd5e1",
-  custom: "var(--tt-chart-tick, #b8c4d2)",
-}
-
-function readProfileEquityAppearance(): WebAppearance {
-  if (typeof document === "undefined") return DEFAULT_WEB_APPEARANCE
-  const attr = document.documentElement.getAttribute("data-tt-appearance")
-  if (attr) return parseWebAppearance(attr)
-  return DEFAULT_WEB_APPEARANCE
-}
-
-function subscribeProfileEquityAppearance(onStoreChange: () => void) {
-  window.addEventListener(WEB_APPEARANCE_CHANGE_EVENT, onStoreChange)
-  return () => window.removeEventListener(WEB_APPEARANCE_CHANGE_EVENT, onStoreChange)
-}
+  chartCartesianGridProps,
+  chartTooltipStyles,
+} from "@/lib/chartTheme"
+import { READABLE_CHART_TICK } from "@/lib/readableTextStyles"
+import { DEFAULT_WEB_APPEARANCE } from "@/lib/webAppearance"
+import {
+  readActiveWebAppearance,
+  subscribeActiveWebAppearance,
+} from "@/lib/webAppearance/subscribeWebAppearance"
 
 export type ProfileEquityPoint = {
   index: number
@@ -53,15 +36,15 @@ export default function ProfileEquityLineChart({
   narrow,
 }: ProfileEquityLineChartProps) {
   const appearance = useSyncExternalStore(
-    subscribeProfileEquityAppearance,
-    readProfileEquityAppearance,
+    subscribeActiveWebAppearance,
+    readActiveWebAppearance,
     () => DEFAULT_WEB_APPEARANCE,
   )
-  const yAxisTickFill = PROFILE_EQUITY_Y_AXIS_TICK_FILL[appearance]
 
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart
+        key={appearance}
         data={data}
         margin={
           narrow
@@ -69,19 +52,19 @@ export default function ProfileEquityLineChart({
             : { top: 8, right: 16, left: 12, bottom: 8 }
         }
       >
-        <CartesianGrid stroke="rgba(148, 163, 184, 0.08)" />
+        <CartesianGrid {...chartCartesianGridProps} />
         <XAxis dataKey="index" hide />
         <YAxis
           width={narrow ? 50 : undefined}
           tickCount={narrow ? 5 : 7}
           axisLine={{
-            stroke: "rgba(148, 163, 184, 0.1)",
+            stroke: "var(--tt-chart-grid)",
           }}
           tickLine={{
-            stroke: "rgba(148, 163, 184, 0.08)",
+            stroke: "var(--tt-chart-grid)",
           }}
           tick={{
-            fill: yAxisTickFill,
+            fill: READABLE_CHART_TICK,
             fontSize: narrow ? 10 : 12,
           }}
           tickFormatter={(value) => {

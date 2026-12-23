@@ -1,0 +1,5 @@
+scope,total_trades,priced_trades,wins,losses,breakeven_trades,win_rate_pct,gross_profit,gross_loss,net_pnl,avg_win,avg_loss,avg_trade_pnl,profit_factor,expectancy,avg_realized_rr,avg_targeted_rr,avg_max_rr_reached,avg_points,avg_holding_minutes,max_drawdown,best_trade_pnl,worst_trade_pnl,rule_compliance_evaluable,rule_violations_flagged,rule_compliance_rate_pct
+Asia,126,124,66,49,9,53.23,20060.59,-13105.75,6954.84,303.95,-267.46,56.09,1.53,56.09,0.24,2.47,0.55,5.8075,57.56,2313.17,573.89,-549.23,122,23,81.97
+NY PM,122,117,58,55,4,49.57,15393.32,-15623.07,-229.75,265.4,-284.06,-1.96,0.99,-1.96,-0.04,2.73,0.24,-0.6019,57.57,6661.05,567.39,-549.36,116,24,80.17
+London,108,103,48,50,5,46.6,12381.68,-14130.36,-1748.68,257.95,-282.61,-16.98,0.88,-16.98,-0.15,2.46,0.09,-4.488,61.42,4839.83,562.62,-561.79,102,21,80.39
+NY AM,124,116,58,53,5,50,15729.14,-14848.21,880.93,271.19,-280.15,7.59,1.06,7.59,-0.02,2.69,0.28,-2.3126,58.64,4705.78,569.17,-574.6,118,19,83.9

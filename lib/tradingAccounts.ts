@@ -17,7 +17,6 @@ import {
 } from "@/lib/tradeAccountDisplay"
 
 import { ACCOUNTS_SELECT } from "./appDataCache"
-import { fetchProfileOwnerPrivateFields } from "./profileOwnerPrivateFields"
 import { syncPropFirmAccountPurchaseExpense } from "./propFirmExpenses"
 
 export type TradingAccountPropFirmRules = {
@@ -427,15 +426,14 @@ export async function updateTradingAccount(
     return { account: null, error: new Error("Account was not updated") }
   }
 
-  const syncError = await syncTradesAfterAccountRename(client, userId, accountId, {
+  const updated = mapAccountRow(data as Record<string, unknown>)
+
+  const syncError = await syncTradesAfterAccountRename(client, accountId, {
     name,
     account_size: accountSize || null,
+    previousName: previous.name,
+    previousSize: previous.size,
   })
-  if (syncError) {
-    return { account: null, error: syncError }
-  }
-
-  const updated = mapAccountRow(data as Record<string, unknown>)
   const purchaseExpenseWarning = await purchaseExpenseWarningFor(
     client,
     userId,
@@ -449,10 +447,16 @@ export async function updateTradingAccount(
     }
   )
 
+  const tradeLabelSyncWarning = syncError
+    ? "Account saved, but trade labels were not refreshed. Save the account again to retry."
+    : null
+  const combinedWarning =
+    [tradeLabelSyncWarning, purchaseExpenseWarning].filter(Boolean).join(" ") || null
+
   return {
     account: updated,
     error: null,
-    purchaseExpenseWarning,
+    purchaseExpenseWarning: combinedWarning,
   }
 }
 
@@ -480,50 +484,37 @@ async function purchaseExpenseWarningFor(
   return "Account saved, but the purchase cost was not recorded. Save the account again to retry."
 }
 
-/** Keep denormalized trade fields aligned when an account is renamed. */
+function normalizedDenormalizedAccountSize(size: string | null | undefined): string | null {
+  const trimmed = (size ?? "").trim()
+  return trimmed === "" ? null : trimmed
+}
+
+/** Keep denormalized trade fields aligned when an account name or size changes. */
 export async function syncTradesAfterAccountRename(
   client: SupabaseClient,
-  userId: string,
   accountId: string,
-  fields: { name: string; account_size: string | null }
+  fields: {
+    name: string
+    account_size: string | null
+    previousName: string
+    previousSize: string
+  }
 ): Promise<Error | null> {
-  const tradeUpdate: Record<string, string | null> = {
-    account_name: fields.name,
-  }
-  if (fields.account_size != null && fields.account_size !== "") {
-    tradeUpdate.account_size = fields.account_size
-  }
-
-  const { error: tradesErr } = await client
-    .from("trades")
-    .update(tradeUpdate)
-    .eq("user_id", userId)
-    .eq("account_id", accountId)
-    .select("id")
-
-  if (tradesErr) {
-    return new Error(tradesErr.message)
-  }
-
-  const profileUpdate: Record<string, string | null> = {
-    locked_account_name: fields.name,
-  }
-  if (fields.account_size != null && fields.account_size !== "") {
-    profileUpdate.locked_account_size = fields.account_size
-  }
-
-  const privateFields = await fetchProfileOwnerPrivateFields(client)
-  if (privateFields?.locked_account_id !== accountId) {
+  const nextName = fields.name.trim()
+  const nextSize = normalizedDenormalizedAccountSize(fields.account_size)
+  const prevSize = normalizedDenormalizedAccountSize(fields.previousSize)
+  if (nextName === fields.previousName.trim() && nextSize === prevSize) {
     return null
   }
 
-  const { error: profileErr } = await client
-    .from("profiles")
-    .update(profileUpdate)
-    .eq("id", userId)
+  const { error } = await client.rpc("rpc_v1_sync_trades_account_denormalized", {
+    p_account_id: accountId,
+    p_account_name: nextName,
+    p_account_size: fields.account_size,
+  })
 
-  if (profileErr) {
-    return new Error(profileErr.message)
+  if (error) {
+    return new Error(error.message)
   }
 
   return null

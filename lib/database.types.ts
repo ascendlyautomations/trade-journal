@@ -727,6 +727,104 @@ export type Database = {
           },
         ]
       }
+      apple_offer_code_redemption_daily: {
+        Row: {
+          affiliate_id: string | null
+          app_apple_id: string | null
+          created_at: string
+          id: string
+          offer_code: string
+          offer_reference_name: string | null
+          redemptions: number
+          report_date: string
+          subscription_apple_id: string
+          subscription_name: string | null
+          synced_at: string
+          territory: string
+          updated_at: string
+        }
+        Insert: {
+          affiliate_id?: string | null
+          app_apple_id?: string | null
+          created_at?: string
+          id?: string
+          offer_code?: string
+          offer_reference_name?: string | null
+          redemptions: number
+          report_date: string
+          subscription_apple_id: string
+          subscription_name?: string | null
+          synced_at?: string
+          territory: string
+          updated_at?: string
+        }
+        Update: {
+          affiliate_id?: string | null
+          app_apple_id?: string | null
+          created_at?: string
+          id?: string
+          offer_code?: string
+          offer_reference_name?: string | null
+          redemptions?: number
+          report_date?: string
+          subscription_apple_id?: string
+          subscription_name?: string | null
+          synced_at?: string
+          territory?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apple_offer_code_redemption_daily_affiliate_id_fkey"
+            columns: ["affiliate_id"]
+            isOneToOne: false
+            referencedRelation: "affiliates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      apple_offer_code_sync_runs: {
+        Row: {
+          days_attempted: number
+          days_with_data: number
+          error_message: string | null
+          finished_at: string | null
+          from_report_date: string | null
+          id: string
+          rows_upserted: number
+          started_at: string
+          status: string
+          to_report_date: string | null
+          trigger_kind: string
+        }
+        Insert: {
+          days_attempted?: number
+          days_with_data?: number
+          error_message?: string | null
+          finished_at?: string | null
+          from_report_date?: string | null
+          id?: string
+          rows_upserted?: number
+          started_at?: string
+          status: string
+          to_report_date?: string | null
+          trigger_kind?: string
+        }
+        Update: {
+          days_attempted?: number
+          days_with_data?: number
+          error_message?: string | null
+          finished_at?: string | null
+          from_report_date?: string | null
+          id?: string
+          rows_upserted?: number
+          started_at?: string
+          status?: string
+          to_report_date?: string | null
+          trigger_kind?: string
+        }
+        Relationships: []
+      }
       affiliate_applications: {
         Row: {
           admin_notes: string | null
@@ -4338,6 +4436,79 @@ export type Database = {
           },
         ]
       }
+      referral_commission_adjustments: {
+        Row: {
+          adjustment_kind: string
+          amount: number
+          created_at: string
+          currency: string | null
+          id: string
+          reason: string
+          referral_id: string | null
+          referred_user_id: string | null
+          referrer_user_id: string
+          stripe_charge_id: string | null
+          stripe_dispute_id: string | null
+          stripe_event_id: string
+          stripe_invoice_id: string | null
+          stripe_refund_id: string | null
+        }
+        Insert: {
+          adjustment_kind?: string
+          amount: number
+          created_at?: string
+          currency?: string | null
+          id?: string
+          reason: string
+          referral_id?: string | null
+          referred_user_id?: string | null
+          referrer_user_id: string
+          stripe_charge_id?: string | null
+          stripe_dispute_id?: string | null
+          stripe_event_id: string
+          stripe_invoice_id?: string | null
+          stripe_refund_id?: string | null
+        }
+        Update: {
+          adjustment_kind?: string
+          amount?: number
+          created_at?: string
+          currency?: string | null
+          id?: string
+          reason?: string
+          referral_id?: string | null
+          referred_user_id?: string | null
+          referrer_user_id?: string
+          stripe_charge_id?: string | null
+          stripe_dispute_id?: string | null
+          stripe_event_id?: string
+          stripe_invoice_id?: string | null
+          stripe_refund_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_commission_adjustments_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "referrals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_commission_adjustments_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referral_commission_adjustments_referrer_user_id_fkey"
+            columns: ["referrer_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referrals: {
         Row: {
           amount_earned: number
@@ -6949,6 +7120,16 @@ export type Database = {
         Returns: Json
       }
       admin_affiliate_application_counts: { Args: never; Returns: Json }
+      admin_affiliate_redemption_stats: { Args: never; Returns: Json }
+      affiliate_redemption_stats_for_user: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      apple_offer_code_last_successful_sync_at: { Args: never; Returns: string }
+      upsert_apple_offer_code_redemption_rows: {
+        Args: { p_rows: Json }
+        Returns: number
+      }
       admin_affiliate_application_reject: {
         Args: { p_admin_notes?: string; p_application_id: string }
         Returns: Json
@@ -7007,6 +7188,26 @@ export type Database = {
       admin_recent_audit: { Args: { p_limit?: number }; Returns: Json }
       admin_user_activity_counts: { Args: { p_target: string }; Returns: Json }
       affiliate_payout_balance: { Args: { p_user_id: string }; Returns: Json }
+      affiliate_payout_balance_compute: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      apply_referral_commission_adjustment: {
+        Args: {
+          p_adjustment_kind: string
+          p_amount: number
+          p_reason: string
+          p_referral_id: string
+          p_referred_user_id: string
+          p_referrer_user_id: string
+          p_stripe_charge_id?: string
+          p_stripe_dispute_id?: string
+          p_stripe_event_id: string
+          p_stripe_invoice_id?: string
+          p_stripe_refund_id?: string
+        }
+        Returns: Json
+      }
       analytics_apply_trade_contribution: {
         Args: {
           p_account_id: string

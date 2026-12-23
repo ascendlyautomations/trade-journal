@@ -19,6 +19,8 @@ import { tradingRulesChrome } from "@/lib/settings/tradingRulesSettingsChrome"
 import {
   parseOptionalInteger,
 } from "@/lib/analytics/tradingPreferences"
+import TradingRulesCheckboxMultiSelect from "@/app/components/settings/TradingRulesCheckboxMultiSelect"
+import { X } from "lucide-react"
 
 type Props = {
   prefs: TradingPreferenceGlobal
@@ -49,7 +51,26 @@ export default function TradingAnalyticsFreeTierRulesFields({
       </p>
 
       <RulesField presentation={presentation} label="Preferred trading sessions" infoKey="preferredSessions">
-        <PreferredSessionChips prefs={prefs} saving={saving} chrome={chrome} onPatch={onPatch} />
+        {presentation === "settings-v2" ? (
+          <TradingRulesCheckboxMultiSelect
+            options={TRADING_PREFERENCE_SESSIONS.map((session) => ({
+              value: session,
+              label: session,
+            }))}
+            selected={prefs.preferredSessions}
+            disabled={saving}
+            placeholder="Select sessions…"
+            emptySelectionLabel="No sessions"
+            onChange={(next) => {
+              const ordered = TRADING_PREFERENCE_SESSIONS.filter((session) =>
+                next.includes(session)
+              ) as TradingPreferenceSession[]
+              onPatch({ preferredSessions: ordered })
+            }}
+          />
+        ) : (
+          <PreferredSessionChips prefs={prefs} saving={saving} chrome={chrome} onPatch={onPatch} />
+        )}
       </RulesField>
 
       <RulesField presentation={presentation} label="Primary instrument" infoKey="primaryInstruments">
@@ -65,7 +86,26 @@ export default function TradingAnalyticsFreeTierRulesFields({
       </RulesField>
 
       <RulesField presentation={presentation} label="Allowed trading days" infoKey="allowedTradingDays">
-        <WeekdayChips prefs={prefs} saving={saving} chrome={chrome} onPatch={onPatch} />
+        {presentation === "settings-v2" ? (
+          <TradingRulesCheckboxMultiSelect
+            options={TRADING_RULE_WEEKDAYS.map((day) => ({
+              value: day,
+              label: weekdayDisplayLabel(day),
+            }))}
+            selected={prefs.allowedTradingDays}
+            disabled={saving}
+            placeholder="Select weekdays…"
+            emptySelectionLabel="No days"
+            onChange={(next) => {
+              const ordered = TRADING_RULE_WEEKDAYS.filter((day) =>
+                next.includes(day)
+              ) as TradingRuleWeekday[]
+              onPatch({ allowedTradingDays: ordered })
+            }}
+          />
+        ) : (
+          <WeekdayChips prefs={prefs} saving={saving} chrome={chrome} onPatch={onPatch} />
+        )}
       </RulesField>
 
       <NumberRule
@@ -206,20 +246,24 @@ function InstrumentEditor({
           }}
         />
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="tt-settings-v2-instrument-chips">
         {prefs.primaryInstruments.map((symbol) => (
-          <button
-            key={symbol}
-            type="button"
-            className={chrome.buttonSecondary}
-            onClick={() =>
-              onPatch({
-                primaryInstruments: prefs.primaryInstruments.filter((item) => item !== symbol),
-              })
-            }
-          >
-            {symbol} · Remove
-          </button>
+          <span key={symbol} className="tt-settings-v2-instrument-chip">
+            <span className="tabular-nums">{symbol}</span>
+            <button
+              type="button"
+              className="tt-settings-v2-instrument-chip__remove"
+              disabled={saving}
+              aria-label={`Remove ${symbol}`}
+              onClick={() =>
+                onPatch({
+                  primaryInstruments: prefs.primaryInstruments.filter((item) => item !== symbol),
+                })
+              }
+            >
+              <X className="size-3.5" strokeWidth={2} aria-hidden />
+            </button>
+          </span>
         ))}
       </div>
     </>
