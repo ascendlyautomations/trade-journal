@@ -80,11 +80,6 @@ import { useToast } from "@/app/components/ui"
 const InputTradeForm = dynamic(() => import("../components/InputTradeForm"), {
   ssr: false,
 })
-const PerformanceShareModal = dynamic(
-  () => import("../components/PerformanceShareModal"),
-  { ssr: false }
-)
-
 type BacktestTrade = Record<string, unknown> & {
   id: string
   strategy?: string | null
@@ -128,7 +123,6 @@ export default function BacktestPage() {
   const [editingTrade, setEditingTrade] = useState<BacktestTrade | null>(null)
   const [showLogTrade, setShowLogTrade] = useState(false)
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
-  const [showPerformanceShare, setShowPerformanceShare] = useState(false)
   const [proLocked, setProLocked] = useState(false)
   const [shareProfile, setShareProfile] = useState<{
     referral_code?: string | null
@@ -431,7 +425,7 @@ export default function BacktestPage() {
       {pageShell(
         <div className="tt-backtest-v2-stack min-w-0">
           {previewReadOnly ? (
-            <TraxProPreviewBanner feature="backtest_lab" className="mb-4" />
+            <TraxProPreviewBanner feature="backtest_lab" className="mb-0" />
           ) : null}
           <BacktestLabToolbar
             filters={filters}
@@ -440,7 +434,6 @@ export default function BacktestPage() {
             strategyGroups={strategyGroups}
             tickerOptions={tickerOptions}
             onLogTrade={openLogBacktestTrade}
-            onShare={() => setShowPerformanceShare(true)}
           />
 
           {loading ? (
@@ -580,15 +573,6 @@ export default function BacktestPage() {
         />
       ) : null}
 
-      <PerformanceShareModal
-        open={showPerformanceShare}
-        onClose={() => setShowPerformanceShare(false)}
-        tradePool={filteredTrades as any[]}
-        subtitle="Backtest Lab · current filters"
-        profile={shareProfile}
-        initialCustomRangeStart={normalizeBacktestLabFilterDate(filters.dateStart)}
-        initialCustomRangeEnd={normalizeBacktestLabFilterDate(filters.dateEnd)}
-      />
       <ConfirmModal {...confirmModalProps} />
     </>
   )

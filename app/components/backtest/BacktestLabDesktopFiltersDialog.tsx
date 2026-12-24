@@ -15,8 +15,8 @@ import {
   type BacktestLabStrategyGroup,
 } from "@/lib/backtestLabFilters"
 import {
-  BACKTEST_LAB_DATE_FIELD_CLASS,
-  BACKTEST_LAB_SELECT_PROPS,
+  BACKTEST_LAB_DIALOG_SELECT_PROPS,
+  BACKTEST_LAB_V2_DIALOG_DATE_CLASS,
 } from "@/lib/backtestLabUiStyles"
 
 const RESULT_OPTIONS: { label: string; value: BacktestLabResultFilter }[] = [
@@ -53,8 +53,10 @@ function FilterBlock({
   children: ReactNode
 }) {
   return (
-    <div className="space-y-1">
-      <p className="tt-backtest-v2-filter-field-label">{label}</p>
+    <div className="min-w-0 space-y-1.5">
+      <span className="block text-sm font-medium text-[color:var(--tt-text)]">
+        {label}
+      </span>
       {children}
     </div>
   )
@@ -113,20 +115,21 @@ export default function BacktestLabDesktopFiltersDialog({
         aria-modal="true"
         aria-labelledby="backtest-desktop-filters-title"
         ref={dialogRef}
-        className="relative z-10 flex max-h-[min(85vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface)] shadow-xl"
+        data-tt-backtest-v2-dialog=""
+        className="relative z-10 flex max-h-[min(85vh,640px)] w-full max-w-lg flex-col overflow-hidden rounded-[var(--tt-radius-lg)] border shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--tt-border)] px-4 py-3">
           <h2
             id="backtest-desktop-filters-title"
-            className="text-base font-semibold text-[color:var(--tt-text)]"
+            className="tt-v2-title text-base text-[color:var(--tt-text)]"
           >
             Filters
           </h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="text-sm text-[color:var(--tt-text-link,var(--tt-accent))] hover:underline"
+              className="text-sm text-[color:var(--tt-text-link)] hover:underline"
               onClick={() =>
                 onFiltersChange({
                   ...filters,
@@ -149,7 +152,7 @@ export default function BacktestLabDesktopFiltersDialog({
           <div className="grid gap-4">
             <FilterBlock label="Strategy">
               <CustomSelect
-                {...BACKTEST_LAB_SELECT_PROPS}
+                {...BACKTEST_LAB_DIALOG_SELECT_PROPS}
                 value={filters.strategy}
                 onChange={(value) => patch({ strategy: value })}
                 aria-label="Strategy"
@@ -158,7 +161,7 @@ export default function BacktestLabDesktopFiltersDialog({
             </FilterBlock>
             <FilterBlock label="Instrument">
               <CustomSelect
-                {...BACKTEST_LAB_SELECT_PROPS}
+                {...BACKTEST_LAB_DIALOG_SELECT_PROPS}
                 value={filters.ticker}
                 onChange={(value) => patch({ ticker: value })}
                 aria-label="Instrument"
@@ -170,7 +173,7 @@ export default function BacktestLabDesktopFiltersDialog({
             </FilterBlock>
             <FilterBlock label="Result">
               <CustomSelect
-                {...BACKTEST_LAB_SELECT_PROPS}
+                {...BACKTEST_LAB_DIALOG_SELECT_PROPS}
                 value={filters.result}
                 onChange={(value) =>
                   patch({ result: value as BacktestLabResultFilter })
@@ -179,28 +182,29 @@ export default function BacktestLabDesktopFiltersDialog({
                 options={RESULT_OPTIONS}
               />
             </FilterBlock>
-            <FilterBlock label="Date range">
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FilterBlock label="From">
                 <NativeDateInput
                   value={normalizeBacktestLabFilterDate(filters.dateStart)}
                   onChange={(e) => patch({ dateStart: e.target.value })}
                   placeholder="From"
                   aria-label="From date"
-                  className={`${BACKTEST_LAB_DATE_FIELD_CLASS} min-w-0 flex-1`}
+                  className={BACKTEST_LAB_V2_DIALOG_DATE_CLASS}
                 />
-                <span className="tt-backtest-v2-muted shrink-0 text-sm">to</span>
+              </FilterBlock>
+              <FilterBlock label="To">
                 <NativeDateInput
                   value={normalizeBacktestLabFilterDate(filters.dateEnd)}
                   onChange={(e) => patch({ dateEnd: e.target.value })}
                   placeholder="To"
                   aria-label="To date"
-                  className={`${BACKTEST_LAB_DATE_FIELD_CLASS} min-w-0 flex-1`}
+                  className={BACKTEST_LAB_V2_DIALOG_DATE_CLASS}
                 />
-              </div>
-            </FilterBlock>
+              </FilterBlock>
+            </div>
             <FilterBlock label="Review">
               <CustomSelect
-                {...BACKTEST_LAB_SELECT_PROPS}
+                {...BACKTEST_LAB_DIALOG_SELECT_PROPS}
                 value={filters.review}
                 onChange={(value) =>
                   patch({ review: value as typeof filters.review })
@@ -211,7 +215,7 @@ export default function BacktestLabDesktopFiltersDialog({
             </FilterBlock>
             <FilterBlock label="Documentation">
               <CustomSelect
-                {...BACKTEST_LAB_SELECT_PROPS}
+                {...BACKTEST_LAB_DIALOG_SELECT_PROPS}
                 value={filters.documentation}
                 onChange={(value) =>
                   patch({ documentation: value as typeof filters.documentation })
@@ -222,10 +226,10 @@ export default function BacktestLabDesktopFiltersDialog({
             </FilterBlock>
           </div>
         </div>
-        <div className="flex shrink-0 justify-end border-t border-[color:var(--tt-border)] px-4 py-3">
+        <div className="shrink-0 border-t border-[color:var(--tt-border)] px-4 py-3">
           <button
             type="button"
-            className="tt-backtest-v2-btn-primary"
+            className="tt-v2-btn-primary w-full"
             onClick={onClose}
           >
             Done

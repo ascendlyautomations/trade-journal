@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { SlidersHorizontal } from "lucide-react"
 import { useRouter } from "next/navigation"
 import CustomSelect from "@/app/components/CustomSelect"
 import NativeDateInput from "@/app/components/ui/NativeDateInput"
@@ -16,8 +17,10 @@ import {
 import {
   BACKTEST_LAB_DATE_FIELD_CLASS,
   BACKTEST_LAB_SELECT_PROPS,
+  BACKTEST_LAB_TOOLBAR_ACCOUNT_SELECT_PROPS,
 } from "@/lib/backtestLabUiStyles"
 import { formatTradeAccountNameSizeLine } from "@/lib/tradeAccountDisplay"
+import { ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS } from "@/lib/accountDropdownStyles"
 import {
   MANAGE_ACCOUNTS_VALUE,
   navigateToManageAccounts,
@@ -48,7 +51,6 @@ export type BacktestLabToolbarProps = {
   strategyGroups: BacktestLabStrategyGroup[]
   tickerOptions: string[]
   onLogTrade: () => void
-  onShare: () => void
 }
 
 const RESULT_OPTIONS: { label: string; value: BacktestLabResultFilter }[] = [
@@ -87,7 +89,6 @@ export default function BacktestLabToolbar({
   strategyGroups,
   tickerOptions,
   onLogTrade,
-  onShare,
 }: BacktestLabToolbarProps) {
   const router = useRouter()
   const [filtersDialogOpen, setFiltersDialogOpen] = useState(false)
@@ -140,7 +141,7 @@ export default function BacktestLabToolbar({
 
   const accountSelect = () => (
     <CustomSelect
-      {...BACKTEST_LAB_SELECT_PROPS}
+      {...BACKTEST_LAB_TOOLBAR_ACCOUNT_SELECT_PROPS}
       value={filters.accountId}
       onChange={onAccountChange}
       aria-label="Backtest account"
@@ -227,35 +228,58 @@ export default function BacktestLabToolbar({
     </div>
   )
 
+  const filtersTrigger = (
+    <button
+      type="button"
+      className="tt-backtest-v2-toolbar-filters-btn tt-mobile-web-hit-y shrink-0"
+      onClick={() => setFiltersDialogOpen(true)}
+      aria-label={
+        secondaryCount > 0
+          ? `Filters, ${secondaryCount} active`
+          : "Filters"
+      }
+    >
+      <SlidersHorizontal className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+      <span className="truncate">Filters</span>
+      {secondaryCount > 0 ? (
+        <span className="rounded-full bg-[color:var(--tt-accent)]/20 px-1.5 py-0.5 text-[10px] font-bold text-[color:var(--tt-accent)]">
+          {secondaryCount}
+        </span>
+      ) : null}
+    </button>
+  )
+
   return (
     <div className="tt-backtest-v2-stack">
-      <div className="tt-backtest-v2-toolbar-row">
-        <p className="tt-backtest-v2-lede m-0 max-w-2xl md:flex-1">
-          Isolated backtests — does not affect dashboard, leaderboard, or live
-          trade analytics.
-        </p>
-        <div className="tt-backtest-v2-primary-actions">
-          <button type="button" onClick={onLogTrade} className="tt-backtest-v2-btn-primary">
-            Log Backtest Trade
-          </button>
-          <button
-            type="button"
-            onClick={onShare}
-            className="tt-backtest-v2-btn-secondary"
-            title="Share performance"
-            aria-label="Share performance"
-          >
-            Share
-          </button>
+      <div
+        className="tt-trades-v2-filter-bar tt-backtest-v2-scope-toolbar relative z-10 hidden w-full max-w-full flex-wrap items-center gap-2 overflow-visible md:flex md:flex-nowrap"
+        role="toolbar"
+        aria-label="Backtest filters and actions"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className={ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS}>
+            {accountSelect()}
+          </div>
+          {filtersTrigger}
         </div>
+        <button
+          type="button"
+          onClick={onLogTrade}
+          className="tt-v2-btn-primary tt-backtest-v2-toolbar-primary-btn ml-auto shrink-0"
+        >
+          Log Backtest Trade
+        </button>
       </div>
 
       <div className="space-y-2 md:hidden">
+        <button type="button" onClick={onLogTrade} className="tt-v2-btn-primary w-full">
+          Log Backtest Trade
+        </button>
         <FilterField label="Account">{accountSelect()}</FilterField>
         <FilterField label="Strategy">{strategySelect()}</FilterField>
         <details className="tt-backtest-v2-card">
           <summary className="flex min-h-11 cursor-pointer list-none items-center px-3 text-xs font-semibold text-[color:var(--tt-text)] [&::-webkit-details-marker]:hidden">
-            More filters
+            Filters
             {secondaryCount > 0 ? (
               <span className="ml-2 rounded-full bg-[color:var(--tt-accent)]/20 px-2 py-0.5 text-[10px] font-bold text-[color:var(--tt-accent)]">
                 {secondaryCount}
@@ -270,42 +294,6 @@ export default function BacktestLabToolbar({
             <FilterField label="Documentation">{documentationSelect()}</FilterField>
           </div>
         </details>
-      </div>
-
-      <div className="hidden md:block">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[12rem] flex-1">
-            <FilterField label="Account">{accountSelect()}</FilterField>
-          </div>
-          <div className="flex min-w-[16rem] flex-1 flex-wrap items-end gap-2 lg:max-w-md">
-            <FilterField label="From">
-              <NativeDateInput
-                value={normalizeBacktestLabFilterDate(filters.dateStart)}
-                onChange={(e) => patch({ dateStart: e.target.value })}
-                placeholder="From"
-                aria-label="From date"
-                className={`${BACKTEST_LAB_DATE_FIELD_CLASS} w-full min-w-0`}
-              />
-            </FilterField>
-            <FilterField label="To">
-              <NativeDateInput
-                value={normalizeBacktestLabFilterDate(filters.dateEnd)}
-                onChange={(e) => patch({ dateEnd: e.target.value })}
-                placeholder="To"
-                aria-label="To date"
-                className={`${BACKTEST_LAB_DATE_FIELD_CLASS} w-full min-w-0`}
-              />
-            </FilterField>
-          </div>
-          <button
-            type="button"
-            className="tt-backtest-v2-btn-ghost shrink-0"
-            onClick={() => setFiltersDialogOpen(true)}
-          >
-            More filters
-            {secondaryCount > 0 ? ` (${secondaryCount})` : ""}
-          </button>
-        </div>
       </div>
 
       <BacktestLabDesktopFiltersDialog

@@ -176,7 +176,7 @@ export default function BacktestLabStatsGrid({
 
   return (
     <>
-      <div className="mb-3 space-y-2 md:hidden">
+      <div className="mb-0 space-y-2 md:hidden">
         <div className="flex w-full overflow-hidden rounded-[14px] border border-[var(--tt-bl-card-border)] bg-[var(--tt-bl-card-bg)]">
           {[
             { id: "trades", label: "Trades", value: String(periodStats.totalTrades), className: "" },
@@ -259,8 +259,8 @@ export default function BacktestLabStatsGrid({
       <div
         className={
           variant === "desktop-extended"
-            ? "mb-4 hidden grid-cols-2 gap-3 lg:grid lg:grid-cols-4 xl:grid-cols-5"
-            : "mb-4 hidden grid-cols-2 gap-3 md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            ? "mb-0 hidden grid-cols-2 gap-3 lg:grid lg:grid-cols-4 xl:grid-cols-5"
+            : "mb-0 hidden grid-cols-2 gap-3 md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
         }
       >
         <StatTile

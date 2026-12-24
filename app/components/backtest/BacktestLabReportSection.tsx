@@ -44,7 +44,7 @@ export default function BacktestLabReportSection({
   const canGenerate = trades.length >= minTrades
 
   return (
-    <section className="mb-6">
+    <section className="mb-0">
       <div className={`${dashboardInsightCardClass} space-y-3`}>
         <div>
           <h2 className="text-lg font-semibold text-white">Performance report</h2>

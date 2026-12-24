@@ -61,7 +61,7 @@ export default function BacktestLabOverviewPanel({
             embedInV2Plot
           />
         </div>
-        <div className="hidden min-w-0 lg:flex lg:flex-col lg:gap-3">
+        <div className="hidden min-w-0 lg:flex lg:flex-col lg:gap-2">
           <BacktestLabKeyMetricsAside
             periodStats={periodStats}
             expectancy={expectancy}
