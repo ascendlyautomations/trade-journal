@@ -106,7 +106,6 @@ type TradeAccountPickerProps = {
   onOpenCreate?: () => void
   disableCreate?: boolean
   showExternalCreateButton?: boolean
-  hideManageAccounts?: boolean
   /** Filter mode (dashboard / trades) */
   filterValue?: string
   filterOptions?: FilterOption[]
@@ -250,7 +249,6 @@ export default function TradeAccountPicker({
   onOpenCreate,
   disableCreate = false,
   showExternalCreateButton = true,
-  hideManageAccounts = false,
   filterValue,
   filterOptions = [],
   onFilterChange,
@@ -297,7 +295,7 @@ export default function TradeAccountPicker({
       triggerBottom: rect.bottom,
       triggerLeft: rect.left,
       triggerWidth: rect.width,
-      preferredMaxHeight: 320,
+      preferredMaxHeight: 360,
       minUsableBelow: 120,
     })
     if (phonePlacement) {
@@ -530,11 +528,6 @@ export default function TradeAccountPicker({
     !accountsExpanded &&
     totalAccountRows > collapsedAccountLimit
 
-  const accountListNeedsScroll =
-    !isFilterMode &&
-    accountsExpanded &&
-    totalAccountRows > collapsedAccountLimit
-
   const filterAccountRows = isFilterMode
     ? filterOptions.map((opt) => ({
         key: opt.value,
@@ -555,36 +548,71 @@ export default function TradeAccountPicker({
     ? filterAccountRows.slice(0, collapsedAccountLimit)
     : filterAccountRows
 
+  const accountListBeforeDivider =
+    (isFilterMode || showCopyTrading) &&
+    (isFilterMode ? filterAccountRows.length > 0 : totalAccountRows > 0)
+
+  const accountListScrollClassName = cn(
+    "tt-trade-account-picker-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain",
+    menuPosition?.maxHeight == null && "max-h-60"
+  )
+
+  const accountsPanelFooter = (
+    <div
+      className="tt-trade-account-picker-footer shrink-0 bg-[color:var(--tt-surface)]"
+      data-tt-account-picker-footer=""
+    >
+      <DropdownDivider />
+      <ManageRow onClick={handleManageAccounts}>
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
+          <span className="min-w-0 truncate">Manage Accounts</span>
+        </span>
+      </ManageRow>
+      {!isFilterMode && onOpenCreate ? (
+        !disableCreate ? (
+          <ItemRow
+            onClick={() => {
+              onOpenCreate()
+              closeMenu()
+            }}
+            className="cursor-pointer px-3 py-2 text-sm text-green-400 hover:bg-[#1f2937]"
+          >
+            <RowText>➕ Add Account</RowText>
+          </ItemRow>
+        ) : (
+          <div className="px-3 py-2 text-sm text-amber-300/90">
+            Upgrade to Pro to add more accounts
+          </div>
+        )
+      ) : null}
+    </div>
+  )
+
   const accountsPanel = (
-    <>
-      {isFilterMode ? (
-        <ItemRow onClick={() => handleSelectFilterOption("all")}>
-          {filterPlaceholder}
-        </ItemRow>
-      ) : null}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0">
+        {isFilterMode ? (
+          <ItemRow onClick={() => handleSelectFilterOption("all")}>
+            {filterPlaceholder}
+          </ItemRow>
+        ) : null}
 
-      {showCopyTradingInFilter || showCopyTradingForEntry ? (
-        <ActionRow onClick={() => setMenuView("copy-groups")}>
-          Copy Trading
-          {showCopyTradingInFilter && !isPro ? (
-            <span className="ml-1.5 text-xs font-normal text-gray-400">
-              (view only)
-            </span>
-          ) : null}
-        </ActionRow>
-      ) : null}
+        {showCopyTradingInFilter || showCopyTradingForEntry ? (
+          <ActionRow onClick={() => setMenuView("copy-groups")}>
+            Copy Trading
+            {showCopyTradingInFilter && !isPro ? (
+              <span className="ml-1.5 text-xs font-normal text-gray-400">
+                (view only)
+              </span>
+            ) : null}
+          </ActionRow>
+        ) : null}
 
-      {(isFilterMode || showCopyTrading) &&
-      (isFilterMode ? filterAccountRows.length > 0 : totalAccountRows > 0) ? (
-        <DropdownDivider />
-      ) : null}
+        {accountListBeforeDivider ? <DropdownDivider /> : null}
+      </div>
 
-      <div
-        className={cn(
-          accountListNeedsScroll &&
-            "max-h-60 overflow-y-auto overscroll-contain"
-        )}
-      >
+      <div className={accountListScrollClassName}>
         {isFilterMode ? (
           <>
             {visibleFilterAccountRows.map((row) => {
@@ -667,61 +695,34 @@ export default function TradeAccountPicker({
         )}
       </div>
 
-      {!hideManageAccounts || (!isFilterMode && onOpenCreate) ? (
-        <DropdownDivider />
-      ) : null}
-
-      {!hideManageAccounts ? (
-        <ManageRow onClick={handleManageAccounts}>
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
-            <span className="min-w-0 truncate">Manage Accounts</span>
-          </span>
-        </ManageRow>
-      ) : null}
-
-      {!isFilterMode && onOpenCreate ? (
-        !disableCreate ? (
-          <ItemRow
-            onClick={() => {
-              onOpenCreate()
-              closeMenu()
-            }}
-            className="cursor-pointer px-3 py-2 text-sm text-green-400 hover:bg-[#1f2937]"
-          >
-            <RowText>➕ Add Account</RowText>
-          </ItemRow>
-        ) : (
-          <div className="px-3 py-2 text-sm text-amber-300/90">
-            Upgrade to Pro to add more accounts
-          </div>
-        )
-      ) : null}
-    </>
+      {accountsPanelFooter}
+    </div>
   )
 
   const copyGroupsPanel = (
-    <>
-      <ItemRow onClick={() => setMenuView("accounts")}>
-        ← Single Accounts
-      </ItemRow>
-
-      <DropdownDivider />
-
-      {isFilterMode ? (
-        <ItemRow
-          onClick={() => {
-            onFilterChange?.(COPY_TRADING_ALL_FILTER_KEY)
-            closeMenu()
-          }}
-        >
-          All Copy Trading Accounts
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0">
+        <ItemRow onClick={() => setMenuView("accounts")}>
+          ← Single Accounts
         </ItemRow>
-      ) : null}
 
-      {isFilterMode && copyGroups.length > 0 ? <DropdownDivider /> : null}
+        <DropdownDivider />
 
-      <div className="max-h-60 overflow-y-auto overscroll-contain">
+        {isFilterMode ? (
+          <ItemRow
+            onClick={() => {
+              onFilterChange?.(COPY_TRADING_ALL_FILTER_KEY)
+              closeMenu()
+            }}
+          >
+            All Copy Trading Accounts
+          </ItemRow>
+        ) : null}
+
+        {isFilterMode && copyGroups.length > 0 ? <DropdownDivider /> : null}
+      </div>
+
+      <div className={accountListScrollClassName}>
         {copyGroups.length === 0 ? (
           <div className="px-3 py-2 text-sm text-gray-400">
             No copy trading groups yet.
@@ -750,14 +751,16 @@ export default function TradeAccountPicker({
         )}
       </div>
 
-      <DropdownDivider />
-      <ManageRow onClick={handleManageCopyGroups}>
-        <span className="flex min-w-0 flex-1 items-center gap-2">
-          <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
-          <span className="min-w-0 truncate">Manage Copy Trading Groups</span>
-        </span>
-      </ManageRow>
-    </>
+      <div className="shrink-0 bg-[color:var(--tt-surface)]">
+        <DropdownDivider />
+        <ManageRow onClick={handleManageCopyGroups}>
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <Settings className="size-4 shrink-0 opacity-80" aria-hidden />
+            <span className="min-w-0 truncate">Manage Copy Trading Groups</span>
+          </span>
+        </ManageRow>
+      </div>
+    </div>
   )
 
   return (
@@ -824,10 +827,8 @@ export default function TradeAccountPicker({
                 className={cn(
                   ACCOUNT_DROPDOWN_PORTAL_MENU_CLASS,
                   portalMenuClassName,
-                  isFilterMode &&
-                    filterLayout === "v2" &&
-                    "tt-trades-v2-portaled-menu",
-                  "max-h-none overflow-hidden p-0"
+                  isFilterMode && "tt-trades-v2-portaled-menu",
+                  "tt-trade-account-picker-portal flex min-h-0 max-h-none flex-col overflow-hidden p-0"
                 )}
                 style={{
                   top: menuPosition.top,
@@ -837,25 +838,32 @@ export default function TradeAccountPicker({
                   maxWidth: menuPosition.width,
                   boxSizing: "border-box",
                   maxHeight: menuPosition.maxHeight,
-                  overflowY: menuPosition.maxHeight ? "auto" : undefined,
+                  height:
+                    menuPosition.maxHeight != null
+                      ? menuPosition.maxHeight
+                      : undefined,
                 }}
               >
                 {showCopyTrading ? (
-                  <div className="relative w-full overflow-hidden">
+                  <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
                     <div
                       className={cn(
-                        "flex w-[200%] max-w-[200%] transition-transform duration-200 ease-out",
+                        "flex h-full min-h-0 w-[200%] max-w-[200%] flex-1 transition-transform duration-200 ease-out",
                         menuView === "copy-groups"
                           ? "-translate-x-1/2"
                           : "translate-x-0"
                       )}
                     >
-                      <div className="w-1/2 shrink-0">{accountsPanel}</div>
-                      <div className="w-1/2 shrink-0">{copyGroupsPanel}</div>
+                      <div className="flex h-full min-h-0 w-1/2 shrink-0 flex-col">
+                        {accountsPanel}
+                      </div>
+                      <div className="flex h-full min-h-0 w-1/2 shrink-0 flex-col">
+                        {copyGroupsPanel}
+                      </div>
                     </div>
                   </div>
                 ) : (
-                  accountsPanel
+                  <div className="flex min-h-0 flex-1 flex-col">{accountsPanel}</div>
                 )}
               </div>,
               document.body

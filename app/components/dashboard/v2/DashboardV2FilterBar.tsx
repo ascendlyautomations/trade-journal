@@ -100,7 +100,6 @@ export default function DashboardV2FilterBar({
             onFilterChange={onAccountChange}
             filterPlaceholder="All Accounts"
             showExternalCreateButton={false}
-            hideManageAccounts={false}
             onPickerOpen={onRequestCopyGroups}
             filterLayout="v2"
           />

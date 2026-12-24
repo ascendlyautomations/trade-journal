@@ -235,17 +235,6 @@ export default function ProfileHeader({
                   Insights
                 </Link>
               ) : null}
-              <Link
-                href="/settings"
-                prefetch={false}
-                data-tt-tour-target="profileSettings"
-                data-tt-tour-prefer="compact"
-                className="tt-profile-v2-btn-secondary tt-profile-v2-owner-action-btn inline-flex shrink-0 items-center justify-center"
-                aria-label="Settings"
-              >
-                <Settings className="h-4 w-4" aria-hidden />
-                <span className="sr-only">Settings</span>
-              </Link>
               <button
                 type="button"
                 onClick={onEditProfile}
@@ -258,9 +247,21 @@ export default function ProfileHeader({
                   appearance="profileHeader"
                   ariaLabel="Share profile"
                   title="Share profile"
+                  className="shrink-0"
                   onClick={() => onShareProfile()}
                 />
               ) : null}
+              <Link
+                href="/settings"
+                prefetch={false}
+                data-tt-tour-target="profileSettings"
+                data-tt-tour-prefer="compact"
+                className="tt-profile-v2-header-icon-btn shrink-0"
+                aria-label="Settings"
+              >
+                <Settings className="h-4 w-4" aria-hidden />
+                <span className="sr-only">Settings</span>
+              </Link>
               <ProfileCreateMenu
                 profileV2
                 headerAction
@@ -271,7 +272,7 @@ export default function ProfileHeader({
               />
             </div>
           ) : currentUserId ? (
-            <div className="tt-profile-v2-visitor-actions w-full">
+            <div className="tt-profile-v2-visitor-actions">
               <FollowButton
                 targetUserId={profile.id}
                 currentUserId={currentUserId}
@@ -288,13 +289,14 @@ export default function ProfileHeader({
                 type="button"
                 onClick={onMessage}
                 disabled={messageBusy}
-                className="tt-profile-v2-btn-message shrink-0"
+                className="tt-profile-v2-btn-secondary tt-profile-v2-owner-action-btn shrink-0"
               >
                 {messageBusy ? "Opening…" : "Message"}
               </button>
               {onShareProfile ? (
                 <EngagementShareButton
                   appearance="profileHeader"
+                  className="shrink-0"
                   onClick={() => onShareProfile()}
                 />
               ) : null}

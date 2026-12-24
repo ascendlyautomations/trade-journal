@@ -32,14 +32,14 @@ const tabs: Array<{
   { id: "trades", label: "Trades", Icon: TrendingUp },
   { id: "reels", label: "Clips", Icon: PlaySquare },
   { id: "posts", label: "Posts", Icon: LayoutGrid },
-  { id: "stats", label: "Stats", Icon: BarChart3, ariaLabel: "Stats" },
-  { id: "calendar", label: "Calendar", Icon: Calendar, ariaLabel: "Calendar" },
   {
     id: "achievements",
     label: "Achievements",
     Icon: Trophy,
     ariaLabel: "Achievements",
   },
+  { id: "stats", label: "Stats", Icon: BarChart3, ariaLabel: "Stats" },
+  { id: "calendar", label: "Calendar", Icon: Calendar, ariaLabel: "Calendar" },
 ]
 
 function ProfileTabs({

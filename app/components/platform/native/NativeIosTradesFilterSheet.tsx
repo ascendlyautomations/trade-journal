@@ -156,7 +156,6 @@ export default function NativeIosTradesFilterSheet({
               onFilterChange={onAccountChange}
               filterPlaceholder="All Accounts"
               showExternalCreateButton={false}
-              hideManageAccounts={false}
             />
             <div className="mt-2">
               <CustomSelect

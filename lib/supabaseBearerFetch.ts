@@ -1,8 +1,15 @@
 import { isDemoUserId } from "@/lib/demo/constants"
 import { isGuestExploreViewer } from "@/lib/guestExplore"
+import {
+  clearCoalescedSupabaseAuthReads,
+  getCoalescedSupabaseSession,
+  getCoalescedSupabaseUser,
+  isSupabaseAuthLockAbortError,
+} from "@/lib/supabaseAuthCoalesce.ts"
 import { supabase } from "@/lib/supabaseClient"
 
 let refreshInFlight: Promise<string | null> | null = null
+let accessTokenInFlight: Promise<string | null> | null = null
 
 /** True when the user may call member APIs (not guest explore / demo viewer). */
 export function isAuthenticatedMemberUser(
@@ -23,38 +30,56 @@ export async function getSupabaseApiAccessToken(options?: {
   allowRefresh?: boolean
 }): Promise<string | null> {
   const allowRefresh = options?.allowRefresh !== false
-
-  const { data: sessionData } = await supabase.auth.getSession()
-  const session = sessionData.session
-  if (!session?.access_token) return null
-  if (!isAuthenticatedMemberUser(session.user)) return null
-
-  const { data: userData, error: userError } = await supabase.auth.getUser()
-  if (!userError && userData.user && isAuthenticatedMemberUser(userData.user)) {
-    return session.access_token
+  if (!accessTokenInFlight) {
+    accessTokenInFlight = resolveSupabaseApiAccessToken(allowRefresh).finally(() => {
+      accessTokenInFlight = null
+    })
   }
+  return accessTokenInFlight
+}
 
-  if (!allowRefresh) return null
+async function resolveSupabaseApiAccessToken(
+  allowRefresh: boolean,
+): Promise<string | null> {
+  try {
+    const session = await getCoalescedSupabaseSession()
+    if (!session?.access_token) return null
+    if (!isAuthenticatedMemberUser(session.user)) return null
 
-  if (!refreshInFlight) {
-    refreshInFlight = (async () => {
-      try {
-        const { data, error } = await supabase.auth.refreshSession()
-        const refreshed = data.session
-        if (error || !refreshed?.access_token) return null
-        if (!isAuthenticatedMemberUser(refreshed.user)) return null
-        const { data: verify, error: verifyErr } = await supabase.auth.getUser()
-        if (verifyErr || !verify.user || !isAuthenticatedMemberUser(verify.user)) {
-          return null
+    const user = await getCoalescedSupabaseUser()
+    if (user && isAuthenticatedMemberUser(user)) {
+      return session.access_token
+    }
+
+    if (!allowRefresh) return null
+
+    if (!refreshInFlight) {
+      refreshInFlight = (async () => {
+        try {
+          const { data, error } = await supabase.auth.refreshSession()
+          const refreshed = data.session
+          if (error || !refreshed?.access_token) return null
+          if (!isAuthenticatedMemberUser(refreshed.user)) return null
+          clearCoalescedSupabaseAuthReads()
+          const verifyUser = await getCoalescedSupabaseUser()
+          if (!verifyUser || !isAuthenticatedMemberUser(verifyUser)) {
+            return null
+          }
+          return refreshed.access_token
+        } catch (err) {
+          if (isSupabaseAuthLockAbortError(err)) return null
+          throw err
+        } finally {
+          refreshInFlight = null
         }
-        return refreshed.access_token
-      } finally {
-        refreshInFlight = null
-      }
-    })()
-  }
+      })()
+    }
 
-  return refreshInFlight
+    return refreshInFlight
+  } catch (err) {
+    if (isSupabaseAuthLockAbortError(err)) return null
+    throw err
+  }
 }
 
 /**

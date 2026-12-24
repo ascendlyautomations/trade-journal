@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import { PROFILE_V2_TAB_EMPTY_STATE_CLASS } from "@/lib/profileV2TabEmptyState"
+import { SOCIAL_EMPTY_STATE_CTA_CLASS } from "@/lib/socialEmptyStateCta"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import EmptyState from "@/app/components/ui/EmptyState"
 import { SkeletonTradeCard } from "@/app/components/ui/skeletons"
@@ -170,14 +172,11 @@ export default function ProfileTradesTab({
         title="Share Your First Trade"
         description="Your public trading history will appear here."
         action={
-          <Link
-            href="/app"
-            className="text-sm font-medium text-blue-300 hover:text-blue-200"
-          >
-            Add Trade →
+          <Link href="/app" className={SOCIAL_EMPTY_STATE_CTA_CLASS}>
+            Add Trade
           </Link>
         }
-        className="py-10"
+        className={PROFILE_V2_TAB_EMPTY_STATE_CLASS}
       />
     ) : !canView ? (
       <ProfilePrivateTabMessage />

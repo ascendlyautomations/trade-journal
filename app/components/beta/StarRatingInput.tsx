@@ -1,5 +1,6 @@
 "use client"
 
+import { Star } from "lucide-react"
 import { memo } from "react"
 
 type StarRatingInputProps = {
@@ -15,10 +16,10 @@ function StarRatingInput({
   disabled = false,
   size = "md",
 }: StarRatingInputProps) {
-  const starClass = size === "sm" ? "text-lg" : "text-2xl"
+  const iconClass = size === "sm" ? "h-5 w-5" : "h-7 w-7"
 
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+    <div className="flex items-center gap-0.5" role="radiogroup" aria-label="Rating">
       {[1, 2, 3, 4, 5].map((star) => {
         const filled = star <= value
         return (
@@ -30,9 +31,14 @@ function StarRatingInput({
             aria-label={`${star} star${star === 1 ? "" : "s"}`}
             disabled={disabled}
             onClick={() => onChange(star)}
-            className={`${starClass} transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:scale-100`}
+            className="rounded-md p-1 text-[color:var(--tt-accent)] transition hover:scale-110 hover:bg-[color:var(--tt-surface-hover)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:scale-100"
           >
-            {filled ? "⭐" : "☆"}
+            <Star
+              className={iconClass}
+              strokeWidth={1.75}
+              aria-hidden
+              fill={filled ? "currentColor" : "none"}
+            />
           </button>
         )
       })}

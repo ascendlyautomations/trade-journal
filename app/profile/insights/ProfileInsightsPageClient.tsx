@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import ChartWhenSized from "@/app/components/dashboard/ChartWhenSized"
 import {
   chartAxisTick,
   chartStrokePositive,
@@ -184,8 +185,9 @@ function ChartBlock({
       {subtitle ? (
         <p className="mt-1 text-xs text-gray-400">{subtitle}</p>
       ) : null}
-      <div className="mt-3 h-40 w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="mt-3 w-full">
+        <ChartWhenSized height={160} className="h-40 w-full">
+        <ResponsiveContainer width="100%" height={160}>
           <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
             <XAxis dataKey="day" {...chartAxisTick(10)} />
             <YAxis {...chartAxisTick(10)} width={28} />
@@ -193,6 +195,7 @@ function ChartBlock({
             <Line type="monotone" dataKey="count" stroke={chartStrokePositive} dot={false} />
           </LineChart>
         </ResponsiveContainer>
+        </ChartWhenSized>
       </div>
     </section>
   )

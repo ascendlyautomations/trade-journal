@@ -14,12 +14,17 @@
   padding-top: 0.5rem;
 }
 
-body:has([data-tt-vault-v2]) :is(
+body:has([data-tt-vault-v2].tt-vault-v2-page) :is(
   .pt-\[var\(--app-header-offset\)\],
-  :has(> [data-tt-vault-v2])
+  :has(> [data-tt-vault-v2].tt-vault-v2-page)
 ) {
   background-color: var(--tt-page);
   background-image: none;
+}
+
+[data-tt-vault-v2].tt-vault-v2-root--embedded {
+  min-width: 0;
+  width: 100%;
 }
 
 [data-tt-vault-v2] .tt-vault-v2-stack {

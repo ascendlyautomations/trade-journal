@@ -5,6 +5,7 @@ import NativeIosTradesHeader from "./native/NativeIosTradesHeader"
 import NativeIosTradesFilterSheet from "./native/NativeIosTradesFilterSheet"
 import MobileWebTradesActionBar from "@/app/components/mobile/trades/MobileWebTradesActionBar"
 import MobileWebTradesFilterSheet from "@/app/components/mobile/trades/MobileWebTradesFilterSheet"
+import MobileWebTradesSearchAndChips from "@/app/components/mobile/trades/MobileWebTradesSearchAndChips"
 import { usePlatformPresentation } from "./usePlatformPresentation"
 import { useMaxMdViewport } from "@/lib/useMaxMdViewport"
 import { hapticLight } from "@/lib/nativeHaptics"
@@ -22,8 +23,9 @@ type MobileFilterSheetProps = Omit<
 
 export type PlatformTradesHeaderProps = NativeFilterSheetProps &
   MobileFilterSheetProps & {
-    /** Drives filter button badge on phone web (not in native sheet). */
+    /** Phone web search + filter chip badge. */
     searchQuery?: string
+    onSearchQueryChange?: (value: string) => void
   }
 
 /**
@@ -70,6 +72,7 @@ export default function PlatformTradesHeader(props: PlatformTradesHeaderProps) {
       props.selectedDate,
       props.showPublicOnly,
       props.sortBy,
+      props.searchQuery,
       props.timeframe,
     ]
   )
@@ -98,6 +101,31 @@ export default function PlatformTradesHeader(props: PlatformTradesHeaderProps) {
             onOpenFilters={openFilters}
             activeFilterCount={activeFilterCount}
           />
+          {props.onSearchQueryChange ? (
+            <MobileWebTradesSearchAndChips
+              accounts={props.accounts}
+              accountFilter={props.accountFilter}
+              onAccountChange={props.onAccountChange}
+              accountTypeFilter={props.accountTypeFilter}
+              onAccountTypeChange={props.onAccountTypeChange}
+              timeframe={props.timeframe}
+              onTimeframeChange={props.onTimeframeChange}
+              customRangeStart={props.customRangeStart}
+              customRangeEnd={props.customRangeEnd}
+              selectedDate={props.selectedDate}
+              onSelectedDateChange={props.onSelectedDateChange}
+              resultFilter={props.resultFilter}
+              onResultFilterChange={props.onResultFilterChange}
+              searchQuery={props.searchQuery ?? ""}
+              onSearchQueryChange={props.onSearchQueryChange}
+              advancedFilters={advancedFilters}
+              onAdvancedFiltersChange={onAdvancedFiltersChange}
+              showPublicOnly={props.showPublicOnly}
+              onTogglePublicOnly={props.onTogglePublicOnly}
+              sortBy={props.sortBy}
+              onSortByChange={props.onSortByChange}
+            />
+          ) : null}
         </div>
       )}
       {isNativeIos ? (

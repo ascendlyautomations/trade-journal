@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import ChartWhenSized from "@/app/components/dashboard/ChartWhenSized"
 import {
   chartCartesianGridProps,
   chartTooltipStyles,
@@ -41,8 +42,11 @@ export default function ProfileEquityLineChart({
     () => DEFAULT_WEB_APPEARANCE,
   )
 
+  const chartHeight = narrow ? 280 : 256
+
   return (
-    <ResponsiveContainer width="100%" height="100%">
+    <ChartWhenSized height={chartHeight} className="h-full w-full min-h-0 min-w-0">
+      <ResponsiveContainer width="100%" height={chartHeight}>
       <LineChart
         key={appearance}
         data={data}
@@ -110,6 +114,7 @@ export default function ProfileEquityLineChart({
           dot={false}
         />
       </LineChart>
-    </ResponsiveContainer>
+      </ResponsiveContainer>
+    </ChartWhenSized>
   )
 }

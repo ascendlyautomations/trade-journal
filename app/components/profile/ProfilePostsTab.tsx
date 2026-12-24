@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import EmptyState from "@/app/components/ui/EmptyState"
-import ProfileCreateMenu from "./ProfileCreateMenu"
+import { PROFILE_V2_TAB_EMPTY_STATE_CLASS } from "@/lib/profileV2TabEmptyState"
+import { SOCIAL_EMPTY_STATE_CTA_CLASS } from "@/lib/socialEmptyStateCta"
 import ProfilePrivateTabMessage from "./ProfilePrivateTabMessage"
 import type { ProfileWallPostRow } from "./profileTypes"
 
@@ -88,15 +89,15 @@ export default function ProfilePostsTab({
             title="No Posts Yet"
             description="Share trades and updates with the community."
             action={
-              <ProfileCreateMenu
-                variant="link"
-                onCreateStory={onCreateStory}
-                onCreatePost={onCreatePost}
-                onCreateReel={onCreateReel}
-                onCreateQuickTrade={onCreateQuickTrade}
-              />
+              <button
+                type="button"
+                onClick={onCreatePost}
+                className={SOCIAL_EMPTY_STATE_CTA_CLASS}
+              >
+                Create Post
+              </button>
             }
-            className="py-10"
+            className={PROFILE_V2_TAB_EMPTY_STATE_CLASS}
           />
         ) : !canView ? (
           <ProfilePrivateTabMessage />

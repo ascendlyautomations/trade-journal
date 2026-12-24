@@ -77,14 +77,10 @@ export default function TradeDetailOwnerOverflowMenu({
       <DropdownMenu
         align="right"
         menuClassName="tt-trade-detail-v2-portaled-menu"
+        ariaLabel="Trade actions"
+        triggerButtonClassName={`tt-trade-detail-v2-overflow-trigger inline-flex h-10 w-10 items-center justify-center rounded-md ${triggerClassName}`.trim()}
         trigger={
-          <button
-            type="button"
-            className={`tt-trade-detail-v2-overflow-trigger inline-flex h-10 w-10 items-center justify-center rounded-md ${triggerClassName}`}
-            aria-label="Trade actions"
-          >
-            <MoreHorizontal className="h-5 w-5" strokeWidth={2} aria-hidden />
-          </button>
+          <MoreHorizontal className="h-5 w-5" strokeWidth={2} aria-hidden />
         }
         items={items}
       />

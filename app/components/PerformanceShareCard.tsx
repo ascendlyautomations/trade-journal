@@ -15,6 +15,7 @@ import type { EquityCurvePoint, PerformanceStats } from "@/lib/performanceShare"
 import { SITE_NAME } from "@/lib/site"
 import { PERFORMANCE_SHARE_EXPORT_WIDTH } from "@/lib/shareImageCaptureConstants"
 import { formatHoldDurationSeconds } from "@/lib/tradeTimingDisplay"
+import ChartWhenSized from "@/app/components/dashboard/ChartWhenSized"
 import { READABLE_CHART_TICK } from "@/lib/chartTheme"
 
 export type PerformanceShareCardProps = {
@@ -186,7 +187,8 @@ const PerformanceShareCard = forwardRef<HTMLDivElement, PerformanceShareCardProp
           <div className="relative p-4 pb-0">
             <div className="relative h-[220px] w-full overflow-hidden rounded-2xl border border-cyan-300/20 bg-[#07152a]/70 shadow-inner shadow-black/30">
               <div className="min-h-0 h-full p-2">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartWhenSized height={204} className="h-full w-full">
+                <ResponsiveContainer width="100%" height={204}>
                   <LineChart
                     data={chartData}
                     margin={{ top: 8, right: 6, left: 0, bottom: 16 }}
@@ -237,6 +239,7 @@ const PerformanceShareCard = forwardRef<HTMLDivElement, PerformanceShareCardProp
                     />
                   </LineChart>
                 </ResponsiveContainer>
+                </ChartWhenSized>
               </div>
             </div>
           </div>

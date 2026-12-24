@@ -5,9 +5,9 @@ export const PROFILE_TAB_STRIP_ORDER: readonly ProfileTab[] = [
   "trades",
   "reels",
   "posts",
-  "calendar",
-  "stats",
   "achievements",
+  "stats",
+  "calendar",
 ] as const
 
 export function adjacentProfileTab(
@@ -25,9 +25,9 @@ export const MOBILE_WEB_PROFILE_TAB_ORDER: readonly ProfileTab[] = [
   "trades",
   "reels",
   "posts",
-  "calendar",
-  "stats",
   "achievements",
+  "stats",
+  "calendar",
 ] as const
 
 export function adjacentMobileWebProfileTab(

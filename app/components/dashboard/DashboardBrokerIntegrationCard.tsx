@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { useRouter } from "next/navigation"
 import BrokerImportModalShell from "@/app/components/brokerImport/BrokerImportModalShell"
@@ -72,21 +72,30 @@ export default function DashboardBrokerIntegrationCard({
   const [importingId, setImportingId] = useState<string | null>(null)
   const [sheetError, setSheetError] = useState<string | null>(null)
   const [sheetNotice, setSheetNotice] = useState<string | null>(null)
+  const eligibilityLoadRef = useRef<Promise<Eligibility> | null>(null)
 
   const loadEligibility = useCallback(async () => {
-    const headers = await supabaseBearerHeaders()
-    const res = await fetch("/api/integrations/broker/import/eligibility", {
-      headers,
+    if (eligibilityLoadRef.current) {
+      return eligibilityLoadRef.current
+    }
+    eligibilityLoadRef.current = (async () => {
+      const headers = await supabaseBearerHeaders()
+      const res = await fetch("/api/integrations/broker/import/eligibility", {
+        headers,
+      })
+      if (!res.ok) throw new Error("Couldn't load broker connections.")
+      const data = (await res.json()) as Partial<Eligibility>
+      return {
+        connectionCount: data.connectionCount ?? 0,
+        linkedAccountCount: data.linkedAccountCount ?? 0,
+        hasSupportedConnection: data.hasSupportedConnection === true,
+        needsAccountLinking: data.needsAccountLinking === true,
+        linkedAccounts: Array.isArray(data.linkedAccounts) ? data.linkedAccounts : [],
+      } satisfies Eligibility
+    })().finally(() => {
+      eligibilityLoadRef.current = null
     })
-    if (!res.ok) throw new Error("Couldn't load broker connections.")
-    const data = (await res.json()) as Partial<Eligibility>
-    return {
-      connectionCount: data.connectionCount ?? 0,
-      linkedAccountCount: data.linkedAccountCount ?? 0,
-      hasSupportedConnection: data.hasSupportedConnection === true,
-      needsAccountLinking: data.needsAccountLinking === true,
-      linkedAccounts: Array.isArray(data.linkedAccounts) ? data.linkedAccounts : [],
-    } satisfies Eligibility
+    return eligibilityLoadRef.current
   }, [])
 
   useEffect(() => {
@@ -109,10 +118,14 @@ export default function DashboardBrokerIntegrationCard({
 
   useEffect(() => {
     if (!open) return
-    let cancelled = false
-    setSheetLoading(true)
     setSheetError(null)
     setSheetNotice(null)
+    if (eligibility !== null) {
+      setSheetLoading(false)
+      return
+    }
+    let cancelled = false
+    setSheetLoading(true)
     void loadEligibility()
       .then((next) => {
         if (!cancelled) setEligibility(next)
@@ -132,7 +145,7 @@ export default function DashboardBrokerIntegrationCard({
     return () => {
       cancelled = true
     }
-  }, [loadEligibility, open])
+  }, [eligibility, loadEligibility, open])
 
   function requireAccount() {
     if (isExploreWriteBlocked() || isDemoUserId(userId)) {

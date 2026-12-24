@@ -13,20 +13,20 @@ describe("profileTabStrip", () => {
       "trades",
       "reels",
       "posts",
-      "calendar",
-      "stats",
       "achievements",
+      "stats",
+      "calendar",
     ])
   })
 
-  it("swipe-left neighbors advance toward achievements", () => {
+  it("swipe-left neighbors advance toward calendar", () => {
     assert.equal(adjacentProfileTab("trades", 1), "reels")
-    assert.equal(adjacentProfileTab("stats", 1), "achievements")
-    assert.equal(adjacentProfileTab("achievements", 1), null)
+    assert.equal(adjacentProfileTab("stats", 1), "calendar")
+    assert.equal(adjacentProfileTab("calendar", 1), null)
   })
 
   it("swipe-right neighbors move toward trades", () => {
-    assert.equal(adjacentProfileTab("achievements", -1), "stats")
+    assert.equal(adjacentProfileTab("calendar", -1), "stats")
     assert.equal(adjacentProfileTab("reels", -1), "trades")
     assert.equal(adjacentProfileTab("trades", -1), null)
   })
@@ -36,9 +36,9 @@ describe("profileTabStrip", () => {
       "trades",
       "reels",
       "posts",
-      "calendar",
-      "stats",
       "achievements",
+      "stats",
+      "calendar",
     ])
   })
 
@@ -49,12 +49,12 @@ describe("profileTabStrip", () => {
   it("mobile swipe neighbors follow strip order", () => {
     assert.equal(adjacentMobileWebProfileTab("trades", 1), "reels")
     assert.equal(adjacentMobileWebProfileTab("reels", 1), "posts")
-    assert.equal(adjacentMobileWebProfileTab("posts", 1), "calendar")
-    assert.equal(adjacentMobileWebProfileTab("calendar", 1), "stats")
-    assert.equal(adjacentMobileWebProfileTab("stats", 1), "achievements")
-    assert.equal(adjacentMobileWebProfileTab("achievements", 1), null)
-    assert.equal(adjacentMobileWebProfileTab("achievements", -1), "stats")
-    assert.equal(adjacentMobileWebProfileTab("calendar", -1), "posts")
+    assert.equal(adjacentMobileWebProfileTab("posts", 1), "achievements")
+    assert.equal(adjacentMobileWebProfileTab("achievements", 1), "stats")
+    assert.equal(adjacentMobileWebProfileTab("stats", 1), "calendar")
+    assert.equal(adjacentMobileWebProfileTab("calendar", 1), null)
+    assert.equal(adjacentMobileWebProfileTab("calendar", -1), "stats")
+    assert.equal(adjacentMobileWebProfileTab("achievements", -1), "posts")
   })
 })
 

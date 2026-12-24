@@ -6,9 +6,6 @@ import NativeIosCalendarHeader, {
 } from "./native/NativeIosCalendarHeader"
 import { usePlatformPresentation } from "./usePlatformPresentation"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
-import { useUserProfile } from "@/lib/useUserProfile"
-import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
-
 export type PlatformCalendarHeaderProps = NativeIosCalendarHeaderProps
 
 /**
@@ -20,8 +17,6 @@ export default function PlatformCalendarHeader(
 ) {
   const { isNativeIos } = usePlatformPresentation()
   const phoneWeb = useMobileWebShellViewport() && !isNativeIos
-  const { user } = useUserProfile()
-  const { count: shellNavUnreadCount } = useSocialNotificationUnreadCount(user?.id)
   if (!isNativeIos && !phoneWeb) return null
   return (
     <div
@@ -30,9 +25,6 @@ export default function PlatformCalendarHeader(
     >
       <NativeIosCalendarHeader
         {...props}
-        shellNavActions={phoneWeb}
-        shellNavBell={phoneWeb}
-        shellNavUnreadCount={shellNavUnreadCount}
       />
     </div>
   )

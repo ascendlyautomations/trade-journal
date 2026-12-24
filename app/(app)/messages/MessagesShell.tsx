@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react"
 import Link from "next/link"
+import { SOCIAL_EMPTY_STATE_CTA_CLASS } from "@/lib/socialEmptyStateCta"
 import { supabase } from "../../../lib/supabaseClient"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import {
@@ -1320,9 +1321,9 @@ export default function MessagesShell({ children }: { children: ReactNode }) {
                         <Link
                           href="/explore"
                           prefetch={false}
-                          className="text-sm font-medium text-blue-300 hover:text-blue-200"
+                          className={SOCIAL_EMPTY_STATE_CTA_CLASS}
                         >
-                          Explore Traders →
+                          Explore Traders
                         </Link>
                       }
                       className="py-10"

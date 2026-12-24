@@ -225,11 +225,11 @@ export default function DashboardEquityCurve({
         {showEmpty ? (
           <ChartEmptyState />
         ) : (
-        <div
+        <ChartWhenSized
+          height={MOBILE_WEB_CHART.equityHeight}
           className="w-full min-w-0"
-          style={{ height: MOBILE_WEB_CHART.equityHeight }}
         >
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={MOBILE_WEB_CHART.equityHeight}>
             <LineChart
               data={data}
               margin={MOBILE_WEB_CHART.equityMargin}
@@ -284,7 +284,7 @@ export default function DashboardEquityCurve({
               ) : null}
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </ChartWhenSized>
         )}
         </div>
       </div>

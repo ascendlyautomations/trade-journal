@@ -158,7 +158,6 @@ export default function WithdrawalsPageContent() {
                     filterPlaceholder="All Accounts"
                     filterLayout="v2"
                     showExternalCreateButton={false}
-                    hideManageAccounts
                     className="h-full w-full min-h-0"
                   />
                 </div>

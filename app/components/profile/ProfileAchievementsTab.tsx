@@ -6,7 +6,12 @@ import ProfileAchievementSocialCard from "@/app/components/ProfileAchievementSoc
 import type { FeedLikeMeta } from "@/app/components/feed/FeedPostCard"
 import type { Achievement } from "@/lib/achievements"
 import { isAchievementShowcasePinned } from "@/lib/profilePinnedContent"
+import Link from "next/link"
+import EmptyState from "@/app/components/ui/EmptyState"
 import ProfilePrivateTabMessage from "./ProfilePrivateTabMessage"
+import { CREATE_ROUTE } from "@/lib/createRoutes"
+import { PROFILE_V2_TAB_EMPTY_STATE_CLASS } from "@/lib/profileV2TabEmptyState"
+import { SOCIAL_EMPTY_STATE_CTA_CLASS } from "@/lib/socialEmptyStateCta"
 
 type SocialCardComments = ComponentProps<
   typeof ProfileAchievementSocialCard
@@ -130,11 +135,23 @@ export default function ProfileAchievementsTab({
           ))}
         </div>
       ) : achievements.length === 0 ? (
-        <p className="tt-profile-v2-tab-empty text-center">
-          {currentUserId === profileUserId
-            ? "No achievements yet."
-            : "No public achievements yet."}
-        </p>
+        isOwnProfile ? (
+          <EmptyState
+            title="No Achievements Yet"
+            description="Track payouts, passed evals, and milestone moments you want to remember."
+            action={
+              <Link
+                href={CREATE_ROUTE.achievement}
+                className={SOCIAL_EMPTY_STATE_CTA_CLASS}
+              >
+                Create Achievement
+              </Link>
+            }
+            className={PROFILE_V2_TAB_EMPTY_STATE_CLASS}
+          />
+        ) : (
+          <p className="tt-profile-v2-tab-empty">No public achievements yet.</p>
+        )
       ) : (
         <div className="tt-profile-v2-achievements-gallery">
           {achievements.map((achievement) => renderAchievement(achievement))}

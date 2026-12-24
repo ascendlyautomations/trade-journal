@@ -9,7 +9,8 @@ import ProfileVisitorModerationMenu from "@/app/components/profile/ProfileVisito
 import type { ProfileHeaderData } from "@/app/components/profile/profileTypes"
 import { normalizeTraderType } from "@/lib/traderType"
 import Link from "next/link"
-import { BarChart3, ChevronRight, Settings, TrendingUp } from "lucide-react"
+import { BarChart3, Settings } from "lucide-react"
+import ProfileTradeRoomSection from "@/app/components/profile/ProfileTradeRoomSection"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import MobileWebProfileStatsRow from "./MobileWebProfileStatsRow"
 import EngagementShareButton from "@/app/components/EngagementShareButton"
@@ -137,8 +138,6 @@ export default function MobileWebProfileHeader({
   const isOwnProfile = currentUserId === profile.id
   const followsYou = followsYouIds.has(profile.id)
   const bio = profile.bio?.trim() ?? ""
-  const showRoomRow = isOwnProfile || canShowVisitorRoomCta
-
   return (
     <header
       className="tt-profile-v2-header relative px-0 py-0 sm:px-0"
@@ -280,7 +279,7 @@ export default function MobileWebProfileHeader({
         </p>
       ) : null}
 
-      <div className="tt-profile-v2-visitor-actions mt-2 w-full min-w-0">
+      <div className="tt-profile-v2-visitor-actions mt-2 min-w-0">
         {isOwnProfile ? (
           <>
             <button
@@ -293,6 +292,7 @@ export default function MobileWebProfileHeader({
             {onShareProfile ? (
               <EngagementShareButton
                 appearance="profileHeader"
+                className="shrink-0"
                 onClick={() => onShareProfile()}
               />
             ) : null}
@@ -310,19 +310,20 @@ export default function MobileWebProfileHeader({
               onFollowingChange={onFollowingChange}
               onRequestedChange={onRequestedChange}
               stopPropagation={false}
-              className="!min-h-9 !rounded-[var(--tt-radius-md)] !px-2.5 !text-[13px]"
+              className="shrink-0"
             />
             <button
               type="button"
               onClick={onMessage}
               disabled={messageBusy}
-              className={`${CHIP_OUTLINE} shrink-0 disabled:opacity-50`}
+              className="tt-profile-v2-btn-secondary tt-profile-v2-owner-action-btn shrink-0 disabled:opacity-50"
             >
               {messageBusy ? "Opening…" : "Message"}
             </button>
             {onShareProfile ? (
               <EngagementShareButton
                 appearance="profileHeader"
+                className="shrink-0"
                 onClick={() => onShareProfile()}
               />
             ) : null}
@@ -336,24 +337,13 @@ export default function MobileWebProfileHeader({
         ) : null}
       </div>
 
-      {showRoomRow ? (
-        <button
-          type="button"
-          onClick={isOwnProfile ? (hasRoom ? onViewRoom : onCreateRoom) : onViewRoom}
-          data-tt-tour-target="profileTradeRoom"
-          className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-[18px] border border-border bg-transparent px-3 py-2 text-left dark:bg-surface-elevated"
-        >
-          <TrendingUp className="h-4 w-4 shrink-0 text-info" strokeWidth={2.25} aria-hidden />
-          <span className="min-w-0 flex-1 text-[15px] text-[color:var(--tt-text,#1f2328)]">
-            {isOwnProfile
-              ? hasRoom
-                ? "View Trade Room"
-                : "Create Trade Room"
-              : "View Trade Room"}
-          </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-[color:var(--tt-text-muted,#57606a)]" aria-hidden />
-        </button>
-      ) : null}
+      <ProfileTradeRoomSection
+        isOwnProfile={isOwnProfile}
+        hasRoom={hasRoom}
+        canShowVisitorRoomCta={canShowVisitorRoomCta}
+        onCreateRoom={onCreateRoom}
+        onViewRoom={onViewRoom}
+      />
     </header>
   )
 }

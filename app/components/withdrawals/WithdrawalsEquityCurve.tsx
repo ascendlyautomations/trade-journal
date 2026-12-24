@@ -59,7 +59,7 @@ export default function WithdrawalsEquityCurve({
       ) : (
         <div className="tt-withdrawals-v2-card-pad pt-2">
           <ChartWhenSized height={240} className="tt-withdrawals-v2-equity-plot w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height={240}>
             <LineChart
               data={data}
               margin={{ top: 10, right: 16, left: 8, bottom: 20 }}

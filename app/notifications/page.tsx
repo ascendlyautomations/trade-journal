@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import ActivityV2Workspace from "@/app/components/activity/ActivityV2Workspace"
 import ActivityV2Header from "@/app/components/activity/ActivityV2Header"
-import ActivityV2Filters from "@/app/components/activity/ActivityV2Filters"
+import ActivityV2Toolbar from "@/app/components/activity/ActivityV2Toolbar"
+import ActivityV2PreferencesModal from "@/app/components/activity/ActivityV2PreferencesModal"
 import ActivityV2DateSection from "@/app/components/activity/ActivityV2DateSection"
 import ActivityV2NotificationRow from "@/app/components/activity/ActivityV2NotificationRow"
 import ActivityV2EmptyState from "@/app/components/activity/ActivityV2EmptyState"
@@ -55,6 +56,7 @@ import {
   writeNotificationsSession,
 } from "@/lib/notificationsSessionCache"
 import { MOBILE_WEB_SOCIAL_PAGE_SHELL } from "@/lib/mobileWebPageSurface"
+import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 import { isBackendV2Enabled } from "@/lib/backendV2/flags"
 import { loadInboxNotificationsForUser } from "@/lib/backendV2/activityBootstrapNotifications"
 
@@ -76,7 +78,7 @@ function sortNotificationsDesc(rows: NotificationRecord[]): NotificationRecord[]
   )
 }
 
-const PAGE_SHELL_CLASS = `tt-activity-v2-page w-full min-w-0 px-0 pb-3 pt-0 md:pb-6 max-md:px-0 ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`
+const PAGE_SHELL_CLASS = `tt-activity-v2-page w-full min-w-0 max-w-full overflow-x-hidden px-2.5 pb-3 pt-4 max-lg:px-2 max-lg:pb-2 max-lg:pt-1 md:pb-6 lg:pt-0 ${MOBILE_WEB_SOCIAL_PAGE_SHELL}`
 
 const TABS: { id: NotificationCenterTab; label: string }[] = [
   { id: "all", label: "All" },
@@ -154,6 +156,7 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
+  const [prefsModalOpen, setPrefsModalOpen] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const markAllGenerationRef = useRef(0)
@@ -726,6 +729,17 @@ export default function NotificationsPage() {
   }, [joinRequestId, openJoinRequest])
 
   const showPreferencesPanel = Boolean(userId) && !isNativeIos
+  const prefsInRail = showPreferencesPanel && prefsRailEligible
+
+  function openNotificationSettings() {
+    if (prefsInRail) {
+      activityColumnRef.current
+        ?.querySelector<HTMLElement>("[data-tt-activity-prefs]")
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+      return
+    }
+    setPrefsModalOpen(true)
+  }
 
   const emptyCopy = activityV2EmptyCopy({
     activeTab,
@@ -741,18 +755,20 @@ export default function NotificationsPage() {
         data-tt-presentation-migrated=""
         className={PAGE_SHELL_CLASS}
       >
-        <ActivityV2Workspace
-          columnRef={activityColumnRef}
-          isNativeIos={isNativeIos}
-          prefsEligible={prefsRailEligible}
-          prefs={
-            showPreferencesPanel && userId && prefsRailEligible ? (
-              <ActivityV2PreferencesPanel userId={userId} />
-            ) : null
-          }
-        >
-          <ActivityV2LoadingState />
-        </ActivityV2Workspace>
+        <div className={AUTH_PAGE_CONTAINER_CLASS}>
+          <ActivityV2Workspace
+            columnRef={activityColumnRef}
+            isNativeIos={isNativeIos}
+            prefsEligible={prefsRailEligible}
+            prefs={
+              showPreferencesPanel && userId && prefsRailEligible ? (
+                <ActivityV2PreferencesPanel userId={userId} />
+              ) : null
+            }
+          >
+            <ActivityV2LoadingState />
+          </ActivityV2Workspace>
+        </div>
       </div>
     )
   }
@@ -771,48 +787,32 @@ export default function NotificationsPage() {
         data-tt-presentation-migrated=""
         className={PAGE_SHELL_CLASS}
       >
-        <ActivityV2Workspace
-          columnRef={activityColumnRef}
-          isNativeIos={isNativeIos}
-          prefsEligible={prefsRailEligible}
-          prefs={
-            showPreferencesPanel && userId && prefsRailEligible ? (
-              <ActivityV2PreferencesPanel userId={userId} />
-            ) : null
-          }
-        >
-          <ActivityV2Header
-            actions={
-              hasAnyItems ? (
-                <>
-                  {authoritativeUnreadCount > 0 ? (
-                    <button
-                      type="button"
-                      disabled={markingAll}
-                      onClick={() => void markAllAsRead()}
-                      className="tt-activity-v2-btn max-md:min-h-11"
-                    >
-                      {markingAll ? "Marking…" : "Mark all as read"}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setShowClearConfirm(true)}
-                    className="tt-activity-v2-btn tt-activity-v2-btn--danger max-md:min-h-11"
-                  >
-                    Clear all
-                  </button>
-                </>
+        <div className={AUTH_PAGE_CONTAINER_CLASS}>
+          <ActivityV2Workspace
+            columnRef={activityColumnRef}
+            isNativeIos={isNativeIos}
+            prefsEligible={prefsRailEligible}
+            prefs={
+              showPreferencesPanel && userId && prefsRailEligible ? (
+                <ActivityV2PreferencesPanel userId={userId} />
               ) : null
             }
-          />
+          >
+            <ActivityV2Header />
 
-          <ActivityV2Filters
-            tabs={TABS}
-            activeTab={activeTab}
-            tabCounts={tabCounts}
-            onSelect={setActiveTab}
-          />
+            <ActivityV2Toolbar
+              tabs={TABS}
+              activeTab={activeTab}
+              tabCounts={tabCounts}
+              onSelectTab={setActiveTab}
+              authoritativeUnreadCount={authoritativeUnreadCount}
+              markingAll={markingAll}
+              onMarkAllAsRead={() => void markAllAsRead()}
+              onClearAll={() => setShowClearConfirm(true)}
+              showClearAll={hasAnyItems}
+              showNotificationSettings={showPreferencesPanel}
+              onOpenNotificationSettings={openNotificationSettings}
+            />
 
           {showFollowRequestsPanel && userId ? (
             <FollowRequestsPanel
@@ -849,9 +849,16 @@ export default function NotificationsPage() {
               )}
             </>
           )}
-        </ActivityV2Workspace>
+          </ActivityV2Workspace>
+        </div>
       </div>
       </NativeIosPullToRefresh>
+
+      <ActivityV2PreferencesModal
+        open={prefsModalOpen}
+        userId={userId}
+        onClose={() => setPrefsModalOpen(false)}
+      />
 
       <ActivityV2JoinRequestModal
         open={Boolean(joinRequestId)}

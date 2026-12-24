@@ -1,6 +1,8 @@
 "use client"
 
 import EmptyState from "@/app/components/ui/EmptyState"
+import { PROFILE_V2_TAB_EMPTY_STATE_CLASS } from "@/lib/profileV2TabEmptyState"
+import { SOCIAL_EMPTY_STATE_CTA_CLASS } from "@/lib/socialEmptyStateCta"
 import ProfilePrivateTabMessage from "./ProfilePrivateTabMessage"
 import ProfileReelCard from "./ProfileReelCard"
 import type { ReelRow } from "@/lib/reels"
@@ -43,12 +45,12 @@ function ProfileReelsTab({
               <button
                 type="button"
                 onClick={onCreateReel}
-                className="text-sm font-medium text-blue-300 hover:text-blue-200"
+                className={SOCIAL_EMPTY_STATE_CTA_CLASS}
               >
-                Create Clip →
+                Create Clip
               </button>
             }
-            className="py-10"
+            className={PROFILE_V2_TAB_EMPTY_STATE_CLASS}
           />
         ) : !canView ? (
           <ProfilePrivateTabMessage />

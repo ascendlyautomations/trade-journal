@@ -20,7 +20,6 @@ type NativeIosDashboardActionBarProps = {
   onOpenQuickInput: () => void
   onOpenFilters: () => void
   onAccountPickerOpen?: () => void
-  shellNavUnreadCount?: number
 }
 
 /**
@@ -37,7 +36,6 @@ export default function NativeIosDashboardActionBar({
   onOpenQuickInput: _onOpenQuickInput,
   onOpenFilters,
   onAccountPickerOpen,
-  shellNavUnreadCount = 0,
 }: NativeIosDashboardActionBarProps) {
   const { isNativeIos } = usePlatformPresentation()
   const filterActionClass = isNativeIos
@@ -46,9 +44,6 @@ export default function NativeIosDashboardActionBar({
 
   return (
     <PlatformPageHeader
-      shellNavActions={!isNativeIos}
-      shellNavBell={!isNativeIos}
-      shellNavUnreadCount={shellNavUnreadCount}
       leftContent={
         <div className="min-w-0 w-full max-w-[min(100%,14rem)] flex-1">
           <TradeAccountPicker
@@ -60,8 +55,8 @@ export default function NativeIosDashboardActionBar({
             onFilterChange={onAccountChange}
             filterPlaceholder="All Accounts"
             showExternalCreateButton={false}
-            hideManageAccounts={false}
             onPickerOpen={onAccountPickerOpen}
+            filterLayout="v2"
           />
         </div>
       }

@@ -1,5 +1,6 @@
 "use client"
 
+import "@/app/components/vault/vaultV2Canvas.css"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabaseClient"
@@ -52,7 +53,12 @@ function relativeSavedAt(iso: string): string {
   })
 }
 
-export default function VaultHome() {
+type VaultHomeProps = {
+  /** Settings column embed — same canvas scope, no standalone page shell. */
+  embedded?: boolean
+}
+
+export default function VaultHome({ embedded = false }: VaultHomeProps) {
   const router = useRouter()
   const vault = useVault()
   const { user, loading: authLoading } = useUserProfile()
@@ -268,7 +274,15 @@ export default function VaultHome() {
       : "Tap the hexagon on posts, trades, clips, and achievements to add them here."
 
   return (
-    <div className="tt-vault-v2-stack">
+    <div
+      data-tt-vault-v2
+      data-tt-presentation-root=""
+      data-tt-presentation-migrated=""
+      className={
+        embedded ? "tt-vault-v2-root--embedded min-w-0 w-full" : "tt-vault-v2-root"
+      }
+    >
+      <div className="tt-vault-v2-stack">
       <div
         className="tt-vault-v2-filter-bar"
         role="tablist"
@@ -453,6 +467,7 @@ export default function VaultHome() {
         ) : null}
         </div>
       </section>
+      </div>
 
       <Modal
         open={newFolderOpen}

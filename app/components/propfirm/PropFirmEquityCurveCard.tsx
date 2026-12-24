@@ -48,7 +48,7 @@ function EquityPlot({
 
   return (
     <ChartWhenSized height={height} className="tt-propfirm-v2-equity-plot w-full min-w-0">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data} margin={margin}>
           <CartesianGrid {...chartCartesianGridProps} strokeDasharray="3 3" />
           <XAxis

@@ -1,7 +1,6 @@
 "use client"
 
 import VaultHome from "@/app/components/vault/VaultHome"
-import "@/app/components/vault/vaultV2Canvas.css"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 import { useScrollPageTopOnMount } from "@/lib/useScrollPageTopOnMount"
 

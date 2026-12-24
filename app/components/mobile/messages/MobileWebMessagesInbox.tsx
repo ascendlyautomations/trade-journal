@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { SOCIAL_EMPTY_STATE_CTA_CLASS } from "@/lib/socialEmptyStateCta"
 import { useMemo, useState } from "react"
 import MessagesConversationRow, {
   type MessagesConversationRowProps,
@@ -202,11 +203,7 @@ export default function MobileWebMessagesInbox({
             >
               Browse Trade Rooms
             </Link>
-            <Link
-              href="/explore"
-              prefetch={false}
-              className="text-[15px] font-medium text-[#4EC4E0]/80"
-            >
+            <Link href="/explore" prefetch={false} className={SOCIAL_EMPTY_STATE_CTA_CLASS}>
               Explore Traders
             </Link>
           </div>
