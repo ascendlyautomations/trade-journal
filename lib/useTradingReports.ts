@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import { subscribeAppDataCache } from "@/lib/appDataCache"
+import type { DashboardTradingReportScope } from "@/lib/dashboardTradingReportScope"
+import { dashboardTradingReportScopeFingerprint } from "@/lib/dashboardTradingReportScope"
 import {
   ensureTradingReportsLoaded,
   getNewTradingReportBadge,
@@ -21,7 +23,8 @@ import type { PreferenceRuleContext } from "@/lib/analytics/preferenceCompliance
 
 export function useTradingReports(
   userId: string | null | undefined,
-  trades: any[]
+  trades: any[],
+  scope?: DashboardTradingReportScope
 ) {
   const tradesRef = useRef(trades)
   tradesRef.current = trades
@@ -29,6 +32,14 @@ export function useTradingReports(
   const tradesFingerprint = useMemo(
     () => tradingReportsTradeFingerprint(trades),
     [trades]
+  )
+
+  const scopeFingerprint = useMemo(
+    () =>
+      scope
+        ? dashboardTradingReportScopeFingerprint(scope)
+        : "all|all|",
+    [scope]
   )
 
   const subscribe = useCallback(
@@ -74,12 +85,15 @@ export function useTradingReports(
         preferences = null
       }
       if (cancelled) return
-      ensureTradingReportsLoaded(tradesRef.current, userId, { preferences })
+      ensureTradingReportsLoaded(tradesRef.current, userId, {
+        preferences,
+        scopeFingerprint,
+      })
     })()
     return () => {
       cancelled = true
     }
-  }, [userId, tradesFingerprint])
+  }, [userId, tradesFingerprint, scopeFingerprint])
 
   const getReport = useCallback(
     (periodKey: TradingReportPeriodKey) =>

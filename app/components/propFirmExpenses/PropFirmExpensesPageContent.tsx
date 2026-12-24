@@ -67,6 +67,7 @@ import {
   subscribePropFirmPayoutAssignments,
 } from "@/lib/propFirmPayoutAssignments"
 import {
+  estimatedTaxReserveCents,
   payoutCalendarDay,
   propFirmKey,
   taxYearPeriod,
@@ -325,6 +326,11 @@ export default function PropFirmExpensesPageContent() {
       income: yearIncome,
     })
   }, [expandedExpenses, period.end, period.start, recordedIncome, withdrawalIncome])
+
+  const trackerTaxReserveCents = useMemo(
+    () => estimatedTaxReserveCents(money.netCents, reservePercent),
+    [money.netCents, reservePercent]
+  )
 
   const incomeHistory = useMemo(() => {
     return [...withdrawalIncome, ...recordedIncome]
@@ -617,6 +623,8 @@ export default function PropFirmExpensesPageContent() {
 
             <ExpenseTrackerTaxSection
               overview={overview}
+              trackerNetIncomeCents={money.netCents}
+              reserveCents={trackerTaxReserveCents}
               reserveMode={reserveMode}
               reservePercent={reservePercent}
               customPercent={customPercent}

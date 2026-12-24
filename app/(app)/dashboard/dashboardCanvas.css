@@ -105,7 +105,7 @@
 [data-tt-dashboard-canvas] .tt-dash-insights-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 
@@ -113,8 +113,16 @@
 [data-tt-dashboard-canvas] .tt-dash-insights-secondary-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.625rem;
+  gap: 0.75rem;
   min-width: 0;
+}
+
+[data-tt-dashboard-v2] :is(
+    .tt-dash-insights-stack,
+    .tt-dash-insights-primary-grid,
+    .tt-dash-insights-secondary-grid
+  ) {
+  gap: var(--tt-dash-v2-stack-gap);
 }
 
 @media (min-width: 768px) {
@@ -123,7 +131,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
   }
+
+  [data-tt-dashboard-v2] :is(
+      .tt-dash-insights-primary-grid,
+      .tt-dash-insights-secondary-grid
+    ) {
+    gap: var(--tt-dash-v2-stack-gap);
+  }
 }
+
 
 [data-tt-dashboard-canvas] .tt-dash-insight-span {
   grid-column: 1 / -1;
@@ -717,7 +733,7 @@
   [data-tt-dashboard-v2] .tt-dash-v2-stack {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--tt-dash-v2-stack-gap, 12px);
   }
 
   [data-tt-dashboard-v2] .tt-dash-desktop-v1 {
@@ -730,7 +746,7 @@
 
   [data-tt-dashboard-v2] .tt-dash-v2-charts .tt-dash-2,
   [data-tt-dashboard-v2] .tt-dash-v2-charts .tt-dash-3 {
-    gap: 0.75rem;
+    gap: var(--tt-dash-v2-stack-gap, 12px);
   }
 
   [data-tt-dashboard-v2] .tt-dash-v2-charts section.rounded-xl {
@@ -777,6 +793,10 @@
 @media (min-width: 1200px) {
   [data-tt-dashboard-canvas] .tt-dash-stack {
     gap: 0.625rem;
+  }
+
+  [data-tt-dashboard-canvas][data-tt-dashboard-v2] .tt-dash-stack {
+    gap: var(--tt-dash-v2-stack-gap, 12px);
   }
 
   [data-tt-dashboard-canvas]:not([data-tt-dashboard-v2]) .tt-dash-desktop-v1 {

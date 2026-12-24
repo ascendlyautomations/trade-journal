@@ -1,5 +1,6 @@
 "use client"
 
+import "@/app/components/settings/settingsV2Canvas.css"
 import Modal from "@/app/components/ui/Modal"
 import NotificationPreferencesSettingsSection from "@/app/components/NotificationPreferencesSettingsSection"
 
@@ -21,9 +22,12 @@ export default function ActivityV2PreferencesModal({
       open={open}
       onClose={onClose}
       title="Notification preferences"
-      panelClassName="max-h-[min(90vh,42rem)] w-full max-w-lg overflow-y-auto"
+      panelClassName="tt-activity-v2-prefs-modal w-full max-w-[35rem] max-h-[min(90dvh,40rem)]"
+      bodyClassName="px-4 py-3 sm:px-5 sm:py-3.5"
     >
-      <NotificationPreferencesSettingsSection userId={userId} layout="settings" />
+      <div data-tt-settings-v2 className="min-w-0">
+        <NotificationPreferencesSettingsSection userId={userId} layout="modal" />
+      </div>
     </Modal>
   )
 }

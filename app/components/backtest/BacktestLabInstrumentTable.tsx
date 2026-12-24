@@ -26,7 +26,7 @@ const INSTRUMENT_COLUMNS: BacktestLabTableColumn[] = [
     id: "label",
     label: "Instrument",
     cell: (row) => row.label,
-    cellClass: () => "font-medium text-white",
+    cellClass: () => "font-medium text-[color:var(--tt-text)]",
   },
   {
     id: "totalTrades",
@@ -83,13 +83,13 @@ export default function BacktestLabInstrumentTable({
   }
 
   return (
-    <section className="mb-6 space-y-2">
-      <div>
-        <h2 className="text-xl font-semibold text-white max-lg:text-[15px]">
+    <section className="tt-backtest-v2-stack min-w-0">
+      <div className="tt-backtest-v2-section-head">
+        <h2 className="tt-backtest-v2-page-heading">
           <span className="md:hidden">Instruments</span>
           <span className="hidden md:inline">Instrument performance</span>
         </h2>
-        <p className="text-sm text-gray-400 max-lg:text-xs">
+        <p className="tt-backtest-v2-page-lede">
           Futures symbols normalized (e.g. NQ vs MNQ stay separate).
         </p>
       </div>

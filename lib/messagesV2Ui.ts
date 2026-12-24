@@ -62,4 +62,4 @@ export function dmPlaceholderBubbleClass(nativeIos: boolean): string {
 }
 
 export const MESSAGES_V2_COMPOSER_ACTION_CLASS =
-  "tt-messages-v2-composer-action flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2 text-[color:var(--tt-text)] transition hover:bg-[color:var(--tt-surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--tt-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+  "tt-messages-v2-composer-action flex h-9 w-9 max-lg:min-h-11 max-lg:min-w-11 max-lg:h-11 max-lg:w-11 shrink-0 items-center justify-center rounded-md border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] p-2 text-[color:var(--tt-text)] transition hover:bg-[color:var(--tt-surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--tt-accent)] disabled:cursor-not-allowed disabled:opacity-50"

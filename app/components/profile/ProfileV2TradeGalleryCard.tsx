@@ -158,10 +158,7 @@ export default function ProfileV2TradeGalleryCard({
         ) : null}
       </div>
 
-      <div
-        className="tt-profile-v2-trade-media-slot tt-profile-v2-trade-media--screenshot"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="tt-profile-v2-trade-media-slot tt-profile-v2-trade-media--screenshot">
         {imageSrc ? (
           <>
             {attachedReel && onOpenReplay ? (

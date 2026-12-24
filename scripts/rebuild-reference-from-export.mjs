@@ -26,6 +26,8 @@ import {
 import {
   normalizeWithdrawalRows,
   normalizeExpenseRows,
+  expandReferencePropFirmExpenses,
+  referenceExpenseThroughDate,
   businessSummary,
   monthlyFinancialBreakdown,
   expenseCategoryBreakdown,
@@ -34,6 +36,8 @@ import {
   buildFinancialAccountFilterMatrix,
   buildFinancialVerificationRows,
 } from "./analytics-reference/financial-core.mjs"
+import { countMatchedCheckInTradingDays } from "../lib/psychology/correlate.ts"
+import { buildBenchmarkFundedPropFirmReference } from "./analytics-reference/benchmark-payout-cycle-replay.mjs"
 
 const require = createRequire(import.meta.url)
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -110,11 +114,17 @@ async function main() {
   const accountsById = new Map((accountsMeta.accounts ?? []).map((a) => [a.id, a]))
 
   const withdrawals = normalizeWithdrawalRows(payoutCycles, payoutEntries, accountsById)
-  const expenses = normalizeExpenseRows(propExpenses, accountsById)
+  const expensesExpanded = expandReferencePropFirmExpenses(propExpenses)
+  const expenses = normalizeExpenseRows(expensesExpanded, accountsById)
   const totalWithdrawalsUsd = Math.round(withdrawals.reduce((s, w) => s + w.amount_usd, 0) * 100) / 100
+  const expenseTotalUsd =
+    Math.round(expenses.reduce((s, e) => s + e.total_cost_usd, 0) * 100) / 100
   const financialHeadline = {
     withdrawal_count: withdrawals.length,
     total_withdrawals_usd: totalWithdrawalsUsd,
+    tracker_expense_total_usd: expenseTotalUsd,
+    tracker_net_income_usd:
+      Math.round((totalWithdrawalsUsd - expenseTotalUsd) * 100) / 100,
     ...businessSummary(withdrawals, expenses, null),
   }
   const monthlyFinancials = monthlyFinancialBreakdown(withdrawals, expenses)
@@ -133,10 +143,42 @@ async function main() {
 
   const allMetrics = aggregateMetrics(trades, "all_accounts")
   const psych = psychologyAggregates(trades, checkIns)
+  const checkInsForMatch = checkIns.map((c) => ({
+    id: c.check_in_id ?? c.id ?? "ci",
+    ownerProfileId: TARGET_USER.userId,
+    checkInDate: c.check_in_date,
+    sleepHours: Number(c.sleep_hours ?? 0),
+    sleepQuality: Number(c.sleep_quality ?? 0),
+    morningRating: Number(c.morning_rating ?? 0),
+    stressLevel: Number(c.stress_level ?? 0),
+    energyLevel: Number(c.energy_level ?? 0),
+    focusLevel: Number(c.focus_level ?? 0),
+    notes: c.notes ?? null,
+    createdAt: c.check_in_date,
+    updatedAt: c.check_in_date,
+  }))
+  const psychTradeFields = trades
+    .filter((t) => t.entry_time)
+    .map((t) => ({
+      entry_time: t.entry_time,
+      created_at: t.entry_time,
+      exit_time: t.exit_time,
+    }))
+  const checkInCoverage = countMatchedCheckInTradingDays(psychTradeFields, checkInsForMatch)
+  psych.matched_trading_days = checkInCoverage.matchedTradingDays
+  psych.trading_days_in_scope = checkInCoverage.tradingDays
+  psych.check_in_record_count = checkIns.length
   const calendar = buildCalendarRows(trades, periodStart, periodEnd)
   const equity = buildEquityCurve(trades)
   const filterMatrix = buildFilterMatrix(trades)
   const verification = [...buildVerificationChecklist(trades, filterMatrix), ...financialVerification]
+
+  const propFirmFunded = buildBenchmarkFundedPropFirmReference({
+    trades,
+    payoutCycles,
+    accounts: accountsMeta.accounts ?? [],
+    namespace: DB_SEED_NAMESPACE,
+  })
 
   mkdirSync(outDir, { recursive: true })
   writeFileSync(join(outDir, "reference-trades.csv"), readFileSync(tradesPath))
@@ -149,6 +191,12 @@ async function main() {
     join(outDir, "verification-checklist-template.csv"),
     toCsv(Object.keys(verification[0]), verification)
   )
+  if (propFirmFunded.length) {
+    writeFileSync(
+      join(outDir, "expected-propfirm-funded.csv"),
+      toCsv(Object.keys(propFirmFunded[0]), propFirmFunded)
+    )
+  }
 
   const manifest = {
     seed_id: SEED_ID,
@@ -167,8 +215,11 @@ async function main() {
       prop_firm_expenses: propExpenses.length,
     },
     financial_headline: financialHeadline,
+    expense_reference_through: referenceExpenseThroughDate(),
+    check_in_coverage: checkInCoverage,
     analytics_all_accounts: allMetrics,
     psychology: psych,
+    prop_firm_funded_accounts: propFirmFunded,
     cleanup_command: `SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes SEED_TEST_TRADING_CONFIRM=yes npm run production:seed-test-trading-account -- cleanup --user-id "${TARGET_USER.userId}" --email "${TARGET_USER.email}" --seed-id "${SEED_ID}"`,
     cleanup_financials_command: `SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes SEED_TEST_TRADING_CONFIRM=yes SEED_FINANCIALS_CONFIRM=yes node scripts/seed-production-benchmark-financials.mjs cleanup`,
     exported_from: exportDir,
@@ -195,6 +246,40 @@ async function main() {
       key: "Double-counting guard",
       value: "Live withdrawals ≠ expense-tracker payouts; business net uses funded cycles only",
     },
+    { key: "Expense expansion through", value: referenceExpenseThroughDate() },
+    { key: "Tracker net income", value: financialHeadline.tracker_net_income_usd },
+    { key: "Check-in records", value: checkIns.length },
+    {
+      key: "Matched trading days",
+      value: `${checkInCoverage.matchedTradingDays} matched / ${checkInCoverage.tradingDays} trading days`,
+    },
+    {
+      key: "Prop firm metrics note",
+      value:
+        "Funded balance/cycle P&L use active payout cycle + trade sim; lifetime P&L ignores payout withdrawals; payouts are not subtracted twice from trade history",
+    },
+    ...propFirmFunded.flatMap((row) => [
+      {
+        key: `${row.accountName} — current balance`,
+        value: row.displayCurrentBalance,
+      },
+      {
+        key: `${row.accountName} — lifetime P&L`,
+        value: row.lifetimePnl,
+      },
+      {
+        key: `${row.accountName} — cycle P&L`,
+        value: row.cyclePnl,
+      },
+      {
+        key: `${row.accountName} — recorded payouts`,
+        value: row.payoutsTotal,
+      },
+      {
+        key: `${row.accountName} — drawdown room`,
+        value: row.cycleFailed || row.trailingBreached ? "Breached" : row.drawdownRoom,
+      },
+    ]),
   ])
   sheetFromObjects(wb, "Metric Definitions", METRIC_DEFINITIONS)
   sheetFromObjects(wb, "Raw Trades", trades)
@@ -212,6 +297,9 @@ async function main() {
   sheetFromObjects(wb, "Financial Timeframes", financialTimeframeMatrix)
   sheetFromObjects(wb, "Financial Filters", financialAccountMatrix)
   sheetFromObjects(wb, "Verification Checklist", verification)
+  if (propFirmFunded.length) {
+    sheetFromObjects(wb, "Prop Firm Funded", propFirmFunded)
+  }
 
   const xlsxPath = join(outDir, "TradeTraxs_Analytics_Reference_4_Months.xlsx")
   await wb.xlsx.writeFile(xlsxPath)

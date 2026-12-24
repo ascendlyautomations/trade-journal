@@ -23,17 +23,22 @@ import {
 } from "@/lib/storagePublicUrl"
 import FeedAchievementDetailMeta from "./FeedAchievementDetailMeta"
 import FeedCommentsSection from "./FeedCommentsSection"
-import FeedPostHeader from "./FeedPostHeader"
+import SocialDetailAuthorHeader from "@/app/components/social/SocialDetailAuthorHeader"
 import FeedPostMetaRow from "./FeedPostMetaRow"
 import FeedRoomShareCard from "./FeedRoomShareCard"
 import { feedCommentTarget } from "./feedPostHelpers"
 import {
   detailModalEngagementInPanel,
+  detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
+import {
+  feedEngagementSurfaceForWeb,
+  type FeedEngagementSurface,
+} from "@/lib/feedEngagementPresentation"
 import type { FeedLikeMeta } from "./FeedPostCard"
 import { queueCreatorContentView } from "@/lib/creatorContentViews"
 
@@ -58,6 +63,7 @@ type FeedProfilePostDetailModalProps = {
   onDeleteComment?: (comment: any) => Promise<boolean>
   onTogglePinComment?: (comment: any, pinned: boolean) => Promise<boolean>
   onSharePost: (post: any) => void
+  engagementSurface?: FeedEngagementSurface
 }
 
 export default function FeedProfilePostDetailModal({
@@ -76,6 +82,7 @@ export default function FeedProfilePostDetailModal({
   onDeleteComment,
   onTogglePinComment,
   onSharePost,
+  engagementSurface: engagementSurfaceProp,
 }: FeedProfilePostDetailModalProps) {
   const pid = String(post.id)
   const contentKind = isAchievementFeedPost(post)
@@ -97,8 +104,10 @@ export default function FeedProfilePostDetailModal({
   )
   const isMobile = useMobileWebShellViewport()
   const isNativeIos = useIsNativeIos()
-  const engagementSurface = feedEngagementSurfaceForWeb(isNativeIos)
-  const feedCommentsV2 = engagementSurface === "feed-v2"
+  const engagementSurface =
+    engagementSurfaceProp ?? feedEngagementSurfaceForWeb(isNativeIos)
+  const feedCommentsV2 =
+    engagementSurface === "feed-v2" || engagementSurface === "profile-v2"
 
   const scrollCommentsIntoView = useCallback(() => {
     requestAnimationFrame(() => {
@@ -211,6 +220,24 @@ export default function FeedProfilePostDetailModal({
     </div>
   ) : null
 
+  const metaOnLeft = detailModalMetaInLeftColumn(hasMedia, isMobile)
+
+  const postDetailMeta =
+    isAchievement && achievement ? (
+      <FeedAchievementDetailMeta
+        achievement={achievement}
+        className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}
+      />
+    ) : (
+      <div className={`${DETAIL_MODAL_MEDIA_DETAILS_CLASS} space-y-1`}>
+        {modalPostDetails.content ? (
+          <p className="whitespace-pre-wrap leading-relaxed text-[color:var(--tt-text)]">
+            {modalPostDetails.content}
+          </p>
+        ) : null}
+      </div>
+    )
+
   const splitPanel = (
     <MobileCommentFocusLayout
       commentsFocused={commentsFocused}
@@ -224,17 +251,22 @@ export default function FeedProfilePostDetailModal({
         ) : undefined
       }
       header={
-        <FeedPostHeader
-          userId={post.user_id}
+        <SocialDetailAuthorHeader
+          userId={String(post.user_id ?? "")}
           avatarUrl={modalPostDetails.avatarUrl}
           username={modalPostDetails.username}
           metaLabel={isAchievement ? "Achievement" : "Post"}
-          metaLabelClassName={
-            isAchievement
-              ? "font-medium text-amber-400/90"
-              : "font-medium text-sky-400/90"
-          }
+          feedV2Kind={isAchievement ? "achievement" : "post"}
           postedAt={post.created_at}
+          headerAccessory={
+            isAchievement ? null : (
+              <MobileWebOpenInAppLink
+                link={mobileWebOpenInAppContentLink("post", pid)}
+                variant="inline"
+              />
+            )
+          }
+          onClose={onClose}
         />
       }
       compactHeader={
@@ -255,19 +287,7 @@ export default function FeedProfilePostDetailModal({
         />
       }
       engagement={showEngagementInPanel ? engagementRow : undefined}
-      collapsibleContent={
-        isAchievement && achievement ? (
-          <FeedAchievementDetailMeta achievement={achievement} />
-        ) : (
-        <div className="space-y-1 border-b border-white/10 px-4 py-1 text-sm">
-          {modalPostDetails.content ? (
-            <p className="whitespace-pre-wrap leading-relaxed text-white">
-              {modalPostDetails.content}
-            </p>
-          ) : null}
-        </div>
-        )
-      }
+      collapsibleContent={metaOnLeft ? undefined : postDetailMeta}
       comments={
         <FeedCommentsSection
           target={feedCommentTarget(pid, post)}
@@ -291,21 +311,12 @@ export default function FeedProfilePostDetailModal({
     <>
       <DetailModalShell
         ariaLabel={isAchievement ? "Achievement details" : "Post details"}
-        title={isAchievement ? "Achievement" : "Post"}
-        headerAccessory={
-          isAchievement ? null : (
-            <MobileWebOpenInAppLink
-              link={mobileWebOpenInAppContentLink("post", pid)}
-              variant="inline"
-            />
-          )
-        }
+        headerVariant="none"
         layout="split"
         onClose={onClose}
         splitMedia={splitMedia}
-        splitMediaActions={
-          hasMedia && !showEngagementInPanel ? engagementRow : undefined
-        }
+        splitMediaDetails={metaOnLeft ? postDetailMeta : undefined}
+        splitMediaActions={!showEngagementInPanel ? engagementRow : undefined}
         splitPanel={splitPanel}
         suppressMobileSplitMedia
       />

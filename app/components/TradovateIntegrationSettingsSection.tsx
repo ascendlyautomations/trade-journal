@@ -31,6 +31,7 @@ import {
   SETTINGS_V2_EMPTY,
   SETTINGS_V2_ERROR,
   SETTINGS_V2_HELP,
+  SETTINGS_V2_STATUS_POSITIVE,
 } from "@/app/components/settings/settingsV2Chrome"
 
 type TradovateConnection = {
@@ -742,7 +743,9 @@ export default function TradovateIntegrationSettingsSection({
       )}
 
       {syncFeedback ? (
-        <p className="text-sm text-emerald-200/90">{syncFeedback}</p>
+        <p className={useV2 ? SETTINGS_V2_STATUS_POSITIVE : "text-sm text-emerald-200/90"}>
+          {syncFeedback}
+        </p>
       ) : null}
 
       {linkTarget && linkMode === "create" && brokerCreateInitial ? (

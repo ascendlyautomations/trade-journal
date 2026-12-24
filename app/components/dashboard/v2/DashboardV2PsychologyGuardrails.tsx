@@ -32,7 +32,7 @@ export default function DashboardV2PsychologyGuardrails({
   if (notices.length === 0) return null
 
   return (
-    <section className="flex flex-col gap-2" data-testid="dashboard.psychologyGuardrails">
+    <section className="flex flex-col" data-testid="dashboard.psychologyGuardrails">
       {notices.map((notice) => (
         <article
           key={notice.id}

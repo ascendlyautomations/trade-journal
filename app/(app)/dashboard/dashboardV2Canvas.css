@@ -3,31 +3,46 @@
  * Neutralizes legacy dashboardCanvas glass on V2 surfaces; does not change global shell tokens.
  */
 
+[data-tt-dashboard-v2] {
+  /* Matches filter bar rhythm (header → toolbar → page sections). */
+  --tt-dash-v2-stack-gap: 12px;
+}
+
+[data-tt-dashboard-v2] :is(
+    .tt-dash-workspace.tt-dash-stack,
+    .tt-dash-v2-main,
+    .tt-dash-v2-stack
+  ) {
+  gap: var(--tt-dash-v2-stack-gap);
+}
+
+[data-tt-dashboard-v2] .tt-dash-workspace {
+  gap: var(--tt-dash-v2-stack-gap);
+}
+
 [data-tt-dashboard-v2] .tt-dash-v2-main {
   display: flex;
   flex-direction: column;
-  gap: 1.125rem; /* ~18px major section rhythm */
+  gap: var(--tt-dash-v2-stack-gap);
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-section-gap {
   margin-top: 0;
 }
 
-[data-tt-dashboard-v2] .tt-dash-workspace {
-  gap: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  [data-tt-dashboard-v2] .tt-dash-workspace {
-    gap: 1rem;
-  }
-}
-
 [data-tt-dashboard-v2] .tt-dash-v2-filter-bar-root {
   width: 100%;
   min-width: 0;
-  margin-top: 11px;
-  margin-bottom: 12px;
+  margin-top: var(--tt-dash-v2-stack-gap);
+  margin-bottom: var(--tt-dash-v2-stack-gap);
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-stack-adjunct {
+  margin-top: var(--tt-dash-v2-stack-gap);
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-stack-adjunct--bottom {
+  margin-bottom: var(--tt-dash-v2-stack-gap);
 }
 
 [data-tt-dashboard-v2] .tt-dash-prop-firm-status {
@@ -68,7 +83,7 @@
 [data-tt-dashboard-v2] .tt-dash-v2-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: var(--tt-dash-v2-stack-gap);
   align-items: stretch;
 }
 
@@ -134,33 +149,28 @@
 [data-tt-dashboard-v2] .tt-dash-v2-discipline-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
-  align-items: stretch;
+  gap: var(--tt-dash-v2-stack-gap);
+  align-items: start;
 }
 
 @media (min-width: 768px) {
   [data-tt-dashboard-v2] .tt-dash-v2-discipline-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
-  }
-
-  [data-tt-dashboard-v2] .tt-dash-v2-discipline-grid > * {
-    height: 100%;
-    min-height: 0;
   }
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-rules-panel {
   flex: 1 1 auto;
   min-height: 0;
+  margin-top: 0;
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-quick-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--tt-dash-v2-stack-gap);
   width: 100%;
-  margin-bottom: 0;
+  margin: 0;
 }
 
 @media (max-width: 640px) {
@@ -185,12 +195,26 @@
   color: var(--tt-text);
 }
 
+[data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-dash-v2-stack-gap);
+  min-width: 0;
+}
+
 [data-tt-dashboard-v2] .tt-dash-v2-mosaic-major-title {
-  margin-bottom: 0.5rem;
+  margin: 0;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-dash-v2-stack-gap);
+  min-width: 0;
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic-inner > div + div {
-  margin-top: 1.125rem;
+  margin-top: 0;
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic-inner .tt-dash-section-title {
@@ -199,7 +223,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tt-text);
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--tt-dash-v2-stack-gap);
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-section-title {
@@ -208,7 +232,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--tt-text);
-  margin-bottom: 0.5rem;
+  margin: 0 0 var(--tt-dash-v2-stack-gap);
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-weekday-heatmap-plot {
@@ -218,28 +242,119 @@
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-3 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
+  gap: var(--tt-dash-v2-stack-gap);
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-2 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
+  gap: var(--tt-dash-v2-stack-gap);
 }
 
 @media (min-width: 900px) {
   [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-3.tt-dash-v2-performance-breakdown {
+    align-items: stretch;
   }
 
   [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Performance Breakdown — equal-height row with top-aligned titles, centered bodies. */
+[data-tt-dashboard-v2] .tt-dash-v2-performance-breakdown-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-performance-breakdown-panel > .tt-dash-section-title {
+  flex-shrink: 0;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-breakdown-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+}
+
+/* Independent column stacks (Trades-style masonry) for paired analytics cards. */
+[data-tt-dashboard-v2] .tt-dash-v2-mosaic-masonry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tt-dash-v2-stack-gap);
+  width: 100%;
+  min-width: 0;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-mosaic-masonry-column {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--tt-dash-v2-stack-gap);
+}
+
+/* Session & hour pair — equal card height on desktop; natural height when narrow. */
+@media (min-width: 900px) {
+  [data-tt-dashboard-v2] .tt-dash-v2-session-hour-mosaic {
     align-items: stretch;
   }
 
-  [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-v2-equal-pair > * {
+  [data-tt-dashboard-v2] .tt-dash-v2-session-hour-mosaic .tt-dash-v2-mosaic-masonry-column {
+    align-self: stretch;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-session-hour-mosaic :is(
+      .tt-dash-v2-session-panel,
+      .tt-dash-v2-hour-panel
+    ) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     height: 100%;
     min-height: 0;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-session-hour-mosaic :is(
+      .tt-dash-v2-session-panel,
+      .tt-dash-v2-hour-panel
+    )
+    > .tt-dash-section-title {
+    flex-shrink: 0;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-session-hour-panel-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+    width: 100%;
+  }
+
+  [data-tt-dashboard-v2]
+    .tt-dash-v2-session-hour-mosaic
+    .tt-dash-v2-session-hour-panel-body
+    .tt-dash-v2-session-native {
+    flex: 0 1 auto;
+  }
+
+  [data-tt-dashboard-v2]
+    .tt-dash-v2-session-hour-mosaic
+    .tt-dash-v2-session-hour-panel-body
+    .tt-dash-v2-hour-timeline {
+    flex: 0 1 auto;
   }
 }
 
@@ -301,17 +416,54 @@
   flex-shrink: 0;
 }
 
-@media (min-width: 900px) {
-  [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-v2-hour-panel,
-  [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-v2-session-panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
+[data-tt-dashboard-v2] .tt-dash-v2-lower-columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tt-dash-v2-stack-gap);
+  width: 100%;
+  min-width: 0;
+}
 
-  [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic .tt-dash-v2-equal-pair {
-    align-items: stretch;
-  }
+[data-tt-dashboard-v2] .tt-dash-v2-lower-column {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--tt-dash-v2-stack-gap);
+  align-items: stretch;
+}
+
+[data-tt-dashboard-v2] [data-testid="dashboard.tradingRulesCompliance"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-dash-v2-stack-gap);
+}
+
+[data-tt-dashboard-v2] [data-testid="dashboard.psychologyGuardrails"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-dash-v2-stack-gap);
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-lower-column #tt-dash-psych-slot-desktop {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-lower-card,
+[data-tt-dashboard-v2] .tt-dash-v2-lower-columns .tt-dash-v2-lower-card {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface);
+  color: var(--tt-text);
+  box-shadow: var(--tt-shadow-card);
+  box-sizing: border-box;
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-lower-columns section.tt-dash-insight-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-charts-mosaic section.rounded-xl {

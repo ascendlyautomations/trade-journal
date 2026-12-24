@@ -9,13 +9,7 @@
   background-image: none;
   min-height: 100%;
   padding-bottom: 3rem;
-  padding-top: 1.25rem;
-}
-
-@media (min-width: 768px) {
-  [data-tt-scorecard-v2].tt-scorecard-v2-page {
-    padding-top: 1.5rem;
-  }
+  padding-top: 0;
 }
 
 body:has([data-tt-scorecard-v2]) :is(
@@ -163,37 +157,32 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
 
 [data-tt-scorecard-v2] {
   --tt-scorecard-ring-building: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  --tt-scorecard-v2-stack-gap: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  [data-tt-scorecard-v2] {
+    --tt-scorecard-v2-stack-gap: 0.625rem;
+  }
 }
 
 [data-tt-scorecard-v2] .tt-scorecard-v2-page-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
-}
-
-@media (min-width: 768px) {
-  [data-tt-scorecard-v2] .tt-scorecard-v2-page-stack {
-    gap: 1rem;
-  }
+  gap: var(--tt-scorecard-v2-stack-gap);
 }
 
 [data-tt-scorecard-v2] .tt-scorecard-v2-primary-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--tt-scorecard-v2-stack-gap);
   min-width: 0;
-}
-
-@media (min-width: 960px) {
-  [data-tt-scorecard-v2] .tt-scorecard-v2-primary-stack {
-    gap: 1rem;
-  }
 }
 
 [data-tt-scorecard-v2] .tt-scorecard-v2-rules-duo {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
+  gap: var(--tt-scorecard-v2-stack-gap);
   align-items: start;
   min-width: 0;
 }
@@ -201,7 +190,6 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
 @media (min-width: 960px) {
   [data-tt-scorecard-v2] .tt-scorecard-v2-rules-duo {
     grid-template-columns: 1fr 1fr;
-    gap: 1rem;
     align-items: stretch;
   }
 }
@@ -319,6 +307,18 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
   min-height: 0;
 }
 
+/* Match Dashboard `tt-dash-v2-filter-bar-root` (dashboardV2Canvas.css). */
+[data-tt-scorecard-v2] .tt-dash-v2-filter-bar-root {
+  width: 100%;
+  min-width: 0;
+  margin-top: 11px;
+  margin-bottom: 0;
+}
+
+[data-tt-scorecard-v2] [data-tt-scorecard-mobile-scope] {
+  margin-top: 11px;
+}
+
 [data-tt-scorecard-v2] .tt-scorecard-v2-scope-toolbar-root {
   display: flex;
   flex-direction: column;
@@ -358,6 +358,10 @@ html[data-tt-appearance="light"] [data-tt-scorecard-v2] .tt-scorecard-v2-card--f
     justify-content: center;
     text-align: center;
   }
+}
+
+[data-tt-scorecard-v2] .tt-dash-v2-filter-toolbar {
+  gap: 0.5rem;
 }
 
 [data-tt-scorecard-v2] .tt-dash-v2-filter-toolbar > * {
@@ -451,8 +455,55 @@ body:has([data-tt-scorecard-v2]) .tt-scorecard-v2-portaled-menu {
 
 [data-tt-scorecard-v2] .tt-scorecard-v2-compliance-body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-card-body-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-advanced-full .tt-scorecard-v2-card-header {
+  margin-bottom: 0;
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .tt-trading-rules-advanced-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-scorecard-v2-stack-gap);
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .tt-trading-rules-advanced-duo {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--tt-scorecard-v2-stack-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .tt-trading-rules-advanced-duo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .tt-trading-rules-trend-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--tt-scorecard-v2-stack-gap);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  [data-tt-scorecard-v2] .tt-scorecard-v2-rules-panel .tt-trading-rules-trend-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 [data-tt-scorecard-v2] .tt-scorecard-v2-compliance-hero {

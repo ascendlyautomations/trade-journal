@@ -213,11 +213,11 @@
     "account_id": null,
     "source": "manual",
     "created_at": "2026-12-22T23:46:46.260355+00:00",
-    "updated_at": "2026-12-22T23:46:46.260355+00:00",
+    "updated_at": "2026-12-24T03:21:35.030547+00:00",
     "tracker_kind": "prop_firm",
     "project_label": null,
     "custom_category": null,
-    "recurrence": "monthly"
+    "recurrence": null
   },
   {
     "id": "691b6dd4-0ab1-4655-a82b-aa3cb824e8e5",
@@ -293,11 +293,11 @@
     "account_id": null,
     "source": "manual",
     "created_at": "2026-12-22T23:46:46.260355+00:00",
-    "updated_at": "2026-12-22T23:46:46.260355+00:00",
+    "updated_at": "2026-12-24T03:21:35.030547+00:00",
     "tracker_kind": "prop_firm",
     "project_label": null,
     "custom_category": null,
-    "recurrence": "monthly"
+    "recurrence": null
   },
   {
     "id": "d8e43ca4-5dbe-487a-af71-f743f56f4b77",
@@ -393,11 +393,11 @@
     "account_id": null,
     "source": "manual",
     "created_at": "2026-12-22T23:46:46.260355+00:00",
-    "updated_at": "2026-12-22T23:46:46.260355+00:00",
+    "updated_at": "2026-12-24T03:21:35.030547+00:00",
     "tracker_kind": "prop_firm",
     "project_label": null,
     "custom_category": null,
-    "recurrence": "monthly"
+    "recurrence": null
   },
   {
     "id": "100296a7-c766-423e-a19a-cc79ffd80043",
@@ -473,11 +473,11 @@
     "account_id": null,
     "source": "manual",
     "created_at": "2026-12-22T23:46:46.260355+00:00",
-    "updated_at": "2026-12-22T23:46:46.260355+00:00",
+    "updated_at": "2026-12-24T03:21:35.030547+00:00",
     "tracker_kind": "prop_firm",
     "project_label": null,
     "custom_category": null,
-    "recurrence": "monthly"
+    "recurrence": null
   },
   {
     "id": "288404b4-c9cd-4f40-ab71-deeb7b2dc577",

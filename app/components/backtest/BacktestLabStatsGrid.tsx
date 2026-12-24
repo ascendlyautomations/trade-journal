@@ -11,25 +11,30 @@ type BacktestLabStatsGridProps = {
   variant?: "default" | "desktop-extended"
 }
 
-function pnlClassName(value: number): string {
-  if (value > 0) return "tt-backtest-v2-positive"
-  if (value < 0) return "tt-backtest-v2-negative"
-  return "text-[var(--tt-text)]"
+function pnlValueClassName(value: number): string {
+  if (value > 0) return "tt-trades-kpi-value--pos"
+  if (value < 0) return "tt-trades-kpi-value--neg"
+  return ""
+}
+
+function drawdownClassName(maxDrawdown: number): string {
+  if (maxDrawdown === 0) return ""
+  return "tt-trades-kpi-value--neg"
 }
 
 function StatTile({
   label,
   value,
-  valueClassName = "text-[var(--tt-bl-control-text)]",
+  valueClassName = "",
 }: {
   label: string
   value: string
   valueClassName?: string
 }) {
   return (
-    <div className="backtest-lab-stat-tile">
-      <p className="backtest-lab-stat-label">{label}</p>
-      <p className={`backtest-lab-stat-value ${valueClassName}`}>{value}</p>
+    <div data-tt-trades-kpi className="text-center">
+      <p className="tt-trades-kpi-label">{label}</p>
+      <p className={`tt-trades-kpi-value ${valueClassName}`.trim()}>{value}</p>
     </div>
   )
 }
@@ -57,7 +62,7 @@ export function BacktestLabMetricStrip({
     {
       label: "Net P&L",
       value: netPnlLabel,
-      tone: pnlClassName(periodStats.totalPnl),
+      tone: pnlValueClassName(periodStats.totalPnl),
     },
     { label: "Profit factor", value: profitFactorLabel, tone: "" },
   ]
@@ -65,9 +70,9 @@ export function BacktestLabMetricStrip({
   return (
     <div className="tt-backtest-v2-kpi-grid">
       {chips.map((chip) => (
-        <div key={chip.label} className="tt-backtest-v2-kpi-tile">
-          <p className="tt-backtest-v2-kpi-label">{chip.label}</p>
-          <p className={`tt-backtest-v2-kpi-value ${chip.tone}`}>{chip.value}</p>
+        <div key={chip.label} data-tt-trades-kpi className="text-center">
+          <p className="tt-trades-kpi-label">{chip.label}</p>
+          <p className={`tt-trades-kpi-value ${chip.tone}`}>{chip.value}</p>
         </div>
       ))}
     </div>
@@ -101,7 +106,7 @@ export function BacktestLabKeyMetricsAside({
       tone:
         expectancy == null
           ? "tt-backtest-v2-muted"
-          : pnlClassName(expectancy),
+          : pnlValueClassName(expectancy),
     },
     {
       label: "Max drawdown",
@@ -109,7 +114,7 @@ export function BacktestLabKeyMetricsAside({
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       }),
-      tone: "tt-backtest-v2-negative",
+      tone: drawdownClassName(maxDrawdown),
     },
     { label: "Profit factor", value: profitFactorLabel, tone: "" },
     { label: "Average R", value: formatRR(periodStats.avgRR), tone: "" },
@@ -126,7 +131,7 @@ export function BacktestLabKeyMetricsAside({
   ]
 
   return (
-    <div className="tt-backtest-v2-card flex min-h-0 flex-1 flex-col gap-2 p-3 md:p-4">
+    <div className="tt-backtest-v2-card flex min-h-0 flex-1 flex-col gap-1.5 p-2.5 md:p-3.5">
       <p className="tt-backtest-v2-section-title">Key statistics</p>
       <dl className="grid gap-2">
         {rows.map((row) => (
@@ -134,7 +139,7 @@ export function BacktestLabKeyMetricsAside({
             key={row.label}
             className="flex items-baseline justify-between gap-3 border-b border-[color:var(--tt-border-subtle,var(--tt-border))] pb-2 last:border-0 last:pb-0"
           >
-            <dt className="tt-backtest-v2-muted text-xs font-medium">{row.label}</dt>
+            <dt className="tt-backtest-v2-metric-label">{row.label}</dt>
             <dd
               className={`text-right text-sm font-semibold tabular-nums ${row.tone || "text-[var(--tt-text)]"}`}
             >
@@ -162,12 +167,12 @@ export default function BacktestLabStatsGrid({
     ? "∞"
     : formatProfitFactor(periodStats.profitFactor)
 
-  const pnlClass = pnlClassName(periodStats.totalPnl)
+  const pnlClass = pnlValueClassName(periodStats.totalPnl)
 
   const expectancyClass =
     expectancy == null
       ? "tt-backtest-v2-muted"
-      : pnlClassName(expectancy)
+      : pnlValueClassName(expectancy)
 
   const netPnlLabel = formatPnlCurrency(periodStats.totalPnl, {
     minimumFractionDigits: 0,
@@ -176,8 +181,8 @@ export default function BacktestLabStatsGrid({
 
   return (
     <>
-      <div className="mb-0 space-y-2 md:hidden">
-        <div className="flex w-full overflow-hidden rounded-[14px] border border-[var(--tt-bl-card-border)] bg-[var(--tt-bl-card-bg)]">
+      <div className="mb-0 flex flex-col gap-2 lg:hidden">
+        <div className="tt-backtest-v2-kpi-strip flex w-full">
           {[
             { id: "trades", label: "Trades", value: String(periodStats.totalTrades), className: "" },
             { id: "winRate", label: "Win Rate", value: winRate, className: "" },
@@ -193,30 +198,21 @@ export default function BacktestLabStatsGrid({
               value: formatRR(periodStats.avgRR),
               className: "",
             },
-          ].map((chip, index) => (
-            <div
-              key={chip.id}
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-2 ${
-                index > 0 ? "border-l border-[var(--tt-bl-card-border)]" : ""
-              }`}
-            >
-              <p className="max-w-full text-center text-[9px] leading-[1.15] text-[var(--tt-bl-control-muted)]">
-                {chip.label}
-              </p>
-              <p
-                className={`max-w-full truncate text-center text-[12px] font-semibold leading-tight tabular-nums text-[var(--tt-bl-control-text)] ${chip.className}`}
-              >
+          ].map((chip) => (
+            <div key={chip.id} className="tt-backtest-v2-kpi-strip-cell">
+              <p className="tt-backtest-v2-kpi-strip-label">{chip.label}</p>
+              <p className={`tt-backtest-v2-kpi-strip-value ${chip.className}`.trim()}>
                 {chip.value}
               </p>
             </div>
           ))}
         </div>
-        <div className="rounded-[14px] border border-[var(--tt-bl-card-border)] bg-[var(--tt-bl-card-bg)] px-3 py-2 text-[13px]">
-          <span className="font-medium text-emerald-400">
+        <div className="tt-backtest-v2-card px-3 py-2 text-[13px]">
+          <span className="tt-backtest-v2-positive font-medium">
             Wins: {periodStats.winningTrades}
           </span>
-          <span className="px-1.5 text-[var(--tt-bl-control-muted)]">·</span>
-          <span className="font-medium text-red-400">
+          <span className="tt-backtest-v2-muted px-1.5">·</span>
+          <span className="tt-backtest-v2-negative font-medium">
             Losses: {periodStats.losingTrades}
           </span>
         </div>
@@ -240,7 +236,7 @@ export default function BacktestLabStatsGrid({
               minimumFractionDigits: 0,
               maximumFractionDigits: 2,
             })}
-            valueClassName="text-red-400"
+            valueClassName={drawdownClassName(maxDrawdown)}
           />
           <StatTile
             label="Avg win / loss"
@@ -259,8 +255,8 @@ export default function BacktestLabStatsGrid({
       <div
         className={
           variant === "desktop-extended"
-            ? "mb-0 hidden grid-cols-2 gap-3 lg:grid lg:grid-cols-4 xl:grid-cols-5"
-            : "mb-0 hidden grid-cols-2 gap-3 md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            ? "mb-0 hidden grid-cols-2 gap-2 lg:grid lg:grid-cols-4 xl:grid-cols-5"
+            : "mb-0 hidden grid-cols-2 gap-2 lg:grid lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
         }
       >
         <StatTile
@@ -289,7 +285,7 @@ export default function BacktestLabStatsGrid({
             minimumFractionDigits: 0,
             maximumFractionDigits: 2,
           })}
-          valueClassName="text-red-400"
+          valueClassName={drawdownClassName(maxDrawdown)}
         />
         <StatTile
           label="Trades"

@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react"
 import PropfirmProfitTargetProgressBar from "@/app/components/propfirm/PropfirmProfitTargetProgressBar"
-import { formatPropfirmUsd } from "@/lib/propfirmMetrics"
+import PropFirmDailyPerformanceList from "@/app/components/propfirm/PropFirmDailyPerformanceList"
+import { formatPropfirmUsd, propfirmTrailingDrawdownRoomDisplay } from "@/lib/propfirmMetrics"
 import { formatPnlCurrency } from "@/lib/formatMoney"
 
 export type PropFirmDesktopPhase = "Eval" | "Funded"
@@ -49,6 +50,8 @@ export type PropFirmDesktopModel = {
   payoutHistory: { id: string; dateLabel: string; amountLabel: string }[]
   dailyRows: [string, number][]
   warnings: string[]
+  cycleFailed: boolean
+  balanceScopeNote?: string | null
 }
 
 type PropFirmDesktopViewProps = {
@@ -218,9 +221,16 @@ export default function PropFirmDesktopView({
   model,
   equity,
 }: PropFirmDesktopViewProps) {
+  const drawdownRoom = propfirmTrailingDrawdownRoomDisplay({
+    breachedTrailingDD: model.trailingBreached,
+    distanceToDD: model.distanceToDD,
+    cycleFailed: model.cycleFailed,
+  })
   const remainingRoomPercent =
-    model.maxDdLimit > 0 ? Math.max(0, 100 - model.ddPercent) : 0
-  const roomTone = model.trailingBreached || model.distanceToDD < 0
+    model.maxDdLimit > 0 && !drawdownRoom.breached
+      ? Math.max(0, 100 - model.ddPercent)
+      : 0
+  const roomTone = drawdownRoom.breached
     ? "bg-red-500"
     : model.distanceDanger
       ? "bg-amber-400"
@@ -256,11 +266,11 @@ export default function PropFirmDesktopView({
       detail: `${formatPropfirmUsd(model.drawdownUsed)} / ${formatPropfirmUsd(model.maxDdLimit)}`,
     })
     requirements.push({
-      state: model.trailingBreached ? "failed" : "met",
+      state: drawdownRoom.breached ? "failed" : "met",
       title: "Trailing drawdown",
-      detail: model.trailingBreached
+      detail: drawdownRoom.breached
         ? "Breached"
-        : `${formatPropfirmUsd(model.distanceToDD)} room`,
+        : `${drawdownRoom.label} room`,
     })
   }
   if (model.dailyLimit > 0) {
@@ -298,6 +308,9 @@ export default function PropFirmDesktopView({
               {model.balanceLabel}
             </p>
             <p className={LABEL}>Current balance</p>
+            {model.balanceScopeNote ? (
+              <p className="mt-1 text-xs text-gray-400">{model.balanceScopeNote}</p>
+            ) : null}
             <p className={`mt-2 text-sm font-semibold tabular-nums ${pnlClass(model.cyclePnl)}`}>
               {signedUsd(model.cyclePnl)}
               <span className="ml-2 font-normal text-gray-400">Cycle P&L</span>
@@ -369,10 +382,10 @@ export default function PropFirmDesktopView({
         {model.maxDdLimit > 0 ? (
           <Metric
             label="Drawdown room"
-            value={formatPropfirmUsd(model.distanceToDD)}
+            value={drawdownRoom.label}
             detail={`${formatPropfirmUsd(model.drawdownUsed)} used of ${formatPropfirmUsd(model.maxDdLimit)}`}
             valueClassName={
-              model.trailingBreached || model.distanceToDD < 0
+              drawdownRoom.breached
                 ? "text-red-400"
                 : model.distanceDanger
                   ? "text-amber-200"
@@ -490,7 +503,7 @@ export default function PropFirmDesktopView({
                   </span>
                 </div>
                 {model.maxDdLimit > 0 ? (
-                  <DetailRow title="Drawdown room" detail={formatPropfirmUsd(model.distanceToDD)} />
+                  <DetailRow title="Drawdown room" detail={drawdownRoom.label} />
                 ) : null}
                 <DetailRow title="Current balance" detail={model.balanceLabel} />
               </div>
@@ -555,26 +568,13 @@ export default function PropFirmDesktopView({
               <span className="text-xs tabular-nums text-gray-400">{model.dailyRows.length} days</span>
             </div>
             <p className="mb-2 text-xs text-gray-400">Lifetime, aggregated by trading day</p>
-            <div className="max-h-48 space-y-0 overflow-y-auto">
-              {model.dailyRows.length > 0 ? (
-                model.dailyRows.map(([date, pnl]) => (
-                  <div
-                    key={date}
-                    className="flex items-center justify-between gap-3 border-b border-white/10 py-1 text-sm last:border-b-0"
-                  >
-                    <span className="text-gray-300">{date}</span>
-                    <span className={`font-semibold tabular-nums ${pnlClass(pnl)}`}>
-                      {formatPnlCurrency(pnl, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
-                    </span>
-                  </div>
-                ))
-              ) : (
+            <PropFirmDailyPerformanceList
+              rows={model.dailyRows}
+              rowClassName="flex items-center justify-between gap-3 border-b border-white/10 py-1 text-sm last:border-b-0"
+              empty={
                 <p className="py-4 text-center text-sm text-gray-400">No daily performance yet.</p>
-              )}
-            </div>
+              }
+            />
           </section>
 
           <section className={`${SURFACE} px-4 py-3`}>

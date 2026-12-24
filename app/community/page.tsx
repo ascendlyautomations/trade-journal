@@ -70,7 +70,16 @@ import {
   upsertMemberRoomInList,
   type MemberRoomsFetchResult,
 } from "@/lib/memberRoomsSidebar"
-import { fetchMemberRoomsForCommunity } from "@/lib/backendV2/tradeRoomsHomeMemberRooms"
+import {
+  applyViewerMemberRoomsFetch,
+  dispatchTradeRoomsViewerMembershipUpdated,
+  fetchViewerMemberRoomsSession,
+  invalidateViewerMemberRoomsRequest,
+} from "@/lib/tradeRoomsViewerMembershipSession"
+import {
+  roomsIncludeViewerOwnership,
+  viewerOwnsTradeRoom,
+} from "@/lib/tradeRoomViewerOwnership"
 import {
   loadRoomMessagesFirstPage,
   loadOlderRoomMessagesPage,
@@ -205,10 +214,14 @@ import {
 } from "@/lib/backendV2/roomBootstrapApply"
 import { shouldSkipLegacyRoomDataEffects } from "@/lib/backendV2/roomBootstrapCommunityLoad"
 import {
-  ROOM_MESSAGE_SELECT_SHAPE,
+  getRoomMessageSelectShape,
+  privateMediaInsertFields,
 } from "@/lib/roomMessageSelect"
 import { asJsonObject } from "@/lib/supabaseProjectedQuery"
-import { shouldUsePrivateRoomAttachments } from "@/lib/messaging/privateMediaFlags"
+import {
+  isPrivateDmMediaEnabledClient,
+  shouldUsePrivateRoomAttachments,
+} from "@/lib/messaging/privateMediaFlags"
 import {
   uploadPrivateRoomAudio,
   uploadPrivateRoomImage,
@@ -279,11 +292,6 @@ type Room = TradeRoomRow & {
   avatar_url?: string | null
 }
 
-const memberRoomsRequestByUser = new Map<
-  string,
-  Promise<MemberRoomsFetchResult>
->()
-
 type RoomMessage = {
   id: string
   room_id: string
@@ -319,7 +327,7 @@ type RoomMessage = {
 }
 
 const ROOM_MESSAGE_PAGE_SIZE = 25
-const ROOM_MESSAGE_REALTIME_SELECT = ROOM_MESSAGE_SELECT_SHAPE
+const roomMessageRealtimeSelect = () => getRoomMessageSelectShape()
 
 type RoomMemberManage = {
   user_id: string
@@ -935,8 +943,8 @@ function CommunityContent() {
   const sortedSidebarRooms = useMemo(() => {
     const uid = user?.id
     if (!uid || rooms.length === 0) return rooms
-    const ownedRooms = rooms.filter((r) => r.owner_user_id === uid)
-    const otherRooms = rooms.filter((r) => r.owner_user_id !== uid)
+    const ownedRooms = rooms.filter((r) => viewerOwnsTradeRoom(r, uid))
+    const otherRooms = rooms.filter((r) => !viewerOwnsTradeRoom(r, uid))
     if (ownedRooms.length === 0) return rooms
     return [...ownedRooms, ...otherRooms]
   }, [rooms, user?.id])
@@ -1032,8 +1040,7 @@ function CommunityContent() {
   )
 
   const userOwnsRoom = useMemo(() => {
-    if (!user?.id) return false
-    return rooms.some((room) => room.owner_user_id === user.id)
+    return roomsIncludeViewerOwnership(rooms, user?.id)
   }, [rooms, user?.id])
 
   const showCreateFirstRoomCard = useMemo(() => {
@@ -1202,8 +1209,8 @@ function CommunityContent() {
           : null
       )
       const uid = userIdRef.current
-      if (uid && !fetch.failed && !fetch.incomplete && fetch.rooms.length > 0) {
-        writeRoomSession(uid, { rooms: next })
+      if (uid) {
+        applyViewerMemberRoomsFetch(uid, fetch, previous)
       }
       return next
     },
@@ -1217,24 +1224,15 @@ function CommunityContent() {
         setRooms(demo)
         setMemberRoomsLoadError(null)
         writeRoomSession(userId, { rooms: demo })
+        dispatchTradeRoomsViewerMembershipUpdated(userId)
         return demo
       }
 
       if (options?.force) {
-        memberRoomsRequestByUser.delete(userId)
+        invalidateViewerMemberRoomsRequest(userId)
       }
 
-      let pending = memberRoomsRequestByUser.get(userId)
-      if (!pending) {
-        pending = fetchMemberRoomsForCommunity(supabase, userId, {
-          force: options?.force,
-        }).finally(() => {
-          memberRoomsRequestByUser.delete(userId)
-        })
-        memberRoomsRequestByUser.set(userId, pending)
-      }
-
-      const fetch = await pending
+      const fetch = await fetchViewerMemberRoomsSession(supabase, userId, options)
       return applyMemberRoomsFetch(fetch, roomsRef.current)
     },
     [applyMemberRoomsFetch]
@@ -1670,7 +1668,7 @@ function CommunityContent() {
     const room =
       rooms.find((entry) => entry.id === selectedRoomId) ??
       (inviteTargetRoom?.id === selectedRoomId ? inviteTargetRoom : null)
-    setIsOwner(room?.owner_user_id === user.id)
+    setIsOwner(viewerOwnsTradeRoom(room, user.id))
   }, [selectedRoomId, user?.id, rooms, inviteTargetRoom])
 
   useEffect(() => {
@@ -2286,7 +2284,7 @@ function CommunityContent() {
       hydrate: async () => {
         const { data, error } = await supabase
           .from("room_messages")
-          .select(ROOM_MESSAGE_REALTIME_SELECT)
+          .select(roomMessageRealtimeSelect())
           .eq("id", messageId)
           .maybeSingle()
 
@@ -3315,6 +3313,7 @@ function CommunityContent() {
     setRooms((prev) => {
       const next = removeMemberRoomFromList(prev, leftRoomId)
       writeRoomSession(authUser.id, { rooms: next })
+      dispatchTradeRoomsViewerMembershipUpdated(authUser.id)
       return next
     })
     setSelectedRoomId(null)
@@ -3351,7 +3350,7 @@ function CommunityContent() {
     }
     if (!user?.id) return
 
-    const owned = rooms.find((r) => r.owner_user_id === user.id)
+    const owned = rooms.find((r) => viewerOwnsTradeRoom(r, user.id))
     if (owned) {
       router.push(
         `/community?room=${encodeURIComponent(String(owned.slug ?? owned.id))}`
@@ -3377,7 +3376,10 @@ function CommunityContent() {
 
   function handleTradeRoomCreated(room: TradeRoomRow) {
     setShowCreateWizard(false)
-    const next = room as Room
+    const next = {
+      ...(room as Room),
+      viewer_is_owner: true,
+    }
     setRooms((prev) => {
       const merged = upsertMemberRoomInList(
         prev,
@@ -3387,6 +3389,7 @@ function CommunityContent() {
       )
       if (user?.id) {
         writeRoomSession(user.id, { rooms: merged })
+        dispatchTradeRoomsViewerMembershipUpdated(user.id)
       }
       return merged
     })
@@ -3568,14 +3571,7 @@ function CommunityContent() {
           }
         }
 
-        let pending = memberRoomsRequestByUser.get(uid)
-        if (!pending) {
-          pending = fetchMemberRoomsForCommunity(supabase, uid).finally(() => {
-            memberRoomsRequestByUser.delete(uid)
-          })
-          memberRoomsRequestByUser.set(uid, pending)
-        }
-        const fetch = await pending
+        const fetch = await fetchViewerMemberRoomsSession(supabase, uid)
         if (cancelled) return
 
         const previous =
@@ -3587,6 +3583,7 @@ function CommunityContent() {
             messagesByKey: messagesByRoomRef.current,
             sectionsByRoom: cached.sectionsByRoom ?? {},
           })
+          dispatchTradeRoomsViewerMembershipUpdated(uid)
         }
 
         if (
@@ -4256,15 +4253,17 @@ function CommunityContent() {
                 user_id: user.id,
                 type: "image" as const,
                 image_url: publicImageUrl,
-                private_media_bucket: privateMediaBucket,
-                private_media_path: privateMediaPath,
+                ...privateMediaInsertFields(
+                  privateMediaBucket,
+                  privateMediaPath
+                ),
                 content: messageContent || "",
                 section_id: insertSectionId,
                 ...(roomMessageParentId()
                   ? { parent_message_id: roomMessageParentId() }
                   : {}),
               })
-              .select(ROOM_MESSAGE_REALTIME_SELECT)
+              .select(roomMessageRealtimeSelect())
               .single()
               .overrideTypes<Record<string, unknown> | null, { merge: false }>()
 
@@ -4362,7 +4361,7 @@ function CommunityContent() {
             ? { parent_message_id: roomMessageParentId() }
             : {}),
         })
-        .select(ROOM_MESSAGE_REALTIME_SELECT)
+        .select(roomMessageRealtimeSelect())
         .single()
         .overrideTypes<Record<string, unknown> | null, { merge: false }>()
       if (error) {
@@ -4508,8 +4507,10 @@ function CommunityContent() {
             ? {
                 ...m,
                 audio_url: audioUrl,
-                private_media_bucket: privateMediaBucket,
-                private_media_path: privateMediaPath,
+                ...privateMediaInsertFields(
+                  privateMediaBucket,
+                  privateMediaPath
+                ),
               }
             : m
         )
@@ -4523,13 +4524,15 @@ function CommunityContent() {
           type: "voice" as const,
           content: "",
           audio_url: audioUrl,
-          private_media_bucket: privateMediaBucket,
-          private_media_path: privateMediaPath,
+          ...privateMediaInsertFields(
+            privateMediaBucket,
+            privateMediaPath
+          ),
           audio_duration_ms: durationMs,
           section_id: insertSectionId,
           ...(parentId ? { parent_message_id: parentId } : {}),
         })
-        .select(ROOM_MESSAGE_REALTIME_SELECT)
+        .select(roomMessageRealtimeSelect())
         .single()
         .overrideTypes<Record<string, unknown> | null, { merge: false }>()
 
@@ -4596,8 +4599,14 @@ function CommunityContent() {
         ? Math.round(msg.audio_duration_ms)
         : null
 
+    const hasPrivateVoiceMedia =
+      isPrivateDmMediaEnabledClient() &&
+      Boolean(
+        msg.private_media_bucket?.trim() && msg.private_media_path?.trim()
+      )
+
     if (isVoiceRetry) {
-      if (!audioUrl || durationMs == null) return
+      if (!hasPrivateVoiceMedia && (!audioUrl || durationMs == null)) return
     } else if (!content) {
       return
     }
@@ -4634,6 +4643,14 @@ function CommunityContent() {
                 type: "voice" as const,
                 content: "",
                 audio_url: audioUrl,
+                ...privateMediaInsertFields(
+                  hasPrivateVoiceMedia
+                    ? (msg.private_media_bucket ?? null)
+                    : null,
+                  hasPrivateVoiceMedia
+                    ? (msg.private_media_path ?? null)
+                    : null
+                ),
                 audio_duration_ms: durationMs,
                 section_id: insertSectionId,
                 ...(msg.parent_message_id
@@ -4650,7 +4667,7 @@ function CommunityContent() {
                   : {}),
               }
         )
-        .select(ROOM_MESSAGE_REALTIME_SELECT)
+        .select(roomMessageRealtimeSelect())
         .single()
         .overrideTypes<Record<string, unknown> | null, { merge: false }>()
 
@@ -4792,7 +4809,7 @@ function CommunityContent() {
           ? { parent_message_id: roomMessageParentId() }
           : {}),
       })
-      .select(ROOM_MESSAGE_REALTIME_SELECT)
+      .select(roomMessageRealtimeSelect())
       .single()
       .overrideTypes<Record<string, unknown> | null, { merge: false }>()
 
@@ -6318,7 +6335,7 @@ function CommunityContent() {
           userId={user.id}
           username={profile?.username}
           ownedRoomSlug={
-            rooms.find((r) => r.owner_user_id === user.id)?.slug ?? null
+            rooms.find((r) => viewerOwnsTradeRoom(r, user.id))?.slug ?? null
           }
           onClose={() => setShowCreateWizard(false)}
           onCreated={handleTradeRoomCreated}

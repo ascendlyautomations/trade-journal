@@ -30,7 +30,7 @@ const STRATEGY_COLUMNS: BacktestLabTableColumn[] = [
     id: "label",
     label: "Strategy",
     cell: (row) => row.label,
-    cellClass: () => "font-medium text-white",
+    cellClass: () => "font-medium text-[color:var(--tt-text)]",
   },
   {
     id: "totalTrades",
@@ -76,14 +76,14 @@ const STRATEGY_COLUMNS: BacktestLabTableColumn[] = [
     label: "Avg win",
     align: "right",
     cell: (row) => formatBacktestLabAvgWinLoss(row.avgWin),
-    cellClass: () => "text-emerald-400/90",
+    cellClass: () => "tt-backtest-v2-positive",
   },
   {
     id: "avgLoss",
     label: "Avg loss",
     align: "right",
     cell: (row) => formatBacktestLabAvgWinLoss(row.avgLoss),
-    cellClass: () => "text-red-400/90",
+    cellClass: () => "tt-backtest-v2-negative",
   },
 ]
 
@@ -111,13 +111,13 @@ export default function BacktestLabStrategyLeaderboard({
   }
 
   return (
-    <section className="mb-6 space-y-2">
-      <div>
-        <h2 className="text-xl font-semibold text-white max-lg:text-[15px]">
+    <section className="tt-backtest-v2-stack min-w-0">
+      <div className="tt-backtest-v2-section-head">
+        <h2 className="tt-backtest-v2-page-heading">
           <span className="md:hidden">Strategy Breakdown</span>
           <span className="hidden md:inline">Strategy leaderboard</span>
         </h2>
-        <p className="text-sm text-gray-400 max-lg:text-xs">
+        <p className="tt-backtest-v2-page-lede">
           <span className="md:hidden">Tap a card to filter trades.</span>
           <span className="hidden md:inline">
             Grouped by strategy name (case-insensitive). Click a row to filter trades.

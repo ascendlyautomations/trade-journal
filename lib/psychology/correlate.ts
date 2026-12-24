@@ -1,5 +1,6 @@
 import { checkInDateKey } from "../dailyCheckIn/dateKey.ts"
 import type { TraderDailyCheckIn } from "../dailyCheckIn/types.ts"
+import { isCompleteCheckIn } from "../dailyCheckIn/validation.ts"
 import { resolveDashboardTradeTimeSource } from "../dashboardTradeDate.ts"
 import {
   psychologyTradeDateKey,
@@ -56,6 +57,27 @@ export function correlateTradesToCheckIns<T extends PsychologyTradeDateFields>(
       checkIn: resolveCheckInForTrade(trade, byDate),
     }
   })
+}
+
+/** Distinct futures trading days with a resolvable complete check-in (Psychology Analytics parity). */
+export function countMatchedCheckInTradingDays<T extends PsychologyTradeDateFields>(
+  trades: readonly T[],
+  checkIns: readonly TraderDailyCheckIn[]
+): { matchedTradingDays: number; tradingDays: number } {
+  const byDate = checkInsByDate(checkIns.filter(isCompleteCheckIn))
+  const tradingDayKeys = new Set<string>()
+  const matchedTradingDays = new Set<string>()
+  for (const trade of trades) {
+    const key = psychologyTradeDateKey(trade)
+    if (!key) continue
+    tradingDayKeys.add(key)
+    if (matchedTradingDays.has(key)) continue
+    if (resolveCheckInForTrade(trade, byDate)) matchedTradingDays.add(key)
+  }
+  return {
+    matchedTradingDays: matchedTradingDays.size,
+    tradingDays: tradingDayKeys.size,
+  }
 }
 
 /** Unique check-ins whose Eastern date appears on at least one trade. */

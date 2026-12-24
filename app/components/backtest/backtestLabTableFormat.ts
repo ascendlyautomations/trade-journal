@@ -44,9 +44,9 @@ export function formatBacktestLabAvgR(value: number | null): string {
 }
 
 export function pnlToneClass(value: number): string {
-  if (value > 0) return "text-emerald-400"
-  if (value < 0) return "text-red-400"
-  return "text-gray-200"
+  if (value > 0) return "tt-backtest-v2-positive"
+  if (value < 0) return "tt-backtest-v2-negative"
+  return "tt-backtest-v2-muted"
 }
 
 export type BacktestLabTableColumn = {

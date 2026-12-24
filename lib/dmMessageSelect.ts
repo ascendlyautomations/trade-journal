@@ -1,4 +1,16 @@
-/** Columns required for DM thread rendering (avoids select * on messages). */
+/**
+ * Columns required for DM thread rendering (avoids select * on messages).
+ *
+ * Used for **direct (1:1) and group** conversations — both persist rows in
+ * `public.messages` with the same PostgREST projection rules.
+ */
+
+import { isPrivateDmMediaEnabledClient } from "@/lib/messaging/privateMediaFlags"
+import {
+  isPostgrestMissingColumnError,
+  isPostgrestMissingPrivateMediaColumnError,
+  PRIVATE_MEDIA_SELECT_FRAGMENT,
+} from "@/lib/messaging/privateMediaSchemaCompat"
 
 const DM_MESSAGE_CORE_COLUMNS = [
   "id",
@@ -21,16 +33,6 @@ const DM_MESSAGE_CORE_COLUMNS = [
   "is_system",
 ] as const
 
-/** Includes sender_anonymized when the account-deletion migration is applied. */
-export const DM_MESSAGE_CORE_SELECT = [
-  ...DM_MESSAGE_CORE_COLUMNS.slice(0, 3),
-  "sender_anonymized",
-  ...DM_MESSAGE_CORE_COLUMNS.slice(3),
-].join(", ")
-
-/** Fallback when `sender_anonymized` is not yet migrated. */
-export const DM_MESSAGE_CORE_SELECT_FALLBACK = DM_MESSAGE_CORE_COLUMNS.join(", ")
-
 const PROFILE_EMBED = `
   profiles!sender_id (
     username,
@@ -48,29 +50,62 @@ const MESSAGE_REACTIONS_EMBED = `
   )
 `
 
-export const DM_MESSAGE_SELECT = `
-  ${DM_MESSAGE_CORE_SELECT},
-  ${PROFILE_EMBED},
-  ${MESSAGE_REACTIONS_EMBED}
-`
+export function buildDmMessageCoreSelect(options?: {
+  includeSenderAnonymized?: boolean
+  includePrivateMedia?: boolean
+}): string {
+  const includeSenderAnonymized = options?.includeSenderAnonymized ?? true
+  const includePrivateMedia =
+    options?.includePrivateMedia ?? isPrivateDmMediaEnabledClient()
 
-export const DM_MESSAGE_SELECT_FALLBACK = `
-  ${DM_MESSAGE_CORE_SELECT_FALLBACK},
+  const cols: string[] = []
+  for (const column of DM_MESSAGE_CORE_COLUMNS) {
+    cols.push(column)
+    if (column === "sender_id" && includeSenderAnonymized) {
+      cols.push("sender_anonymized")
+    }
+    if (column === "audio_duration_ms" && includePrivateMedia) {
+      cols.push(...PRIVATE_MEDIA_SELECT_FRAGMENT.split(", "))
+    }
+  }
+  return cols.join(", ")
+}
+
+export function buildDmMessageSelect(options?: {
+  includeSenderAnonymized?: boolean
+  includePrivateMedia?: boolean
+}): string {
+  const core = buildDmMessageCoreSelect(options)
+  return `
+  ${core},
   ${PROFILE_EMBED},
   ${MESSAGE_REACTIONS_EMBED}
-`
+`.trim()
+}
+
+/** Includes sender_anonymized when the account-deletion migration is applied. */
+export const DM_MESSAGE_CORE_SELECT = buildDmMessageCoreSelect({
+  includeSenderAnonymized: true,
+})
+
+/** Fallback when `sender_anonymized` is not yet migrated. */
+export const DM_MESSAGE_CORE_SELECT_FALLBACK = buildDmMessageCoreSelect({
+  includeSenderAnonymized: false,
+})
+
+export const DM_MESSAGE_SELECT = buildDmMessageSelect({
+  includeSenderAnonymized: true,
+})
+
+export const DM_MESSAGE_SELECT_FALLBACK = buildDmMessageSelect({
+  includeSenderAnonymized: false,
+})
 
 function isMissingSenderAnonymizedColumn(error: {
   code?: string
   message?: string
 } | null): boolean {
-  if (!error) return false
-  if (error.code === "42703" || error.code === "PGRST204") {
-    const msg = (error.message ?? "").toLowerCase()
-    return msg.includes("sender_anonymized")
-  }
-  const msg = (error.message ?? "").toLowerCase()
-  return msg.includes("sender_anonymized")
+  return isPostgrestMissingColumnError(error, "sender_anonymized")
 }
 
 /** Runtime-validated DM row shape for dynamic select strings (see DM_MESSAGE_SELECT). */
@@ -79,18 +114,51 @@ export type DmMessageProjectedRow = Record<string, unknown> & {
   created_at: string
 }
 
-/** Select DM messages, falling back when sender_anonymized column is absent. */
+type DmMessageSelectOptions = {
+  includeSenderAnonymized: boolean
+  includePrivateMedia: boolean
+}
+
+function dmMessageSelectAttempts(): DmMessageSelectOptions[] {
+  const flagPrivate = isPrivateDmMediaEnabledClient()
+  const attempts: DmMessageSelectOptions[] = [
+    { includeSenderAnonymized: true, includePrivateMedia: flagPrivate },
+    { includeSenderAnonymized: true, includePrivateMedia: false },
+    { includeSenderAnonymized: false, includePrivateMedia: flagPrivate },
+    { includeSenderAnonymized: false, includePrivateMedia: false },
+  ]
+  const seen = new Set<string>()
+  return attempts.filter((a) => {
+    const key = `${a.includeSenderAnonymized}:${a.includePrivateMedia}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+function isOptionalDmSchemaColumnError(error: unknown): boolean {
+  const err = error as { code?: string; message?: string; details?: string } | null
+  if (!err) return false
+  if (isMissingSenderAnonymizedColumn(err)) return true
+  return isPostgrestMissingPrivateMediaColumnError(err)
+}
+
+/** Select DM/group messages, falling back when optional schema columns are absent. */
 export async function queryDmMessages<T extends { data: unknown; error: unknown }>(
   run: (select: string) => PromiseLike<T>
 ): Promise<T> {
-  const full = await run(DM_MESSAGE_SELECT)
-  if (
-    !full.error ||
-    !isMissingSenderAnonymizedColumn(
-      full.error as { code?: string; message?: string }
-    )
-  ) {
-    return full
+  const attempts = dmMessageSelectAttempts()
+  let last: T | null = null
+
+  for (const options of attempts) {
+    const select = buildDmMessageSelect(options)
+    const result = await run(select)
+    if (!result.error) return result
+    last = result
+    if (!isOptionalDmSchemaColumnError(result.error)) {
+      return result
+    }
   }
-  return run(DM_MESSAGE_SELECT_FALLBACK)
+
+  return last ?? (await run(buildDmMessageSelect({ includeSenderAnonymized: false, includePrivateMedia: false })))
 }

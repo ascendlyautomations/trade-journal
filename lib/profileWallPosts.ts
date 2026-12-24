@@ -1,10 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { PROFILE_TAB_GALLERY_PAGE_SIZE } from "@/lib/profileTabPagination"
 
-/**
- * Profile wall page size. Two-column post grid; 12 matches the existing
- * mobile Profile trades page and fills the grid without loading the wall.
- */
-export const PROFILE_WALL_POSTS_PAGE_SIZE = 12
+/** Profile wall fetch page size (Load More + initial load). */
+export const PROFILE_WALL_POSTS_PAGE_SIZE = PROFILE_TAB_GALLERY_PAGE_SIZE
 
 /**
  * Columns the Profile post card, room share, pin, edit, delete, and share

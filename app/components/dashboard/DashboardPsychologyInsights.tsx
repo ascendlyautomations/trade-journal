@@ -304,11 +304,14 @@ export default function DashboardPsychologyInsights({
   }
 
   return (
-    <section className="tt-dash-psych" data-testid="dashboard.psychologyInsights">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div>
-          <h2 className="tt-dash-section-title">Psychology Insights</h2>
-          <p className="tt-dash-section-subtitle">
+    <section
+      className="tt-dash-psych tt-dash-insight-panel"
+      data-testid="dashboard.psychologyInsights"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="tt-dash-insight-panel-title">Psychology Insights</h3>
+          <p className="mt-0.5 text-xs leading-snug text-[color:var(--tt-text-secondary)]">
             Patterns from your trades and daily check-ins
           </p>
         </div>
@@ -329,53 +332,52 @@ export default function DashboardPsychologyInsights({
         ) : null}
       </div>
 
-      {loadError && !samplePreview && checkIns.length === 0 ? (
-        <p className="text-xs text-[color:var(--tt-negative)]">
-          {loadError}{" "}
-          <button type="button" className="underline" onClick={() => void refresh()}>
-            Retry
-          </button>
-        </p>
-      ) : !showsPremiumPsychology ? (
-        <PsychologyUpgradeSection />
-      ) : !reportReady ? (
-        <DashboardPsychologyInsightsSkeleton />
-      ) : displayCards.length === 0 ? (
-        <div
-          className="tt-dash-insight-panel"
-          data-testid="dashboard.psychologyInsights.empty"
-        >
-          <p className="tt-dash-insight-row-title">No matched days yet</p>
-          <p className="tt-dash-insight-empty tt-dash-insight-empty--compact">
-            Log a daily check-in on the same Eastern trading day as a journal trade in
-            this filter to unlock sleep, mood, and performance comparisons.
+      <div className="tt-dash-insight-panel-body">
+        {loadError && !samplePreview && checkIns.length === 0 ? (
+          <p className="text-xs text-[color:var(--tt-negative)]">
+            {loadError}{" "}
+            <button type="button" className="underline" onClick={() => void refresh()}>
+              Retry
+            </button>
           </p>
-          {!hasMatched && trades.length > 0 && checkIns.length > 0 ? (
+        ) : !showsPremiumPsychology ? (
+          <PsychologyUpgradeSection />
+        ) : !reportReady ? (
+          <DashboardPsychologyInsightsSkeleton />
+        ) : displayCards.length === 0 ? (
+          <div data-testid="dashboard.psychologyInsights.empty">
+            <p className="tt-dash-insight-row-title">No matched days yet</p>
             <p className="tt-dash-insight-empty tt-dash-insight-empty--compact">
-              You have trades and check-ins, but none share the same trading day yet.
+              Log a daily check-in on the same Eastern trading day as a journal trade in
+              this filter to unlock sleep, mood, and performance comparisons.
             </p>
-          ) : null}
-        </div>
-      ) : (
-        <>
-          {unlock.tradingDayCheckInCount < PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT ||
-          unlock.tradeCount < PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT ? (
-            <p
-              className="mb-2 text-[10px] tabular-nums text-gray-500"
-              data-testid="dashboard.psychologyInsights.progress"
-            >
-              Full analytics depth: check-in days{" "}
-              {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-              {" · "}
-              trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
-            </p>
-          ) : null}
-          <PsychologyInsightCardList
-            cards={displayCards}
-            onOpenAnalytics={openAnalytics}
-          />
-        </>
-      )}
+            {!hasMatched && trades.length > 0 && checkIns.length > 0 ? (
+              <p className="tt-dash-insight-empty tt-dash-insight-empty--compact">
+                You have trades and check-ins, but none share the same trading day yet.
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            {unlock.tradingDayCheckInCount < PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT ||
+            unlock.tradeCount < PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT ? (
+              <p
+                className="text-[10px] tabular-nums text-[color:var(--tt-text-muted)]"
+                data-testid="dashboard.psychologyInsights.progress"
+              >
+                Full analytics depth: check-in days{" "}
+                {displayCheckInDayCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+                {" · "}
+                trades {displayTradeCountForGate(unlock)}/{PSYCHOLOGY_INSIGHTS_REQUIRED_COUNT}
+              </p>
+            ) : null}
+            <PsychologyInsightCardList
+              cards={displayCards}
+              onOpenAnalytics={openAnalytics}
+            />
+          </>
+        )}
+      </div>
     </section>
   )
 }

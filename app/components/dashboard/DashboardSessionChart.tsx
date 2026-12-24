@@ -15,10 +15,7 @@ import {
 } from "@/app/components/dashboard/dashboardInsightStyles"
 import { chartTooltipStyles } from "@/lib/chartTheme"
 import { formatCurrency } from "@/lib/formatCurrency"
-import {
-  sessionCategoricalLabelClass,
-  sessionCategoricalInactiveSwatch,
-} from "@/lib/categoricalAppearance"
+import { sessionCategoricalLabelClass } from "@/lib/categoricalAppearance"
 import {
   DASHBOARD_SESSION_COLOR_FALLBACK,
   DASHBOARD_SESSION_COLORS,
@@ -65,6 +62,37 @@ export type DashboardSessionChartProps = {
 
 function sessionDisplayName(name: DashboardSessionBucket) {
   return dashboardSessionDisplayName(name)
+}
+
+function orderedSessionsWithTrades(sessionBuckets: SessionBuckets): DashboardSessionBucket[] {
+  return DASHBOARD_SESSION_DISPLAY_ORDER.filter(
+    (name) => (sessionBuckets[name]?.totalTrades ?? 0) > 0
+  )
+}
+
+function pieDataForSessionsWithTrades(
+  sessionBuckets: SessionBuckets,
+  sessionPieData: SessionPiePoint[]
+): SessionPiePoint[] {
+  const active = orderedSessionsWithTrades(sessionBuckets)
+  if (active.length === 0) return []
+  return active.map((name) => {
+    const piePoint = sessionPieData.find((entry) => entry.name === name)
+    return {
+      name,
+      value: piePoint?.value ?? sessionBuckets[name].totalTrades,
+    }
+  })
+}
+
+function SessionPerformanceScopeEmpty({ className = "" }: { className?: string }) {
+  return (
+    <p
+      className={`py-4 text-center text-sm text-[color:var(--tt-text-muted)] ${className}`.trim()}
+    >
+      No session-tagged trades match the current filters.
+    </p>
+  )
 }
 
 function winRate(stats: SessionBucketStats) {
@@ -184,11 +212,15 @@ function SessionBreakdownCards({
 }: {
   sessionBuckets: SessionBuckets
 }) {
+  const activeSessions = orderedSessionsWithTrades(sessionBuckets)
+  if (activeSessions.length === 0) {
+    return <SessionPerformanceScopeEmpty className="py-3" />
+  }
+
   return (
     <div className="grid grid-cols-3 gap-1.5 lg:gap-3">
-      {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
+      {activeSessions.map((name) => {
         const s = sessionBuckets[name]
-        if (!s) return null
         const wr = winRate(s)
         return (
           <div
@@ -399,6 +431,8 @@ function MobileSessionSplitLayout({
   sessionPieData: SessionPiePoint[]
   sessionBuckets: SessionBuckets
 }) {
+  const activeSessions = orderedSessionsWithTrades(sessionBuckets)
+  const activePie = pieDataForSessionsWithTrades(sessionBuckets, sessionPieData)
   const summary = deriveSessionSummary(sessionBuckets)
 
   const volumeColumn = (
@@ -507,6 +541,10 @@ function MobileSessionSplitLayout({
     </>
   )
 
+  if (activeSessions.length === 0) {
+    return <SessionPerformanceScopeEmpty />
+  }
+
   return (
     <div
       className="w-full"
@@ -519,7 +557,7 @@ function MobileSessionSplitLayout({
     >
       <div className="flex min-w-0 flex-col gap-2">
         <MobileStatCard title="Sessions">
-          {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => (
+          {activeSessions.map((name) => (
             <MobileSessionBlock
               key={name}
               name={name}
@@ -547,7 +585,7 @@ function MobileSessionSplitLayout({
       </div>
 
       <div className="flex min-w-0 items-center justify-center self-stretch">
-        <MobileFixedSessionPie sessionPieData={sessionPieData} size={120} />
+        <MobileFixedSessionPie sessionPieData={activePie} size={120} />
       </div>
     </div>
   )
@@ -559,11 +597,9 @@ function MobileSessionSplitLayout({
 function SessionV2LegendRow({
   name,
   stats,
-  inactive = false,
 }: {
   name: DashboardSessionBucket
   stats: SessionBucketStats
-  inactive?: boolean
 }) {
   const wr = winRate(stats)
   return (
@@ -571,11 +607,7 @@ function SessionV2LegendRow({
       <div className="flex min-w-0 items-start gap-2">
         <span
           className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-          style={{
-            backgroundColor: inactive
-              ? sessionCategoricalInactiveSwatch(name)
-              : DASHBOARD_SESSION_COLORS[name],
-          }}
+          style={{ backgroundColor: DASHBOARD_SESSION_COLORS[name] }}
           aria-hidden
         />
         <div className="min-w-0">
@@ -583,22 +615,18 @@ function SessionV2LegendRow({
             {sessionDisplayName(name)}
           </p>
           <p className="text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-muted)]">
-            {inactive
-              ? "No trades in range"
-              : `${formatNumber(stats.totalTrades)} trades · ${wr.toFixed(1)}% win`}
+            {`${formatNumber(stats.totalTrades)} trades · ${wr.toFixed(1)}% win`}
           </p>
         </div>
       </div>
       <p
         className={`pt-0.5 text-right text-[length:var(--tt-font-body)] font-[number:var(--tt-weight-semibold)] tabular-nums ${
-          inactive
-            ? "text-[color:var(--tt-text-muted)]"
-            : stats.totalPnL >= 0
-              ? "text-[color:var(--tt-positive)]"
-              : "text-[color:var(--tt-negative)]"
+          stats.totalPnL >= 0
+            ? "text-[color:var(--tt-positive)]"
+            : "text-[color:var(--tt-negative)]"
         }`}
       >
-        {inactive ? "—" : formatSignedCurrency(stats.totalPnL)}
+        {formatSignedCurrency(stats.totalPnL)}
       </p>
     </div>
   )
@@ -611,27 +639,25 @@ export function DashboardSessionV2MosaicBody({
   sessionPieData: SessionPiePoint[]
   sessionBuckets: SessionBuckets
 }) {
-  const activePie = sessionPieData.filter((entry) => entry.value > 0)
-  const pieSlices = activePie.length > 0 ? activePie : sessionPieData
-  const centerTrades = activePie.reduce((sum, entry) => sum + entry.value, 0)
+  const activeSessions = orderedSessionsWithTrades(sessionBuckets)
+  const pieSlices = pieDataForSessionsWithTrades(sessionBuckets, sessionPieData)
+  const centerTrades = pieSlices.reduce((sum, entry) => sum + entry.value, 0)
+
+  if (activeSessions.length === 0) {
+    return <SessionPerformanceScopeEmpty />
+  }
 
   return (
-    <div className="tt-dash-v2-session-native flex flex-col gap-3 lg:flex-row lg:gap-4">
-      <div className="tt-dash-v2-session-native-legend min-w-0 flex-1">
+    <div className="tt-dash-v2-session-native flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+      <div className="tt-dash-v2-session-native-legend flex min-w-0 flex-1 flex-col justify-center">
         <div className="space-y-0">
-          {DASHBOARD_SESSION_DISPLAY_ORDER.map((name) => {
-            const stats = sessionBuckets[name]
-            if (!stats) return null
-            const inactive = stats.totalTrades === 0
-            return (
-              <SessionV2LegendRow
-                key={name}
-                name={name}
-                stats={stats}
-                inactive={inactive}
-              />
-            )
-          })}
+          {activeSessions.map((name) => (
+            <SessionV2LegendRow
+              key={name}
+              name={name}
+              stats={sessionBuckets[name]}
+            />
+          ))}
         </div>
       </div>
 
@@ -659,6 +685,8 @@ export default function DashboardSessionChart({
 }: DashboardSessionChartProps) {
   const showEmpty = totalTrades === 0
   const isMobile = variant === "mobile"
+  const activePie = pieDataForSessionsWithTrades(sessionBuckets, sessionPieData)
+  const noSessionsInScope = !showEmpty && activePie.length === 0
 
   const DESKTOP_PIE_HEIGHT = 240
   const DESKTOP_PIE_RADIUS = 88
@@ -688,6 +716,8 @@ export default function DashboardSessionChart({
           showImportCsv
           className="py-5 lg:py-8"
         />
+      ) : noSessionsInScope ? (
+        <SessionPerformanceScopeEmpty className="py-5 lg:py-8" />
       ) : isMobile ? (
         <MobileSessionSplitLayout
           sessionPieData={sessionPieData}
@@ -699,7 +729,7 @@ export default function DashboardSessionChart({
             <p className={dashboardWidgetSubtitleClass}>Trades by Session</p>
             <div className="min-h-0 w-full flex-1 overflow-hidden">
               <DesktopSessionPie
-                sessionPieData={sessionPieData}
+                sessionPieData={activePie}
                 height={DESKTOP_PIE_HEIGHT}
                 outerRadius={DESKTOP_PIE_RADIUS}
               />

@@ -104,8 +104,11 @@ export default function PsychologyAnalyticsInsightList({
   const visibleItems = expanded ? items : items.slice(0, DEFAULT_VISIBLE_INSIGHTS)
 
   return (
-    <section data-testid="psychologyAnalytics.insights">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <section
+      className="tt-psych-v2-analytics-section"
+      data-testid="psychologyAnalytics.insights"
+    >
+      <div className="tt-psych-v2-section-head">
         <h2 className="tt-psych-v2-section-title">Insights &amp; patterns</h2>
         <span data-testid="psychologyAnalytics.insights.info">
           <HelpHint body={psychologyInsightsDisclaimerText()} className="shrink-0" />

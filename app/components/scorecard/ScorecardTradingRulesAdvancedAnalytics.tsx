@@ -31,6 +31,7 @@ export default function ScorecardTradingRulesAdvancedAnalytics({
         <TradingRulesCompliancePanel
           analytics={analytics}
           advancedOnly
+          scorecardAdvancedLayout
           onOpenTrade={(id) => {
             if (previewSampleActive && !allowsTraxsProPreviewTradeNavigation(id)) return
             onOpenTrade?.(id)

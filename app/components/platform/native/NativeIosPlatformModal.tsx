@@ -24,6 +24,8 @@ export type NativeIosPlatformModalProps = {
   onClose: () => void
   ariaLabel: string
   title?: string
+  headerVariant?: "titled" | "closeOnly"
+  headerAccessory?: ReactNode
   /** Replaces the default title row label (close button still shown unless hidden). */
   header?: ReactNode
   children: ReactNode
@@ -47,6 +49,8 @@ export default function NativeIosPlatformModal({
   onClose,
   ariaLabel,
   title,
+  headerVariant = "titled",
+  headerAccessory,
   header,
   children,
   footer,
@@ -160,7 +164,9 @@ export default function NativeIosPlatformModal({
           />
         ) : null}
         <div className="min-w-0 flex-1 pr-2">
-          {header != null ? (
+          {headerVariant === "closeOnly" ? (
+            <span className="sr-only">{ariaLabel}</span>
+          ) : header != null ? (
             header
           ) : (
             <p className="truncate text-base font-semibold text-white">
@@ -168,6 +174,9 @@ export default function NativeIosPlatformModal({
             </p>
           )}
         </div>
+        {headerAccessory ? (
+          <div className="relative z-10 shrink-0">{headerAccessory}</div>
+        ) : null}
         {showCloseButton ? (
           <ModalCloseButton
             onClick={handleClose}

@@ -28,7 +28,7 @@ function TradesPagePhotosGrid({
   onOpenTrade,
 }: TradesPagePhotosGridProps) {
   return (
-    <div className="grid grid-cols-3 gap-1 md:gap-1.5">
+    <div className="tt-trades-v2-photos-grid">
       {entries.map(({ key, trade, previewUrl, imageUrls }, index) => {
         const tradeId = String(trade.id ?? "")
         const isSelected = selectedTradeId === tradeId
@@ -107,7 +107,7 @@ export function TradesPagePhotosGridSkeleton() {
     <div
       aria-busy="true"
       aria-label="Loading trade screenshots"
-      className="grid grid-cols-3 gap-1 md:gap-1.5"
+      className="tt-trades-v2-photos-grid"
     >
       {Array.from({ length: 9 }).map((_, i) => (
         <div

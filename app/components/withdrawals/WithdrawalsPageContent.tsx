@@ -120,9 +120,6 @@ export default function WithdrawalsPageContent() {
   const showInitialLoading =
     (profileLoading || loading) && items.length === 0 && !error
 
-  const historySplit =
-    liveItems.length > 0 && propItems.length > 0 ? "split" : "single"
-
   return (
     <div
       data-tt-withdrawals-v2
@@ -285,17 +282,53 @@ export default function WithdrawalsPageContent() {
             </Link>
 
             {hasScopedResults ? (
-              <div className="tt-withdrawals-v2-analytics">
-                <WithdrawalsEquityCurve
-                  data={chartPoints}
-                  totalWithdrawn={summary.total}
-                />
-                <div className="hidden md:block">
-                  <WithdrawalsCalendar
-                    byDate={byDate}
-                    selectedDateKey={selectedDateKey}
-                    onSelectDateKey={setSelectedDateKey}
+              <div className="tt-withdrawals-v2-workspace">
+                <div className="tt-withdrawals-v2-workspace-col">
+                  <WithdrawalsEquityCurve
+                    data={chartPoints}
+                    totalWithdrawn={summary.total}
                   />
+                  {propItems.length > 0 ? (
+                    <section className="tt-withdrawals-v2-history-block min-w-0">
+                      <h2 className="tt-withdrawals-v2-section-title">Prop payouts</h2>
+                      <ul className="tt-withdrawals-v2-history-list">
+                        {propItems.map((item) => (
+                          <li key={item.id}>
+                            <WithdrawalHistoryRow
+                              item={item}
+                              account={accountsById[item.accountId]}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                </div>
+                <div className="tt-withdrawals-v2-workspace-col">
+                  <div className="hidden md:block min-w-0">
+                    <WithdrawalsCalendar
+                      byDate={byDate}
+                      selectedDateKey={selectedDateKey}
+                      onSelectDateKey={setSelectedDateKey}
+                    />
+                  </div>
+                  {liveItems.length > 0 ? (
+                    <section className="tt-withdrawals-v2-history-block min-w-0">
+                      <h2 className="tt-withdrawals-v2-section-title">
+                        Live withdrawals
+                      </h2>
+                      <ul className="tt-withdrawals-v2-history-list">
+                        {liveItems.map((item) => (
+                          <li key={item.id}>
+                            <WithdrawalHistoryRow
+                              item={item}
+                              account={accountsById[item.accountId]}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -330,53 +363,11 @@ export default function WithdrawalsPageContent() {
                   : "Try a wider timeframe or choose a different account."}
               </p>
             </div>
-          ) : filteredItems.length === 0 ? (
+          ) : filteredItems.length === 0 && hasScopedResults ? (
             <p className="tt-withdrawals-v2-muted text-center">
               No withdrawals on the selected calendar date.
             </p>
-          ) : (
-            <div
-              className={
-                historySplit === "split"
-                  ? "tt-withdrawals-v2-history-grid tt-withdrawals-v2-history-grid--split"
-                  : "tt-withdrawals-v2-history-grid"
-              }
-            >
-              {liveItems.length > 0 ? (
-                <section className="min-w-0">
-                  <h2 className="tt-withdrawals-v2-section-title">
-                    Live withdrawals
-                  </h2>
-                  <ul className="tt-withdrawals-v2-history-list">
-                    {liveItems.map((item) => (
-                      <li key={item.id}>
-                        <WithdrawalHistoryRow
-                          item={item}
-                          account={accountsById[item.accountId]}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              {propItems.length > 0 ? (
-                <section className="min-w-0">
-                  <h2 className="tt-withdrawals-v2-section-title">Prop payouts</h2>
-                  <ul className="tt-withdrawals-v2-history-list">
-                    {propItems.map((item) => (
-                      <li key={item.id}>
-                        <WithdrawalHistoryRow
-                          item={item}
-                          account={accountsById[item.accountId]}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-            </div>
-          )
+          ) : null
         ) : null}
       </div>
     </div>

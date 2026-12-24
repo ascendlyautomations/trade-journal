@@ -27,6 +27,9 @@ import {
 } from "@/app/components/TradeFilterBar"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
+import MobileWebFilterTrigger from "@/app/components/mobile/MobileWebFilterTrigger"
+import MobileWebBacktestFilterSheet from "@/app/components/mobile/backtest/MobileWebBacktestFilterSheet"
+import { MOBILE_WEB_SHELL_HIDE_DESKTOP } from "@/lib/mobileWebDesignStandards"
 import type { ReactNode } from "react"
 
 function FilterField({
@@ -92,10 +95,16 @@ export default function BacktestLabToolbar({
 }: BacktestLabToolbarProps) {
   const router = useRouter()
   const [filtersDialogOpen, setFiltersDialogOpen] = useState(false)
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const secondaryCount = useMemo(
     () => countActiveSecondaryFilters(filters),
     [filters]
   )
+  const mobileFilterCount = useMemo(() => {
+    let count = secondaryCount
+    if (filters.strategy !== BACKTEST_LAB_FILTER_ALL) count += 1
+    return count
+  }, [filters.strategy, secondaryCount])
 
   const patch = (partial: Partial<BacktestLabFilterState>) => {
     const next = { ...filters, ...partial }
@@ -252,7 +261,7 @@ export default function BacktestLabToolbar({
   return (
     <div className="tt-backtest-v2-stack">
       <div
-        className="tt-trades-v2-filter-bar tt-backtest-v2-scope-toolbar relative z-10 hidden w-full max-w-full flex-wrap items-center gap-2 overflow-visible md:flex md:flex-nowrap"
+        className="tt-trades-v2-filter-bar tt-backtest-v2-scope-toolbar relative z-10 hidden w-full max-w-full flex-wrap items-center gap-2 overflow-visible lg:flex lg:flex-nowrap"
         role="toolbar"
         aria-label="Backtest filters and actions"
       >
@@ -271,30 +280,34 @@ export default function BacktestLabToolbar({
         </button>
       </div>
 
-      <div className="space-y-2 md:hidden">
-        <button type="button" onClick={onLogTrade} className="tt-v2-btn-primary w-full">
-          Log Backtest Trade
-        </button>
-        <FilterField label="Account">{accountSelect()}</FilterField>
-        <FilterField label="Strategy">{strategySelect()}</FilterField>
-        <details className="tt-backtest-v2-card">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-3 text-xs font-semibold text-[color:var(--tt-text)] [&::-webkit-details-marker]:hidden">
-            Filters
-            {secondaryCount > 0 ? (
-              <span className="ml-2 rounded-full bg-[color:var(--tt-accent)]/20 px-2 py-0.5 text-[10px] font-bold text-[color:var(--tt-accent)]">
-                {secondaryCount}
-              </span>
-            ) : null}
-          </summary>
-          <div className="space-y-2 border-t border-[color:var(--tt-border)] px-3 py-2.5">
-            <FilterField label="Instrument">{tickerSelect()}</FilterField>
-            <FilterField label="Result">{resultSelect()}</FilterField>
-            <FilterField label="Date range">{dateRange()}</FilterField>
-            <FilterField label="Review">{reviewSelect()}</FilterField>
-            <FilterField label="Documentation">{documentationSelect()}</FilterField>
+      <div className={MOBILE_WEB_SHELL_HIDE_DESKTOP}>
+        <header className="flex h-11 min-w-0 items-center gap-2 px-1">
+          <div className={`min-w-0 flex-1 ${ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS}`}>
+            {accountSelect()}
           </div>
-        </details>
+          <MobileWebFilterTrigger
+            onClick={() => setMobileFiltersOpen(true)}
+            activeCount={mobileFilterCount}
+            ariaLabel="Backtest filters"
+          />
+          <button
+            type="button"
+            onClick={onLogTrade}
+            className="tt-v2-btn-primary tt-mobile-web-hit-y shrink-0 whitespace-nowrap px-3 text-sm"
+          >
+            Log trade
+          </button>
+        </header>
       </div>
+
+      <MobileWebBacktestFilterSheet
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        strategyGroups={strategyGroups}
+        tickerOptions={tickerOptions}
+      />
 
       <BacktestLabDesktopFiltersDialog
         open={filtersDialogOpen}

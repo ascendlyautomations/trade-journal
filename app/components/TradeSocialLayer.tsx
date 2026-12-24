@@ -35,6 +35,9 @@ import {
   deleteTradeComment,
   filterCommentsAfterDelete,
 } from "@/lib/deleteComment"
+import FeedCommentComposer from "@/app/components/feed/FeedCommentComposer"
+import CommentTradeAttachPicker from "@/app/components/comments/CommentTradeAttachPicker"
+import { canPostCommentWithAttachment } from "@/lib/commentSharedTrade"
 import ConfirmModal from "@/app/components/ui/ConfirmModal"
 import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
 import {
@@ -81,6 +84,7 @@ type TradeSocialContextValue = {
   commentSubmitting: boolean
   handleLike: () => Promise<void>
   handleComment: () => Promise<void>
+  submitComment: (sharedTradeId?: string | null) => Promise<void>
   handleRetryComment: (comment: any) => Promise<void>
   handleDeleteComment: (comment: any) => Promise<boolean>
   handleTogglePinComment: (comment: any, pinned: boolean) => Promise<boolean>
@@ -386,11 +390,15 @@ export function TradeSocialProvider({
     likeBusy,
   ])
 
-  const handleComment = useCallback(async () => {
+  const submitComment = useCallback(async (sharedTradeId?: string | null) => {
+    const shared =
+      sharedTradeId != null && String(sharedTradeId).trim() !== ""
+        ? String(sharedTradeId)
+        : null
     if (
       !resolvedId ||
       !currentUserId ||
-      !newComment.trim() ||
+      !canPostCommentWithAttachment(newComment, shared) ||
       commentSubmittingRef.current ||
       commentSubmitting
     ) {
@@ -418,14 +426,17 @@ export function TradeSocialProvider({
     setReplyTarget(null)
 
     try {
+      const insertPayload = {
+        trade_id: resolvedId,
+        user_id: currentUserId,
+        content: text,
+        ...(parentCommentId ? { parent_comment_id: parentCommentId } : {}),
+        ...(shared ? { shared_trade_id: shared } : {}),
+      }
       const { data, error } = await supabase
         .from("trade_comments")
-        .insert({
-          trade_id: resolvedId,
-          user_id: currentUserId,
-          content: text,
-          ...(parentCommentId ? { parent_comment_id: parentCommentId } : {}),
-        })
+        // Optional shared_trade_id column — not on generated Insert until schema migration ships.
+        .insert(insertPayload as never)
         .select("*, profiles(username, avatar_url)")
         .single()
 
@@ -472,6 +483,8 @@ export function TradeSocialProvider({
     tradeOwnerUserId,
     suppressNotifications,
   ])
+
+  const handleComment = useCallback(() => submitComment(null), [submitComment])
 
   const handleRetryComment = useCallback(
     async (comment: any) => {
@@ -645,6 +658,7 @@ export function TradeSocialProvider({
       commentSubmitting,
       handleLike,
       handleComment,
+      submitComment,
       handleRetryComment,
       handleDeleteComment,
       handleTogglePinComment,
@@ -667,6 +681,7 @@ export function TradeSocialProvider({
     commentSubmitting,
     handleLike,
     handleComment,
+    submitComment,
     handleRetryComment,
     handleDeleteComment,
     handleTogglePinComment,
@@ -868,6 +883,7 @@ export function TradeSocialCommentsSection({
     replyTarget,
     setReplyTarget,
     handleComment,
+    submitComment,
     handleRetryComment,
     handleDeleteComment,
     handleTogglePinComment,
@@ -887,6 +903,17 @@ export function TradeSocialCommentsSection({
   const sectionRef = useRef<HTMLDivElement>(null)
   const [pendingDelete, setPendingDelete] = useState<any>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [pendingSharedTrade, setPendingSharedTrade] = useState<{
+    id: string
+    ticker?: string
+    direction?: string
+    is_public?: boolean | null
+  } | null>(null)
+  const [showTradePicker, setShowTradePicker] = useState(false)
+  const tradeSubmitContext = useMemo(
+    () => ({ tradeId, feedKind: "trade" as const }),
+    [tradeId]
+  )
 
   useEffect(() => {
     if (!scrollToCommentsOnMount || !commentsExpanded) return
@@ -953,6 +980,8 @@ export function TradeSocialCommentsSection({
   const commentList = (
     <FeedCommentList
       comments={comments}
+      previewTopLevelLimit={scrollContainerRef ? 5 : undefined}
+      feedV2={Boolean(scrollContainerRef)}
       currentUserId={currentUserId}
       contentOwnerUserId={tradeOwnerUserId}
       replyAvatarClassName="h-6 w-6 shrink-0 rounded-full object-cover"
@@ -983,77 +1012,143 @@ export function TradeSocialCommentsSection({
     />
   )
 
-  const composer = currentUserId ? (
-        <div
-          className="mt-2 flex flex-col gap-2"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          {replyTarget ? (
-            <ReplyComposerStrip
-              authorName={replyTarget.authorName}
-              preview={replyTarget.preview}
-              onCancel={() =>
-                clearCommentReplyDraft({
-                  setReplyTarget,
-                  setDraft: setNewComment,
-                })
-              }
-            />
-          ) : null}
-          <div className="flex gap-2">
-          <input
-            id={`trade-comment-input-${tradeId}`}
-            type="text"
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            onFocus={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              e.stopPropagation()
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault()
-                void handleComment()
-              }
-            }}
-            placeholder={replyTarget ? "Add to reply…" : "Add a comment…"}
-            className="flex-1 min-w-0 rounded-lg border border-gray-600 bg-[#1e293b] p-2 text-sm text-white placeholder:text-gray-400"
-          />
+  const handleSubmitFromComposer = useCallback(
+    async (_context: unknown) => {
+      const sharedId = pendingSharedTrade?.id ?? null
+      const ok = canPostCommentWithAttachment(newComment, sharedId)
+      if (!ok) return
+      await submitComment(sharedId)
+      setPendingSharedTrade(null)
+    },
+    [newComment, pendingSharedTrade?.id, submitComment]
+  )
 
-          <ActionButton
-            type="button"
-            disabled={!newComment.trim()}
-            syncing={commentSubmitting}
-            syncingLabel="Posting…"
-            onClick={(e) => {
-              e.stopPropagation()
+  const modalComposer =
+    scrollContainerRef && currentUserId ? (
+      <FeedCommentComposer
+        contentId={String(tradeId)}
+        submitContext={tradeSubmitContext}
+        user={{ id: currentUserId }}
+        commentValue={newComment}
+        commentSubmitting={commentSubmitting}
+        replyTarget={replyTarget}
+        onCancelReply={() =>
+          clearCommentReplyDraft({
+            setReplyTarget,
+            setDraft: setNewComment,
+          })
+        }
+        onCommentChange={(_id, value) => setNewComment(value)}
+        onSubmitComment={() => void handleSubmitFromComposer(tradeSubmitContext)}
+        pendingSharedTrade={pendingSharedTrade}
+        onAttachTrade={() => setShowTradePicker(true)}
+        onClearAttachedTrade={() => setPendingSharedTrade(null)}
+        feedV2
+      />
+    ) : null
+
+  const legacyComposer = currentUserId ? (
+    <div
+      className="mt-2 flex flex-col gap-2"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      {replyTarget ? (
+        <ReplyComposerStrip
+          authorName={replyTarget.authorName}
+          preview={replyTarget.preview}
+          onCancel={() =>
+            clearCommentReplyDraft({
+              setReplyTarget,
+              setDraft: setNewComment,
+            })
+          }
+        />
+      ) : null}
+      <div className="flex gap-2">
+        <input
+          id={`trade-comment-input-${tradeId}`}
+          type="text"
+          value={newComment}
+          onChange={(e) => setNewComment(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onFocus={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault()
               void handleComment()
-            }}
-            className="shrink-0 rounded-lg bg-blue-500 px-3 text-sm font-medium text-white disabled:opacity-40"
-          >
-            Post
-          </ActionButton>
-          </div>
-        </div>
-      ) : null
+            }
+          }}
+          placeholder={replyTarget ? "Add to reply…" : "Add a comment…"}
+          className="tt-feed-v2-comment-input flex-1 min-w-0 rounded-lg border p-2 text-sm"
+        />
+
+        <ActionButton
+          type="button"
+          disabled={!newComment.trim()}
+          syncing={commentSubmitting}
+          syncingLabel="Posting…"
+          onClick={(e) => {
+            e.stopPropagation()
+            void handleComment()
+          }}
+          className="tt-feed-v2-comment-submit shrink-0 rounded-lg px-3 text-sm font-medium disabled:opacity-40"
+        >
+          Post
+        </ActionButton>
+      </div>
+    </div>
+  ) : null
+
+  const composer = scrollContainerRef ? modalComposer : legacyComposer
+
+  const tradePickerModal = scrollContainerRef ? (
+    <CommentTradeAttachPicker
+      open={showTradePicker}
+      userId={currentUserId}
+      onClose={() => setShowTradePicker(false)}
+      onSelect={(trade) => {
+        const id = String(trade.id ?? "")
+        if (!id) return
+        setPendingSharedTrade({
+          id,
+          ticker: trade.ticker != null ? String(trade.ticker) : undefined,
+          direction: trade.direction != null ? String(trade.direction) : undefined,
+          is_public: trade.is_public as boolean | null | undefined,
+        })
+      }}
+    />
+  ) : null
 
   if (scrollContainerRef) {
+  const hasComments = comments.length > 0
+
     return (
       <div
         id={`trade-comments-${tradeId}`}
         ref={sectionRef}
-        className={`flex min-h-0 flex-1 flex-col overflow-hidden ${className}`}
+        className={`tt-mobile-web-keyboard-composer tt-social-detail-comments tt-feed-v2-comments-section flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4 pt-2 ${className}`}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
         <div
           ref={scrollContainerRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className={
+            hasComments
+              ? "tt-social-detail-comments-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              : "shrink-0"
+          }
         >
-          {commentList}
+          {hasComments ? (
+            commentList
+          ) : (
+            <p className="tt-feed-v2-comments-empty text-sm">No comments yet.</p>
+          )}
         </div>
-        {composer ? <div className="shrink-0">{composer}</div> : null}
+        {composer ? <div className="shrink-0 pt-2">{composer}</div> : null}
         {deleteModal}
+        {tradePickerModal}
       </div>
     )
   }

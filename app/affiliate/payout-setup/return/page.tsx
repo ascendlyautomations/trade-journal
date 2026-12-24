@@ -7,7 +7,10 @@ import { syncAffiliateConnectStatus } from "@/lib/affiliateConnectSyncClient"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import { submissionPageShell } from "@/lib/submissionFormStyles"
-import { AUTH_UTILITY_MUTED_TEXT_CLASS } from "@/lib/authenticatedUtilityPageShell"
+import {
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
+  authUtilityPresentationRootProps,
+} from "@/lib/authenticatedUtilityPageShell"
 
 export default function AffiliatePayoutSetupReturnPage() {
   const router = useRouter()
@@ -48,12 +51,11 @@ export default function AffiliatePayoutSetupReturnPage() {
   }, [router, user?.id])
 
   return (
-    <>
-      <div
-        className={`tt-phase4-dark ${submissionPageShell} flex min-h-[50vh] flex-col items-center justify-center text-center`}
-      >
-        <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>{message}</p>
-      </div>
-    </>
+    <div
+      {...authUtilityPresentationRootProps}
+      className={`${submissionPageShell} flex min-h-[50vh] flex-col items-center justify-center text-center max-lg:px-3`}
+    >
+      <p className={`text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>{message}</p>
+    </div>
   )
 }

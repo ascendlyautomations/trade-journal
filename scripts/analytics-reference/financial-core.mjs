@@ -1,7 +1,43 @@
 /**
  * Independent financial reference math from persisted payout + expense exports.
  */
+import { occurrenceDates } from "../../lib/expenseRecurrence.ts"
 import { CALC_REF_TIMESTAMP, parseAsOfEt } from "./core.mjs"
+
+/** Civil date through which recurring benchmark expenses are expanded (matches app `through`). */
+export function referenceExpenseThroughDate() {
+  const ref = CALC_REF_TIMESTAMP.trim()
+  if (/^\d{4}-\d{2}-\d{2}/.test(ref)) return ref.slice(0, 10)
+  const asOf = parseAsOfEt()
+  const y = asOf.getFullYear()
+  const m = String(asOf.getMonth() + 1).padStart(2, "0")
+  const d = String(asOf.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+/** Mirrors `expandPropFirmExpenses` for reference workbooks (recurrence engine unchanged in app). */
+export function expandReferencePropFirmExpenses(exportRows, through = referenceExpenseThroughDate()) {
+  const out = []
+  for (const row of exportRows) {
+    const recurrence =
+      row.recurrence === "weekly" || row.recurrence === "monthly" || row.recurrence === "yearly"
+        ? row.recurrence
+        : null
+    const dates = occurrenceDates(row.date_paid, recurrence, through)
+    if (dates.length <= 1) {
+      out.push({ ...row, date_paid: row.date_paid, expansion_key: row.id })
+      continue
+    }
+    for (const datePaid of dates) {
+      out.push({
+        ...row,
+        date_paid: datePaid,
+        expansion_key: `${row.id}:${datePaid}`,
+      })
+    }
+  }
+  return out
+}
 
 export function moneyToCents(value) {
   if (value == null || value === "") return 0

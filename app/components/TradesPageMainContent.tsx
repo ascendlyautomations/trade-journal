@@ -320,7 +320,7 @@ function TradesPageMainContent({
   return (
     <>
       {isNativeIos ? null : (
-      <div className="hidden md:block w-full mt-2.5 space-y-2.5">
+      <div className="tt-trades-v2-page-toolbar-group hidden md:flex">
         <h1 className="sr-only">Trades</h1>
         <TradeFilterBar
           variant="trades"
@@ -341,14 +341,12 @@ function TradesPageMainContent({
           selectedDate={selectedDate}
           onSelectedDateChange={onSelectedDateChange}
           leading={
-            <div className="flex w-full shrink-0 flex-nowrap items-center justify-center gap-2 md:w-auto">
+            <div className="flex shrink-0 flex-nowrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onResultFilterChange("all")}
                 className={`tt-trades-v2-filter-chip inline-flex h-[34px] items-center whitespace-nowrap rounded-md px-3 text-sm ${
-                  resultFilter === "all"
-                    ? "tt-trades-chip-selected bg-blue-500 hover:bg-blue-600"
-                    : "bg-white/10 hover:bg-white/20"
+                  resultFilter === "all" ? "tt-trades-chip-selected" : ""
                 }`}
               >
                 All
@@ -356,10 +354,9 @@ function TradesPageMainContent({
 
               <div className="flex items-center gap-2">
                 <span
-                  className={`tt-trades-v2-wl-label text-sm font-semibold ${
-                    resultFilter === "wins" ? "text-green-400" : "text-gray-400"
-                  }`}
+                  className="tt-trades-v2-wl-label text-sm font-semibold"
                   data-active={resultFilter === "wins" ? "true" : undefined}
+                  data-tone={resultFilter === "wins" ? "positive" : undefined}
                 >
                   W
                 </span>
@@ -388,15 +385,11 @@ function TradesPageMainContent({
                       )
                     }
                   }}
-                  className={`tt-trades-v2-wl-track relative flex h-[34px] w-28 cursor-pointer items-center rounded-full border px-2 transition
-                    ${resultFilter === "wins" ? "bg-emerald-500" : ""}
-                    ${resultFilter === "losses" ? "bg-red-500" : ""}
-                    ${resultFilter === "all" ? "bg-white/10" : ""}
-                  `}
+                  className="tt-trades-v2-wl-track relative flex h-[34px] w-28 cursor-pointer items-center rounded-full border px-2 transition"
                   data-result={resultFilter}
                 >
                   <div
-                    className={`tt-trades-v2-wl-thumb h-6 w-6 transform rounded-full bg-white shadow-md transition ${
+                    className={`tt-trades-v2-wl-thumb h-6 w-6 transform rounded-full shadow-md transition ${
                       resultFilter === "wins"
                         ? "translate-x-0"
                         : resultFilter === "losses"
@@ -407,10 +400,9 @@ function TradesPageMainContent({
                 </div>
 
                 <span
-                  className={`tt-trades-v2-wl-label text-sm font-semibold ${
-                    resultFilter === "losses" ? "text-red-400" : "text-gray-400"
-                  }`}
+                  className="tt-trades-v2-wl-label text-sm font-semibold"
                   data-active={resultFilter === "losses" ? "true" : undefined}
+                  data-tone={resultFilter === "losses" ? "negative" : undefined}
                 >
                   L
                 </span>
@@ -418,19 +410,7 @@ function TradesPageMainContent({
             </div>
           }
           trailing={
-            <div className="flex items-center gap-2 w-full md:w-auto md:justify-center">
-              <button
-                type="button"
-                onClick={onTogglePublicOnly}
-                className={`order-1 flex-[0.8] h-10 px-2 rounded text-sm font-medium transition flex items-center justify-center md:order-1 md:h-[34px] md:flex-none md:rounded-xl md:px-4 md:py-0
-                  ${
-                    showPublicOnly
-                      ? "tt-trades-chip-selected bg-blue-500 text-white"
-                      : "bg-white/10 text-gray-300 hover:bg-white/20"
-                  }`}
-              >
-                Public
-              </button>
+            <div className="tt-trades-v2-primary-toolbar__actions">
               <PerformanceShareButton
                 variant="v2"
                 onClick={onOpenPerformanceShare}
@@ -441,12 +421,16 @@ function TradesPageMainContent({
                     : undefined
                 }
               />
+              <button
+                type="button"
+                onClick={onTogglePublicOnly}
+                className={`tt-trades-v2-filter-chip inline-flex h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 text-sm font-medium transition ${
+                  showPublicOnly ? "tt-trades-chip-selected" : ""
+                }`}
+              >
+                Public
+              </button>
             </div>
-          }
-          trailingEnd={
-            onOpenTrade ? (
-              <TradesPageLayoutToggle value={layoutView} onChange={setLayoutView} />
-            ) : undefined
           }
         />
         <div className="tt-trades-v2-secondary-toolbar hidden md:flex">
@@ -478,11 +462,16 @@ function TradesPageMainContent({
           <button
             type="button"
             onClick={() => setDesktopFiltersOpen(true)}
-            className="tt-v2-btn-secondary tt-trades-v2-more-filters-btn inline-flex items-center gap-1.5 px-3 text-sm"
+            className="tt-v2-btn-secondary tt-trades-v2-more-filters-btn inline-flex h-[var(--tt-control-height)] items-center gap-1.5 px-3 text-sm"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             More filters
           </button>
+          {onOpenTrade ? (
+            <div className="tt-trades-v2-secondary-toolbar__layout">
+              <TradesPageLayoutToggle value={layoutView} onChange={setLayoutView} />
+            </div>
+          ) : null}
         </div>
         <TradesDesktopFiltersDialog
           open={desktopFiltersOpen}
@@ -553,7 +542,7 @@ function TradesPageMainContent({
           <div
             aria-busy="true"
             aria-label="Loading trade statistics"
-            className="hidden md:grid mt-2.5 w-full grid-cols-2 md:grid-cols-4 gap-2"
+            className="tt-trades-v2-page-section tt-trades-v2-kpi-grid hidden md:grid"
           >
             {Array.from({ length: 4 }).map((_, i) => (
               <SkeletonStatsCard key={i} />
@@ -561,14 +550,18 @@ function TradesPageMainContent({
           </div>
           )}
           {showPhotosLayout ? (
-            <div className="hidden md:block mt-2.5 w-full">
+            <div className="tt-trades-v2-page-section hidden md:block w-full">
               <TradesPagePhotosGridSkeleton />
             </div>
           ) : (
             <div
               aria-busy="true"
               aria-label="Loading trades"
-              className={isNativeIos ? "mt-2" : "hidden md:block mt-2.5"}
+              className={
+                isNativeIos
+                  ? "tt-trades-v2-page-section"
+                  : "tt-trades-v2-page-section hidden md:block"
+              }
             >
               <TradesPageMasonryGrid items={masonrySkeletonItems} />
             </div>
@@ -577,7 +570,7 @@ function TradesPageMainContent({
       ) : (
         <>
           {isNativeIos ? null : (
-          <div className="hidden md:grid mt-2.5 w-full grid-cols-2 md:grid-cols-4 gap-2">
+          <div className="tt-trades-v2-page-section tt-trades-v2-kpi-grid hidden md:grid">
             <Stat
               title="Trades"
               value={tradeStats.totalTrades.toLocaleString(undefined, {
@@ -595,7 +588,7 @@ function TradesPageMainContent({
           )}
 
           {showPhotosLayout ? (
-            <div className="hidden md:block mt-2.5 w-full">
+            <div className="tt-trades-v2-page-section hidden md:block w-full">
               {visibleTradesLength === 0 ? (
                 <div className="tt-trades-v2-empty-state-wrap">{tradesListEmptyState}</div>
               ) : allPhotoGridEntries.length === 0 ? (
@@ -617,14 +610,18 @@ function TradesPageMainContent({
           ) : (
             <TradesPageMasonryGrid
               items={masonryTradeItems}
-              className={isNativeIos ? "mt-2" : "hidden md:block mt-2.5"}
+              className={
+                isNativeIos
+                  ? "tt-trades-v2-page-section"
+                  : "tt-trades-v2-page-section hidden md:block"
+              }
               emptyState={tradesListEmptyState}
             />
           )}
 
           {showPhotosLayout ? (
             photosVisibleCount < allPhotoGridEntries.length ? (
-              <div className="mt-2.5 hidden justify-center md:flex">
+              <div className="tt-trades-v2-page-section hidden justify-center md:flex">
                 <button
                   type="button"
                   onClick={handleLoadMorePhotos}
@@ -635,7 +632,9 @@ function TradesPageMainContent({
               </div>
             ) : null
           ) : visibleCount < visibleTradesLength ? (
-            <div className={`mt-2.5 flex justify-center ${isNativeIos ? "" : "hidden md:flex"}`}>
+            <div
+              className={`tt-trades-v2-page-section flex justify-center ${isNativeIos ? "" : "hidden md:flex"}`}
+            >
               <button
                 type="button"
                 onClick={onLoadMore}

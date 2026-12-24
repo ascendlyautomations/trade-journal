@@ -86,11 +86,11 @@ export default function BacktestLabStrategyComparisonChart({
   const showEmpty = strategyRows.length === 0
 
   return (
-    <section className="mb-6">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-white">Strategy comparison</h2>
-          <p className="text-sm text-gray-400">
+    <section className="tt-backtest-v2-stack min-w-0">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="tt-backtest-v2-section-head">
+          <h2 className="tt-backtest-v2-page-heading">Strategy comparison</h2>
+          <p className="tt-backtest-v2-page-lede">
             Top strategies by net P&L in your current filters (strategy filter not applied).
           </p>
         </div>
@@ -103,20 +103,20 @@ export default function BacktestLabStrategyComparisonChart({
         />
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-md md:p-4">
+      <div className="tt-backtest-v2-card p-3 md:p-4">
         {showEmpty ? (
           <DashboardWidgetEmptyState
             variant="no-trades"
             showImportCsv={false}
-            className="py-8"
+            className="py-6"
           />
         ) : chartData.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-400">
+          <p className="tt-backtest-v2-muted py-6 text-center text-sm">
             Not enough data to chart this metric for the selected strategies.
           </p>
         ) : (
-          <ChartWhenSized height={280} className="w-full">
-            <ResponsiveContainer width="100%" height={280}>
+          <ChartWhenSized height={240} className="w-full">
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart
                 data={chartData}
                 margin={{ top: 8, right: 12, left: 4, bottom: 48 }}

@@ -21,6 +21,7 @@ type CacheEntry = {
   loading: boolean
   tradeFingerprint: string
   preferenceFingerprint: string
+  scopeFingerprint: string
 }
 
 const reportsByUser = new Map<string, CacheEntry>()
@@ -110,12 +111,17 @@ export function getNewTradingReportBadge(
 export function ensureTradingReportsLoaded(
   trades: any[],
   userId: string | null | undefined,
-  options: { force?: boolean; preferences?: PreferenceRuleContext | null } = {}
+  options: {
+    force?: boolean
+    preferences?: PreferenceRuleContext | null
+    scopeFingerprint?: string
+  } = {}
 ): TradingReportsSnapshot | null {
   if (!userId) return null
 
   const fingerprint = tradeFingerprint(trades)
   const prefFingerprint = preferenceFingerprint(options.preferences)
+  const scopeFingerprint = options.scopeFingerprint ?? "all|all|"
   const existing = reportsByUser.get(userId)
 
   if (
@@ -125,6 +131,7 @@ export function ensureTradingReportsLoaded(
     !existing.loading &&
     existing.tradeFingerprint === fingerprint &&
     existing.preferenceFingerprint === prefFingerprint &&
+    existing.scopeFingerprint === scopeFingerprint &&
     existing.data
   ) {
     return existing.data
@@ -142,6 +149,7 @@ export function ensureTradingReportsLoaded(
     loading: false,
     tradeFingerprint: fingerprint,
     preferenceFingerprint: prefFingerprint,
+    scopeFingerprint,
   })
   notify()
 
@@ -161,6 +169,7 @@ export function primeTradingReportsFromTrades(userId: string, trades: any[]) {
     loading: false,
     tradeFingerprint: tradeFingerprint(trades),
     preferenceFingerprint: "noprefs",
+    scopeFingerprint: "all|all|",
   })
   notify()
 }

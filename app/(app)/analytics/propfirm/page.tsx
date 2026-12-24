@@ -73,6 +73,7 @@ import PropFirmDesktopView, {
   PropFirmDesktopSkeleton,
   type PropFirmDesktopModel,
 } from "@/app/components/propfirm/PropFirmDesktopView"
+import PropFirmDailyPerformanceList from "@/app/components/propfirm/PropFirmDailyPerformanceList"
 import PropFirmEquityCurveCard from "@/app/components/propfirm/PropFirmEquityCurveCard"
 import PropFirmPortfolioView, {
   PROP_FIRM_DAILY_PERFORMANCE_HELP,
@@ -883,6 +884,16 @@ export default function PropFirmPage() {
       return
     }
     if (!selectedAccount) return
+    if (
+      isEvalAccountSelected &&
+      cycleProgress.isFailed &&
+      typeof window !== "undefined" &&
+      !window.confirm(
+        "This evaluation is marked failed based on drawdown rules. Pass evaluation anyway?"
+      )
+    ) {
+      return
+    }
     setPendingPropFirmPayout(null)
     setEvalContinuanceAccount(selectedAccount)
     setActiveMilestoneKind("passed_eval")
@@ -1241,6 +1252,11 @@ export default function PropFirmPage() {
           isFunded: isFundedAccountSelected,
           payoutReady: fundedDisplayStatus === "PAYOUT_READY",
           payoutFailed: fundedDisplayStatus === "FAILED",
+          cycleFailed: cycleProgress.isFailed,
+          balanceScopeNote:
+            isFundedAccountSelected && !activePayoutCycle
+              ? "No open payout cycle — balance and cycle P&L follow lifetime trade simulation from account size."
+              : null,
           payoutCount: payoutSummary.count,
           payoutTotalLabel: formatPropfirmUsd(payoutSummary.totalAmount),
           payoutHistory: completedPayoutHistory.map((payout) => ({
@@ -1248,7 +1264,7 @@ export default function PropFirmPage() {
             dateLabel: formatPayoutHistoryDate(payout.ended_at),
             amountLabel: formatPropfirmUsd(payout.payout_amount ?? 0),
           })),
-          dailyRows: lifetimeDailyRows,
+          dailyRows: displayDailyRows,
           warnings: desktopWarnings,
         }
       : null
@@ -1382,7 +1398,7 @@ export default function PropFirmPage() {
   )
 
   const renderDailyPerformanceCard = () => (
-    <section className="tt-propfirm-v2-card flex min-h-0 flex-col p-4 lg:min-h-[16rem]">
+    <section className="tt-propfirm-v2-card flex min-h-0 flex-col p-4">
       <PropFirmSectionHeading
         title="Daily performance"
         help={PROP_FIRM_DAILY_PERFORMANCE_HELP}
@@ -1393,40 +1409,24 @@ export default function PropFirmPage() {
         }
         className="mb-2"
       />
-      <div className="min-h-0 flex-1 space-y-0 overflow-y-auto text-sm max-h-64 lg:max-h-none">
-        {displayDailyRows.length > 0 ? (
-          displayDailyRows.map(([date, pnl]) => (
-            <div
-              key={date}
-              className="flex items-center justify-between gap-3 border-b border-[var(--tt-border)] py-2 last:border-0"
-            >
-              <span className="text-[var(--tt-text-muted)]">{date}</span>
-              <SignedFinancialText
-                value={pnl}
-                format={(amount) =>
-                  formatPnlCurrency(amount, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })
-                }
-                className="font-semibold tabular-nums"
-              />
-            </div>
-          ))
-        ) : tradesLoadError ? (
-          <p className="py-6 text-center text-sm text-[var(--tt-negative)]" role="alert">
-            {tradesLoadError}
-          </p>
-        ) : (
-          <p className="py-6 text-center text-sm text-[var(--tt-text-muted)]">
-            {loadingTrades
-              ? "Loading trades…"
-              : lifetimeDailyRows.length > 0
-                ? "No trading days in this date range."
-                : "No daily performance yet."}
-          </p>
-        )}
-      </div>
+      <PropFirmDailyPerformanceList
+        rows={displayDailyRows}
+        empty={
+          tradesLoadError ? (
+            <p className="py-6 text-center text-sm text-[var(--tt-negative)]" role="alert">
+              {tradesLoadError}
+            </p>
+          ) : (
+            <p className="py-6 text-center text-sm text-[var(--tt-text-muted)]">
+              {loadingTrades
+                ? "Loading trades…"
+                : lifetimeDailyRows.length > 0
+                  ? "No trading days in this date range."
+                  : "No daily performance yet."}
+            </p>
+          )
+        }
+      />
     </section>
   )
 
@@ -1543,16 +1543,16 @@ export default function PropFirmPage() {
 
         {loadingTrades ? (
           <>
-            <div className="md:hidden">
+            <div className="lg:hidden">
               <SkeletonAnalyticsPage />
             </div>
-            <div className="hidden md:block tt-propfirm-desktop">
+            <div className="hidden lg:block tt-propfirm-desktop">
               <PropFirmDesktopSkeleton />
             </div>
           </>
         ) : (
           <>
-            <div className="md:hidden">
+            <div className="lg:hidden">
               <MobileWebPropFirmSurface
                 model={desktopModel}
                 selector={null}
@@ -1568,7 +1568,7 @@ export default function PropFirmPage() {
                 empty={renderPropFirmEmpty()}
               />
             </div>
-            <div className="hidden md:block min-w-0">
+            <div className="hidden lg:block min-w-0">
               {desktopModel ? (
                 <PropFirmDesktopView
                   model={desktopModel}

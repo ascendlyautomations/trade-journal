@@ -420,7 +420,7 @@ export default function DmStyleComposer({
               aria-label="Send message"
               onClick={onSend}
               disabled={sendDisabled || !canSendText}
-              className="tt-messages-v2-composer-send flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] bg-[color:var(--tt-accent)] text-[color:var(--tt-on-accent)] transition hover:bg-[color:var(--tt-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+              className="tt-messages-v2-composer-send flex h-9 w-9 max-lg:min-h-11 max-lg:min-w-11 max-lg:h-11 max-lg:w-11 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] bg-[color:var(--tt-accent)] text-[color:var(--tt-on-accent)] transition hover:bg-[color:var(--tt-accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <SendHorizontal className="h-4 w-4" aria-hidden />
             </button>

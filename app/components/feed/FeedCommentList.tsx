@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useMemo } from "react"
+import { memo, useMemo, useState } from "react"
 import { buildCommentThreads } from "@/lib/commentThreads"
 import { buildCommentUsernameMap } from "@/lib/commentReplyUx"
 import CommentReplyThread from "@/app/components/comments/CommentReplyThread"
@@ -21,6 +21,8 @@ type FeedCommentListProps = {
   onRetryComment?: (comment: any) => void
   deleteMenuClassName?: string
   feedV2?: boolean
+  /** When set, only this many top-level comments show until expanded. */
+  previewTopLevelLimit?: number
 }
 
 function FeedCommentList({
@@ -37,11 +39,27 @@ function FeedCommentList({
   onRetryComment,
   deleteMenuClassName,
   feedV2 = false,
+  previewTopLevelLimit,
 }: FeedCommentListProps) {
+  const [showAllTopLevel, setShowAllTopLevel] = useState(false)
   const { topLevel, repliesByRootId } = useMemo(
     () => buildCommentThreads(comments),
     [comments]
   )
+  const visibleTopLevel = useMemo(() => {
+    if (
+      previewTopLevelLimit == null ||
+      showAllTopLevel ||
+      topLevel.length <= previewTopLevelLimit
+    ) {
+      return topLevel
+    }
+    return topLevel.slice(0, previewTopLevelLimit)
+  }, [previewTopLevelLimit, showAllTopLevel, topLevel])
+  const hiddenTopLevelCount =
+    previewTopLevelLimit != null && !showAllTopLevel && topLevel.length > previewTopLevelLimit
+      ? topLevel.length - previewTopLevelLimit
+      : 0
   const mentionUserIdsByUsername = useMemo(
     () => buildCommentUsernameMap(comments),
     [comments]
@@ -49,7 +67,7 @@ function FeedCommentList({
 
   return (
     <div className={feedV2 ? "tt-feed-v2-comment-list space-y-2" : "space-y-2"}>
-      {topLevel.map((comment) => {
+      {visibleTopLevel.map((comment) => {
         const rootId = String(comment.id)
         const replies = repliesByRootId.get(rootId) ?? []
 
@@ -88,6 +106,19 @@ function FeedCommentList({
           </div>
         )
       })}
+      {hiddenTopLevelCount > 0 ? (
+        <button
+          type="button"
+          onClick={() => setShowAllTopLevel(true)}
+          className={
+            feedV2
+              ? "tt-feed-v2-comments-show-more w-full py-1.5 text-left text-sm font-medium text-[color:var(--tt-accent)]"
+              : "w-full py-1.5 text-left text-sm font-medium text-blue-400"
+          }
+        >
+          {`Show more comments (${hiddenTopLevelCount})`}
+        </button>
+      ) : null}
     </div>
   )
 }

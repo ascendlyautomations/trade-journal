@@ -44,6 +44,11 @@ import {
   yearlyReportParam,
 } from "@/lib/tradingReports/tradingYearlyReportPeriods"
 import type { TradingReportPeriodKey } from "@/lib/tradingReports/tradingReportTypes"
+import {
+  filterTradesForDashboardTradingReports,
+  type DashboardTradingReportScope,
+} from "@/lib/dashboardTradingReportScope"
+import { useDashboardReportJournalReady } from "@/lib/useDashboardReportJournalReady"
 
 const VALID_PERIOD_KEYS = new Set<TradingReportPeriodKey>([
   "weekly_this",
@@ -86,6 +91,8 @@ function parseReportSearch(value: string | null): {
 type TradingReportsSectionProps = {
   userId: string | null | undefined
   trades: any[]
+  reportScope?: DashboardTradingReportScope
+  requiresFullReportJournal?: boolean
 }
 
 export type TradingReportsSectionHandle = {
@@ -97,7 +104,10 @@ export type TradingReportsSectionHandle = {
 const TradingReportsSection = forwardRef<
   TradingReportsSectionHandle,
   TradingReportsSectionProps
->(function TradingReportsSection({ userId, trades }, ref) {
+>(function TradingReportsSection(
+  { userId, trades, reportScope, requiresFullReportJournal = false },
+  ref
+) {
   const { profile } = useUserProfile()
   const {
     restrictsPremiumFeatures,
@@ -110,16 +120,25 @@ const TradingReportsSection = forwardRef<
   const dashboardPreviewActive = useTraxsProPreviewActive("dashboard")
   const catalogRestricted =
     restrictsPremiumFeatures && !reportsPreviewActive && !dashboardPreviewActive
-  const journalTrades =
-    reportsPreviewActive || dashboardPreviewActive
-      ? [...traxsProPreviewJournalTrades()]
-      : trades
+  const journalTrades = useMemo(() => {
+    const base =
+      reportsPreviewActive || dashboardPreviewActive
+        ? [...traxsProPreviewJournalTrades()]
+        : trades
+    return reportScope
+      ? filterTradesForDashboardTradingReports(base, reportScope)
+      : base
+  }, [dashboardPreviewActive, reportScope, reportsPreviewActive, trades])
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
+  const { ready: reportJournalReady, waitingForHistory } =
+    useDashboardReportJournalReady(userId, requiresFullReportJournal)
+
   const { snapshot, loading, newBadge, getReport, markSeen } = useTradingReports(
-    catalogRestricted ? null : userId,
-    journalTrades
+    catalogRestricted || !reportJournalReady ? null : userId,
+    journalTrades,
+    reportScope
   )
 
   const [open, setOpen] = useState(false)
@@ -325,8 +344,8 @@ const TradingReportsSection = forwardRef<
         ) : (
           <TradingReportsDashboardCard
             onOpen={openDefaultReport}
-            loading={loading && !snapshot}
-            newBadge={newBadge}
+            loading={waitingForHistory || (loading && !snapshot)}
+            newBadge={waitingForHistory ? null : newBadge}
           />
         )}
       </div>

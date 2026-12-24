@@ -56,14 +56,28 @@
   width: 100%;
   min-width: 0;
   align-items: stretch;
-  gap: 1rem;
+  gap: 0.75rem;
   grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  [data-tt-profile-v2] .tt-profile-v2-posts-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
 }
 
 @media (min-width: 1024px) {
   [data-tt-profile-v2] .tt-profile-v2-posts-gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+[data-tt-profile-v2] .tt-profile-v2-posts-gallery > div {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
 }
 
 /* Neutralize legacy square media on V2 trades (IMP-14A-F008) */
@@ -363,17 +377,36 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-reel-tile {
 
 [data-tt-profile-v2] .tt-profile-v2-reel-footer {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 0.25rem;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.625rem 0.625rem;
+  min-height: 0;
+  padding: 0.5rem 0.625rem 0.35rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-clips-gallery > div {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-reel-engagement {
+  border-top: 1px solid var(--tt-border-subtle);
+  padding: 0.25rem 0.5rem 0.35rem;
 }
 
 /* —— Post gallery shell (applied via class on ProfilePostCard root) —— */
 
 [data-tt-profile-v2] .tt-profile-v2-post-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--tt-radius-lg);
   border-color: var(--tt-border);
   background-color: var(--tt-surface);
   box-shadow: var(--tt-shadow-card);
@@ -389,27 +422,36 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-post-card {
 }
 
 [data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-v2-post-text-body {
+  flex: 1 1 auto;
   padding: 0.75rem 0.875rem;
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--tt-text);
-  max-width: 42rem;
+  max-width: none;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-post-card--no-media .tt-profile-v2-post-text-body {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 [data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-post-media {
+  position: relative;
   flex-shrink: 0;
   aspect-ratio: 4 / 3;
-  max-height: 14rem;
+  max-height: 12.5rem;
   width: 100%;
   overflow: hidden;
+  border-bottom: 1px solid var(--tt-border-subtle);
   background-color: var(--tt-surface-nested);
 }
 
 [data-tt-profile-v2] .tt-profile-v2-post-card .tt-profile-post-media .tt-content-media-preview {
+  display: block;
   position: relative;
   width: 100%;
   height: 100%;
-  max-height: 14rem;
+  max-height: 12.5rem;
   object-fit: cover;
 }
 
@@ -482,7 +524,7 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-post-card {
   text-align: center;
   font-size: 0.875rem;
   color: var(--tt-text-muted);
-  padding: 2.5rem 1rem;
+  padding: 1.5rem 1rem;
 }
 
 [data-tt-profile-v2] .tt-profile-v2-tab-empty-state {
@@ -493,6 +535,7 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-post-card {
   background-color: var(--tt-surface);
   box-shadow: var(--tt-shadow-card);
   color: var(--tt-text);
+  padding: 1.5rem 1rem;
 }
 
 [data-tt-profile-v2] .tt-profile-v2-tab-empty-state h3 {

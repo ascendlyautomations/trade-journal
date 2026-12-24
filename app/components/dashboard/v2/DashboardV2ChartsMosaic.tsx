@@ -44,6 +44,7 @@ export default function DashboardV2ChartsMosaic({
         symbolPerformanceRows={symbolPerformanceRows}
         hasAnyTrades={hasAnyTrades}
         presentation="chartsOnly"
+        includeTradingBehavior={false}
       />
     </section>
   )

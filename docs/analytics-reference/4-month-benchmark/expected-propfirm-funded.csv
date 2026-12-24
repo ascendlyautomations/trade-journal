@@ -1,0 +1,3 @@
+accountId,accountName,startingBalance,maxDrawdown,payoutsTotal,lifetimePnl,displayCurrentBalance,cyclePnl,drawdownRoom,drawdownFloor,trailingBreached,cycleFailed,tradeCount
+991b74cd-3c9e-438a-af3a-6942ea14ad71,Apex 150K Funded,150000,5000,6440,3403.64,151513.64,4391.54,1513.64,150000,true,true,100
+33abba54-04ed-420e-ac22-49a1c6fe342f,Apex 50K Funded,50000,2500,6430,13884.42,62209.42,0,12209.42,50000,false,false,120

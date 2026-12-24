@@ -22,6 +22,16 @@ import { supabase } from "@/lib/supabaseClient"
 import { formatRithmicConnectionStatusLabel } from "@/lib/integrations/rithmic/rithmicConnectionStatusLabel"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  SETTINGS_V2_BTN_PRIMARY,
+  SETTINGS_V2_BTN_SECONDARY,
+  SETTINGS_V2_EMPTY,
+  SETTINGS_V2_ERROR,
+  SETTINGS_V2_GROUP_DESC,
+  SETTINGS_V2_INPUT,
+  SETTINGS_V2_LABEL,
+  SETTINGS_V2_STATUS_POSITIVE,
+} from "@/app/components/settings/settingsV2Chrome"
 
 type RithmicConnection = {
   id: string
@@ -56,10 +66,12 @@ function formatLastSynced(iso: string | null | undefined): string {
 export default function RithmicBrokerAccountsPanel({
   userId,
   embedded = false,
+  settingsV2 = false,
   connectionsRevision = 0,
 }: {
   userId: string | undefined
   embedded?: boolean
+  settingsV2?: boolean
   /** Bumps when connections change (connect / disconnect / reconnect). */
   connectionsRevision?: number
 }) {
@@ -404,14 +416,51 @@ export default function RithmicBrokerAccountsPanel({
     return null
   }
 
-  const wrapperClass = embedded
-    ? "space-y-4 border-t border-white/10 pt-6"
-    : "mt-6 space-y-4 border-t border-white/10 pt-6"
+  const wrapperClass = settingsV2
+    ? "space-y-4 border-t border-[color:var(--tt-border)] pt-4"
+    : embedded
+      ? "space-y-4 border-t border-white/10 pt-6"
+      : "mt-6 space-y-4 border-t border-white/10 pt-6"
+
+  const refreshBtnClass = settingsV2
+    ? `${SETTINGS_V2_BTN_SECONDARY} mt-3 px-2.5 py-1.5 text-xs`
+    : `tt-broker-btn-neutral mt-3 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white`
+  const importBtnClass = settingsV2
+    ? `${SETTINGS_V2_BTN_PRIMARY} px-2.5 py-1.5 text-xs`
+    : "tt-broker-btn-import rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+  const manageBtnClass = settingsV2
+    ? `${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`
+    : "tt-broker-btn-manage rounded-lg border border-blue-400/40 bg-blue-500/10 px-3 py-2 text-xs text-blue-200"
+  const linkedBlockClass = settingsV2
+    ? "tt-settings-v2-broker-login-card"
+    : "tt-broker-linked-block rounded-xl border border-white/10 bg-black/20 p-4"
+  const accountRowClass = settingsV2
+    ? "tt-settings-v2-broker-account-row"
+    : "tt-broker-account-row flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5"
+  const fieldInputClass = settingsV2
+    ? `${SETTINGS_V2_INPUT} mt-1 w-full text-sm`
+    : "mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white"
+  const fieldLabelClass = settingsV2 ? SETTINGS_V2_LABEL : "text-xs text-gray-400"
+  const cancelBtnClass = settingsV2
+    ? `${SETTINGS_V2_BTN_SECONDARY} px-3 py-2 text-sm`
+    : "rounded-lg px-3 py-2 text-sm text-gray-400"
+  const importSubmitClass = settingsV2
+    ? `${SETTINGS_V2_BTN_PRIMARY} w-auto px-4 py-2 text-sm`
+    : "tt-broker-btn-primary rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+  const passwordPanelClass = settingsV2
+    ? "tt-settings-v2-broker-login-card border border-[color:color-mix(in_srgb,var(--tt-negative)_30%,var(--tt-border))]"
+    : "tt-broker-form-panel rounded-xl border border-amber-400/30 bg-amber-950/20 p-4"
 
   return (
     <div className={wrapperClass}>
       {embedded ? (
-        <h3 className="text-sm font-semibold text-white">Linked accounts &amp; import</h3>
+        <h3
+          className={
+            settingsV2 ? "tt-settings-v2-list-row-title text-sm" : "text-sm font-semibold text-white"
+          }
+        >
+          Linked accounts &amp; import
+        </h3>
       ) : (
         <div>
           <h3 className="text-base font-semibold text-white">Linked accounts &amp; import</h3>
@@ -421,23 +470,39 @@ export default function RithmicBrokerAccountsPanel({
         </div>
       )}
 
-      {error ? <p className="text-sm text-red-300">{error}</p> : null}
-      {syncFeedback ? <p className="text-sm text-emerald-200/90">{syncFeedback}</p> : null}
+      {settingsV2 ? (
+        <p className={SETTINGS_V2_GROUP_DESC}>
+          Link Rithmic accounts to TradeTraxs, then import new trades when you need them.
+        </p>
+      ) : null}
+
+      {error ? (
+        <p className={settingsV2 ? SETTINGS_V2_ERROR : "text-sm text-red-300"}>{error}</p>
+      ) : null}
+      {syncFeedback ? (
+        <p className={settingsV2 ? SETTINGS_V2_STATUS_POSITIVE : "text-sm text-emerald-200/90"}>
+          {syncFeedback}
+        </p>
+      ) : null}
 
       {importPasswordPrompt ? (
-        <div className="tt-broker-form-panel rounded-xl border border-amber-400/30 bg-amber-950/20 p-4">
-          <h4 className="text-sm font-medium text-white">
+        <div className={passwordPanelClass}>
+          <h4
+            className={
+              settingsV2 ? "tt-settings-v2-list-row-title" : "text-sm font-medium text-white"
+            }
+          >
             Enter Rithmic password to import
           </h4>
-          <p className="mt-1 text-xs text-white/60">
+          <p className={settingsV2 ? `${SETTINGS_V2_GROUP_DESC} mt-1` : "mt-1 text-xs text-white/60"}>
             Password is sent once over HTTPS for this import and is not stored.
           </p>
           <label className="mt-3 block">
-            <span className="text-xs text-gray-400">Rithmic password</span>
+            <span className={fieldLabelClass}>Rithmic password</span>
             <input
               type="password"
               autoComplete="current-password"
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white"
+              className={fieldInputClass}
               value={importPassword}
               onChange={(e) => setImportPassword(e.target.value)}
             />
@@ -445,7 +510,7 @@ export default function RithmicBrokerAccountsPanel({
           <div className="mt-3 flex justify-end gap-2">
             <button
               type="button"
-              className="rounded-lg px-3 py-2 text-sm text-gray-400"
+              className={cancelBtnClass}
               onClick={() => {
                 setImportPasswordPrompt(null)
                 setImportPassword("")
@@ -455,7 +520,7 @@ export default function RithmicBrokerAccountsPanel({
             </button>
             <ActionButton
               type="button"
-              className="tt-broker-btn-primary rounded-lg bg-blue-600 px-4 py-2 text-sm text-white"
+              className={importSubmitClass}
               disabled={
                 !importPassword ||
                 syncingMappingId === importPasswordPrompt.account.id
@@ -483,7 +548,7 @@ export default function RithmicBrokerAccountsPanel({
         return (
           <div
             key={connection.id}
-            className="tt-broker-linked-block rounded-xl border border-white/10 bg-black/20 p-4"
+            className={linkedBlockClass}
           >
             {!embedded ? (
               <>
@@ -495,7 +560,7 @@ export default function RithmicBrokerAccountsPanel({
             ) : null}
             <ActionButton
               type="button"
-              className={`tt-broker-btn-neutral rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white ${embedded ? "mt-3" : "mt-3"}`}
+              className={refreshBtnClass}
               disabled={busy}
               onClick={() => {
                 void loadConnectionAccounts(connection.id)
@@ -505,9 +570,11 @@ export default function RithmicBrokerAccountsPanel({
             </ActionButton>
 
             {!payload ? (
-              <p className="mt-3 text-sm text-gray-400">Loading accounts…</p>
+              <p className={settingsV2 ? SETTINGS_V2_EMPTY : "mt-3 text-sm text-gray-400"}>
+                Loading accounts…
+              </p>
             ) : brokerAccounts.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-400">
+              <p className={settingsV2 ? SETTINGS_V2_EMPTY : "mt-3 text-sm text-gray-400"}>
                 {connection.status === "reconnect_required"
                   ? "Reconnect Rithmic to refresh broker accounts, or use Refresh accounts after reconnecting."
                   : "No broker accounts found yet. Connect Rithmic, then refresh."}
@@ -521,28 +588,56 @@ export default function RithmicBrokerAccountsPanel({
                   return (
                     <li
                       key={row.id}
-                      className="tt-broker-account-row flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5"
+                      className={accountRowClass}
                     >
-                      <div>
-                        <p className="text-sm text-white">{label}</p>
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={
+                            settingsV2 ? "tt-settings-v2-list-row-title" : "text-sm text-white"
+                          }
+                        >
+                          {label}
+                        </p>
                         {linked ? (
                           <>
-                            <p className="text-xs text-emerald-300">
+                            <p
+                              className={
+                                settingsV2
+                                  ? "tt-settings-v2-list-row-sub"
+                                  : "text-xs text-emerald-300"
+                              }
+                            >
                               Rithmic → {row.tradetraxsAccountName ?? "Trading account"}
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p
+                              className={
+                                settingsV2 ? "tt-settings-v2-list-row-sub" : "text-xs text-gray-500"
+                              }
+                            >
                               {formatLastSynced(row.lastSyncSuccessAt)}
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs text-gray-400">Not linked</p>
+                          <p
+                            className={
+                              settingsV2 ? "tt-settings-v2-list-row-sub" : "text-xs text-gray-400"
+                            }
+                          >
+                            Not linked
+                          </p>
                         )}
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div
+                        className={
+                          settingsV2
+                            ? "tt-settings-v2-broker-account-row__actions"
+                            : "flex flex-wrap gap-2"
+                        }
+                      >
                         {linked ? (
                           <ActionButton
                             type="button"
-                            className="tt-broker-btn-import rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+                            className={importBtnClass}
                             disabled={busy || syncingMappingId === row.id}
                             onClick={() => void handleSyncTrades(connection.id, row)}
                           >
@@ -551,7 +646,7 @@ export default function RithmicBrokerAccountsPanel({
                         ) : null}
                         <ActionButton
                           type="button"
-                          className="tt-broker-btn-manage rounded-lg border border-blue-400/40 bg-blue-500/10 px-3 py-2 text-xs text-blue-200"
+                          className={manageBtnClass}
                           disabled={busy}
                           onClick={() => void openLinkModal(connection.id, row)}
                         >

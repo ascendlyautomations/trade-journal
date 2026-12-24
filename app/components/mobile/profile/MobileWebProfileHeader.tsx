@@ -172,6 +172,8 @@ export default function MobileWebProfileHeader({
             <Settings className="h-5 w-5" strokeWidth={2} aria-hidden />
           </Link>
           <ProfileCreateMenu
+            profileV2
+            headerAction
             onCreateStory={onCreateStory}
             onCreatePost={onCreatePost}
             onCreateReel={onCreateReel}

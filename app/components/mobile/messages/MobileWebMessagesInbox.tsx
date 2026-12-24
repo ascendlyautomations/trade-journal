@@ -9,9 +9,6 @@ import MessagesConversationRow, {
 import type { MessagesConversationListItem } from "@/app/components/messages/MessagesConversationList"
 import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import { sanitizeConversationListPreview } from "@/lib/storyShareMessage"
-import { isDemoUserId } from "@/lib/demo/constants"
-import { isDemoModeActive } from "@/lib/demo/demoMode"
-import { fetchDemoMemberRooms } from "@/lib/demo/demoRooms"
 import {
   mobileWebInboxHasVisibleRows,
   mobileWebInboxTradeRoomHref,
@@ -21,19 +18,8 @@ import {
   splitMobileWebMessagesInbox,
   type MobileWebInboxTradeRoom,
 } from "@/lib/mobileWebMessagesInbox"
-import { readRoomSession } from "@/lib/roomSessionCache"
+import { useTradeRoomsViewerMembership } from "@/lib/useTradeRoomsViewerMembership"
 import { useUserProfile } from "@/lib/UserProfileProvider"
-
-function listInboxTradeRooms(userId: string | null | undefined): MobileWebInboxTradeRoom[] {
-  if (!userId) return []
-  const raw =
-    isDemoUserId(userId) || isDemoModeActive()
-      ? fetchDemoMemberRooms(userId)
-      : (readRoomSession(userId)?.rooms ?? [])
-  return raw
-    .map(normalizeMobileWebInboxTradeRoom)
-    .filter((room): room is MobileWebInboxTradeRoom => room != null)
-}
 
 const SECTION_LABEL =
   "tt-messages-v2-inbox-section-label px-4 pb-1 pt-3 text-[13px] font-semibold text-[color:var(--tt-text-secondary)]"
@@ -152,9 +138,15 @@ export default function MobileWebMessagesInbox({
   const [directMessagesExpanded, setDirectMessagesExpanded] = useState(false)
   const [tradeRoomsExpanded, setTradeRoomsExpanded] = useState(false)
 
+  const { rooms: memberRooms, loading: membershipLoading } =
+    useTradeRoomsViewerMembership(user?.id)
+
   const rooms = useMemo(
-    () => listInboxTradeRooms(user?.id),
-    [user?.id]
+    () =>
+      memberRooms
+        .map(normalizeMobileWebInboxTradeRoom)
+        .filter((room): room is MobileWebInboxTradeRoom => room != null),
+    [memberRooms],
   )
 
   const sections = useMemo(
@@ -187,14 +179,20 @@ export default function MobileWebMessagesInbox({
     return (
       <div className="px-4 py-10 text-center">
         <p className={`text-[17px] font-semibold ${TEXT}`}>
-          {searchActive ? "No matches" : "No Conversations Yet"}
+          {searchActive
+            ? "No matches"
+            : membershipLoading
+              ? "Loading…"
+              : "No Conversations Yet"}
         </p>
         <p className={`mt-1 text-[15px] ${MUTED}`}>
           {searchActive
             ? "Try a different name or room."
-            : "Start chatting with traders in the community."}
+            : membershipLoading
+              ? "Loading your Trade Rooms and conversations."
+              : "Start chatting with traders in the community."}
         </p>
-        {!searchActive ? (
+        {!searchActive && !membershipLoading ? (
           <div className="mt-3 flex flex-col items-center gap-2">
             <Link
               href="/community"
@@ -224,17 +222,16 @@ export default function MobileWebMessagesInbox({
 
   return (
     <div className="space-y-0">
+      {sections.ownedRoom ? (
+        <section className="pb-0.5">
+          <TradeRoomRow room={sections.ownedRoom} />
+        </section>
+      ) : null}
+
       {sections.pinned.length > 0 ? (
         <section>
           <p className={SECTION_LABEL}>Pinned</p>
           <ConversationRows conversations={sections.pinned} {...rowProps} />
-        </section>
-      ) : null}
-
-      {sections.ownedRoom ? (
-        <section>
-          <p className={SECTION_LABEL}>Your Trade Room</p>
-          <TradeRoomRow room={sections.ownedRoom} />
         </section>
       ) : null}
 
@@ -292,6 +289,8 @@ export default function MobileWebMessagesInbox({
             />
           ) : null}
           </>
+        ) : membershipLoading && !searchActive ? (
+          <p className={`mx-4 px-1 py-2 text-[15px] ${MUTED}`}>Loading Trade Rooms…</p>
         ) : !searchActive ? (
           <Link
             href="/community"

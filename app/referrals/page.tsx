@@ -19,6 +19,10 @@ import {
   AUTH_UTILITY_SECTION_LABEL_CLASS,
   AUTH_UTILITY_TITLE_CLASS,
   AUTH_UTILITY_LINK_CLASS,
+  AUTH_UTILITY_MUTED_TEXT_CLASS,
+  AUTH_UTILITY_EMPHASIS_CLASS,
+  AUTH_UTILITY_POSITIVE_CLASS,
+  AUTH_UTILITY_BODY_CLASS,
   authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
 import { SkeletonReferralsPage } from "@/app/components/ui/skeletons"
@@ -63,9 +67,9 @@ function statusLabel(status: string | null | undefined): string {
 
 function statusClass(status: string | null | undefined): string {
   const s = String(status ?? "").toLowerCase()
-  if (s === "active") return "text-emerald-400"
-  if (s === "trialing") return "text-amber-400"
-  return "text-gray-400"
+  if (s === "active") return AUTH_UTILITY_POSITIVE_CLASS
+  if (s === "trialing") return "text-[color:var(--tt-warning)]"
+  return AUTH_UTILITY_MUTED_TEXT_CLASS
 }
 
 export default function ReferralsPage() {
@@ -191,7 +195,7 @@ export default function ReferralsPage() {
     return (
       <div
         {...authUtilityPresentationRootProps}
-        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+        className={`${submissionPageShell} max-lg:px-3 max-lg:py-5 sm:px-6 lg:px-8`}
       >
         <div className="mx-auto max-w-5xl">
           <EmptyState
@@ -212,14 +216,14 @@ export default function ReferralsPage() {
     return (
       <div
         {...authUtilityPresentationRootProps}
-        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+        className={`${submissionPageShell} max-lg:px-3 max-lg:py-5 sm:px-6 lg:px-8`}
       >
         <div className="mx-auto max-w-5xl">
           <div className="mb-8">
-            <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-md:hidden`}>
+            <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-lg:hidden`}>
               Referral stats
             </h1>
-            <p className="mt-2 text-sm text-gray-400">{LOADING_COPY.referrals}</p>
+            <p className={`mt-2 text-sm ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>{LOADING_COPY.referrals}</p>
           </div>
           <SkeletonReferralsPage />
         </div>
@@ -232,46 +236,46 @@ export default function ReferralsPage() {
 
       <div
         {...authUtilityPresentationRootProps}
-        className={`tt-phase4-dark ${submissionPageShell} sm:px-6 lg:px-8`}
+        className={`${submissionPageShell} max-lg:px-3 max-lg:py-5 sm:px-6 lg:px-8`}
       >
         <div className="mx-auto max-w-5xl">
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-md:hidden`}>
+              <h1 className={`${AUTH_UTILITY_TITLE_CLASS} max-lg:hidden`}>
                 Referral stats
               </h1>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className={`mt-1 text-sm max-lg:mt-0 ${AUTH_UTILITY_BODY_CLASS}`}>
                 Track earnings, invites, and who joined with your link
               </p>
             </div>
             <Link
               href="/affiliate/dashboard"
-              className={`text-sm ${AUTH_UTILITY_LINK_CLASS}`}
+              className={`text-sm ${AUTH_UTILITY_LINK_CLASS} max-lg:self-start`}
             >
               Affiliate dashboard →
             </Link>
           </div>
 
-          <div className="mb-8 grid gap-4 sm:grid-cols-3">
+          <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className={`text-xs font-medium uppercase tracking-wide ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
                 Total earnings
               </p>
-              <p className="mt-2 text-2xl font-bold text-emerald-400">
+              <p className={`mt-2 text-2xl font-bold ${AUTH_UTILITY_POSITIVE_CLASS}`}>
                 ${totalEarnings.toFixed(2)}
               </p>
             </div>
             <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className={`text-xs font-medium uppercase tracking-wide ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
                 Total referrals
               </p>
-              <p className="mt-2 text-2xl font-bold text-white">{totalReferrals}</p>
+              <p className={`mt-2 text-2xl font-bold ${AUTH_UTILITY_EMPHASIS_CLASS}`}>{totalReferrals}</p>
             </div>
             <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+              <p className={`text-xs font-medium uppercase tracking-wide ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
                 Active referrals
               </p>
-              <p className="mt-2 text-2xl font-bold text-blue-300">{activeReferrals}</p>
+              <p className="mt-2 text-2xl font-bold text-[color:var(--tt-accent)]">{activeReferrals}</p>
             </div>
           </div>
 
@@ -279,13 +283,13 @@ export default function ReferralsPage() {
             <h2 className={AUTH_UTILITY_SECTION_LABEL_CLASS}>
               Your referral link
             </h2>
-            <p className="mt-1 text-sm text-gray-400">
+            <p className={`mt-1 text-sm ${AUTH_UTILITY_BODY_CLASS}`}>
               Share this link. Signups will attribute to your account when they register.
             </p>
             {!referralCode ? (
-              <p className="mt-4 text-sm text-amber-200/90">
+              <p className="mt-4 text-sm text-[color:var(--tt-warning)]">
                 You don&apos;t have a referral code on your profile yet. Visit{" "}
-                <Link href="/affiliate/dashboard" className="underline hover:text-white">
+                <Link href="/affiliate/dashboard" className={AUTH_UTILITY_LINK_CLASS}>
                   Affiliate
                 </Link>{" "}
                 to get set up.
@@ -312,7 +316,7 @@ export default function ReferralsPage() {
             <h2 className={AUTH_UTILITY_SECTION_LABEL_CLASS}>
               Referred users
             </h2>
-            <p className="mt-1 text-sm text-gray-400">
+            <p className={`mt-1 text-sm ${AUTH_UTILITY_BODY_CLASS}`}>
               People who signed up with your referral code
             </p>
 
@@ -335,20 +339,20 @@ export default function ReferralsPage() {
                 className="mt-6 border-0 bg-transparent py-6"
               />
             ) : (
-              <ul className="mt-4 divide-y divide-white/10">
+              <ul className="mt-4 divide-y divide-[color:var(--tt-border)]">
                 {referrals.map((r) => (
                   <li
                     key={r.id}
                     className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <span className="font-medium text-white">
+                    <span className={`font-medium ${AUTH_UTILITY_EMPHASIS_CLASS}`}>
                       {r.username?.trim() || "User"}
                     </span>
                     <div className="flex flex-wrap items-center gap-4 text-sm">
                       <span className={statusClass(r.subscription_status)}>
                         {statusLabel(r.subscription_status)}
                       </span>
-                      <span className="text-gray-400">
+                      <span className={AUTH_UTILITY_MUTED_TEXT_CLASS}>
                         Joined {formatJoinDate(r.created_at)}
                       </span>
                     </div>

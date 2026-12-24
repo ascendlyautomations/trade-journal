@@ -39,6 +39,8 @@ type DashboardInsightsProps = {
   insightBestWeekdayAvg: number
   bestSetup: BestSetup | null
   sections?: "all" | "performance" | "records"
+  /** Desktop V2 lower columns: split insight cards into left/right stacks. */
+  column?: "left" | "right" | "all"
 }
 
 const SAMPLE_MIN = COMPARATIVE_MIN_PER_SIDE
@@ -67,6 +69,7 @@ function DashboardInsights({
   clientInsights,
   bestSetup,
   sections = "all",
+  column = "all",
 }: DashboardInsightsProps) {
   const includePerformance = sections === "all" || sections === "performance"
   const includeRecords = sections === "all" || sections === "records"
@@ -81,6 +84,86 @@ function DashboardInsights({
   const hasAdvanced = clientInsights.advancedEdgeItems.length > 0
   const hasRisk = clientInsights.riskItems.length > 0
   const hasBehavior = clientInsights.behaviorWarningItems.length > 0
+
+  if (column === "left") {
+    return (
+      <>
+        {showPerformanceCard ? (
+          <DashboardInsightSection title="Performance Insights">
+            {totalTrades > 0 && !hasTradingDayTimeSource ? (
+              <DashboardInsightEmpty compact>
+                Add entry/exit times to unlock trading-day weekday insights (6PM EST rollover).
+              </DashboardInsightEmpty>
+            ) : null}
+            {hasPerformance ? (
+              renderItems(clientInsights.performanceItems)
+            ) : (
+              <DashboardInsightEmpty compact>
+                Not enough sample yet — need at least {SAMPLE_MIN} priced trades in two
+                comparable session, symbol, or direction buckets (current filters).
+              </DashboardInsightEmpty>
+            )}
+          </DashboardInsightSection>
+        ) : null}
+
+        {showAdvanced ? (
+          <DashboardInsightSection title="Advanced Edge">
+            {hasAdvanced ? (
+              renderItems(clientInsights.advancedEdgeItems)
+            ) : (
+              <DashboardInsightEmpty compact>
+                No qualifying combined setup — need {SAMPLE_MIN}+ trades on two comparable
+                session/symbol/direction combos.
+              </DashboardInsightEmpty>
+            )}
+          </DashboardInsightSection>
+        ) : null}
+
+        {showBehavior ? (
+          <DashboardInsightSection title="Behavior Warnings">
+            {hasBehavior ? (
+              renderItems(clientInsights.behaviorWarningItems)
+            ) : (
+              <DashboardInsightEmpty compact>
+                No behavioral flags for the current trade set.
+              </DashboardInsightEmpty>
+            )}
+          </DashboardInsightSection>
+        ) : null}
+      </>
+    )
+  }
+
+  if (column === "right") {
+    return (
+      <>
+        {showBestSetupCard ? (
+          <DashboardInsightSection title="Best Performing Strategy">
+            {bestSetup ? (
+              <DashboardBestStrategyCard {...bestSetup} />
+            ) : (
+              <DashboardInsightEmpty compact>
+                Need at least {SAMPLE_MIN} priced trades on two strategies with positive net
+                P&amp;L.
+              </DashboardInsightEmpty>
+            )}
+          </DashboardInsightSection>
+        ) : null}
+
+        {showRisk ? (
+          <DashboardInsightSection title="Risk Insights">
+            {hasRisk ? (
+              renderItems(clientInsights.riskItems)
+            ) : (
+              <DashboardInsightEmpty compact>
+                No weakest combined setup with enough sample for this filter.
+              </DashboardInsightEmpty>
+            )}
+          </DashboardInsightSection>
+        ) : null}
+      </>
+    )
+  }
 
   return (
     <div className="tt-dash-insights-stack" data-testid="dashboard.insights">
@@ -163,7 +246,7 @@ function DashboardInsights({
       )}
 
       {showBehavior ? (
-        <DashboardInsightSection title="Behavior Warnings" className="tt-dash-insight-span">
+        <DashboardInsightSection title="Behavior Warnings">
           {hasBehavior ? (
             renderItems(clientInsights.behaviorWarningItems)
           ) : (

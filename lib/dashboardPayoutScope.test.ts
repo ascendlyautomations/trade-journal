@@ -43,3 +43,23 @@ test("combined All Accounts excludes hidden-account payouts", () => {
   )
   assert.equal(total, 200)
 })
+
+test("scoped account filter matches composite name|size|id keys", () => {
+  const accountId = "00000000-0000-4000-8000-0000000000aa"
+  const compositeKey = `Apex 50K Funded|50000|${accountId}`
+  const total = dashboardPayoutTotalFromHistory([item(accountId, 350)], {
+    accountFilter: compositeKey,
+    accountTypeFilter: "all",
+    timeFilter: "all",
+    selectedDate: "",
+    customRangeStart: "",
+    customRangeEnd: "",
+    accountById: {
+      [accountId]: {
+        id: accountId,
+        show_in_account_dropdowns: true,
+      },
+    },
+  })
+  assert.equal(total, 350)
+})

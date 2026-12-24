@@ -420,11 +420,14 @@ export default function AnalystPageContent() {
           <>
             <div className="tt-analyst-v2-workspace tt-analyst-v2-workspace--fill">
               <aside className="tt-analyst-v2-panel tt-analyst-v2-sidebar hidden lg:flex">
-                <div className="tt-analyst-v2-sidebar-head">
-                  <p className="tt-analyst-v2-sidebar-kicker">Your trades</p>
-                  <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
-                    {tradeRows.length} in journal
-                  </p>
+                <div className="tt-analyst-v2-sidebar-head tt-analyst-v2-sidebar-head--compact">
+                  <div className="tt-analyst-v2-sidebar-head-row">
+                    <p className="tt-analyst-v2-sidebar-kicker">Your trades</p>
+                    <span className="tt-analyst-v2-sidebar-head-divider" aria-hidden />
+                    <p className="tt-analyst-v2-sidebar-head-meta">
+                      <span className="tabular-nums">{tradeRows.length}</span> in journal
+                    </p>
+                  </div>
                 </div>
                 <div className="tt-analyst-v2-sidebar-scroll">
                   <AnalystTradeList

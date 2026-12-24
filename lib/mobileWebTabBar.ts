@@ -250,6 +250,15 @@ export const MOBILE_WEB_PAGE_HEADERS: Record<
   "/check-in-history": { title: "Check-In History", backHref: "/dashboard" },
   "/vault": { title: "Vault", backHref: "/dashboard" },
   "/referrals": { title: "Referrals", backHref: "/dashboard" },
+  "/payouts": { title: "Payouts", backHref: "/affiliate/dashboard" },
+  "/affiliate/payout-setup/return": {
+    title: "Payout setup",
+    backHref: "/payouts",
+  },
+  "/affiliate/payout-setup/refresh": {
+    title: "Payout setup",
+    backHref: "/payouts",
+  },
   "/affiliate": { title: "Affiliate Dashboard", backHref: "/dashboard" },
   "/affiliate/dashboard": {
     title: "Affiliate Dashboard",

@@ -97,7 +97,7 @@ export default function PsychologyAnalyticsDetail({
   const rootClass =
     variant === "v2"
       ? "tt-psych-v2-page-stack"
-      : "tt-psych-analytics space-y-6 max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:space-y-0"
+      : "tt-psych-analytics space-y-4 max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:space-y-0"
 
   return (
     <div className={rootClass} data-testid="psychologyAnalytics.detail">
@@ -140,7 +140,7 @@ export default function PsychologyAnalyticsDetail({
           )}
 
           {!gatePremiumSections && advancedSections.length > 0 ? (
-            <section className="tt-psych-v2-card space-y-3">
+            <section className="tt-psych-v2-card tt-psych-v2-advanced-panel">
               <button
                 type="button"
                 className="tt-psych-v2-advanced-toggle"
@@ -160,7 +160,7 @@ export default function PsychologyAnalyticsDetail({
               </button>
 
               {advancedOpen ? (
-                <div className="tt-psych-v2-advanced-grid pt-1">
+                <div className="tt-psych-v2-advanced-grid">
                   {advancedSections.map((section) => (
                     <section
                       key={section.id}

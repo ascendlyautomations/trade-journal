@@ -3,6 +3,11 @@
  * Does not modify socialDesktopTheme.css or other surfaces.
  */
 
+[data-tt-profile-v2] {
+  /* Match Dashboard section rhythm (`tt-dash-v2-main`). */
+  --tt-profile-v2-stack-gap: 0.75rem;
+}
+
 [data-tt-profile-v2].tt-profile-v2-page {
   color: var(--tt-text);
   background-color: var(--tt-page);
@@ -18,13 +23,13 @@ body:has([data-tt-profile-v2])
 }
 
 [data-tt-profile-v2] .tt-profile-v2-outer {
-  padding: 0.75rem max(0.5rem, env(safe-area-inset-left, 0px)) 1.5rem
+  padding: 11px max(0.5rem, env(safe-area-inset-left, 0px)) 1.5rem
     max(0.5rem, env(safe-area-inset-right, 0px));
 }
 
 @media (min-width: 768px) {
   [data-tt-profile-v2] .tt-profile-v2-outer {
-    padding: 1rem 1.5rem 1.5rem;
+    padding: 11px 1.5rem 1.5rem;
   }
 }
 
@@ -39,21 +44,31 @@ body:has([data-tt-profile-v2])
 [data-tt-profile-v2] .tt-profile-v2-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  [data-tt-profile-v2] .tt-profile-v2-stack {
-    gap: 1rem;
-  }
+  gap: var(--tt-profile-v2-stack-gap);
 }
 
 [data-tt-profile-v2] .tt-profile-v2-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-profile-v2-stack-gap);
+  margin-top: var(--tt-profile-v2-stack-gap);
   margin-left: auto;
   margin-right: auto;
   width: 100%;
   min-width: 0;
   max-width: 80rem;
+}
+
+[data-tt-profile-v2] :is(
+  .tt-profile-v2-tab-body,
+  .tt-profile-v2-achievements-tab,
+  .tt-profile-v2-calendar-tab,
+  .tt-profile-v2-stats-tab
+) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding-bottom: 1.25rem;
 }
 
 /* —— Header —— */
@@ -63,7 +78,7 @@ body:has([data-tt-profile-v2])
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface);
   box-shadow: var(--tt-shadow-card);
-  padding: 1rem 1.125rem;
+  padding: 0.875rem 1.125rem;
 }
 
 html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-header {

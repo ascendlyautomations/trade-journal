@@ -9,7 +9,7 @@
  * | UI metric | Scope | Source |
  * |---|---|---|
  * | Total P&L (hero) | Lifetime | `lifetimeTotalPnL` |
- * | Current balance | Post-payout cycle | `displayCurrentBalance` (cycle anchor + cycle trades) |
+ * | Current balance | Active payout cycle when present; otherwise lifetime sim | `displayCurrentBalance` |
  * | Distance to DD | Payout cycle | `cycleTrailingMetrics.distanceToDD` |
  * | Winning days | Payout cycle | `cycleDailyMetrics.winningDays` |
  * | Equity curve | Lifetime | `buildPropfirmEquityCurveData(trades, payouts)` |
@@ -105,6 +105,30 @@ export function computePropfirmEvalDisplayStatus(
   if (cycleProgress.isPassed) return "PASSED"
   if (cycleProgress.isFailed) return "FAILED"
   return "ACTIVE"
+}
+
+export type PropfirmTrailingDrawdownRoomDisplay = {
+  label: string
+  breached: boolean
+}
+
+/** Room left before trailing max drawdown; failed cycles show Breached (not positive room). */
+export function propfirmTrailingDrawdownRoomDisplay(input: {
+  breachedTrailingDD: boolean
+  distanceToDD: number
+  cycleFailed: boolean
+}): PropfirmTrailingDrawdownRoomDisplay {
+  const breached =
+    input.cycleFailed ||
+    input.breachedTrailingDD ||
+    input.distanceToDD < 0
+  if (breached) {
+    return { label: "Breached", breached: true }
+  }
+  return {
+    label: formatPropfirmUsd(input.distanceToDD),
+    breached: false,
+  }
 }
 
 /** True when all payout-cycle rules are satisfied for a funded account. */

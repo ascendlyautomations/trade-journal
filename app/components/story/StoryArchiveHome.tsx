@@ -14,7 +14,11 @@ import type { StoryBarProfile } from "@/app/components/feed/FeedStoriesBar"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { SETTINGS_V2_BODY_MUTED } from "@/app/components/settings/settingsV2Chrome"
 
-export default function StoryArchiveHome() {
+type StoryArchiveHomeProps = {
+  embedded?: boolean
+}
+
+export default function StoryArchiveHome({ embedded = false }: StoryArchiveHomeProps) {
   const { profile } = useUserProfile()
   const [rows, setRows] = useState<ArchivedStoryRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -69,20 +73,30 @@ export default function StoryArchiveHome() {
     await loadArchive()
   }, [loadArchive, openStory])
 
+  const rootClass = embedded
+    ? "tt-settings-v2-embed tt-settings-v2-embed--story-archive min-w-0 space-y-4"
+    : "space-y-4"
+
   if (loading) {
-    return <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>Loading story archive…</p>
+    return (
+      <div className={rootClass}>
+        <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>Loading story archive…</p>
+      </div>
+    )
   }
 
   if (rows.length === 0) {
     return (
-      <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>
-        Expired stories you have not deleted will appear here.
-      </p>
+      <div className={rootClass}>
+        <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>
+          Expired stories you have not deleted will appear here.
+        </p>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-4">
+    <div className={rootClass}>
       <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>
         Stories older than 24 hours. Only you can view these.
       </p>
@@ -118,7 +132,7 @@ export default function StoryArchiveHome() {
                   />
                 )
               ) : (
-                <span className="flex h-full items-center justify-center text-xs text-gray-500">
+                <span className="flex h-full items-center justify-center text-xs text-[color:var(--tt-text-muted)]">
                   …
                 </span>
               )}

@@ -1,4 +1,5 @@
 import type { MemberRoomRow } from "@/lib/memberRoomsSidebar"
+import { viewerOwnsTradeRoom } from "@/lib/tradeRoomViewerOwnership"
 
 /** Owned first, then joined; favorited first within each group; name sort within buckets. */
 export function sortMemberRoomsWithFavorites(
@@ -17,7 +18,7 @@ export function sortMemberRoomsWithFavorites(
     })
 
   for (const room of items) {
-    const owned = room.owner_user_id === userId
+    const owned = viewerOwnsTradeRoom(room, userId)
     const favorited = favoriteRoomIds.has(room.id)
     if (owned) {
       if (favorited) ownedFavorites.push(room)

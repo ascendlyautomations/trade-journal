@@ -1,2 +1,2 @@
-psychology_coverage_trades_pct,avg_conviction,avg_execution_quality,plan_adherence_pct,check_in_count,complete_check_in_count,matched_trading_days,avg_sleep_hours,avg_stress_level
-96.04,2.64,2.78,30.8,66,66,66,7.25,3
+psychology_coverage_trades_pct,avg_conviction,avg_execution_quality,plan_adherence_pct,check_in_count,complete_check_in_count,matched_trading_days,avg_sleep_hours,avg_stress_level,trading_days_in_scope,check_in_record_count
+96.04,2.64,2.78,30.8,66,66,69,7.25,3,88,66

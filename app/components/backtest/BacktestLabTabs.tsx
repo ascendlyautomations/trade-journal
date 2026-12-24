@@ -38,7 +38,7 @@ export default function BacktestLabTabs({
     <div
       role="tablist"
       aria-label="Backtest Lab sections"
-      className="backtest-lab-tabs relative mb-0 grid w-full grid-cols-4"
+      className="tt-backtest-v2-segmented mb-0"
     >
       {TAB_ORDER.map((tab) => {
         const selected = value === tab
@@ -49,12 +49,12 @@ export default function BacktestLabTabs({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(tab)}
-            className="backtest-lab-tab inline-flex items-center justify-center gap-1.5"
+            className="tt-backtest-v2-segment inline-flex items-center justify-center gap-1"
           >
             <span className="hidden truncate md:inline">{TAB_LABELS[tab]}</span>
             <span className="truncate md:hidden">{TAB_LABELS_SHORT[tab]}</span>
             {tab === "trades" && needsReviewCount > 0 ? (
-              <span className="inline-flex min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-amber-500/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-100">
+              <span className="tt-backtest-v2-segment-badge">
                 {needsReviewCount > 99 ? "99+" : needsReviewCount}
               </span>
             ) : null}

@@ -94,7 +94,9 @@ function Section({
         )}
       >
         <h4 className="tt-calendar-v2-stats-section-title">{title}</h4>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">{children}</div>
+        <div className="tt-calendar-v2-stats-metric-grid grid grid-cols-2 gap-x-2 gap-y-1">
+          {children}
+        </div>
       </section>
     )
   }
@@ -202,7 +204,7 @@ export default function CalendarMonthlyStats({
 
   const wrapClass =
     variant === "calendarV2"
-      ? "tt-calendar-v2-stats-body space-y-4"
+      ? "tt-calendar-v2-stats-body flex flex-col gap-3"
       : "max-h-[min(28rem,55vh)] space-y-3 overflow-y-auto pr-0.5 [scrollbar-width:thin]"
 
   const financialRow = (

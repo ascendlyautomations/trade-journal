@@ -11,6 +11,8 @@ const MEMBER_ROOM_EMBED_SELECT = `room_id,is_favorited,room:rooms!room_members_r
 
 export type MemberRoomRow = TradeRoomRow & {
   avatar_url?: string | null
+  /** From `trade_rooms_home` bootstrap when `is_owner` is set for the viewer. */
+  viewer_is_owner?: boolean | null
 }
 
 export type MemberRoomsFetchResult = {

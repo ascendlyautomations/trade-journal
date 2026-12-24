@@ -2471,11 +2471,36 @@ export default function InputTradeForm({
     ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1f2937]"
     : tradeEntryToolbarSettingsClass
 
+  const saveTradeDisabled =
+    submitting ||
+    viewOnlyEditBlocked ||
+    invalidFutureDate ||
+    (!isEditMode && isPublic && !communityPreviewPost)
+
+  const saveTradeLabel = isEditMode
+    ? "Save changes"
+    : isPublic
+      ? "Preview Post"
+      : "Save Trade"
+
+  function handleSaveTradeClick() {
+    if (isEditMode || !isPublic) {
+      void handleSubmit()
+      return
+    }
+    setCommunityPreviewOpen(true)
+  }
+
+  const essentialsSaveButtonClass =
+    "tt-trade-entry-v2-save tt-trade-entry-v2-essentials-save-btn rounded-lg disabled:cursor-not-allowed"
+  const bottomSaveButtonClass =
+    "tt-trade-entry-v2-save tt-mobile-web-form-submit w-full rounded-lg py-3 text-base font-semibold max-lg:text-lg disabled:cursor-not-allowed"
+
   const formBody = (
-    <>
-      <div className={isEditMode ? "mb-2" : "mb-4"}>
-        <div className="flex flex-col gap-3 lg:hidden">
-          <div className="flex items-center gap-2">
+    <div className="tt-trade-entry-v2-form-stack">
+        <div className="min-w-0 w-full">
+        <div className="flex flex-col gap-[var(--tt-trade-entry-v2-stack-gap,0.5rem)] lg:hidden">
+          <div className="flex items-center gap-[var(--tt-trade-entry-v2-stack-gap,0.5rem)]">
             <TradeAccountPicker
               className="min-w-0 flex-1 md:flex-none"
               triggerClassName={tradeEntryAccountTriggerClass}
@@ -2513,7 +2538,7 @@ export default function InputTradeForm({
             </button>
           </div>
           {!isEditMode ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-[var(--tt-trade-entry-v2-stack-gap,0.5rem)]">
               <button
                 type="button"
                 onClick={handleUploadCsvGuardClick}
@@ -2563,8 +2588,8 @@ export default function InputTradeForm({
           ) : null}
         </div>
 
-        <div className="tt-trade-entry-v2-toolbar hidden min-w-0 w-full items-center gap-2 md:flex">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div className="tt-trade-entry-v2-toolbar hidden md:flex">
+          <div className="tt-trade-entry-v2-toolbar-group">
             <TradeAccountPicker
               className="shrink-0"
               triggerClassName={tradeEntryAccountTriggerClass}
@@ -2608,7 +2633,7 @@ export default function InputTradeForm({
                     type="button"
                     onClick={() => void handleCsvManualImport()}
                     disabled={!selectedAccount || csvImporting}
-                    className={`ml-2 px-4 py-2 rounded disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`px-4 py-2 rounded disabled:cursor-not-allowed disabled:opacity-50 ${
                       selectedAccount
                         ? "bg-green-500/20 text-green-400"
                         : "bg-gray-700 text-gray-400 cursor-not-allowed"
@@ -2637,7 +2662,7 @@ export default function InputTradeForm({
             ) : null}
           </div>
 
-          <div className="ml-auto">
+          <div className="tt-trade-entry-v2-toolbar-actions-end">
             <button
               type="button"
               onClick={() => setShowSettings(true)}
@@ -2648,16 +2673,15 @@ export default function InputTradeForm({
             </button>
           </div>
         </div>
-      </div>
+        </div>
 
       {csvUnrecognized && parsedTrades.length === 0 ? (
-        <CsvImportUnsupportedBanner brokerHint={csvBrokerHint} className="mb-4" />
+        <CsvImportUnsupportedBanner brokerHint={csvBrokerHint} />
       ) : null}
 
       {csvDiagnostics ? (
         <CsvImportDiagnosticsPanel
           diagnostics={csvDiagnostics}
-          className="mb-4"
           csvFile={csvSupportFile}
           brokerName={csvBrokerHint ?? csvDiagnostics.formatLabel}
           importedRowCount={
@@ -2671,10 +2695,10 @@ export default function InputTradeForm({
         />
       ) : null}
 
-      <div data-tt-trade-entry-v2 className="min-w-0">
-        <div className="tt-trade-entry-v2-section mb-4">
+      <div data-tt-trade-entry-v2 className="tt-trade-entry-v2-form-stack min-w-0">
+        <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Essentials</h3>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 xl:grid-cols-4 xl:items-end">
+          <div className="tt-trade-entry-v2-essentials-grid">
             <div className="min-w-0">
               <label className={fieldLabelClass}>Symbol / Ticker</label>
               <input
@@ -2704,7 +2728,7 @@ export default function InputTradeForm({
                 ]}
               />
             </div>
-            <div className="tt-trade-entry-v2-pnl col-span-2 min-w-0 sm:col-span-1 xl:col-span-2">
+            <div className="tt-trade-entry-v2-pnl min-w-0">
               <label className={fieldLabelClass}>P&amp;L</label>
               <TradeFormCurrencyInput
                 value={pnl}
@@ -2714,6 +2738,17 @@ export default function InputTradeForm({
                 tabIndex={1}
                 inputClassName={TRADE_FIELD_CURRENCY_CONTROL_CLASS}
               />
+            </div>
+            <div className="tt-trade-entry-v2-essentials-save">
+              <button
+                type="button"
+                tabIndex={27}
+                disabled={saveTradeDisabled}
+                onClick={handleSaveTradeClick}
+                className={essentialsSaveButtonClass}
+              >
+                {saveTradeLabel}
+              </button>
             </div>
           </div>
           {decimalError ? (
@@ -2726,8 +2761,8 @@ export default function InputTradeForm({
           ) : null}
         </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="tt-trade-entry-v2-columns">
+        <div className="tt-trade-entry-v2-column">
         <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Trade details</h3>
           <div className="space-y-2">
@@ -3061,9 +3096,9 @@ export default function InputTradeForm({
         <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Execution</h3>
           <div className="space-y-2">
-          <div className="space-y-2 mb-4">
+          <div className="space-y-2">
             {/* Mobile: prices share a row; sm+ keeps the stacked layout. */}
-            <div className="tt-mobile-web-form-stack grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-1">
+            <div className="tt-mobile-web-form-stack tt-trade-entry-v2-field-grid grid grid-cols-2 sm:grid-cols-1">
               <div>
                 <label className={fieldLabelClass}>Entry Price</label>
                 <TradeFormCurrencyInput
@@ -3085,7 +3120,7 @@ export default function InputTradeForm({
                 />
               </div>
             </div>
-            <div className="tt-mobile-web-form-stack grid grid-cols-2 gap-x-3 gap-y-2">
+            <div className="tt-mobile-web-form-stack tt-trade-entry-v2-field-grid grid grid-cols-2">
               <div>
                 <label className={fieldLabelClass} htmlFor="entry-date">
                   Entry Date
@@ -3111,7 +3146,7 @@ export default function InputTradeForm({
                 />
               </div>
             </div>
-            <div className="tt-mobile-web-form-stack grid grid-cols-2 gap-x-3 gap-y-2">
+            <div className="tt-mobile-web-form-stack tt-trade-entry-v2-field-grid grid grid-cols-2">
               <div>
                 <label className={fieldLabelClass} htmlFor="exit-date">
                   Exit Date
@@ -3153,7 +3188,7 @@ export default function InputTradeForm({
         </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="tt-trade-entry-v2-column">
         <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Media</h3>
           <div className="space-y-3">
@@ -3308,7 +3343,7 @@ export default function InputTradeForm({
         <div className="tt-trade-entry-v2-section">
           <h3 className={TRADE_FIELD_SECTION_TITLE_CLASS}>Psychology</h3>
           <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+          <div className="tt-trade-entry-v2-field-grid grid grid-cols-2">
           <div>
             <label className={fieldLabelClass}>Trade Conviction</label>
             <CustomSelect
@@ -3468,31 +3503,16 @@ export default function InputTradeForm({
           <button
             type="button"
             tabIndex={26}
-            disabled={
-              submitting ||
-              viewOnlyEditBlocked ||
-              invalidFutureDate ||
-              (!isEditMode && isPublic && !communityPreviewPost)
-            }
-            onClick={() => {
-              if (isEditMode || !isPublic) {
-                void handleSubmit()
-                return
-              }
-              setCommunityPreviewOpen(true)
-            }}
-            className="tt-trade-entry-v2-save tt-mobile-web-form-submit w-full rounded-lg py-3 text-base font-semibold max-lg:text-lg disabled:cursor-not-allowed"
+            disabled={saveTradeDisabled}
+            onClick={handleSaveTradeClick}
+            className={bottomSaveButtonClass}
           >
-            {isEditMode
-              ? "Save changes"
-              : isPublic
-                ? "Preview Post"
-                : "Save Trade"}
+            {saveTradeLabel}
           </button>
         </div>
         </div>
       </div>
-    </>
+    </div>
   )
 
   const visibleAccountsInSettings = showAllAccounts

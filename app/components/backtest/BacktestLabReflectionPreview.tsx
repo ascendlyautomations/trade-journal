@@ -9,8 +9,8 @@ type BacktestLabReflectionPreviewProps = {
 function line(label: string, value: string | null | undefined) {
   if (!value?.trim()) return null
   return (
-    <p className="text-xs text-gray-300 md:text-sm">
-      <span className="text-gray-400">{label}:</span> {value}
+    <p className="text-xs text-[color:var(--tt-text-secondary)] md:text-sm">
+      <span className="tt-backtest-v2-muted">{label}:</span> {value}
     </p>
   )
 }
@@ -35,7 +35,7 @@ export default function BacktestLabReflectionPreview({
 
   if (!hasContent) {
     return (
-      <p className="text-xs text-gray-500">
+      <p className="tt-backtest-v2-muted text-xs">
         No reflection notes yet — edit trade to add confluences, psychology notes,
         plan follow-through, and lessons.
       </p>
@@ -43,14 +43,12 @@ export default function BacktestLabReflectionPreview({
   }
 
   return (
-    <div className="space-y-1 rounded-lg border border-white/10 bg-black/20 p-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-300/90">
-        Journal snapshot
-      </p>
+    <div className="tt-backtest-v2-snapshot-card space-y-1">
+      <p className="tt-backtest-v2-snapshot-label">Journal snapshot</p>
       {line("Entry / public notes", entryReasoning)}
       {confluences ? (
         <ExpandableText
-          className="min-w-0 text-xs text-gray-300"
+          className="min-w-0 text-xs text-[color:var(--tt-text-secondary)]"
           label="Confluences:"
           stopPropagation
         >
@@ -59,7 +57,7 @@ export default function BacktestLabReflectionPreview({
       ) : null}
       {psychology ? (
         <ExpandableText
-          className="min-w-0 text-xs text-gray-300"
+          className="min-w-0 text-xs text-[color:var(--tt-text-secondary)]"
           label="Psychology / lessons:"
           stopPropagation
         >

@@ -7,7 +7,10 @@ import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import EngagementShareButton from "@/app/components/EngagementShareButton"
 import FeedAchievementDetailMeta from "@/app/components/feed/FeedAchievementDetailMeta"
 import VaultEngagementButton from "@/app/components/vault/VaultEngagementButton"
-import { DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS } from "@/app/components/ui/detailModalEngagement"
+import {
+  DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
+} from "@/app/components/ui/detailModalEngagement"
 import type { Achievement } from "@/lib/achievements"
 import { achievementImagePublicUrl } from "@/lib/storagePublicUrl"
 
@@ -62,7 +65,7 @@ export default function AchievementsPageDetailModal({
     <>
       <DetailModalShell
         ariaLabel="Achievement details"
-        title="Achievement"
+        headerVariant="closeOnly"
         layout="split"
         backdropClassName="bg-black/75 backdrop-blur-md"
         onClose={onClose}
@@ -75,14 +78,17 @@ export default function AchievementsPageDetailModal({
             </div>
           )
         }
+        splitMediaDetails={
+          <FeedAchievementDetailMeta
+            achievement={achievement}
+            showPrivacy
+            className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}
+          />
+        }
         splitMediaActions={mediaActions}
         splitPanel={
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:hidden">
-              <div className={DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}>{mediaActions}</div>
-            </div>
-            <FeedAchievementDetailMeta achievement={achievement} showPrivacy />
-            <div className="shrink-0 border-t border-white/10 px-4 py-2">
+            <div className="shrink-0 border-t border-[color:var(--tt-border)] px-4 py-2">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"

@@ -19,19 +19,21 @@ export default function PsychologyAnalyticsSectionExpandButton({
   testId,
 }: Props) {
   return (
-    <button
-      type="button"
-      className="tt-psych-v2-section-expand-btn"
-      onClick={onClick}
-      aria-expanded={expanded}
-      data-testid={testId}
-    >
-      <span>{expanded ? lessLabel : moreLabel}</span>
-      <ChevronDown
-        className={cn("tt-psych-v2-section-expand-chevron", expanded && "is-expanded")}
-        strokeWidth={2}
-        aria-hidden
-      />
-    </button>
+    <div className="tt-psych-v2-section-expand-wrap">
+      <button
+        type="button"
+        className="tt-psych-v2-section-expand-btn"
+        onClick={onClick}
+        aria-expanded={expanded}
+        data-testid={testId}
+      >
+        <span>{expanded ? lessLabel : moreLabel}</span>
+        <ChevronDown
+          className={cn("tt-psych-v2-section-expand-chevron", expanded && "is-expanded")}
+          strokeWidth={2}
+          aria-hidden
+        />
+      </button>
+    </div>
   )
 }

@@ -26,7 +26,7 @@ const DetailModalVideo = forwardRef(function DetailModalVideo(
       muted={muted}
       onPlayingChange={onPlayingChange}
       className="relative w-full"
-      videoClassName="block w-full max-h-[60dvh] rounded-lg object-contain md:max-h-full md:max-w-full"
+      videoClassName="tt-social-detail-modal-video block w-full max-h-[60dvh] rounded-lg object-contain md:max-h-[min(38vh,22rem)] md:max-w-full"
     />
   )
 })

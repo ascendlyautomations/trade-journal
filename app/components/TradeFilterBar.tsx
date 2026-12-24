@@ -202,82 +202,96 @@ export default function TradeFilterBar({
             {...(tourTargetId
               ? { "data-tt-tour-target": tourTargetId }
               : {})}
-            className={`relative z-50 flex max-w-full overflow-visible w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:px-4 md:py-3 ${
+            className={
               isTradesVariant
-                ? `tt-trades-v2-filter-bar px-2 py-3${trailingEnd ? " md:pr-[9.5rem]" : ""}`
-                : `${FILTER_BAR_LEGACY_SHELL_CLASS} flex flex-wrap items-center justify-center gap-2`
-            }`}
+                ? "tt-trades-v2-filter-bar tt-trades-v2-primary-toolbar relative z-50 w-full min-w-0 max-w-full overflow-hidden px-4 py-3"
+                : `relative z-50 flex max-w-full overflow-visible w-full flex-col gap-3 md:flex-row md:items-center md:justify-center md:gap-2 md:px-4 md:py-3 ${FILTER_BAR_LEGACY_SHELL_CLASS} flex flex-wrap items-center justify-center gap-2 md:flex-wrap${trailingEnd ? " md:pr-[8.5rem]" : ""}`
+            }
           >
-            {isTradesVariant && trailingEnd ? (
+            {!isTradesVariant && trailingEnd ? (
               <div className="pointer-events-none absolute inset-y-0 right-3 z-20 hidden items-center md:flex">
                 <div className="pointer-events-auto">{trailingEnd}</div>
               </div>
             ) : null}
-            <div className="flex justify-center">{renderLeading()}</div>
-
-            {accountSelectAccessory ? (
-              <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
+            {isTradesVariant ? (
+              <>
+                <div className="tt-trades-v2-primary-toolbar__leading shrink-0">
+                  {leading}
+                </div>
                 <div
-                  className={cn(
-                    "min-w-0",
-                    isTradesVariant
-                      ? ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS
-                      : "flex-1 md:flex-none"
-                  )}
+                  className={`tt-trades-v2-primary-toolbar__account min-w-0 ${ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS}`}
                 >
                   {renderAccountSelect()}
                 </div>
-                <div className="shrink-0 md:hidden">{accountSelectAccessory}</div>
-              </div>
+                <div className="tt-trades-v2-primary-toolbar__scopes min-w-0">
+                  <div className="tt-trades-v2-primary-toolbar__mode shrink-0">
+                    <CustomSelect
+                      value={accountTypeFilter}
+                      onChange={onAccountTypeChange}
+                      className="h-full w-full"
+                      triggerClassName="tt-trades-v2-toolbar-select tt-mobile-web-hit-y"
+                      menuClassName="tt-trades-v2-portaled-menu fixed z-[10070] max-h-60 overflow-x-hidden overflow-y-auto rounded-lg shadow-lg"
+                      options={[...MODE_OPTIONS]}
+                    />
+                  </div>
+                  <div className="tt-trades-v2-primary-toolbar__timeframe min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setTimeframeOpen(true)}
+                      title={timeframeButtonLabel}
+                      className="tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn h-[34px] w-full min-w-0"
+                    >
+                      <span className="block truncate">{timeframeButtonLabel}</span>
+                    </button>
+                  </div>
+                </div>
+                {trailing ? (
+                  <div className="tt-trades-v2-primary-toolbar__trailing shrink-0">
+                    {trailing}
+                  </div>
+                ) : null}
+              </>
             ) : (
-              <div
-                className={cn(
-                  isTradesVariant
-                    ? ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS
-                    : "w-full md:w-auto"
+              <>
+                <div className="flex justify-center">{renderLeading()}</div>
+
+                {accountSelectAccessory ? (
+                  <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
+                    <div className="min-w-0 flex-1 md:flex-none">
+                      {renderAccountSelect()}
+                    </div>
+                    <div className="shrink-0 md:hidden">{accountSelectAccessory}</div>
+                  </div>
+                ) : (
+                  <div className="w-full md:w-auto">{renderAccountSelect()}</div>
                 )}
-              >
-                {renderAccountSelect()}
-              </div>
+
+                <div className="flex w-full min-w-0 gap-2 md:w-auto md:items-center">
+                  <div className="flex-1 md:flex-none">
+                    <CustomSelect
+                      value={accountTypeFilter}
+                      onChange={onAccountTypeChange}
+                      className="md:w-auto"
+                      triggerClassName={SELECT_FILTER_TRIGGER_CLASS}
+                      options={[...MODE_OPTIONS]}
+                    />
+                  </div>
+                  <div className="flex-1 md:flex-none">
+                    <button
+                      type="button"
+                      onClick={() => setTimeframeOpen(true)}
+                      className={FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS}
+                    >
+                      {timeframeButtonLabel}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex w-full gap-2 justify-between md:w-auto md:justify-center">
+                  {trailing}
+                </div>
+              </>
             )}
-
-            <div className="flex w-full gap-2 md:w-auto md:items-center">
-              <div className="flex-1 md:flex-none">
-                <CustomSelect
-                  value={accountTypeFilter}
-                  onChange={onAccountTypeChange}
-                  className="md:w-auto"
-                  triggerClassName={
-                    isTradesVariant
-                      ? "tt-trades-v2-toolbar-select tt-mobile-web-hit-y"
-                      : SELECT_FILTER_TRIGGER_CLASS
-                  }
-                  menuClassName={
-                    isTradesVariant
-                      ? "tt-trades-v2-portaled-menu fixed z-[10070] max-h-60 overflow-x-hidden overflow-y-auto rounded-lg shadow-lg"
-                      : undefined
-                  }
-                  options={[...MODE_OPTIONS]}
-                />
-              </div>
-              <div className="flex-1 md:flex-none">
-                <button
-                  type="button"
-                  onClick={() => setTimeframeOpen(true)}
-                  className={
-                    isTradesVariant
-                      ? "tt-dash-v2-btn-ghost tt-trades-v2-timeframe-btn w-full md:h-[34px] md:w-auto"
-                      : `${FILTER_TOOLBAR_GHOST_BUTTON_MOBILE_CLASS} md:py-0`
-                  }
-                >
-                  {timeframeButtonLabel}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex w-full gap-2 justify-between md:w-auto md:justify-center">
-              {trailing}
-            </div>
           </div>
         ) : (
           <div

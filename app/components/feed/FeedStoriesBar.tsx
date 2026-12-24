@@ -9,6 +9,9 @@ import StoryPlusBadge from "./StoryPlusBadge"
 
 export type { StoryBarProfile }
 
+const FEED_STORY_AVATAR_CLASS = "tt-feed-v2-story-avatar"
+const FEED_STORY_DISPLAY_PX = 48
+
 type FeedStoriesBarProps = {
   currentUser: StoryBarProfile | null
   currentUserHasStory: boolean
@@ -54,12 +57,19 @@ function MyStoryItem({
             profile={profile}
             hasActiveStory={hasActiveStory}
             ringHighlighted={ringHighlighted}
-            sizeClassName="h-16 w-16 max-lg:h-[68px] max-lg:w-[68px]"
+            sizeClassName={FEED_STORY_AVATAR_CLASS}
+            displaySizePx={FEED_STORY_DISPLAY_PX}
+            addStoryRingClassName={
+              hasActiveStory ? "" : "tt-feed-v2-story-avatar-idle"
+            }
           />
         </button>
-        <StoryPlusBadge onClick={openStoryUpload} />
+        <StoryPlusBadge
+          onClick={openStoryUpload}
+          className="tt-feed-v2-story-plus-badge"
+        />
       </div>
-      <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-lg:max-w-[72px]">
+      <p className="tt-feed-v2-story-label max-lg:max-w-[52px]">
         {hasActiveStory
           ? profile.username?.trim() || "Your story"
           : "Add Story"}
@@ -116,22 +126,21 @@ function FeedStoriesBar({
               profile={u}
               hasActiveStory
               ringHighlighted={authorHasUnviewedStories(storiesByUser[u.id])}
-              sizeClassName="h-16 w-16 max-lg:h-[68px] max-lg:w-[68px]"
+              sizeClassName={FEED_STORY_AVATAR_CLASS}
+              displaySizePx={FEED_STORY_DISPLAY_PX}
             />
-            <p className="tt-feed-v2-story-label mt-1 max-w-[4.5rem] truncate text-center max-lg:max-w-[72px]">
+            <p className="tt-feed-v2-story-label max-lg:max-w-[52px]">
               {u.username?.trim() || "User"}
             </p>
           </button>
         ))}
 
         {otherUsers.length === 0 ? (
-          <div className="min-w-0 flex-1 px-2 py-1">
-            <p className="text-sm font-medium text-[color:var(--tt-text)]">
-              No Stories Yet
-            </p>
-            <p className="mt-0.5 text-xs text-[color:var(--tt-text-muted)]">
-              Stories from traders you follow will appear here.
-            </p>
+          <div className="tt-feed-v2-stories-empty">
+            <div className="tt-feed-v2-stories-empty-copy">
+              <p>No Stories Yet</p>
+              <p>Stories from traders you follow will appear here.</p>
+            </div>
           </div>
         ) : null}
       </div>

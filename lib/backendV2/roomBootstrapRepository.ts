@@ -45,7 +45,7 @@ import {
   isRoomBootstrapRpcCachedUnavailable,
   markRoomBootstrapRpcUnavailable,
 } from "./roomV1Availability.ts"
-import { ROOM_MESSAGE_SELECT_COMPACT } from "@/lib/roomMessageSelect"
+import { getRoomMessageSelectCompact } from "@/lib/roomMessageSelect"
 import { applyRoomSectionMessageFilter } from "./roomSectionMessageQuery.ts"
 
 export const ROOM_BOOTSTRAP_MESSAGE_LIMIT = 25
@@ -196,7 +196,7 @@ async function loadRoomBootstrapLegacy(
 
   let pinnedQ = client
     .from("room_messages")
-    .select(ROOM_MESSAGE_SELECT_COMPACT)
+    .select(getRoomMessageSelectCompact())
     .eq("pinned", true)
     .order("created_at", { ascending: false })
     .limit(100)
@@ -209,7 +209,7 @@ async function loadRoomBootstrapLegacy(
 
   let mainQ = client
     .from("room_messages")
-    .select(ROOM_MESSAGE_SELECT_COMPACT)
+    .select(getRoomMessageSelectCompact())
     .eq("pinned", false)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })

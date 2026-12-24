@@ -50,7 +50,7 @@ export default function BacktestLabOverviewPanel({
       </div>
 
       <div className="tt-backtest-v2-overview-split">
-        <div className="tt-backtest-v2-card min-w-0 p-3 md:p-4">
+        <div className="tt-backtest-v2-card min-w-0 p-2.5 md:p-3.5">
           <p className="tt-backtest-v2-section-title">Equity curve</p>
           <BacktestLabEquityCurve
             data={equityChartData}
@@ -61,7 +61,7 @@ export default function BacktestLabOverviewPanel({
             embedInV2Plot
           />
         </div>
-        <div className="hidden min-w-0 lg:flex lg:flex-col lg:gap-2">
+        <div className="hidden min-w-0 lg:flex lg:flex-col lg:gap-[var(--tt-backtest-v2-stack-gap,0.75rem)]">
           <BacktestLabKeyMetricsAside
             periodStats={periodStats}
             expectancy={expectancy}

@@ -1,7 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
+import ShowMoreLessButton from "@/app/components/ui/ShowMoreLessButton"
+import {
+  listExpansionControlVisible,
+  visibleListSlice,
+} from "@/lib/listExpansion"
 import {
   formatTradingAccountSelectorLabel,
 } from "@/lib/tradeAccountDisplay"
@@ -53,6 +58,18 @@ export default function PropFirmPortfolioView({
   onSelectAccount,
   dailySection,
 }: PropFirmPortfolioViewProps) {
+  const [accountsExpanded, setAccountsExpanded] = useState(false)
+  const accountsCollapsedLimit = 5
+  const visibleAccounts = visibleListSlice(
+    accounts,
+    accountsExpanded,
+    accountsCollapsedLimit
+  )
+  const showAccountsToggle = listExpansionControlVisible(
+    accounts.length,
+    accountsCollapsedLimit
+  )
+
   const lifecycle: PropFirmAccountLifecycleCounts = countPropFirmAccountModes(accounts)
   const roi = expenseAnalytics
     ? buildPropFirmPortfolioRoi(expenseAnalytics)
@@ -134,9 +151,9 @@ export default function PropFirmPortfolioView({
               help={PROP_FIRM_ACCOUNTS_SECTION_HELP}
             />
           </div>
-          <div className="min-h-0 flex-1 max-h-80 overflow-y-auto lg:max-h-none lg:min-h-[16rem]">
+          <div className="min-h-0">
             <table className="w-full min-w-0 text-left text-sm">
-              <thead className="sticky top-0 z-[1] bg-[var(--tt-surface)] text-xs text-[var(--tt-text-muted)]">
+              <thead className="bg-[var(--tt-surface)] text-xs text-[var(--tt-text-muted)]">
                 <tr>
                   <th className="px-4 py-2 font-medium">Account</th>
                   <th className="hidden px-4 py-2 font-medium sm:table-cell">Phase</th>
@@ -144,7 +161,7 @@ export default function PropFirmPortfolioView({
                 </tr>
               </thead>
               <tbody>
-                {accounts.map((account) => {
+                {visibleAccounts.map((account) => {
                   const label = formatTradingAccountSelectorLabel({
                     name: account.name,
                     account_number: account.account_number,
@@ -174,6 +191,14 @@ export default function PropFirmPortfolioView({
                 })}
               </tbody>
             </table>
+            {showAccountsToggle ? (
+              <div className="border-t border-[var(--tt-border)] px-4 py-2.5">
+                <ShowMoreLessButton
+                  expanded={accountsExpanded}
+                  onToggle={() => setAccountsExpanded((open) => !open)}
+                />
+              </div>
+            ) : null}
           </div>
         </section>
 

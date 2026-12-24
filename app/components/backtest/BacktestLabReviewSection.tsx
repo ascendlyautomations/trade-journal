@@ -70,17 +70,17 @@ export default function BacktestLabReviewSection({
     filters.documentation === "incomplete" && filters.review === "all"
 
   return (
-    <div className="space-y-4 pb-12">
-      <div className="backtest-lab-section-card backtest-lab-review-queue">
-        <h2 className="backtest-lab-review-title text-lg font-semibold">
+    <div className="tt-backtest-v2-stack">
+      <div className="tt-backtest-v2-card backtest-lab-review-queue p-3 md:p-4">
+        <h2 className="tt-backtest-v2-page-heading backtest-lab-review-title">
           Review queue
         </h2>
-        <p className="backtest-lab-review-muted mt-1 text-sm">
+        <p className="tt-backtest-v2-page-lede backtest-lab-review-muted">
           Mark trades reviewed when journaling is complete. Incomplete documentation
           (missing strategy, notes, or screenshot) is tracked separately from the
           review flag.
         </p>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm font-medium">
+        <div className="mt-2 flex flex-wrap gap-2 text-sm font-medium">
           <span className="backtest-lab-review-stat-needs">
             {stats.needsReview} need review
           </span>
@@ -88,7 +88,7 @@ export default function BacktestLabReviewSection({
             {stats.incomplete} incomplete docs
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
             aria-pressed={needsReviewFilterActive}
@@ -131,7 +131,7 @@ export default function BacktestLabReviewSection({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="backtest-lab-review-title text-xl font-semibold max-lg:text-[15px]">
+        <h2 className="tt-backtest-v2-page-heading backtest-lab-review-title">
           Backtest trades
         </h2>
         <CustomSelect
@@ -157,7 +157,7 @@ export default function BacktestLabReviewSection({
           reviewBusyId={reviewBusyId}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {trades.map((trade) => (
             <BacktestLabReviewTradeCard
               key={String(trade.id)}
@@ -173,11 +173,11 @@ export default function BacktestLabReviewSection({
             />
           ))}
           {trades.length === 0 ? (
-            <div className="rounded-[14px] border border-[var(--tt-bl-card-border)] bg-[var(--tt-bl-card-bg)] px-4 py-8 text-center lg:col-span-2 max-lg:px-3 max-lg:py-6">
-              <p className="backtest-lab-review-title text-sm font-semibold">
+            <div className="tt-backtest-v2-table-empty lg:col-span-2">
+              <p className="tt-backtest-v2-page-heading text-base backtest-lab-review-title">
                 No backtest trades
               </p>
-              <p className="backtest-lab-review-muted mt-1 text-sm">
+              <p className="tt-backtest-v2-page-lede backtest-lab-review-muted mt-1">
                 Log trades on a Backtest account, or widen your filters.
               </p>
             </div>

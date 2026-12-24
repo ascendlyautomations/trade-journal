@@ -23,10 +23,17 @@
   "financial_headline": {
     "withdrawal_count": 12,
     "total_withdrawals_usd": 16370,
+    "tracker_expense_total_usd": 2639.44,
+    "tracker_net_income_usd": 13730.56,
     "prop_firm_payouts_usd": 12870,
     "total_expenses_usd": 2639.44,
     "net_prop_business_profit_usd": 10230.56,
     "roi_percent": 387.6
+  },
+  "expense_reference_through": "2026-12-22",
+  "check_in_coverage": {
+    "matchedTradingDays": 69,
+    "tradingDays": 88
   },
   "analytics_all_accounts": {
     "scope": "all_accounts",
@@ -63,12 +70,46 @@
     "plan_adherence_pct": 30.8,
     "check_in_count": 66,
     "complete_check_in_count": 66,
-    "matched_trading_days": 66,
+    "matched_trading_days": 69,
     "avg_sleep_hours": 7.25,
-    "avg_stress_level": 3
+    "avg_stress_level": 3,
+    "trading_days_in_scope": 88,
+    "check_in_record_count": 66
   },
+  "prop_firm_funded_accounts": [
+    {
+      "accountId": "991b74cd-3c9e-438a-af3a-6942ea14ad71",
+      "accountName": "Apex 150K Funded",
+      "startingBalance": 150000,
+      "maxDrawdown": 5000,
+      "payoutsTotal": 6440,
+      "lifetimePnl": 3403.64,
+      "displayCurrentBalance": 151513.64,
+      "cyclePnl": 4391.54,
+      "drawdownRoom": 1513.64,
+      "drawdownFloor": 150000,
+      "trailingBreached": true,
+      "cycleFailed": true,
+      "tradeCount": 100
+    },
+    {
+      "accountId": "33abba54-04ed-420e-ac22-49a1c6fe342f",
+      "accountName": "Apex 50K Funded",
+      "startingBalance": 50000,
+      "maxDrawdown": 2500,
+      "payoutsTotal": 6430,
+      "lifetimePnl": 13884.42,
+      "displayCurrentBalance": 62209.42,
+      "cyclePnl": 0,
+      "drawdownRoom": 12209.42,
+      "drawdownFloor": 50000,
+      "trailingBreached": false,
+      "cycleFailed": false,
+      "tradeCount": 120
+    }
+  ],
   "cleanup_command": "SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes SEED_TEST_TRADING_CONFIRM=yes npm run production:seed-test-trading-account -- cleanup --user-id \"65447cf3-ef6c-43c5-a4ad-9f5843214977\" --email \"bruh@gmail.com\" --seed-id \"analytics-reference-4mo-001\"",
   "cleanup_financials_command": "SEED_TEST_TRADING_PRODUCTION_CONFIRM=yes SEED_TEST_TRADING_CONFIRM=yes SEED_FINANCIALS_CONFIRM=yes node scripts/seed-production-benchmark-financials.mjs cleanup",
   "exported_from": "/Users/TradeTraxs/Developer/trade-journal/docs/analytics-reference/4-month-benchmark/production-export",
-  "rebuilt_at": "2026-12-22T23:46:51.874Z"
+  "rebuilt_at": "2026-12-24T03:39:26.776Z"
 }

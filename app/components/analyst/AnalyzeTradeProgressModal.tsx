@@ -45,27 +45,31 @@ export default function AnalyzeTradeProgressModal({
         className="tt-analyst-v2-progress-dialog relative w-full max-w-md p-6 transition-opacity duration-300"
       >
         <div className="text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-500/10 text-2xl">
+          <div className="tt-analyst-v2-progress-icon mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-2xl">
             🧠
           </div>
-          <h2 className="text-lg font-semibold text-white">AI Analyst</h2>
-          <p className="mt-1 text-sm text-gray-400">Analyzing your trade...</p>
+          <h2 className="text-lg font-semibold text-[color:var(--tt-text)]">AI Analyst</h2>
+          <p className="mt-1 text-sm text-[color:var(--tt-text-muted)]">
+            Analyzing your trade...
+          </p>
         </div>
 
         <div className="mt-6">
-          <div className="mb-2 flex items-center justify-between text-xs text-gray-400">
+          <div className="mb-2 flex items-center justify-between text-xs text-[color:var(--tt-text-muted)]">
             <span>Progress</span>
-            <span className="tabular-nums text-gray-300">{clamped}%</span>
+            <span className="tabular-nums text-[color:var(--tt-text-secondary)]">
+              {clamped}%
+            </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+          <div className="tt-analyst-v2-progress-track h-2 overflow-hidden rounded-full">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-emerald-400 to-emerald-500 transition-[width] duration-300 ease-out"
+              className="tt-analyst-v2-progress-fill h-full rounded-full transition-[width] duration-300 ease-out"
               style={{ width: `${clamped}%` }}
             />
           </div>
           <p
             key={status}
-            className="mt-3 min-h-[1.25rem] text-center text-sm text-gray-300 transition-opacity duration-200"
+            className="mt-3 min-h-[1.25rem] text-center text-sm text-[color:var(--tt-text-secondary)] transition-opacity duration-200"
           >
             {status}
           </p>

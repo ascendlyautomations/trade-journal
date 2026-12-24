@@ -2,6 +2,7 @@
 
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import "./backtestLabTheme.css"
+import "@/app/(app)/trades/tradesV2Canvas.css"
 import "./backtestV2Canvas.css"
 import dynamic from "next/dynamic"
 import {
@@ -470,7 +471,7 @@ export default function BacktestPage() {
                 <div
                   id={backtestLabTabPanelId("strategies")}
                   role="tabpanel"
-                  className="space-y-2"
+                  className="tt-backtest-v2-stack min-w-0"
                 >
                   <BacktestLabStrategyLeaderboard
                     rows={strategyLeaderboardRows}
@@ -490,10 +491,17 @@ export default function BacktestPage() {
               ) : null}
 
               {activeTab === "calendar" ? (
-                <div id={backtestLabTabPanelId("calendar")} role="tabpanel">
-                  <h2 className="backtest-lab-section-title text-base md:text-lg">
-                    Backtest calendar
-                  </h2>
+                <div
+                  id={backtestLabTabPanelId("calendar")}
+                  role="tabpanel"
+                  className="tt-backtest-v2-stack min-w-0"
+                >
+                  <div className="tt-backtest-v2-section-head">
+                    <h2 className="tt-backtest-v2-page-heading">Backtest calendar</h2>
+                    <p className="tt-backtest-v2-page-lede">
+                      Session days for your filtered backtest trades.
+                    </p>
+                  </div>
                   <Calendar trades={filteredTrades as any} />
                 </div>
               ) : null}

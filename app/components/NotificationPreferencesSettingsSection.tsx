@@ -155,8 +155,8 @@ function SettingsToggle({
 
 type Props = {
   userId: string | undefined
-  /** Full Settings page sections vs compact Activity sidebar panel (web desktop). */
-  layout?: "settings" | "sidebar"
+  /** Full Settings page, Activity preferences modal, or desktop sidebar panel. */
+  layout?: "settings" | "modal" | "sidebar"
 }
 
 export default function NotificationPreferencesSettingsSection({
@@ -243,15 +243,13 @@ export default function NotificationPreferencesSettingsSection({
       : SETTINGS_V2_CARD
 
   if (loading && !preferences) {
-    return (
-      <div
-        className={`${panelShellClass} ${SETTINGS_V2_BODY_MUTED} text-sm ${
-          layout === "sidebar" ? "tt-notifications-prefs-panel" : ""
-        }`}
-      >
-        Loading notification preferences…
-      </div>
-    )
+    const loadingClass =
+      layout === "modal"
+        ? `${SETTINGS_V2_BODY_MUTED} text-sm`
+        : `${panelShellClass} ${SETTINGS_V2_BODY_MUTED} text-sm ${
+            layout === "sidebar" ? "tt-notifications-prefs-panel" : ""
+          }`
+    return <div className={loadingClass}>Loading notification preferences…</div>
   }
 
   if (!preferences) return null
@@ -301,6 +299,48 @@ export default function NotificationPreferencesSettingsSection({
       </div>
     </section>
   ))
+
+  if (layout === "modal") {
+    return (
+      <div className="tt-activity-v2-prefs-modal-content">
+        <div className="tt-activity-v2-prefs-master">
+          <SettingsV2Toggle
+            label="Enable notifications"
+            description="Master control for in-app and email alerts below. Browser push permission is managed separately."
+            checked={masterEnabled}
+            disabled={savingKey === "notifications_enabled"}
+            onChange={(next) => void handleToggle("notifications_enabled", next)}
+          />
+        </div>
+
+        <div className="tt-activity-v2-prefs-sections">
+          {PREFERENCE_SECTIONS.map((section) => (
+            <section
+              key={section.title}
+              className={SETTINGS_V2_NOTIFICATION_CATEGORY}
+            >
+              <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>
+                {section.title}
+              </h3>
+              <div className={SETTINGS_V2_TOGGLE_STACK}>
+                {section.items.map((item) => (
+                  <SettingsV2Toggle
+                    key={item.key}
+                    label={item.label}
+                    description={item.description}
+                    checked={Boolean(prefs[item.key])}
+                    disabled={controlsDisabled || savingKey === item.key}
+                    onChange={(next) => void handleToggle(item.key, next)}
+                    compact
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   if (layout === "sidebar") {
     return (

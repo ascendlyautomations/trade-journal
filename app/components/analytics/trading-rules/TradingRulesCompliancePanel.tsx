@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
+import ShowMoreLessButton from "@/app/components/ui/ShowMoreLessButton"
 import type { TradingRulesComplianceAnalytics } from "@/lib/analytics/tradingRulesComplianceAnalytics"
 import {
   dashV2Card,
@@ -24,6 +25,8 @@ type Props = {
   compact?: boolean
   /** When true, omit the compliance score hero (e.g. Scorecard page already shows a ring). */
   advancedOnly?: boolean
+  /** Tighter stacked layout + scorecard-specific grid classes on the host page. */
+  scorecardAdvancedLayout?: boolean
 }
 
 /** Inset blocks inside a Level-1 compliance shell. */
@@ -34,6 +37,8 @@ const panelTitleClass = `text-sm font-semibold ${TT_TEXT_PRIMARY_CLASS}`
 const panelMetaClass = `text-xs ${TT_TEXT_SECONDARY_CLASS}`
 const panelCaptionClass = dashV2Label
 
+const TREND_VISIBLE_INITIAL = 4
+
 function TrendBars({
   points,
   mode,
@@ -42,7 +47,7 @@ function TrendBars({
   mode: "weekly" | "monthly"
 }) {
   const [expanded, setExpanded] = useState(false)
-  const visible = expanded ? points : points.slice(-6)
+  const visible = expanded ? points : points.slice(-TREND_VISIBLE_INITIAL)
   if (points.length === 0) {
     return (
       <p className={panelCaptionClass}>
@@ -80,14 +85,12 @@ function TrendBars({
           </div>
         ))}
       </div>
-      {points.length > 6 ? (
-        <button
-          type="button"
-          className={dashV2LinkAction}
-          onClick={() => setExpanded((v) => !v)}
-        >
-          {expanded ? "Show recent only" : `Show all ${points.length} periods`}
-        </button>
+      {points.length > TREND_VISIBLE_INITIAL ? (
+        <ShowMoreLessButton
+          expanded={expanded}
+          onToggle={() => setExpanded((v) => !v)}
+          className="text-xs"
+        />
       ) : null}
     </div>
   )
@@ -100,6 +103,7 @@ export default function TradingRulesCompliancePanel({
   onOpenTrade,
   compact = false,
   advancedOnly = false,
+  scorecardAdvancedLayout = false,
 }: Props) {
   const [impactOpen, setImpactOpen] = useState(false)
   const [timelineOpen, setTimelineOpen] = useState(false)
@@ -146,8 +150,12 @@ export default function TradingRulesCompliancePanel({
 
   const { score } = analytics
 
+  const stackClass = scorecardAdvancedLayout
+    ? "tt-trading-rules-advanced-stack"
+    : "space-y-3"
+
   return (
-    <section className="space-y-3" data-testid="tradingRules.compliancePanel">
+    <section className={stackClass} data-testid="tradingRules.compliancePanel">
       {!advancedOnly ? (
         <div className={insetPanelClass}>
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -172,124 +180,130 @@ export default function TradingRulesCompliancePanel({
 
       {!compact ? (
         <>
-          <div className={insetPanelClass}>
-            <button
-              type="button"
-              className="flex w-full items-center justify-between text-left"
-              onClick={() => setImpactOpen((v) => !v)}
-            >
-              <span className={panelTitleClass}>
-                Rule impact analysis
-              </span>
-              <span className={panelMetaClass}>
-                {impactOpen ? "Hide" : "Show"}
-              </span>
-            </button>
-            {impactOpen ? (
-              <div className="mt-3 space-y-2">
-                <p className={panelCaptionClass}>
-                  Compares priced trades when a rule was followed vs violated (≥5
-                  priced per side). Correlations only — not causal claims.
-                </p>
-                {impactReady.length === 0 ? (
+          <div
+            className={
+              scorecardAdvancedLayout
+                ? "tt-trading-rules-advanced-duo"
+                : "flex flex-col gap-3"
+            }
+          >
+            <div className={insetPanelClass}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between text-left"
+                onClick={() => setImpactOpen((v) => !v)}
+              >
+                <span className={panelTitleClass}>Rule impact analysis</span>
+                <span className={panelMetaClass}>{impactOpen ? "Hide" : "Show"}</span>
+              </button>
+              {impactOpen ? (
+                <div className="mt-2 space-y-2">
                   <p className={panelCaptionClass}>
-                    Not enough priced trades in both groups yet.
+                    Compares priced trades when a rule was followed vs violated (≥5
+                    priced per side). Correlations only — not causal claims.
                   </p>
-                ) : (
-                  impactReady.map((row) => (
-                    <article
-                      key={row.ruleId}
-                      className={`${dashV2CardNested} p-3`}
-                    >
-                      <p className={`text-xs font-semibold ${TT_TEXT_PRIMARY_CLASS}`}>
-                        {row.ruleLabel}
-                      </p>
-                      {row.summary ? (
-                        <p className={`mt-1 text-xs leading-relaxed ${panelMetaClass}`}>
-                          {row.summary}
+                  {impactReady.length === 0 ? (
+                    <p className={panelCaptionClass}>
+                      Not enough priced trades in both groups yet.
+                    </p>
+                  ) : (
+                    impactReady.map((row) => (
+                      <article
+                        key={row.ruleId}
+                        className={`${dashV2CardNested} p-3`}
+                      >
+                        <p className={`text-xs font-semibold ${TT_TEXT_PRIMARY_CLASS}`}>
+                          {row.ruleLabel}
                         </p>
-                      ) : null}
-                    </article>
-                  ))
-                )}
-              </div>
-            ) : null}
-          </div>
+                        {row.summary ? (
+                          <p className={`mt-1 text-xs leading-relaxed ${panelMetaClass}`}>
+                            {row.summary}
+                          </p>
+                        ) : null}
+                      </article>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </div>
 
-          <div className={insetPanelClass}>
-            <button
-              type="button"
-              className="flex w-full items-center justify-between text-left"
+            <div className={insetPanelClass}>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between text-left"
               onClick={() => setTimelineOpen((v) => !v)}
-            >
-              <span className={panelTitleClass}>
-                Violation timeline
-              </span>
-              <span className={panelMetaClass}>
-                {analytics.violations.length} events
-              </span>
-            </button>
-            {timelineOpen ? (
-              <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
-                {analytics.violations.length === 0 ? (
-                  <li className={panelCaptionClass}>No violations recorded.</li>
-                ) : (
-                  analytics.violations.slice(0, 40).map((event) => (
-                    <li
-                      key={event.id}
-                      className={`${dashV2CardNested} px-3 py-2 text-xs`}
-                    >
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className={`font-medium ${TT_TEXT_PRIMARY_CLASS}`}>
-                          {event.ruleLabel}
-                        </span>
-                        <span className={panelCaptionClass}>
-                          {event.dayKey}
-                          {event.level !== "trade"
-                            ? ` · ${event.level} limit`
-                            : ""}
-                          {event.scopeLabel ? ` · ${event.scopeLabel}` : ""}
-                        </span>
-                      </div>
-                      <p className={`mt-1 ${panelMetaClass}`}>{event.summary}</p>
-                      {event.accountLabel ? (
-                        <p className={`mt-0.5 text-[10px] ${panelCaptionClass}`}>
-                          Account: {event.accountLabel}
-                        </p>
-                      ) : null}
-                      {event.tradeId && onOpenTrade ? (
-                        <button
-                          type="button"
-                          className={`mt-1 ${dashV2LinkAction}`}
-                          onClick={() => onOpenTrade(event.tradeId!)}
-                        >
-                          Open trade
-                        </button>
-                      ) : event.tradeId ? (
-                        <Link
-                          href={`/trade/${event.tradeId}`}
-                          className={`mt-1 inline-block ${dashV2LinkAction}`}
-                        >
-                          Open trade
-                        </Link>
-                      ) : null}
-                    </li>
-                  ))
-                )}
-              </ul>
-            ) : null}
+              >
+                <span className={panelTitleClass}>Violation timeline</span>
+                <span className={panelMetaClass}>
+                  {analytics.violations.length} events
+                </span>
+              </button>
+              {timelineOpen ? (
+                <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+                  {analytics.violations.length === 0 ? (
+                    <li className={panelCaptionClass}>No violations recorded.</li>
+                  ) : (
+                    analytics.violations.slice(0, 40).map((event) => (
+                      <li
+                        key={event.id}
+                        className={`${dashV2CardNested} px-3 py-2 text-xs`}
+                      >
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={`font-medium ${TT_TEXT_PRIMARY_CLASS}`}>
+                            {event.ruleLabel}
+                          </span>
+                          <span className={panelCaptionClass}>
+                            {event.dayKey}
+                            {event.level !== "trade" ? ` · ${event.level} limit` : ""}
+                            {event.scopeLabel ? ` · ${event.scopeLabel}` : ""}
+                          </span>
+                        </div>
+                        <p className={`mt-1 ${panelMetaClass}`}>{event.summary}</p>
+                        {event.accountLabel ? (
+                          <p className={`mt-0.5 text-[10px] ${panelCaptionClass}`}>
+                            Account: {event.accountLabel}
+                          </p>
+                        ) : null}
+                        {event.tradeId && onOpenTrade ? (
+                          <button
+                            type="button"
+                            className={`mt-1 ${dashV2LinkAction}`}
+                            onClick={() => onOpenTrade(event.tradeId!)}
+                          >
+                            Open trade
+                          </button>
+                        ) : event.tradeId ? (
+                          <Link
+                            href={`/trade/${event.tradeId}`}
+                            className={`mt-1 inline-block ${dashV2LinkAction}`}
+                          >
+                            Open trade
+                          </Link>
+                        ) : null}
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+            </div>
           </div>
 
-          <div className={`${insetPanelClass} grid gap-4 md:grid-cols-2`}>
+          <div
+            className={
+              scorecardAdvancedLayout
+                ? `${insetPanelClass} tt-trading-rules-trend-grid`
+                : `${insetPanelClass} grid gap-3 md:grid-cols-2`
+            }
+          >
             <div>
               <p className={panelTitleClass}>Weekly trend</p>
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <TrendBars points={analytics.weeklyTrend} mode="weekly" />
               </div>
             </div>
             <div>
               <p className={panelTitleClass}>Monthly trend</p>
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <TrendBars points={analytics.monthlyTrend} mode="monthly" />
               </div>
             </div>

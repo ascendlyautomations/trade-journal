@@ -30,6 +30,7 @@ import { devLog } from "@/lib/devLog"
 import { prepareImageForUpload } from "@/lib/imagePreparation"
 import { optimizedStorageObjectPath } from "@/lib/storageOptimizedMedia"
 import { isPrivateDmMediaEnabledClient } from "@/lib/messaging/privateMediaFlags"
+import { privateMediaInsertFields } from "@/lib/messaging/privateMediaSchemaCompat"
 import {
   uploadPrivateDmAudio,
   uploadPrivateDmImage,
@@ -2914,7 +2915,8 @@ export default function DMPage() {
       conversationIdUsedInQuery: conversationId,
       query: {
         table: "messages",
-        select: "DM_MESSAGE_SELECT (+ fallback without sender_anonymized)",
+        select:
+          "DM_MESSAGE_SELECT (+ fallback without sender_anonymized / private_media)",
         filter: `conversation_id=eq.${conversationId}`,
         order: "created_at ascending",
       },
@@ -3116,6 +3118,8 @@ export default function DMPage() {
     retryTempId?: string
     retryContent?: string
     retryImageUrl?: string | null
+    retryPrivateMediaBucket?: string | null
+    retryPrivateMediaPath?: string | null
     retryParentId?: string | null
   }) {
     if (isExploreWriteBlocked()) {
@@ -3137,7 +3141,20 @@ export default function DMPage() {
       ? String(opts?.retryContent ?? "")
       : input
     const selected = isRetry ? null : selectedFile
-    if (!contentText.trim() && !selected && !opts?.retryImageUrl) return
+    const hasRetryPrivateMedia =
+      isPrivateDmMediaEnabledClient() &&
+      Boolean(
+        opts?.retryPrivateMediaBucket?.trim() &&
+          opts?.retryPrivateMediaPath?.trim()
+      )
+    if (
+      !contentText.trim() &&
+      !selected &&
+      !opts?.retryImageUrl &&
+      !hasRetryPrivateMedia
+    ) {
+      return
+    }
 
     const tempId = opts?.retryTempId || createOptimisticTempId("temp")
     const parentId = isRetry
@@ -3202,6 +3219,12 @@ export default function DMPage() {
       let imageUrl = opts?.retryImageUrl ?? null
       let privateMediaBucket: string | null = null
       let privateMediaPath: string | null = null
+
+      if (isRetry && hasRetryPrivateMedia) {
+        privateMediaBucket = opts?.retryPrivateMediaBucket ?? null
+        privateMediaPath = opts?.retryPrivateMediaPath ?? null
+        imageUrl = null
+      }
 
       if (selected) {
         let uploadFile: File
@@ -3298,8 +3321,7 @@ export default function DMPage() {
         sender_id: user.id,
         content: contentText || "",
         image_url: imageUrl,
-        private_media_bucket: privateMediaBucket,
-        private_media_path: privateMediaPath,
+        ...privateMediaInsertFields(privateMediaBucket, privateMediaPath),
         channel: null,
         ...(parentId ? { parent_message_id: parentId } : {}),
       }
@@ -3331,6 +3353,7 @@ export default function DMPage() {
             ...optimisticRow,
             id: insertedMessage.id,
             image_url: imageUrl,
+            ...privateMediaInsertFields(privateMediaBucket, privateMediaPath),
             send_status: "sent",
             client_temp_id: undefined,
           })
@@ -3440,8 +3463,7 @@ export default function DMPage() {
               ? {
                   ...m,
                   audio_url: null,
-                  private_media_bucket: priv.bucket,
-                  private_media_path: priv.path,
+                  ...privateMediaInsertFields(priv.bucket, priv.path),
                 }
               : m
           )
@@ -3466,8 +3488,7 @@ export default function DMPage() {
         type: "voice" as const,
         content: "",
         audio_url: audioUrl,
-        private_media_bucket: privateMediaBucket,
-        private_media_path: privateMediaPath,
+        ...privateMediaInsertFields(privateMediaBucket, privateMediaPath),
         audio_duration_ms: durationMs,
         channel: null,
         ...(parentId ? { parent_message_id: parentId } : {}),
@@ -3500,6 +3521,7 @@ export default function DMPage() {
             ...optimisticRow,
             id: insertedMessage.id,
             audio_url: audioUrl,
+            ...privateMediaInsertFields(privateMediaBucket, privateMediaPath),
             send_status: "sent",
             client_temp_id: undefined,
           })
@@ -4586,6 +4608,10 @@ export default function DMPage() {
                             retryTempId: String(message.id),
                             retryContent: String(message.content ?? ""),
                             retryImageUrl: message.image_url ?? null,
+                            retryPrivateMediaBucket:
+                              message.private_media_bucket ?? null,
+                            retryPrivateMediaPath:
+                              message.private_media_path ?? null,
                             retryParentId: message.parent_message_id ?? null,
                           })
                         }

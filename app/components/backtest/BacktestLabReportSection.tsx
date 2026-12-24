@@ -3,7 +3,11 @@
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import TradingReportModal from "@/app/components/trading-reports/TradingReportModal"
-import { dashboardInsightCardClass } from "@/app/components/dashboard/dashboardInsightStyles"
+import {
+  dashboardInsightCardClass,
+  dashboardInsightHelperClass,
+  dashboardInsightTitleClass,
+} from "@/app/components/dashboard/dashboardInsightStyles"
 import { generateTradingReportForTrades } from "@/lib/tradingReports/generateTradingReport"
 import type { TradingReportPeriodKey } from "@/lib/tradingReports/tradingReportTypes"
 import { tradesSelectedTradeHref } from "@/lib/tradesSelectedTrade"
@@ -45,10 +49,10 @@ export default function BacktestLabReportSection({
 
   return (
     <section className="mb-0">
-      <div className={`${dashboardInsightCardClass} space-y-3`}>
+      <div className={`${dashboardInsightCardClass} flex flex-col gap-2`}>
         <div>
-          <h2 className="text-lg font-semibold text-white">Performance report</h2>
-          <p className="text-sm text-gray-400">
+          <h2 className={dashboardInsightTitleClass}>Performance report</h2>
+          <p className={dashboardInsightHelperClass}>
             Strategy, session, and weekday insights for your filtered backtest trades
             only.
           </p>
@@ -57,12 +61,12 @@ export default function BacktestLabReportSection({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500"
+            className="tt-backtest-v2-btn-primary"
           >
             View backtest report
           </button>
         ) : (
-          <p className="text-sm text-gray-400">
+          <p className={dashboardInsightHelperClass}>
             Log at least {minTrades} backtest trades in this filter set to generate a
             report.
           </p>

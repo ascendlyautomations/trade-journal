@@ -196,7 +196,7 @@ export default function ProfileTradesTab({
     trades.length === 0 ? PROFILE_TRADES_PAGE_SIZE_MOBILE : 3
 
   return (
-    <div className="mt-1 w-full pb-8 sm:mt-4">
+    <div className="tt-profile-v2-tab-body">
       {isMobile && (trades.length > 0 || loading) ? (
         <PlatformProfileTradesToolbar
           outcomeFilter={outcomeFilter}

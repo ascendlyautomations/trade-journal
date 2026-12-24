@@ -5,6 +5,8 @@
 
 [data-tt-trade-entry-v2] {
   color: var(--tt-text);
+  /* Matches Add Trade page top inset — header → account toolbar rhythm. */
+  --tt-trade-entry-v2-stack-gap: 0.5rem;
 }
 
 [data-tt-trade-entry-v2].tt-add-trade {
@@ -12,10 +14,100 @@
   background-image: none;
 }
 
+/* —— Page stack (toolbar → sections → columns) —— */
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-trade-entry-v2-stack-gap);
+  min-width: 0;
+  width: 100%;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tt-trade-entry-v2-stack-gap);
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  [data-tt-trade-entry-v2] .tt-trade-entry-v2-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-trade-entry-v2-stack-gap);
+  min-width: 0;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tt-trade-entry-v2-stack-gap);
+  align-items: end;
+}
+
+@media (min-width: 640px) {
+  [data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  [data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-grid {
+    grid-template-columns: repeat(3, minmax(0, 12rem)) auto;
+  }
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-save {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  [data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-save {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-save-btn {
+  min-height: var(--tt-control-height);
+  padding: 0 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-field-grid {
+  gap: var(--tt-trade-entry-v2-stack-gap);
+}
+
 /* —— Toolbar —— */
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--tt-trade-entry-v2-stack-gap);
+  min-width: 0;
+  width: 100%;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tt-trade-entry-v2-stack-gap);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar-actions-end {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar .tt-v2-btn-secondary,

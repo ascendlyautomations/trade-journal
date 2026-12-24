@@ -3,11 +3,43 @@
  * Scoped presentation — semantic card, toolbar, grid, stats (all appearances).
  */
 
+[data-tt-calendar-v2] {
+  --tt-calendar-v2-stack-gap: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  [data-tt-calendar-v2] {
+    --tt-calendar-v2-stack-gap: 0.625rem;
+  }
+}
+
 [data-tt-calendar-v2].tt-calendar-v2-page {
   color: var(--tt-text);
   background-color: var(--tt-page);
   background-image: none;
   display: flow-root;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-desktop-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--tt-calendar-v2-stack-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-calendar-v2] .tt-calendar-v2-desktop-workspace {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  }
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-calendar-v2-stack-gap);
+  min-width: 0;
+  align-self: start;
 }
 
 body:has([data-tt-calendar-v2]) :is(
@@ -34,9 +66,72 @@ body:has([data-tt-calendar-v2]) :is(
 }
 
 [data-tt-calendar-v2] .tt-calendar-v2-grid-block {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
   border-top: 1px solid var(--tt-border-subtle);
+}
+
+@media (min-width: 1024px) {
+  [data-tt-calendar-v2] .tt-calendar-v2-main-card {
+    display: flex;
+    flex-direction: column;
+    min-height: min(
+      76vh,
+      calc(100dvh - var(--app-header-offset, 3.5rem) - 5.5rem)
+    );
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-grid-block {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-grid-block--year {
+    min-height: 0;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-weeks {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-height: 0;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-week-row {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-week-days {
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-height: 3.75rem;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-year-view {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-year-layout {
+    min-height: 100%;
+    gap: 0.75rem;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-year-month-grid {
+    gap: 0.5rem;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-year-month-card {
+    min-height: 4.75rem;
+  }
 }
 
 /* Toolbar */
@@ -196,10 +291,8 @@ body:has([data-tt-calendar-v2]) :is(
 [data-tt-calendar-v2] .tt-calendar-v2-day-cell {
   position: relative;
   display: flex;
-  aspect-ratio: 1 / 1;
   width: 100%;
   min-height: 3.25rem;
-  max-height: 4.5rem;
   cursor: pointer;
   flex-direction: column;
   align-items: center;
@@ -217,10 +310,34 @@ body:has([data-tt-calendar-v2]) :is(
     transform 0.12s ease;
 }
 
-@media (min-width: 768px) {
+@media (max-width: 1023px) {
+  [data-tt-calendar-v2] .tt-calendar-v2-day-cell {
+    aspect-ratio: 1 / 1;
+    max-height: 4.5rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
   [data-tt-calendar-v2] .tt-calendar-v2-day-cell {
     min-height: 3.75rem;
   }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-calendar-v2] .tt-calendar-v2-day-cell {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 4rem;
+    max-height: none;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-day-cell:hover {
+    transform: scale(1.01);
+    border-color: var(--tt-border-strong);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
   [data-tt-calendar-v2] .tt-calendar-v2-day-cell:hover {
     transform: scale(1.02);
     border-color: var(--tt-border-strong);
@@ -257,6 +374,7 @@ body:has([data-tt-calendar-v2]) :is(
 [data-tt-calendar-v2] .tt-calendar-v2-day-cell--selected {
   box-shadow: inset 0 0 0 2px var(--tt-accent);
   border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 14%, var(--tt-surface-nested));
 }
 
 [data-tt-calendar-v2] .tt-calendar-v2-day-num {
@@ -330,7 +448,13 @@ body:has([data-tt-calendar-v2]) :is(
   border: 1px solid var(--tt-border);
   background-color: var(--tt-surface);
   box-shadow: var(--tt-shadow-card, none);
-  padding: 1rem 1.125rem;
+  padding: 0.75rem 0.875rem;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-calendar-v2] .tt-calendar-v2-panel {
+    padding: 0.75rem 0.8125rem;
+  }
 }
 
 [data-tt-calendar-v2] .tt-calendar-v2-panel-title {
@@ -350,6 +474,65 @@ body:has([data-tt-calendar-v2]) :is(
 
 [data-tt-calendar-v2] .tt-calendar-v2-stats-panel {
   align-self: start;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-stats-panel .tt-calendar-v2-stats-section-title {
+  margin-bottom: 0.375rem;
+  font-size: 0.625rem;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-calendar-v2] .tt-calendar-v2-stats-body {
+    gap: 0.625rem;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-stats-panel .tt-calendar-v2-stats-metric-grid {
+    gap: 0.25rem 0.5rem;
+  }
+
+  [data-tt-calendar-v2] .tt-calendar-v2-stats-panel .tt-calendar-v2-stats-section--divider {
+    padding-top: 0.5rem;
+  }
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-day-trades {
+  min-width: 0;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-day-trades-list {
+  max-height: min(42vh, 28rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 0.125rem;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-trade-card-host .tt-trades-v2-trade-card {
+  border-color: var(--tt-border);
+  background-color: var(--tt-surface-nested);
+  padding: 0.5rem 0.625rem;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-trade-card-host .tt-trades-v2-trade-card h2 {
+  font-size: 0.9375rem;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-trade-card-host .tt-trades-v2-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem 0.5rem;
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-trade-card-host .tt-trades-v2-metric-label {
+  font-size: 0.625rem;
+  line-height: 1.2;
+  color: var(--tt-text-tertiary);
+}
+
+[data-tt-calendar-v2] .tt-calendar-v2-trade-card-host .tt-trades-v2-metric-value {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tt-text);
 }
 
 [data-tt-calendar-v2] .tt-calendar-v2-stats-body {

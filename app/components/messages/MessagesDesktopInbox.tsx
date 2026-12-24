@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useMemo, useState, type ReactNode } from "react"
+import { useTradeRoomsViewerMembership } from "@/lib/useTradeRoomsViewerMembership"
 import { Users } from "lucide-react"
 import MessagesConversationRow, {
   type MessagesConversationRowProps,
@@ -9,9 +10,6 @@ import MessagesConversationRow, {
 import type { MessagesConversationListItem } from "@/app/components/messages/MessagesConversationList"
 import { ProfileAvatarImg } from "@/app/components/SafeProfileAvatar"
 import { sanitizeConversationListPreview } from "@/lib/storyShareMessage"
-import { isDemoUserId } from "@/lib/demo/constants"
-import { isDemoModeActive } from "@/lib/demo/demoMode"
-import { fetchDemoMemberRooms } from "@/lib/demo/demoRooms"
 import {
   mobileWebInboxHasVisibleRows,
   mobileWebInboxTradeRoomHref,
@@ -21,20 +19,8 @@ import {
   splitMobileWebMessagesInbox,
   type MobileWebInboxTradeRoom,
 } from "@/lib/mobileWebMessagesInbox"
-import { readRoomSession } from "@/lib/roomSessionCache"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { cn } from "@/app/components/ui/cn"
-
-function listInboxTradeRooms(userId: string | null | undefined): MobileWebInboxTradeRoom[] {
-  if (!userId) return []
-  const raw =
-    isDemoUserId(userId) || isDemoModeActive()
-      ? fetchDemoMemberRooms(userId)
-      : (readRoomSession(userId)?.rooms ?? [])
-  return raw
-    .map(normalizeMobileWebInboxTradeRoom)
-    .filter((room): room is MobileWebInboxTradeRoom => room != null)
-}
 
 const TRADE_ROOMS_ICON = (
   <svg
@@ -146,7 +132,16 @@ export default function MessagesDesktopInbox({
   const [directMessagesExpanded, setDirectMessagesExpanded] = useState(false)
   const [tradeRoomsExpanded, setTradeRoomsExpanded] = useState(false)
 
-  const rooms = useMemo(() => listInboxTradeRooms(user?.id), [user?.id])
+  const { rooms: memberRooms, loading: membershipLoading } =
+    useTradeRoomsViewerMembership(user?.id)
+
+  const rooms = useMemo(
+    () =>
+      memberRooms
+        .map(normalizeMobileWebInboxTradeRoom)
+        .filter((room): room is MobileWebInboxTradeRoom => room != null),
+    [memberRooms],
+  )
 
   const sections = useMemo(
     () =>
@@ -285,6 +280,10 @@ export default function MessagesDesktopInbox({
               />
             ) : null}
           </div>
+        ) : membershipLoading && !searchActive ? (
+          <p className="mx-1.5 px-2 py-2 text-xs text-[color:var(--tt-text-muted)]">
+            Loading Trade Rooms…
+          </p>
         ) : !searchActive ? (
           <Link
             href="/community"

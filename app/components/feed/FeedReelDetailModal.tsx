@@ -14,7 +14,7 @@ import { vaultRefFromFeedItem } from "@/lib/vault/refs"
 import { CommentFocusCompactStrip } from "@/app/components/comments/CommentFocusCompactStrip"
 import MobileCommentFocusLayout from "@/app/components/comments/MobileCommentFocusLayout"
 import FeedCommentsSection from "./FeedCommentsSection"
-import FeedPostHeader from "./FeedPostHeader"
+import SocialDetailAuthorHeader from "@/app/components/social/SocialDetailAuthorHeader"
 import FeedPostMetaRow from "./FeedPostMetaRow"
 import FeedReelOwnerMenu from "./FeedReelOwnerMenu"
 import TradeReelSummaryStrip from "./TradeReelSummaryStrip"
@@ -24,10 +24,15 @@ import type { FeedLikeMeta } from "./FeedPostCard"
 import { DETAIL_MODAL_STACKED_Z_INDEX_CLASS } from "@/app/components/ui/modalLayout"
 import {
   detailModalEngagementInPanel,
+  detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
+import {
+  feedEngagementSurfaceForWeb,
+  type FeedEngagementSurface,
+} from "@/lib/feedEngagementPresentation"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 
 const NativeIosMediaViewer = dynamic(
@@ -70,6 +75,7 @@ type FeedReelDetailModalProps = {
    * use the stacked z-index so this shell sits on top without unmounting the parent.
    */
   stacked?: boolean
+  engagementSurface?: FeedEngagementSurface
 }
 
 export default function FeedReelDetailModal({
@@ -98,10 +104,13 @@ export default function FeedReelDetailModal({
   onReplaceReelVideo,
   isTradeAttachedReel = false,
   stacked = false,
+  engagementSurface: engagementSurfaceProp,
 }: FeedReelDetailModalProps) {
   const nativeIos = useIsNativeIos()
-  const engagementSurface = feedEngagementSurfaceForWeb(nativeIos)
-  const feedCommentsV2 = engagementSurface === "feed-v2"
+  const engagementSurface =
+    engagementSurfaceProp ?? feedEngagementSurfaceForWeb(nativeIos)
+  const feedCommentsV2 =
+    engagementSurface === "feed-v2" || engagementSurface === "profile-v2"
   const pid = String(post.id)
   const playbackRef = useRef<ReelClipPlaybackHandle>(null)
   const commentsScrollRef = useRef<HTMLDivElement>(null)
@@ -263,6 +272,25 @@ export default function FeedReelDetailModal({
     </div>
   ) : null
 
+  const metaOnLeft = detailModalMetaInLeftColumn(true, isMobile)
+
+  const reelDetailMeta = (
+    <div className={`${DETAIL_MODAL_MEDIA_DETAILS_CLASS} space-y-1`}>
+      <TradeReelSummaryStrip
+        post={post}
+        viewerUserId={user?.id ?? null}
+        openTradeRef={openTradeRef}
+        tradeExpandSignal={tradeExpandSignal}
+        displayedClipCaption={modalDetails.caption}
+      />
+      {modalDetails.caption ? (
+        <p className="whitespace-pre-wrap leading-relaxed text-[color:var(--tt-text)]">
+          {modalDetails.caption}
+        </p>
+      ) : null}
+    </div>
+  )
+
   const splitPanel = (
     <MobileCommentFocusLayout
       commentsFocused={commentsFocused}
@@ -276,19 +304,21 @@ export default function FeedReelDetailModal({
         ) : undefined
       }
       header={
-        <div className="flex items-center border-b border-white/5">
-          <div className="min-w-0 flex-1">
-            <FeedPostHeader
-              userId={post.user_id}
-              avatarUrl={modalDetails.avatarUrl}
-              username={modalDetails.username}
-              metaLabel="Clip"
-              metaLabelClassName="font-medium text-violet-400/90"
-              postedAt={post.created_at}
+        <SocialDetailAuthorHeader
+          userId={String(post.user_id ?? "")}
+          avatarUrl={modalDetails.avatarUrl}
+          username={modalDetails.username}
+          metaLabel="Clip"
+          feedV2Kind="clip"
+          postedAt={post.created_at}
+          headerAccessory={
+            <MobileWebOpenInAppLink
+              link={mobileWebOpenInAppContentLink("clip", pid)}
+              variant="inline"
             />
-          </div>
-          {canManageReel ? (
-            <div className="pr-3">
+          }
+          trailing={
+            canManageReel ? (
               <FeedReelOwnerMenu
                 menuOpen={menuOpen}
                 onMenuToggle={() => onMenuToggle?.()}
@@ -297,9 +327,10 @@ export default function FeedReelDetailModal({
                 onReplaceVideo={() => onReplaceReelVideo?.()}
                 isTradeAttached={isTradeAttachedReel}
               />
-            </div>
-          ) : null}
-        </div>
+            ) : null
+          }
+          onClose={onClose}
+        />
       }
       compactHeader={
         <CommentFocusCompactStrip
@@ -317,22 +348,7 @@ export default function FeedReelDetailModal({
         />
       }
       engagement={showEngagementInPanel ? engagementRow : undefined}
-      collapsibleContent={
-        <div className="space-y-1 border-b border-white/10 px-4 py-1 text-sm">
-          <TradeReelSummaryStrip
-            post={post}
-            viewerUserId={user?.id ?? null}
-            openTradeRef={openTradeRef}
-            tradeExpandSignal={tradeExpandSignal}
-            displayedClipCaption={modalDetails.caption}
-          />
-          {modalDetails.caption ? (
-            <p className="whitespace-pre-wrap leading-relaxed text-white">
-              {modalDetails.caption}
-            </p>
-          ) : null}
-        </div>
-      }
+      collapsibleContent={metaOnLeft ? undefined : reelDetailMeta}
       comments={
         <FeedCommentsSection
           target={commentTarget}
@@ -356,16 +372,11 @@ export default function FeedReelDetailModal({
     <>
       <DetailModalShell
         ariaLabel="Clip details"
-        title="Clip"
-        headerAccessory={
-          <MobileWebOpenInAppLink
-            link={mobileWebOpenInAppContentLink("clip", pid)}
-            variant="inline"
-          />
-        }
+        headerVariant="none"
         layout="split"
         onClose={onClose}
         splitMedia={splitMedia}
+        splitMediaDetails={metaOnLeft ? reelDetailMeta : undefined}
         splitMediaActions={!showEngagementInPanel ? engagementRow : undefined}
         splitPanel={splitPanel}
         suppressMobileSplitMedia

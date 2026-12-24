@@ -1,6 +1,12 @@
 "use client"
 
+import { useState } from "react"
 import HelpHint from "@/app/components/ui/HelpHint"
+import ShowMoreLessButton from "@/app/components/ui/ShowMoreLessButton"
+import {
+  listExpansionControlVisible,
+  visibleListSlice,
+} from "@/lib/listExpansion"
 import { expenseTrackerBarHeight } from "@/lib/expenseTrackerPresentation"
 import { formatCents } from "@/lib/propFirmExpenses"
 import {
@@ -14,7 +20,7 @@ const PROP_FIRM_HELP =
   "Prop firm profitability uses prop-firm expenses and attributed trading payouts only — not total business income or non-prop expenses."
 
 const TAX_RESERVE_HELP =
-  "Estimated reserve is a simple percentage of prop-firm net for planning. It is not tax advice."
+  "Estimated reserve applies your selected percentage to Expense Tracker net income for the tax year (all tracked withdrawals, business income, and expenses). This is a budgeting estimate, not tax advice or a tax liability."
 
 type BreakdownRow = { key: string; label: string; totalCents: number }
 
@@ -163,6 +169,8 @@ export function ExpenseTrackerPropFirmSection({
 
 export function ExpenseTrackerTaxSection({
   overview,
+  trackerNetIncomeCents,
+  reserveCents,
   reserveMode,
   reservePercent,
   customPercent,
@@ -172,6 +180,8 @@ export function ExpenseTrackerTaxSection({
   onCustomPercentChange,
 }: {
   overview: PropFirmYearOverview
+  trackerNetIncomeCents: number
+  reserveCents: number
   reserveMode: "preset" | "custom"
   reservePercent: number
   customPercent: string
@@ -183,7 +193,8 @@ export function ExpenseTrackerTaxSection({
   return (
     <div className="tt-expense-v2-tax-grid">
       <MotionTaxCard
-        reserveCents={overview.reserveCents}
+        reserveCents={reserveCents}
+        trackerNetIncomeCents={trackerNetIncomeCents}
         reserveMode={reserveMode}
         reservePercent={reservePercent}
         customPercent={customPercent}
@@ -206,6 +217,10 @@ function BreakdownCard({
   rows: BreakdownRow[]
   empty: string
 }) {
+  const [expanded, setExpanded] = useState(false)
+  const collapsedLimit = 5
+  const visibleRows = visibleListSlice(rows, expanded, collapsedLimit)
+  const showToggle = listExpansionControlVisible(rows.length, collapsedLimit)
   const max = Math.max(...rows.map((row) => row.totalCents), 1)
   return (
     <div className="tt-expense-v2-card tt-expense-v2-card-pad min-w-0">
@@ -214,7 +229,7 @@ function BreakdownCard({
         <p className="tt-expense-v2-muted text-sm">{empty}</p>
       ) : (
         <ul className="space-y-3">
-          {rows.map((row) => (
+          {visibleRows.map((row) => (
             <li key={row.key}>
               <div className="mb-1 flex items-center justify-between gap-3 text-sm">
                 <span className="truncate text-[var(--tt-text)]">{row.label}</span>
@@ -232,12 +247,21 @@ function BreakdownCard({
           ))}
         </ul>
       )}
+      {showToggle ? (
+        <div className="mt-3 border-t border-[var(--tt-border-subtle)] pt-2">
+          <ShowMoreLessButton
+            expanded={expanded}
+            onToggle={() => setExpanded((open) => !open)}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }
 
 function MotionTaxCard(props: {
   reserveCents: number
+  trackerNetIncomeCents: number
   reserveMode: "preset" | "custom"
   reservePercent: number
   customPercent: string
@@ -254,6 +278,13 @@ function MotionTaxCard(props: {
       </div>
       <p className="mt-2 text-xl font-semibold tabular-nums text-[var(--tt-text)]">
         {formatCents(props.reserveCents)}
+      </p>
+      <p className="mt-1 text-xs text-[var(--tt-text-secondary)]">
+        Based on {formatCents(props.trackerNetIncomeCents)} net income ×{" "}
+        {props.reserveMode === "custom"
+          ? `${props.customPercent.trim() || "—"}%`
+          : `${props.reservePercent}%`}{" "}
+        reserve — estimate only, not tax advice
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {TAX_RESERVE_PRESETS.map((preset) => (

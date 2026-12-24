@@ -76,7 +76,7 @@ function TradesPageOverlays({
       {selectedTrade && !editingTrade ? (
         <DetailModalShell
           ariaLabel="Trade details"
-          title="Trade"
+          headerVariant="closeOnly"
           onClose={onCloseSelectedTrade}
         >
           <div className="min-h-0 flex-1 overflow-y-auto p-3">

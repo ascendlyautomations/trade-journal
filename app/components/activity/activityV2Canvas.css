@@ -408,3 +408,93 @@ html:not(.tt-native-ios) [data-tt-activity-v2] [data-tt-activity-prefs].tt-activ
 [data-tt-activity-v2] .tt-activity-v2-modal-btn-secondary:not(:disabled):hover {
   background: color-mix(in srgb, var(--tt-text) 6%, var(--tt-surface));
 }
+
+/* Notification preferences modal (portaled; Settings V2 toggle primitives) */
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-activity-v2-prefs-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-activity-v2-prefs-master {
+  margin-bottom: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--tt-radius-md, 0.5rem);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background-color: var(--tt-surface-nested);
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-activity-v2-prefs-master .tt-settings-v2-toggle-row {
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0;
+  border-bottom: none;
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-activity-v2-prefs-master .tt-settings-v2-toggle-desc {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--tt-text-secondary);
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-activity-v2-prefs-sections {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tt-activity-v2-prefs-modal
+  [data-tt-settings-v2]
+  .tt-activity-v2-prefs-sections
+  .tt-settings-v2-notification-category {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.tt-activity-v2-prefs-modal
+  [data-tt-settings-v2]
+  .tt-activity-v2-prefs-sections
+  .tt-settings-v2-notification-category
+  + .tt-settings-v2-notification-category {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--tt-border-subtle, var(--tt-border));
+}
+
+.tt-activity-v2-prefs-modal
+  [data-tt-settings-v2]
+  .tt-activity-v2-prefs-sections
+  .tt-settings-v2-profile-section-heading {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--tt-text);
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-settings-v2-toggle-stack .tt-settings-v2-toggle-row {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tt-activity-v2-prefs-modal
+  [data-tt-settings-v2]
+  .tt-settings-v2-toggle-stack
+  .tt-settings-v2-toggle-row--compact {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-settings-v2-toggle-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-settings-v2-switch {
+  margin-top: 0;
+}
+
+.tt-activity-v2-prefs-modal [data-tt-settings-v2] .tt-settings-v2-switch-thumb {
+  background-color: var(--tt-on-accent, #fff);
+}

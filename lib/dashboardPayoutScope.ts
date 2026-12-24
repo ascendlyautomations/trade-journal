@@ -1,3 +1,4 @@
+import { accountIdFromDashboardAccountFilterKey } from "@/app/components/dashboard/dashboardGearUtils"
 import { accountRowVisibleInAnalyticsFilters } from "@/lib/tradeAccountVisibility"
 import type { PayoutHistoryItem } from "@/lib/payoutHistory"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
@@ -96,8 +97,11 @@ export function filterPayoutHistoryForDashboardScope(
       if (accountId && !accountRowVisibleInAnalyticsFilters(accountRow ?? {})) {
         return false
       }
-    } else if (accountId !== scope.accountFilter.trim()) {
-      return false
+    } else {
+      const scopedAccountId = accountIdFromDashboardAccountFilterKey(scope.accountFilter)
+      if (!scopedAccountId || accountId !== scopedAccountId) {
+        return false
+      }
     }
 
     if (!accountMatchesDashboardMode(accountRow, scope.accountTypeFilter)) {

@@ -47,36 +47,38 @@ function SessionGroupPanel({
     group.winRate != null ? `${group.winRate.toFixed(1)}%` : "—"
   const pnlClass =
     group.netPnl > 0
-      ? "text-emerald-400"
+      ? "tt-backtest-v2-positive"
       : group.netPnl < 0
-        ? "text-red-400"
-        : "text-gray-200"
+        ? "tt-backtest-v2-negative"
+        : "tt-backtest-v2-muted"
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-md">
+    <div className="tt-backtest-v2-panel-card">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 text-left hover:bg-white/5"
+        className="tt-backtest-v2-panel-card-header"
       >
-        <span className="min-w-0 flex-1 font-semibold text-white">
+        <span className="min-w-0 flex-1 font-semibold">
           {group.label}
         </span>
-        <span className="text-xs text-gray-400">{group.totalTrades} trades</span>
+        <span className="tt-backtest-v2-muted text-xs">{group.totalTrades} trades</span>
         <span className={`text-sm font-semibold tabular-nums ${pnlClass}`}>
           {formatPnlCurrency(group.netPnl, {
             minimumFractionDigits: 0,
             maximumFractionDigits: 2,
           })}
         </span>
-        <span className="text-xs text-gray-400">WR {winRate}</span>
-        <span className="text-xs text-gray-400">
+        <span className="tt-backtest-v2-muted text-xs">WR {winRate}</span>
+        <span className="tt-backtest-v2-muted text-xs">
           Avg R {formatRR(group.avgRR)}
         </span>
-        <span className="text-xs text-blue-300">{expanded ? "Hide" : "Show"}</span>
+        <span className="text-xs text-[color:var(--tt-accent)]">
+          {expanded ? "Hide" : "Show"}
+        </span>
       </button>
       {expanded ? (
-        <div className="space-y-4 border-t border-white/10 p-3">{children}</div>
+        <div className="tt-backtest-v2-panel-card-body">{children}</div>
       ) : null}
     </div>
   )
@@ -113,18 +115,18 @@ export default function BacktestLabSessionGroups({
 
   if (!trades.length) {
     return (
-      <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-gray-400">
+      <p className="tt-backtest-v2-table-empty">
         No trades to group in the current filter set.
       </p>
     )
   }
 
   return (
-    <section className="mb-6 space-y-3">
+    <section className="tt-backtest-v2-stack min-w-0">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-white">Session organization</h2>
-          <p className="text-sm text-gray-400">
+        <div className="tt-backtest-v2-section-head">
+          <h2 className="tt-backtest-v2-page-heading">Session organization</h2>
+          <p className="tt-backtest-v2-page-lede">
             Group filtered backtests by date, strategy, or instrument — no separate
             session records.
           </p>
@@ -141,7 +143,7 @@ export default function BacktestLabSessionGroups({
         />
       </div>
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         {groups.map((group) => (
           <SessionGroupPanel
             key={group.key}

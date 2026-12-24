@@ -145,11 +145,11 @@ function FeedPostBody({
         </ExpandableText>
       ) : null}
 
-      {timingTrade || onViewReel ? (
+      {timingTrade || (!hideAttachedReelPreview && onViewReel) ? (
         <div className="min-w-0">
           <TradeCardTimingBlock
             trade={timingTrade ?? {}}
-            onViewReel={onViewReel}
+            onViewReel={hideAttachedReelPreview ? undefined : onViewReel}
             className={
               tradeV2
                 ? "tt-feed-v2-trade-timing"

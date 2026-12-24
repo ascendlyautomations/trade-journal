@@ -1,4 +1,5 @@
 import { resolveStoredRoomImageUrl } from "@/lib/storageOptimizedMedia"
+import { viewerOwnsTradeRoom } from "@/lib/tradeRoomViewerOwnership"
 
 export const MOBILE_WEB_MESSAGES_INBOX_PREVIEW_LIMIT = 4
 
@@ -17,6 +18,7 @@ export type MobileWebInboxTradeRoom = {
   name: string
   slug?: string | null
   owner_user_id?: string | null
+  viewer_is_owner?: boolean | null
   image_url?: string | null
   is_private?: boolean | null
   description?: string | null
@@ -38,6 +40,7 @@ export function normalizeMobileWebInboxTradeRoom(
     typeof row.owner_user_id === "string" && row.owner_user_id.trim()
       ? row.owner_user_id
       : null
+  const viewerIsOwner = row.viewer_is_owner === true
   const imageRaw =
     typeof row.image_url === "string" && row.image_url
       ? row.image_url
@@ -57,6 +60,7 @@ export function normalizeMobileWebInboxTradeRoom(
     name,
     slug,
     owner_user_id: owner,
+    viewer_is_owner: viewerIsOwner,
     image_url: image,
     is_private: row.is_private === true,
     description,
@@ -128,7 +132,7 @@ export function splitMobileWebMessagesInbox<
   )
   const ownedRoom =
     viewerId != null && viewerId.length > 0
-      ? (visibleRooms.find((room) => room.owner_user_id === viewerId) ?? null)
+      ? (visibleRooms.find((room) => viewerOwnsTradeRoom(room, viewerId)) ?? null)
       : null
   const joinedRooms = visibleRooms.filter((room) => room.id !== ownedRoom?.id)
   return { pinned, directMessages, ownedRoom, joinedRooms }

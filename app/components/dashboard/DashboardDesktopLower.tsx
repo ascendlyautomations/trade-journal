@@ -15,6 +15,8 @@ import type {
   LongShortSideStats,
 } from "@/lib/dashboardLongShortStats"
 import { useTradingReports } from "@/lib/useTradingReports"
+import type { DashboardTradingReportScope } from "@/lib/dashboardTradingReportScope"
+import { useDashboardReportJournalReady } from "@/lib/useDashboardReportJournalReady"
 import {
   PSYCHOLOGY_REPORT_CATALOG,
   psychologyReportID,
@@ -61,6 +63,8 @@ type InsightCard = {
 export type DashboardDesktopLowerProps = {
   userId: string
   reportTrades: DashboardTradeRow[]
+  reportScope: DashboardTradingReportScope
+  requiresFullReportJournal?: boolean
   onOpenReportPeriod: (key: TradingReportPeriodKey) => void
   onOpenPsychologyReport?: (reportId?: string) => void
   symbolPerformanceRows: SymbolRow[]
@@ -390,22 +394,36 @@ function HoldDetail({ stats, totalTrades }: { stats: HoldTimeStats; totalTrades:
   )
 }
 
-function ReportsPanel({
+export function DashboardV2ReportsPanel({
   userId,
   trades,
+  reportScope,
+  requiresFullReportJournal = false,
   onOpenPeriod,
   onOpenPsychology,
+  className = "",
 }: {
   userId: string
   trades: DashboardTradeRow[]
+  reportScope: DashboardTradingReportScope
+  requiresFullReportJournal?: boolean
   onOpenPeriod: (key: TradingReportPeriodKey) => void
   onOpenPsychology?: (reportId?: string) => void
+  className?: string
 }) {
-  const { snapshot, loading } = useTradingReports(userId, trades)
+  const { ready: reportJournalReady, waitingForHistory } =
+    useDashboardReportJournalReady(userId, requiresFullReportJournal)
+  const { snapshot, loading } = useTradingReports(
+    reportJournalReady ? userId : null,
+    trades,
+    reportScope
+  )
   const [tab, setTab] = useState<"performance" | "psychology">("performance")
 
   return (
-    <section className="rounded-xl border border-white/10 bg-white/10 p-4">
+    <section
+      className={`rounded-xl border border-white/10 bg-white/10 p-4 ${className}`.trim()}
+    >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-white">Trading Reports</h3>
         <div className="flex rounded-md border border-white/10 bg-white/5 p-0.5 text-[11px] font-semibold">
@@ -453,6 +471,8 @@ function ReportsPanel({
             </button>
           ))}
         </div>
+      ) : waitingForHistory ? (
+        <p className="text-sm text-gray-400">Loading complete trade history for reports…</p>
       ) : loading && !snapshot ? (
         <p className="text-sm text-gray-400">Preparing reports…</p>
       ) : (
@@ -514,7 +534,7 @@ export default function DashboardDesktopLower(
       <div className="tt-dash-desktop-lower hidden lg:block">
         <section>
           <h2 className="tt-v2-section-label">Journal &amp; reports</h2>
-          <div className="tt-dash-journal mt-2">
+          <div className="tt-dash-journal tt-dash-v2-journal">
             <DashboardRecentTrades
               presentation="journal"
               trades={props.recentTrades}
@@ -522,9 +542,11 @@ export default function DashboardDesktopLower(
               onSelectTrade={props.onSelectTrade}
               viewAllHref="/trades"
             />
-            <ReportsPanel
+            <DashboardV2ReportsPanel
               userId={props.userId}
               trades={props.reportTrades}
+              reportScope={props.reportScope}
+              requiresFullReportJournal={props.requiresFullReportJournal}
               onOpenPeriod={props.onOpenReportPeriod}
               onOpenPsychology={props.onOpenPsychologyReport}
             />
@@ -614,9 +636,11 @@ export default function DashboardDesktopLower(
             onSelectTrade={props.onSelectTrade}
             viewAllHref="/trades"
           />
-          <ReportsPanel
+          <DashboardV2ReportsPanel
             userId={props.userId}
             trades={props.reportTrades}
+            reportScope={props.reportScope}
+            requiresFullReportJournal={props.requiresFullReportJournal}
             onOpenPeriod={props.onOpenReportPeriod}
             onOpenPsychology={props.onOpenPsychologyReport}
           />

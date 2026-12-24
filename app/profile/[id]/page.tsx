@@ -19,6 +19,8 @@ import {
   useState,
 } from "react"
 import dynamic from "next/dynamic"
+import type ProfileAchievementsTabComponent from "../../components/profile/ProfileAchievementsTab"
+import type ProfileReelsTabComponent from "../../components/profile/ProfileReelsTab"
 import { supabase } from "../../../lib/supabaseClient"
 import {
   buildRealtimeInFilterChunks,
@@ -36,7 +38,6 @@ import {
 } from "@/lib/uploadProgress/reportProgress"
 import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
-import DetailModalShell from "../../components/ui/DetailModalShell"
 import ImageLightbox from "../../components/ui/ImageLightbox"
 import { EMPTY_LIKE_META } from "../../components/feed/FeedPostCard"
 import {
@@ -165,11 +166,13 @@ import {
   upsertProfileWallPost,
   type ProfileWallPostsCursor,
 } from "@/lib/profileWallPosts"
+import { PROFILE_TAB_GALLERY_PAGE_SIZE } from "@/lib/profileTabPagination"
 import TradeCard from "../../components/profile/ProfileTradeCard"
 import ProfileV2TradeGalleryCard from "../../components/profile/ProfileV2TradeGalleryCard"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import PostCard from "../../components/profile/ProfilePostCard"
+import ProfileReelCard from "../../components/profile/ProfileReelCard"
 import QuickTradeModal from "../../components/QuickTradeModal"
 import CreatePostComposer from "../../components/create/CreatePostComposer"
 import ReelComposerModal from "../../components/profile/ReelComposerModal"
@@ -319,7 +322,7 @@ const ProfileTabFallback = () => (
 const ProfileAchievementsTab = dynamic(
   () => import("../../components/profile/ProfileAchievementsTab"),
   { loading: ProfileTabFallback }
-)
+) as typeof ProfileAchievementsTabComponent
 const ProfileCalendarTab = dynamic(
   () => import("../../components/profile/ProfileCalendarTab"),
   { loading: ProfileTabFallback }
@@ -335,7 +338,7 @@ const ProfilePostsTab = dynamic(
 const ProfileReelsTab = dynamic(
   () => import("../../components/profile/ProfileReelsTab"),
   { loading: ProfileTabFallback }
-)
+) as typeof ProfileReelsTabComponent
 const LazyFeedStoryViewer = dynamic(
   () => import("../../components/feed/FeedStoryViewer"),
   { ssr: false }
@@ -350,6 +353,14 @@ const LazyFeedPostDetailModal = dynamic(
 )
 const LazyAchievementDetailModal = dynamic(
   () => import("../../components/AchievementDetailModal"),
+  { ssr: false }
+)
+const LazyProfileTradeDetailModal = dynamic(
+  () => import("../../components/profile/ProfileTradeDetailModal"),
+  { ssr: false }
+)
+const LazyProfileWallPostDetailModal = dynamic(
+  () => import("../../components/profile/ProfileWallPostDetailModal"),
   { ssr: false }
 )
 const LazyShareToConversationsModal = dynamic(
@@ -565,6 +576,12 @@ function ProfilePageContent() {
     useState<ProfileStatisticsMode>("all")
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [achievementsReady, setAchievementsReady] = useState(false)
+  const [visibleAchievementCount, setVisibleAchievementCount] = useState(
+    PROFILE_TAB_GALLERY_PAGE_SIZE
+  )
+  const [visibleReelCount, setVisibleReelCount] = useState(
+    PROFILE_TAB_GALLERY_PAGE_SIZE
+  )
   const [achievementPostIds, setAchievementPostIds] = useState<Record<string, string>>({})
   const [profilePinnedAchievementPositions, setProfilePinnedAchievementPositions] =
     useState<Map<string, number>>(() => new Map())
@@ -1303,6 +1320,8 @@ function ProfilePageContent() {
     setProfileReelsReady(false)
     setAchievements([])
     setAchievementsReady(false)
+    setVisibleAchievementCount(PROFILE_TAB_GALLERY_PAGE_SIZE)
+    setVisibleReelCount(PROFILE_TAB_GALLERY_PAGE_SIZE)
     setAnalyticsTradeRows([])
     setAnalyticsTradesReady(false)
     setStatisticsModes(null)
@@ -1973,6 +1992,37 @@ function ProfilePageContent() {
       ),
     [achievements, profilePinnedAchievementPositions]
   )
+
+  const displayedGalleryAchievements = useMemo(
+    () => galleryAchievements.slice(0, visibleAchievementCount),
+    [galleryAchievements, visibleAchievementCount]
+  )
+
+  const achievementsHasMore =
+    galleryAchievements.length > displayedGalleryAchievements.length
+
+  const displayedProfileReels = useMemo(
+    () => profileReels.slice(0, visibleReelCount),
+    [profileReels, visibleReelCount]
+  )
+
+  const profileReelsHasMore =
+    profileReels.length > displayedProfileReels.length
+
+  const loadMoreAchievements = useCallback(() => {
+    setVisibleAchievementCount((count) =>
+      Math.min(
+        count + PROFILE_TAB_GALLERY_PAGE_SIZE,
+        galleryAchievements.length
+      )
+    )
+  }, [galleryAchievements.length])
+
+  const loadMoreReels = useCallback(() => {
+    setVisibleReelCount((count) =>
+      Math.min(count + PROFILE_TAB_GALLERY_PAGE_SIZE, profileReels.length)
+    )
+  }, [profileReels.length])
 
   useEffect(() => {
     if (!profile?.id) {
@@ -3043,6 +3093,71 @@ function ProfilePageContent() {
         existingComments,
       })
     }
+    } finally {
+      commentSubmittingRef.current.delete(key)
+      setCommentSubmitting((s) => ({ ...s, [key]: false }))
+    }
+  }
+
+  async function submitProfileWallPostComment(
+    post: any,
+    text: string,
+    parentCommentId?: string | null
+  ): Promise<boolean> {
+    if (!currentUserId) return false
+    if (isExploreWriteBlocked(currentUserId)) {
+      requestDemoSignup("comment", currentUserId)
+      return false
+    }
+    const key = String(post.id)
+    const trimmed = (text || "").trim()
+    if (!trimmed) return false
+    if (commentSubmittingRef.current.has(key) || commentSubmitting[key]) return false
+
+    commentSubmittingRef.current.add(key)
+    setCommentSubmitting((s) => ({ ...s, [key]: true }))
+
+    try {
+      const existingComments = commentsByPost[key] || []
+      const insertPayload = {
+        profile_post_id: key,
+        user_id: currentUserId,
+        content: trimmed,
+        ...(parentCommentId ? { parent_comment_id: parentCommentId } : {}),
+      } satisfies TableInsert<"profile_post_comments">
+
+      const { data, error } = await supabase
+        .from("profile_post_comments")
+        .insert(insertPayload)
+        .select(PROFILE_POST_COMMENT_INSERT_SELECT)
+        .single()
+        .overrideTypes<Record<string, unknown> | null, { merge: false }>()
+      if (error) {
+        console.error(error)
+        return false
+      }
+      const insertedRow = withInsertedProfilePostParentCommentId(
+        asJsonObject(data) ?? {},
+        parentCommentId
+      )
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [key]: [...(prev[key] || []), insertedRow],
+      }))
+
+      const ownerId = profilePostOwnerUserId(post)
+      if (ownerId) {
+        await insertProfilePostCommentNotifications(supabase, {
+          profilePostId: key,
+          commentId: String(insertedRow.id),
+          ownerUserId: ownerId,
+          senderUserId: currentUserId,
+          content: trimmed,
+          parentCommentId,
+          existingComments,
+        })
+      }
+      return true
     } finally {
       commentSubmittingRef.current.delete(key)
       setCommentSubmitting((s) => ({ ...s, [key]: false }))
@@ -4746,11 +4861,37 @@ function ProfilePageContent() {
             {activeTab === "reels" && (
               <ProfileReelsTab
                 ready={profileReelsReady}
-                reels={profileReels}
+                reels={displayedProfileReels}
+                hasMore={profileReelsHasMore}
+                onLoadMore={loadMoreReels}
                 isOwnProfile={isOwnProfile}
                 canView={canViewTrades}
                 onCreateReel={openCreateReelModal}
                 onOpenReel={openReelDetail}
+                renderReel={(reel) => {
+                  const key = String(reel.id)
+                  const post = reelDetailFeedItem(
+                    reel as Record<string, unknown>,
+                    profile
+                  )
+                  return (
+                    <ProfileReelCard
+                      reel={reel}
+                      post={post}
+                      galleryV2
+                      user={currentUserId ? { id: currentUserId } : null}
+                      likeMeta={
+                        likesByPost[key] || EMPTY_LIKE_META
+                      }
+                      likeBusy={!!likeBusyByPost[key]}
+                      comments={commentsByPost[key] || []}
+                      onOpen={() => openReelDetail(reel)}
+                      onOpenComments={() => openReelDetail(reel, true)}
+                      onToggleLike={() => void handleReelLike(key)}
+                      onSharePost={() => setSharePost(post)}
+                    />
+                  )
+                }}
               />
             )}
 
@@ -4870,7 +5011,9 @@ function ProfilePageContent() {
               <ProfileAchievementsTab
                 canView={canViewTrades}
                 ready={achievementsReady && profilePinnedContentReady}
-                achievements={galleryAchievements}
+                achievements={displayedGalleryAchievements}
+                hasMore={achievementsHasMore}
+                onLoadMore={loadMoreAchievements}
                 profileUserId={String(profile.id)}
                 currentUserId={currentUserId}
                 achievementPostIds={achievementPostIds}
@@ -4924,52 +5067,30 @@ function ProfilePageContent() {
         />
       ) : null}
 
-      {selectedTradeDetail ? (
-        <DetailModalShell
-          ariaLabel="Trade details"
-          title="Trade"
-          layout="split"
-          backdropClassName="bg-black/75 backdrop-blur-md"
-          onClose={() => {
-            setSelectedTradeDetail(null)
-            setTradeDetailFocusComments(false)
-            setScreenshotLightboxUrl(null)
-          }}
+      {selectedTradeDetail && profile ? (
+        <div
+          onTouchStart={tradeDetailSwipe.onTouchStart}
+          onTouchEnd={tradeDetailSwipe.onTouchEnd}
         >
-          <div
-            className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            onTouchStart={tradeDetailSwipe.onTouchStart}
-            onTouchEnd={tradeDetailSwipe.onTouchEnd}
-          >
-            <TradeCard
-              key={String(selectedTradeDetail.id)}
-              inDetailModal
-              trade={selectedTradeDetail}
-              profile={profile}
-              currentUserId={currentUserId}
-              shareProfile={viewerShareProfile}
-              canManageTrade={currentUserId === profile.id}
-              attachedReel={
-                tradeReelsByTradeId[String(selectedTradeDetail.id)] ?? null
-              }
-              onOpenReplay={() => {
-                const reel =
-                  tradeReelsByTradeId[String(selectedTradeDetail.id)]
-                if (reel) openReelDetail(reel)
-              }}
-              onStartEditTrade={() => {
-                openEditTradeModal(selectedTradeDetail)
-                setSelectedTradeDetail(null)
-              }}
-              onTogglePinTrade={() => void handlePinTrade(selectedTradeDetail)}
-              showInteractions={true}
-              commentsExpanded
-              scrollToCommentsOnMount={tradeDetailFocusComments}
-              disableOpen
-              onImageClick={setScreenshotLightboxUrl}
-            />
-          </div>
-        </DetailModalShell>
+          <LazyProfileTradeDetailModal
+            trade={selectedTradeDetail}
+            profile={profile}
+            currentUserId={currentUserId}
+            shareProfile={viewerShareProfile}
+            attachedReel={
+              tradeReelsByTradeId[String(selectedTradeDetail.id)] ?? null
+            }
+            onOpenReplay={() => {
+              const reel = tradeReelsByTradeId[String(selectedTradeDetail.id)]
+              if (reel) openReelDetail(reel)
+            }}
+            scrollToCommentsOnMount={tradeDetailFocusComments}
+            onClose={() => {
+              setSelectedTradeDetail(null)
+              setTradeDetailFocusComments(false)
+            }}
+          />
+        </div>
       ) : null}
 
       {selectedReelDetail ? (
@@ -5009,71 +5130,42 @@ function ProfilePageContent() {
           onReplaceReelVideo={() => handleReplaceReelVideo(selectedReelDetail)}
           isTradeAttachedReel={isTradeAttachedReel(selectedReelDetail)}
           stacked={selectedTradeDetail != null}
+          engagementSurface="profile-v2"
         />
       ) : null}
 
-      {selectedPostDetail ? (
-        <DetailModalShell
-          ariaLabel="Post details"
-          title="Post"
-          layout="split"
-          backdropClassName="bg-black/75 backdrop-blur-md"
+      {selectedPostDetail && profile ? (
+        <LazyProfileWallPostDetailModal
+          post={selectedPostDetail}
+          profile={profile}
+          user={currentUserId ? { id: currentUserId } : null}
+          comments={commentsByPost[String(selectedPostDetail.id)] || []}
+          likeMeta={
+            likesByPost[String(selectedPostDetail.id)] || EMPTY_LIKE_META
+          }
+          likeBusy={!!likeBusyByPost[String(selectedPostDetail.id)]}
+          commentSubmitting={
+            !!commentSubmitting[String(selectedPostDetail.id)]
+          }
+          openCommentsOnMount={postDetailFocusComments}
           onClose={() => {
             setSelectedPostDetail(null)
             setPostDetailFocusComments(false)
-            setScreenshotLightboxUrl(null)
           }}
-        >
-          <PostCard
-            inDetailModal
-            post={selectedPostDetail}
-            profile={profile}
-            canManagePost={currentUserId === profile.id}
-            menuOpen={openMenuId === String(selectedPostDetail.id)}
-            onMenuToggle={() =>
-              setOpenMenuId((prev) =>
-                prev === String(selectedPostDetail.id)
-                  ? null
-                  : String(selectedPostDetail.id)
-              )
-            }
-            onStartEditPost={() => {
-              setEditingPost(selectedPostDetail)
-              setEditContent(selectedPostDetail.content || "")
-              setOpenMenuId(null)
-              setSelectedPostDetail(null)
-            }}
-            onTogglePinPost={() => void handlePinPost(selectedPostDetail)}
-            onSavePost={() => void handleSavePost(String(selectedPostDetail.id))}
-            onDeletePost={() => void handleDeletePost(String(selectedPostDetail.id))}
-            showInteractions={true}
-            onLike={() => void handleLike(String(selectedPostDetail.id), "post")}
-            likeBusy={!!likeBusyByPost[String(selectedPostDetail.id)]}
-            showCommentsPanel
-            scrollToCommentsOnMount={postDetailFocusComments}
-            likeMeta={likesByPost[String(selectedPostDetail.id)] || { count: 0, liked: false }}
-            comments={commentsByPost[String(selectedPostDetail.id)] || []}
-            commentText={commentDraft[String(selectedPostDetail.id)] || ""}
-            onCommentChange={(value) =>
-              setCommentDraft((prev) => ({
-                ...prev,
-                [String(selectedPostDetail.id)]: value,
-              }))
-            }
-            onCommentSubmit={(parentCommentId) =>
-              void submitComment(String(selectedPostDetail.id), "post", parentCommentId)
-            }
-            commentSubmitting={!!commentSubmitting[String(selectedPostDetail.id)]}
-            currentUserId={currentUserId}
-            onDeleteComment={deleteComment}
-            onTogglePinComment={togglePinComment}
-            disableOpen
-            onImageClick={setScreenshotLightboxUrl}
-            onSharePost={(post) => {
+          onToggleLike={() => void handleLike(String(selectedPostDetail.id), "post")}
+          onSubmitComment={(text, parentCommentId) =>
+            submitProfileWallPostComment(
+              selectedPostDetail,
+              text,
+              parentCommentId
+            )
+          }
+          onDeleteComment={deleteComment}
+          onTogglePinComment={togglePinComment}
+          onSharePost={(post) => {
             if (currentUserId) handleSharePost(post)
           }}
-          />
-        </DetailModalShell>
+        />
       ) : null}
 
       {feedDeepLinkPost ? (
@@ -5138,6 +5230,7 @@ function ProfilePageContent() {
               handleShareAchievement(achievement, String(post.id))
             }
           }}
+          engagementSurface="profile-v2"
         />
       ) : null}
 

@@ -16,7 +16,11 @@ describe("profileTradesPagination", () => {
     assert.equal(resolveProfileTradesPageSize(), PROFILE_TRADES_PAGE_SIZE_DESKTOP)
   })
 
-  it("exposes distinct mobile and desktop sizes", () => {
-    assert.ok(PROFILE_TRADES_PAGE_SIZE_MOBILE > PROFILE_TRADES_PAGE_SIZE_DESKTOP)
+  it("uses the same gallery page size on mobile and desktop", () => {
+    assert.equal(
+      PROFILE_TRADES_PAGE_SIZE_MOBILE,
+      PROFILE_TRADES_PAGE_SIZE_DESKTOP
+    )
+    assert.equal(PROFILE_TRADES_PAGE_SIZE_DESKTOP, 6)
   })
 })

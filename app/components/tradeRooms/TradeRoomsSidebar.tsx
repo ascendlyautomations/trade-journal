@@ -8,11 +8,13 @@ import StorageImage from "@/app/components/ui/StorageImage"
 import { TRADE_ROOMS_V2_MOBILE_HEADER_ICON_CLASS } from "@/app/components/tradeRooms/tradeRoomsV2Chrome"
 import { resolveStoredRoomImageUrl } from "@/lib/storageOptimizedMedia"
 import type { TradeRoomRow } from "@/lib/tradeRoomClient"
+import { viewerOwnsTradeRoom } from "@/lib/tradeRoomViewerOwnership"
 import { cn } from "@/app/components/ui/cn"
 import { Star } from "lucide-react"
 
 export type TradeRoomsSidebarRoom = TradeRoomRow & {
   avatar_url?: string | null
+  viewer_is_owner?: boolean | null
 }
 
 type Props = {
@@ -417,7 +419,7 @@ function RoomsListBody({
       {phoneWebRoomList.map((room) => {
         const selected =
           room.id === selectedRoomId && !showCreateDiscoverView
-        const isOwnRoom = userId != null && room.owner_user_id === userId
+        const isOwnRoom = viewerOwnsTradeRoom(room, userId)
         const isFavorited = favoriteRoomIds.has(room.id)
         return (
           <button

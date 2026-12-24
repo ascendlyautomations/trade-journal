@@ -246,6 +246,7 @@ function FeedCommentsSection({
       onRetryComment={handleRetryComment}
       deleteMenuClassName="z-[9100]"
       feedV2={feedV2}
+      previewTopLevelLimit={listScrollRef ? 5 : undefined}
     />
   )
 
@@ -287,8 +288,8 @@ function FeedCommentsSection({
 
     return (
       <div
-        className={`tt-mobile-web-keyboard-composer flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4 pt-2${
-          feedV2 ? " tt-feed-v2-comments-section" : ""
+        className={`tt-mobile-web-keyboard-composer tt-social-detail-comments flex min-h-0 flex-col overflow-hidden px-4 pb-4 pt-2 md:min-h-0 md:flex-1${
+          feedV2 || listScrollRef ? " tt-feed-v2-comments-section" : ""
         }`}
         onClick={stopPropagation}
         onKeyDown={stopPropagation}
@@ -297,8 +298,8 @@ function FeedCommentsSection({
           ref={listScrollRef}
           className={
             hasComments
-              ? "min-h-0 flex-1 overflow-y-auto overscroll-contain"
-              : "shrink-0"
+              ? "tt-social-detail-comments-scroll min-h-0 max-h-[min(42vh,22rem)] shrink-0 overflow-y-auto overscroll-contain md:max-h-none md:min-h-0 md:flex-1"
+              : "shrink-0 md:min-h-0 md:flex-1"
           }
         >
           {hasComments ? (

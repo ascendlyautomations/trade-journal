@@ -309,7 +309,7 @@ export default function Home() {
         className={`tt-add-trade tt-phase4-dark min-h-[calc(100dvh-var(--app-header-offset))] text-gray-100 ${MOBILE_WEB_NEUTRAL_PAGE_BG}`}
       >
         <div
-          className={`mx-auto w-full min-w-0 max-w-[1600px] px-3 pb-[calc(var(--app-tab-bar-offset,0px)+0.75rem)] pt-2 md:px-6 md:pb-5 xl:px-8 2xl:px-12 ${
+          className={`tt-trade-entry-v2-page-inner mx-auto w-full min-w-0 max-w-[1600px] px-3 pb-[calc(var(--app-tab-bar-offset,0px)+0.75rem)] pt-[var(--tt-trade-entry-v2-stack-gap,0.5rem)] md:px-6 md:pb-5 xl:px-8 2xl:px-12 ${
             isNativeIos ? "max-md:pt-0" : ""
           }`}
         >

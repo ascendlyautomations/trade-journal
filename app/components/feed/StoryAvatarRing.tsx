@@ -14,6 +14,8 @@ type StoryAvatarRingProps = {
   priority?: boolean
   /** Fixed transform width to avoid duplicate avatar requests across sizes. */
   displaySizePx?: number
+  /** Extra classes on the “add story” dashed idle ring (feed carousel compact). */
+  addStoryRingClassName?: string
 }
 
 export default function StoryAvatarRing({
@@ -24,6 +26,7 @@ export default function StoryAvatarRing({
   imageClassName = "h-full w-full",
   priority = false,
   displaySizePx,
+  addStoryRingClassName = "",
 }: StoryAvatarRingProps) {
   const avatar = (
     <ProfileAvatarImg
@@ -57,7 +60,7 @@ export default function StoryAvatarRing({
 
   return (
     <div
-      className={`${sizeClassName} overflow-hidden rounded-full ring-2 ring-dashed ring-[color:var(--tt-border,rgba(255,255,255,0.18))]`}
+      className={`${sizeClassName} overflow-hidden rounded-full ring-2 ring-dashed ring-[color:var(--tt-border,rgba(255,255,255,0.18))] ${addStoryRingClassName}`.trim()}
     >
       {avatar}
     </div>

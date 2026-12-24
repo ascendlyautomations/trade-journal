@@ -31,8 +31,11 @@ export default function PsychologyAnalyticsComparisonCharts({ sections }: Props)
     : chartSections.slice(0, DEFAULT_VISIBLE_COMPARISONS)
 
   return (
-    <section data-testid="psychologyAnalytics.comparisons">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <section
+      className="tt-psych-v2-analytics-section"
+      data-testid="psychologyAnalytics.comparisons"
+    >
+      <div className="tt-psych-v2-section-head">
         <h2 className="tt-psych-v2-section-title">Performance comparisons</h2>
         <HelpHint body={PSYCHOLOGY_COMPARISON_CHARTS_HELP} className="shrink-0" />
       </div>

@@ -96,7 +96,7 @@ export type ScorecardTrade = {
   entryTimeMs: number
   /** Dashboard futures session day (6 PM ET rollover). */
   tradingDayKey: string | null
-  /** Eastern calendar day for check-in matching (no session rollover). */
+  /** Futures trading-day key (6 PM ET); check-in match uses Psychology resolver. */
   psychologyDayKey: string | null
 }
 

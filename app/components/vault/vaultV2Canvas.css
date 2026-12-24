@@ -2,6 +2,14 @@
  * Vault Web V2 — scoped under [data-tt-vault-v2].
  */
 
+:is(
+  [data-tt-vault-v2].tt-vault-v2-page,
+  [data-tt-vault-v2].tt-vault-v2-root,
+  [data-tt-vault-v2].tt-vault-v2-root--embedded
+) {
+  --tt-vault-v2-stack-gap: 0.5rem;
+}
+
 [data-tt-vault-v2].tt-vault-v2-page {
   color: var(--tt-text);
   background-color: var(--tt-page);
@@ -11,7 +19,7 @@
   min-width: 0;
   min-height: 100%;
   padding-bottom: max(1.5rem, var(--safe-area-bottom, 0px));
-  padding-top: 0.5rem;
+  padding-top: var(--tt-vault-v2-stack-gap);
 }
 
 body:has([data-tt-vault-v2].tt-vault-v2-page) :is(
@@ -30,7 +38,7 @@ body:has([data-tt-vault-v2].tt-vault-v2-page) :is(
 [data-tt-vault-v2] .tt-vault-v2-stack {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--tt-vault-v2-stack-gap, 0.5rem);
   width: 100%;
   min-width: 0;
 }

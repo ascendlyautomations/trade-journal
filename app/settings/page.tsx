@@ -1298,11 +1298,7 @@ export default function SettingsPage() {
 
             {activeTab === "vault" && <VaultHome embedded />}
 
-            {activeTab === "story-archive" && (
-              <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--story-archive`}>
-                <StoryArchiveHome />
-              </div>
-            )}
+            {activeTab === "story-archive" && <StoryArchiveHome embedded />}
 
             {activeTab === "profile" && (
               <SettingsProfileEditor

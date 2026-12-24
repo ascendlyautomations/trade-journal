@@ -76,11 +76,11 @@ export default function ProfilePostsTab({
   }, [canView, hasMore, isMobile, onLoadMore, posts.length])
 
   return (
-    <div className="mt-1 w-full pb-8 sm:mt-4">
+    <div className="tt-profile-v2-tab-body">
       {!ready ? (
         <div className="tt-profile-v2-posts-gallery">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="tt-profile-v2-grid-skeleton h-44 w-full" />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="tt-profile-v2-grid-skeleton h-48 w-full rounded-[var(--tt-radius-lg)]" />
           ))}
         </div>
       ) : posts.length === 0 ? (

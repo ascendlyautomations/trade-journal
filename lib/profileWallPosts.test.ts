@@ -45,7 +45,7 @@ function row(
 
 describe("profile wall posts pagination", () => {
   it("uses an explicit projection and a bounded page", () => {
-    assert.equal(PROFILE_WALL_POSTS_PAGE_SIZE, 12)
+    assert.equal(PROFILE_WALL_POSTS_PAGE_SIZE, 6)
     assert.equal(PROFILE_WALL_POST_SELECT.includes("*"), false)
     assert.match(PROFILE_WALL_POST_SELECT, /content/)
     assert.match(PROFILE_WALL_POST_SELECT, /image_url/)
@@ -54,7 +54,7 @@ describe("profile wall posts pagination", () => {
   })
 
   it("returns no rows and is exhausted for an empty wall", () => {
-    const page = sliceProfileWallPostsPage([], null, 12)
+    const page = sliceProfileWallPostsPage([], null, 6)
     assert.deepEqual(page.rows, [])
     assert.equal(page.hasMore, false)
     assert.equal(page.cursor, null)
@@ -65,7 +65,7 @@ describe("profile wall posts pagination", () => {
       row("b", "2026-01-02T00:00:00.000Z"),
       row("a", "2026-01-03T00:00:00.000Z"),
     ]
-    const page = sliceProfileWallPostsPage(posts, null, 12)
+    const page = sliceProfileWallPostsPage(posts, null, 6)
     assert.deepEqual(
       page.rows.map((item) => item.id),
       ["a", "b"]
@@ -74,11 +74,11 @@ describe("profile wall posts pagination", () => {
   })
 
   it("stops after an exact page", () => {
-    const posts = Array.from({ length: 12 }, (_, index) =>
+    const posts = Array.from({ length: 6 }, (_, index) =>
       row(`p${String(index).padStart(2, "0")}`, `2026-01-${String(28 - index).padStart(2, "0")}T00:00:00.000Z`)
     )
-    const page = sliceProfileWallPostsPage(posts, null, 12)
-    assert.equal(page.rows.length, 12)
+    const page = sliceProfileWallPostsPage(posts, null, 6)
+    assert.equal(page.rows.length, 6)
     assert.equal(page.hasMore, false)
   })
 
@@ -128,13 +128,13 @@ describe("profile wall posts pagination", () => {
     let pages = 0
     let hasMore = true
     while (hasMore && pages < 10) {
-      const page = sliceProfileWallPostsPage(posts, cursor, 12)
+      const page = sliceProfileWallPostsPage(posts, cursor, 6)
       seen.push(...page.rows.map((item) => item.id))
       cursor = page.cursor
       hasMore = page.hasMore
       pages += 1
     }
-    assert.equal(pages, 3)
+    assert.equal(pages, 5)
     assert.equal(seen.length, 25)
     assert.equal(new Set(seen).size, 25)
     assert.equal(seen[0], "id-24")

@@ -58,7 +58,13 @@ function StatCell({
   )
 }
 
-export default function PublicSocialTradeStatsPanel({ trade }: { trade: any }) {
+export default function PublicSocialTradeStatsPanel({
+  trade,
+  compact = false,
+}: {
+  trade: any
+  compact?: boolean
+}) {
   const pnl = Number(trade.pnl)
   const pnlPositive = Number.isFinite(pnl) ? pnl >= 0 : true
   const pnlLabel = Number.isFinite(pnl) ? formatSignedPnlDisplay(pnl) : "—"
@@ -79,9 +85,13 @@ export default function PublicSocialTradeStatsPanel({ trade }: { trade: any }) {
   const exitDate = tradeExecutionDateLabel(trade.exit_time)
   const exitClock = tradeExecutionClockLabel(trade.exit_time)
 
+  const shellClass = compact
+    ? "tt-social-detail-trade-stats--compact"
+    : `${MOBILE_WEB_CARD_CLASS} rounded-[18px] px-3 py-3`
+
   return (
-    <div className={`${MOBILE_WEB_CARD_CLASS} rounded-[18px] px-3 py-3`}>
-      <div className="grid grid-cols-3 gap-3">
+    <div className={shellClass}>
+      <div className={`grid grid-cols-3 ${compact ? "gap-2" : "gap-3"}`}>
         <StatCell
           label="P&L"
           value={pnlLabel}

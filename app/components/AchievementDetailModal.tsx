@@ -6,6 +6,7 @@ import DetailModalImage from "@/app/components/ui/DetailModalImage"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import FeedAchievementDetailMeta from "@/app/components/feed/FeedAchievementDetailMeta"
 import VaultEngagementButton from "@/app/components/vault/VaultEngagementButton"
+import { DETAIL_MODAL_MEDIA_DETAILS_CLASS } from "@/app/components/ui/detailModalEngagement"
 import type { Achievement } from "@/lib/achievements"
 import { achievementImagePublicUrl } from "@/lib/storagePublicUrl"
 
@@ -26,6 +27,7 @@ export default function AchievementDetailModal({
     <>
       <DetailModalShell
         ariaLabel="Achievement details"
+        headerVariant="closeOnly"
         layout="split"
         onClose={onClose}
         splitMedia={
@@ -33,35 +35,25 @@ export default function AchievementDetailModal({
             <DetailModalImage src={imageSrc} onClick={setLightboxUrl} />
           ) : undefined
         }
-        splitMediaActions={
-          imageSrc ? (
-            <div className="flex w-full items-center gap-3">
-              <VaultEngagementButton
-                contentRef={{
-                  contentType: "achievement",
-                  contentID: String(achievement.id),
-                }}
-                variant="boxed"
-              />
-            </div>
-          ) : undefined
+        splitMediaDetails={
+          <FeedAchievementDetailMeta
+            achievement={achievement}
+            showPrivacy
+            className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}
+          />
         }
-        splitPanel={
-          <div className="flex min-h-0 flex-col">
-            {!imageSrc ? (
-              <div className="flex justify-end border-b border-white/10 px-4 py-1">
-                <VaultEngagementButton
-                  contentRef={{
-                    contentType: "achievement",
-                    contentID: String(achievement.id),
-                  }}
-                  variant="boxed"
-                />
-              </div>
-            ) : null}
-            <FeedAchievementDetailMeta achievement={achievement} showPrivacy />
+        splitMediaActions={
+          <div className="flex w-full items-center gap-3">
+            <VaultEngagementButton
+              contentRef={{
+                contentType: "achievement",
+                contentID: String(achievement.id),
+              }}
+              variant="boxed"
+            />
           </div>
         }
+        splitPanel={<div className="min-h-0 flex-1" aria-hidden />}
       />
       {lightboxUrl ? (
         <ImageLightbox imageUrl={lightboxUrl} onClose={() => setLightboxUrl(null)} />

@@ -6,6 +6,7 @@ import ExploreMoreTradeRoomsCard from "@/app/components/ExploreMoreTradeRoomsCar
 import StorageImage from "@/app/components/ui/StorageImage"
 import { resolveStoredRoomImageUrl } from "@/lib/storageOptimizedMedia"
 import { MOBILE_WEB_NEUTRAL_PAGE_BG } from "@/lib/mobileWebPageSurface"
+import { viewerOwnsTradeRoom } from "@/lib/tradeRoomViewerOwnership"
 
 export type MobileWebTradeRoomsHomeRoom = {
   id: string
@@ -15,6 +16,7 @@ export type MobileWebTradeRoomsHomeRoom = {
   avatar_url?: string | null
   is_private?: boolean | null
   owner_user_id?: string | null
+  viewer_is_owner?: boolean | null
 }
 
 type MobileWebTradeRoomsHomeProps = {
@@ -126,7 +128,7 @@ export default function MobileWebTradeRoomsHome({
               />
             ) : null}
             {rooms.map((room) => {
-              const isOwnRoom = Boolean(userId && room.owner_user_id === userId)
+              const isOwnRoom = viewerOwnsTradeRoom(room, userId)
               return (
                 <button
                   key={room.id}

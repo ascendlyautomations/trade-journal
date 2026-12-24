@@ -21,6 +21,8 @@ import {
   DETAIL_MODAL_MEDIA_COLUMN_STACK_CLASS,
   DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS,
   detailModalEngagementInPanel,
+  detailModalMetaInLeftColumn,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { VaultEngagementTrailing } from "@/app/components/vault/VaultEngagementButton"
@@ -43,7 +45,7 @@ import type {
 
 const EMPTY_COMMENTS: ProfilePostCardComment[] = []
 
-function profileWallImageSrc(imageUrl: string | null | undefined): string | null {
+export function profileWallImageSrc(imageUrl: string | null | undefined): string | null {
   const raw = imageUrl != null ? String(imageUrl).trim() : ""
   if (!raw) return null
   if (raw.startsWith("http") || raw.startsWith("blob:")) return raw
@@ -248,7 +250,7 @@ export default function ProfilePostCard({
           setReplyTarget(null)
         }}
         disabled={commentSubmitting || !(commentText || "").trim()}
-        className="rounded-lg bg-blue-500 px-3 py-2 text-sm text-white disabled:opacity-40"
+        className="tt-feed-v2-comment-submit rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-40"
       >
         Post
       </button>
@@ -269,10 +271,12 @@ export default function ProfilePostCard({
   ) : null
 
   const cardShellClass = inDetailModal
-    ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent md:flex-row"
+    ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent md:flex-row"
     : `w-full overflow-hidden rounded-xl border shadow-lg ${
         galleryV2
-          ? "tt-profile-v2-post-card flex h-full min-h-0 flex-col border-[var(--tt-border)]"
+          ? `tt-profile-v2-post-card flex h-full min-h-0 w-full flex-col border-[var(--tt-border)]${
+              !hasPostMedia ? " tt-profile-v2-post-card--no-media" : ""
+            }`
           : "h-fit border-white/10 bg-white/5 shadow-black/20"
       } ${
         onOpenDetail && !disableOpen
@@ -620,20 +624,26 @@ export default function ProfilePostCard({
       commentsFocused,
       isMobile
     )
+    const metaOnLeft = detailModalMetaInLeftColumn(hasPostMedia, isMobile)
 
     return (
       <>
         <article className={cardShellClass}>
           {desktopMediaColumn ? (
-            <div className="hidden md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:border-r md:border-white/10 md:flex">
+            <div className="tt-social-detail-modal-left hidden md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:border-r md:border-[color:var(--tt-border)] md:flex">
               <div className={DETAIL_MODAL_MEDIA_COLUMN_STACK_CLASS}>
                 {desktopMediaColumn}
+                {metaOnLeft ? (
+                  <div className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}>
+                    {postCollapsibleContent}
+                  </div>
+                ) : null}
                 {!showEngagementInPanel ? postEngagementUnderMedia : null}
               </div>
             </div>
           ) : null}
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:w-[400px] md:shrink-0 lg:w-[420px]">
+          <div className="tt-social-detail-modal-panel flex min-h-0 flex-1 flex-col overflow-hidden md:w-[min(100%,26rem)] md:shrink-0 lg:w-[28rem]">
             <MobileCommentFocusLayout
               commentsFocused={commentsFocused}
               header={postAuthorHeader}
@@ -658,7 +668,7 @@ export default function ProfilePostCard({
               }
               engagement={showEngagementInPanel ? postEngagementRow : undefined}
               engagementClassName={`${DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS} md:px-4`}
-              collapsibleContent={postCollapsibleContent}
+              collapsibleContent={metaOnLeft ? undefined : postCollapsibleContent}
               comments={postCommentsPanel}
             />
           </div>

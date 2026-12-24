@@ -103,21 +103,24 @@ function FeedAchievementPostCard({
         }
       />
 
-      <div
-        className={
-          useFeedV2
-            ? "tt-feed-v2-achievement-stack"
-            : `px-4 pt-3 pb-0${phoneWeb ? " max-lg:px-3" : ""}`
-        }
-      >
+      {useFeedV2 ? (
         <AchievementCard
           achievement={achievement}
           showVisibility={false}
           mediaPriority={mediaPriority}
           mediaContext="feed"
-          feedV2={useFeedV2}
+          feedV2
         />
-      </div>
+      ) : (
+        <div className={`px-4 pt-3 pb-0${phoneWeb ? " max-lg:px-3" : ""}`}>
+          <AchievementCard
+            achievement={achievement}
+            showVisibility={false}
+            mediaPriority={mediaPriority}
+            mediaContext="feed"
+          />
+        </div>
+      )}
 
       <FeedPostActions
         post={post}

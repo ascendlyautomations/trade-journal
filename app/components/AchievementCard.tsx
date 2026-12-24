@@ -78,12 +78,42 @@ export default function AchievementCard({
   const interactive = openDetail && !feedV2 && !profileV2
   const Root = feedV2 || profileV2 ? "div" : "article"
 
+  if (feedV2) {
+    return (
+      <div
+        className={`tt-feed-v2-achievement-feed-body ${tierClassName(achievement.tier ?? null)}`}
+      >
+        {imageNode ? (
+          <div className="tt-feed-v2-achievement-media">{imageNode}</div>
+        ) : null}
+        <div className="tt-feed-v2-post-body">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <AchievementPublicContentStack
+                achievement={achievement}
+                titleClassName="truncate tt-feed-v2-ach-title text-sm font-semibold"
+                descriptionClassName="tt-feed-v2-ach-desc tt-ach-desc text-xs"
+              />
+            </div>
+            <span className="shrink-0 text-lg leading-none" aria-hidden>
+              {badgeIconForKey(
+                achievement.badge_key,
+                achievement.achievement_type
+              )}
+            </span>
+          </div>
+          <p className="tt-feed-v2-ach-meta mt-1 text-[11px]">
+            {formatAchievementDate(achievement.achieved_at)}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <Root
       className={
-        feedV2
-          ? `tt-feed-v2-achievement-inner ${tierClassName(achievement.tier ?? null)}`
-          : profileV2
+        profileV2
             ? `tt-profile-v2-achievement-card-root ${tierClassName(achievement.tier ?? null)}`
             : `rounded-xl border p-4 ${gallery ? "tt-ach-card--gallery" : ""} ${tierClassName(achievement.tier ?? null)} ${
                 interactive

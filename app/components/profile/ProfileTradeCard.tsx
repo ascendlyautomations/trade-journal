@@ -36,6 +36,8 @@ import {
   DETAIL_MODAL_MEDIA_COLUMN_STACK_CLASS,
   DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS,
   detailModalEngagementInPanel,
+  detailModalMetaInLeftColumn,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
 import { profileEngagementVaultRef } from "@/lib/vault/refs"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
@@ -300,7 +302,7 @@ export default function ProfileTradeCard({
   )
 
   const cardShellClass = inDetailModal
-    ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent md:flex-row"
+    ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent md:flex-row"
     : `h-fit w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-lg shadow-black/20 ${
         onOpenDetail && !disableOpen
           ? "cursor-pointer transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:shadow-xl"
@@ -398,10 +400,20 @@ export default function ProfileTradeCard({
     const modalArticle = (
       <article className={cardShellClass}>
         {hasTradeMedia ? (
-          <div className="hidden md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:border-r md:border-white/10 md:flex">
+          <div className="tt-social-detail-modal-left hidden md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:border-r md:border-[color:var(--tt-border)] md:flex">
             <div className={DETAIL_MODAL_MEDIA_COLUMN_STACK_CLASS}>
               {tradeImageBlock}
-              {tradeEngagementBar ? (
+              {detailModalMetaInLeftColumn(hasTradeMedia, isMobile) ? (
+                <div className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}>
+                  {tradeModalDetails}
+                </div>
+              ) : null}
+              {tradeEngagementBar &&
+              !detailModalEngagementInPanel(
+                hasTradeMedia,
+                commentsFocused,
+                isMobile
+              ) ? (
                 <div className={DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}>
                   {tradeEngagementBar}
                 </div>
@@ -410,7 +422,7 @@ export default function ProfileTradeCard({
           </div>
         ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:w-[400px] md:shrink-0 lg:w-[420px]">
+        <div className="tt-social-detail-modal-panel flex min-h-0 flex-1 flex-col overflow-hidden md:w-[min(100%,26rem)] md:shrink-0 lg:w-[28rem]">
           {showInteractions ? (
               <MobileCommentFocusLayout
                 commentsFocused={commentsFocused}
@@ -463,9 +475,11 @@ export default function ProfileTradeCard({
                 }
                 engagementClassName={`${DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS} md:px-4`}
                 collapsibleContent={
-                  <div className="space-y-2 px-3 pb-2 pt-1.5 md:space-y-2 md:px-4 md:pb-3 md:pt-2">
-                    {tradeModalDetails}
-                  </div>
+                  detailModalMetaInLeftColumn(hasTradeMedia, isMobile) ? undefined : (
+                    <div className="space-y-2 px-3 pb-2 pt-1.5 md:space-y-2 md:px-4 md:pb-3 md:pt-2">
+                      {tradeModalDetails}
+                    </div>
+                  )
                 }
                 comments={
                   commentsExpanded ? (

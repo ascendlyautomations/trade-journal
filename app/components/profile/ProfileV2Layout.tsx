@@ -51,7 +51,7 @@ export function ProfileV2TabPane({
 }) {
   return (
     <div
-      className={`tt-profile-v2-tab-pane mt-2 space-y-6 sm:mt-3 md:mt-4 ${className}`.trim()}
+      className={`tt-profile-v2-tab-pane ${className}`.trim()}
     >
       {children}
     </div>

@@ -24,20 +24,22 @@ export default function BacktestLabEquityCurve({
 
   if (showEmpty) {
     const emptyBody = (
-      <div className="flex flex-col items-center px-2 py-6 text-center sm:py-8 max-lg:py-5">
-        <p className="tt-backtest-v2-muted max-w-md text-sm leading-relaxed">
+      <div className="tt-backtest-v2-empty-block">
+        <p className="tt-backtest-v2-lede max-w-md text-sm">
           Log backtest trades to chart cumulative P&amp;L for your current
           filters. Backtest data stays separate from live dashboard history.
         </p>
-        <button type="button" onClick={onLogTrade} className="tt-backtest-v2-btn-primary mt-4">
+        <button type="button" onClick={onLogTrade} className="tt-backtest-v2-btn-primary mt-3">
           Log Backtest Trade
         </button>
       </div>
     )
     if (embedInV2Plot) return emptyBody
     return (
-      <div className="backtest-lab-section-card mb-5">
-        <h2 className="backtest-lab-section-title mb-2">Backtest equity curve</h2>
+      <div className="tt-backtest-v2-card mb-0 p-3 md:p-4">
+        <h2 className="tt-backtest-v2-section-title mb-2 text-[length:var(--tt-font-body)] normal-case tracking-normal">
+          Backtest equity curve
+        </h2>
         {emptyBody}
       </div>
     )
@@ -58,7 +60,7 @@ export default function BacktestLabEquityCurve({
   }
 
   return (
-    <div className="backtest-lab-equity-shell mb-5 space-y-3">
+    <div className="backtest-lab-equity-shell mb-0 space-y-2">
       <div className="md:hidden">
         <DashboardEquityCurve
           {...chartProps}

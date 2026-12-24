@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import type { PropFirmDesktopModel } from "@/app/components/propfirm/PropFirmDesktopView"
 import PropfirmProfitTargetProgressBar from "@/app/components/propfirm/PropfirmProfitTargetProgressBar"
+import PropFirmDailyPerformanceList from "@/app/components/propfirm/PropFirmDailyPerformanceList"
 import { formatPropfirmUsd, type TrailingDrawdownResult } from "@/lib/propfirmMetrics"
 import { formatPnlCurrency } from "@/lib/formatMoney"
 
@@ -92,29 +93,17 @@ export default function MobileWebPropFirmSurface({
             {dailyRows.length} days
           </span>
         </div>
-        <div className={`${CARD} max-h-72 space-y-0 overflow-y-auto p-0`}>
-          {dailyRows.length > 0 ? (
-            dailyRows.map(([date, pnl]) => (
-              <div
-                key={date}
-                className="flex items-center justify-between gap-3 border-b border-white/10 px-3.5 py-2.5 last:border-b-0"
-              >
-                <span className="text-[13px] text-[color:var(--tt-text-muted,#c0cad6)]">
-                  {date}
-                </span>
-                <span className={`text-[13px] font-semibold tabular-nums ${pnlClass(pnl)}`}>
-                  {formatPnlCurrency(pnl, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
-                </span>
-              </div>
-            ))
-          ) : (
-            <p className="px-3.5 py-6 text-center text-[13px] text-[color:var(--tt-text-muted,#c0cad6)]">
-              No daily performance yet.
-            </p>
-          )}
+        <div className={`${CARD} p-0`}>
+          <PropFirmDailyPerformanceList
+            rows={dailyRows}
+            listClassName="min-h-0 space-y-0 px-3.5 py-1"
+            rowClassName="flex items-center justify-between gap-3 border-b border-white/10 py-2.5 text-[13px] last:border-b-0"
+            empty={
+              <p className="px-0 py-6 text-center text-[13px] text-[color:var(--tt-text-muted,#c0cad6)]">
+                No daily performance yet.
+              </p>
+            }
+          />
         </div>
       </section>
 

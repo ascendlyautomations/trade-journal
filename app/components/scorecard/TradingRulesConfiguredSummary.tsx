@@ -97,6 +97,7 @@ export default function TradingRulesConfiguredSummary({
             Configure rules
           </Link>
         </div>
+        <div className="tt-scorecard-v2-rules-card-body-scroll">
         <ul className="tt-scorecard-v2-rule-category-status-grid">
           {UNCONFIGURED_RULE_CATEGORIES.map(({ icon: Icon, title }) => (
             <li key={title} className="tt-scorecard-v2-rule-category-status-tile">
@@ -110,6 +111,7 @@ export default function TradingRulesConfiguredSummary({
             </li>
           ))}
         </ul>
+        </div>
       </section>
     )
   }
@@ -216,6 +218,7 @@ export default function TradingRulesConfiguredSummary({
         </Link>
       </div>
 
+      <div className="tt-scorecard-v2-rules-card-body-scroll">
       <div className="tt-scorecard-v2-rule-categories tt-scorecard-v2-rule-categories--flat">
         {scheduleItems.length > 0 ? (
           <RuleCategory icon={CalendarClock} title="Sessions & schedule" items={scheduleItems} />
@@ -236,6 +239,7 @@ export default function TradingRulesConfiguredSummary({
             items={accountOverrideRows(selectedOverride, accountLabel)}
           />
         ) : null}
+      </div>
       </div>
     </section>
   )

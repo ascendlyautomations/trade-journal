@@ -100,11 +100,13 @@ export default function RithmicIntegrationSettingsSection({
       <RithmicUserConnectionsPanel
         userId={userId}
         embedded
+        settingsV2={useV2}
         onConnectionsChanged={notifyConnectionsChanged}
       />
       <RithmicBrokerAccountsPanel
         userId={userId}
         embedded
+        settingsV2={useV2}
         connectionsRevision={connectionsRevision}
       />
     </Root>

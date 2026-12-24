@@ -1,6 +1,12 @@
 "use client"
 
+import { useState } from "react"
 import EmptyState from "@/app/components/ui/EmptyState"
+import ShowMoreLessButton from "@/app/components/ui/ShowMoreLessButton"
+import {
+  listExpansionControlVisible,
+  visibleListSlice,
+} from "@/lib/listExpansion"
 import { buildExpenseHistoryLineMeta } from "@/lib/expenseTrackerPresentation"
 import {
   EXPENSE_TRACKER_KINDS,
@@ -63,6 +69,8 @@ export default function ExpenseTrackerTransactionSection({
   onIncomeRowClick,
   onExpenseRowClick,
 }: Props) {
+  const [txExpanded, setTxExpanded] = useState(false)
+  const txCollapsedLimit = 5
   const showExpenseFilters = tab === "all" || tab === "expenses"
 
   type UnifiedRow =
@@ -89,6 +97,9 @@ export default function ExpenseTrackerTransactionSection({
     }
   }
   unified.sort((a, b) => b.sortKey.localeCompare(a.sortKey))
+
+  const visibleUnified = visibleListSlice(unified, txExpanded, txCollapsedLimit)
+  const showTxToggle = listExpansionControlVisible(unified.length, txCollapsedLimit)
 
   const emptyTitle =
     tab === "income"
@@ -148,7 +159,7 @@ export default function ExpenseTrackerTransactionSection({
             <select
               value={project}
               onChange={(event) => onProjectChange(event.target.value)}
-              className="tt-expense-v2-select"
+              className="tt-expense-v2-select tt-expense-v2-select--projects"
               aria-label="Filter by business or project"
             >
               <option value="all">All projects</option>
@@ -221,7 +232,7 @@ export default function ExpenseTrackerTransactionSection({
             <span className="text-right">Amount</span>
           </div>
           <ul className="tt-expense-v2-tx-table">
-          {unified.map((item) =>
+          {visibleUnified.map((item) =>
             item.type === "income" ? (
               <li key={`income:${item.row.id}`}>
                 <button
@@ -286,6 +297,14 @@ export default function ExpenseTrackerTransactionSection({
             )
           )}
           </ul>
+          {showTxToggle ? (
+            <div className="tt-expense-v2-card-pad border-t border-[var(--tt-border-subtle)]">
+              <ShowMoreLessButton
+                expanded={txExpanded}
+                onToggle={() => setTxExpanded((open) => !open)}
+              />
+            </div>
+          ) : null}
         </>
       )}
     </section>

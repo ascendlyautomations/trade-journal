@@ -517,9 +517,9 @@ export function SkeletonFeedPage({ count = 3 }: { count?: number }) {
         <Skeleton className="h-9 w-24 rounded-full" />
         <Skeleton className="h-9 w-24 rounded-full" />
       </div>
-      <div className="flex gap-3 overflow-hidden">
+      <div className="flex gap-2.5 overflow-hidden">
         {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-16 shrink-0 rounded-full" />
+          <Skeleton key={i} className="h-12 w-12 shrink-0 rounded-full" />
         ))}
       </div>
       {Array.from({ length: count }).map((_, i) => (

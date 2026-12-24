@@ -41,7 +41,7 @@ export default function BacktestLabReviewTradeCard({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 px-0.5">
         {reviewed ? (
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+          <span className="backtest-lab-review-badge backtest-lab-review-badge--reviewed">
             Reviewed
           </span>
         ) : explicitUnreviewed ? (
@@ -58,12 +58,12 @@ export default function BacktestLabReviewTradeCard({
             Incomplete: {gapLabel}
           </span>
         ) : null}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="tt-backtest-v2-review-actions ml-auto flex flex-wrap gap-2">
           <button
             type="button"
             disabled={reviewBusy}
             onClick={() => onEdit(trade)}
-            className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/10 disabled:opacity-50"
+            className="tt-backtest-v2-btn-secondary disabled:opacity-50"
           >
             Edit & reflect
           </button>
@@ -72,7 +72,7 @@ export default function BacktestLabReviewTradeCard({
               type="button"
               disabled={reviewBusy}
               onClick={() => onToggleReviewed(String(trade.id), false)}
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-gray-200 hover:bg-white/10 disabled:opacity-50"
+              className="tt-backtest-v2-btn-secondary disabled:opacity-50"
             >
               Mark needs review
             </button>
@@ -81,7 +81,7 @@ export default function BacktestLabReviewTradeCard({
               type="button"
               disabled={reviewBusy}
               onClick={() => onToggleReviewed(String(trade.id), true)}
-              className="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+              className="tt-backtest-v2-btn-primary disabled:opacity-50"
             >
               Mark reviewed
             </button>

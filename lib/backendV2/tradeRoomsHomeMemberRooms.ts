@@ -37,6 +37,7 @@ function mapDiscoveryRoomToMemberRow(
     slug: row.slug,
     image_url: row.image_url,
     owner_user_id: row.owner_user_id,
+    viewer_is_owner: row.is_owner === true,
     category: row.category,
     discovery_tags: row.discovery_tags,
     join_policy: joinPolicy,

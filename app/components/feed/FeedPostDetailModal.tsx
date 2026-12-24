@@ -19,7 +19,7 @@ import MobileCommentFocusLayout from "@/app/components/comments/MobileCommentFoc
 import { formatRR, formatSignedPnlDisplay } from "@/lib/formatDisplay"
 import { isCopyTradedMode } from "@/lib/tradeMode"
 import FeedCommentsSection from "./FeedCommentsSection"
-import FeedPostHeader from "./FeedPostHeader"
+import SocialDetailAuthorHeader from "@/app/components/social/SocialDetailAuthorHeader"
 import FeedPostMetaRow from "./FeedPostMetaRow"
 import {
   feedCommentTarget,
@@ -31,7 +31,9 @@ import {
 import type { ReelRow } from "@/lib/reels"
 import {
   detailModalEngagementInPanel,
+  detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
 } from "@/app/components/ui/detailModalEngagement"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
@@ -203,6 +205,68 @@ export default function FeedPostDetailModal({
     </div>
   ) : null
 
+  const metaOnLeft = detailModalMetaInLeftColumn(hasMedia, isMobile)
+
+  const tradeDetailMeta = (
+    <div
+      className={`${DETAIL_MODAL_MEDIA_DETAILS_CLASS} min-w-0 space-y-2 overflow-hidden text-xs md:text-sm`}
+    >
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className="text-base font-semibold text-white md:text-lg">
+              {modalPostDetails.ticker}
+            </span>
+            {!modalPostDetails.showCopyBadge &&
+            modalPostDetails.timingTrade &&
+            publicSocialHeaderAccountBadge(modalPostDetails.timingTrade) ? (
+              <>
+                <span className="text-sm font-medium text-gray-500">|</span>
+                <span className="text-sm font-medium text-gray-400">
+                  {publicSocialHeaderAccountBadge(modalPostDetails.timingTrade)}
+                </span>
+              </>
+            ) : null}
+          </div>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-300">
+            {modalPostDetails.dir}
+          </span>
+          {modalPostDetails.showCopyBadge ? (
+            <CopyTradedBadge
+              trade={modalPostDetails.timingTrade}
+              className="mt-1"
+            />
+          ) : null}
+        </div>
+        <div className="shrink-0 text-right">
+          <SignedFinancialText
+            value={pnlFinancial}
+            format={(amount) => formatSignedPnlDisplay(amount)}
+            className="text-base font-semibold tabular-nums md:text-lg"
+          />
+          {post.rr != null && post.rr !== "" ? (
+            <p className="text-xs font-semibold tabular-nums text-gray-400 md:text-sm">
+              {formatRR(post.rr)} R:R
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      {modalPostDetails.publicDesc ? (
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
+          {modalPostDetails.publicDesc}
+        </p>
+      ) : null}
+
+      {modalPostDetails.timingTrade ? (
+        <PublicSocialTradeStatsPanel
+          trade={modalPostDetails.timingTrade}
+          compact={metaOnLeft}
+        />
+      ) : null}
+    </div>
+  )
+
   const splitPanel = (
     <MobileCommentFocusLayout
       commentsFocused={commentsFocused}
@@ -215,13 +279,20 @@ export default function FeedPostDetailModal({
         ) : undefined
       }
       header={
-        <FeedPostHeader
-          userId={post.user_id}
+        <SocialDetailAuthorHeader
+          userId={String(post.user_id ?? "")}
           avatarUrl={modalPostDetails.avatarUrl}
           username={modalPostDetails.username}
           metaLabel="Trade"
-          metaLabelClassName="font-medium text-amber-400/90"
           postedAt={modalPostDetails.postedAt}
+          feedV2Kind="trade"
+          headerAccessory={
+            <MobileWebOpenInAppLink
+              link={mobileWebOpenInAppContentLink("post", pid)}
+              variant="inline"
+            />
+          }
+          onClose={onClose}
         />
       }
       compactHeader={
@@ -245,60 +316,7 @@ export default function FeedPostDetailModal({
         />
       }
       engagement={showEngagementInPanel ? engagementRow : undefined}
-      collapsibleContent={
-        <div className="min-w-0 space-y-2 overflow-hidden border-b border-white/10 px-3 py-2 text-xs md:px-4 md:text-sm">
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-                <span className="text-base font-semibold text-white md:text-lg">
-                  {modalPostDetails.ticker}
-                </span>
-                {!modalPostDetails.showCopyBadge &&
-                modalPostDetails.timingTrade &&
-                publicSocialHeaderAccountBadge(modalPostDetails.timingTrade) ? (
-                  <>
-                    <span className="text-sm font-medium text-gray-500">|</span>
-                    <span className="text-sm font-medium text-gray-400">
-                      {publicSocialHeaderAccountBadge(modalPostDetails.timingTrade)}
-                    </span>
-                  </>
-                ) : null}
-              </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-300">
-                {modalPostDetails.dir}
-              </span>
-              {modalPostDetails.showCopyBadge ? (
-                <CopyTradedBadge
-                  trade={modalPostDetails.timingTrade}
-                  className="mt-1"
-                />
-              ) : null}
-            </div>
-            <div className="shrink-0 text-right">
-              <SignedFinancialText
-                value={pnlFinancial}
-                format={(amount) => formatSignedPnlDisplay(amount)}
-                className="text-base font-semibold tabular-nums md:text-lg"
-              />
-              {post.rr != null && post.rr !== "" ? (
-                <p className="text-xs font-semibold tabular-nums text-gray-400 md:text-sm">
-                  {formatRR(post.rr)} R:R
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {modalPostDetails.publicDesc ? (
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
-              {modalPostDetails.publicDesc}
-            </p>
-          ) : null}
-
-          {modalPostDetails.timingTrade ? (
-            <PublicSocialTradeStatsPanel trade={modalPostDetails.timingTrade} />
-          ) : null}
-        </div>
-      }
+      collapsibleContent={metaOnLeft ? undefined : tradeDetailMeta}
       comments={
         <FeedCommentsSection
           target={feedCommentTarget(pid, post)}
@@ -321,20 +339,13 @@ export default function FeedPostDetailModal({
   return (
     <>
       <DetailModalShell
-        ariaLabel="Post details"
-        title="Post"
-        headerAccessory={
-          <MobileWebOpenInAppLink
-            link={mobileWebOpenInAppContentLink("post", pid)}
-            variant="inline"
-          />
-        }
+        ariaLabel="Trade details"
+        headerVariant="none"
         layout="split"
         onClose={onClose}
         splitMedia={splitMedia}
-        splitMediaActions={
-          hasMedia && !showEngagementInPanel ? engagementRow : undefined
-        }
+        splitMediaDetails={metaOnLeft ? tradeDetailMeta : undefined}
+        splitMediaActions={!showEngagementInPanel ? engagementRow : undefined}
         splitPanel={splitPanel}
         suppressMobileSplitMedia
       />

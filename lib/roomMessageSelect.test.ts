@@ -1,5 +1,12 @@
 import { describe, it } from "node:test"
-import { ROOM_MESSAGE_REACTIONS_EMBED, ROOM_MESSAGE_REACTIONS_FKEY, ROOM_MESSAGE_SELECT_SHAPE, ROOM_MESSAGE_SELECT_COMPACT, } from "./roomMessageSelect.ts"
+import {
+  ROOM_MESSAGE_REACTIONS_EMBED,
+  ROOM_MESSAGE_REACTIONS_FKEY,
+  ROOM_MESSAGE_SELECT_COMPACT,
+  ROOM_MESSAGE_SELECT_SHAPE,
+  buildRoomMessageSelectShape,
+  privateMediaInsertFields,
+} from "./roomMessageSelect.ts"
 import assert from "node:assert/strict"
 
 describe("roomMessageSelect (PGRST201 embed)", () => {
@@ -31,6 +38,35 @@ describe("roomMessageSelect (PGRST201 embed)", () => {
       ROOM_MESSAGE_REACTIONS_FKEY,
       "room_message_reactions_message_room_fkey"
     )
+  })
+
+  it("omits private media projection when Release B flag is off", () => {
+    const shape = buildRoomMessageSelectShape({ includePrivateMedia: false })
+    assert.doesNotMatch(shape, /private_media_bucket/)
+    assert.doesNotMatch(shape, /private_media_path/)
+  })
+
+  it("includes private media projection when Release B flag is on", () => {
+    const shape = buildRoomMessageSelectShape({ includePrivateMedia: true })
+    assert.match(shape, /private_media_bucket/)
+    assert.match(shape, /private_media_path/)
+  })
+
+  it("omits private media insert fields when Release B flag is off", () => {
+    const prev = process.env.NEXT_PUBLIC_TRADETRAXS_PRIVATE_DM_MEDIA
+    process.env.NEXT_PUBLIC_TRADETRAXS_PRIVATE_DM_MEDIA = ""
+    try {
+      assert.deepEqual(
+        privateMediaInsertFields("room-attachments", "a/b.jpg"),
+        {}
+      )
+    } finally {
+      if (prev === undefined) {
+        delete process.env.NEXT_PUBLIC_TRADETRAXS_PRIVATE_DM_MEDIA
+      } else {
+        process.env.NEXT_PUBLIC_TRADETRAXS_PRIVATE_DM_MEDIA = prev
+      }
+    }
   })
 })
 export {}

@@ -15,6 +15,7 @@ import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import type { DashboardAccountRow } from "@/app/components/dashboard/dashboardTypes"
 import { PsychologyAnalyticsScopeCaption } from "@/app/components/psychology/PsychologyAnalyticsStatusRow"
 import { ACCOUNT_DROPDOWN_V2_TOOLBAR_ACCOUNT_SLOT_CLASS } from "@/lib/accountDropdownStyles"
+import MobileWebPsychologyScopeToolbar from "@/app/components/mobile/psychology/MobileWebPsychologyScopeToolbar"
 const MODE_OPTIONS = [
   { label: "All modes", value: "all" },
   { label: "Live", value: "live" },
@@ -85,10 +86,24 @@ export default function PsychologyAnalyticsV2ScopeToolbar({
   )
 
   return (
-    <div
-      className={`tt-psych-v2-filter-bar-root${isCoachToolbar ? " tt-psych-coach-v2-scope-toolbar-root" : ""}`}
-      data-testid="psychologyAnalytics.filterBar"
-    >
+    <>
+      <MobileWebPsychologyScopeToolbar
+        prefs={prefs}
+        onPrefsChange={onPrefsChange}
+        accounts={accounts}
+        isPro={isPro}
+        copyGroups={copyGroups}
+        onRequestCopyGroups={onRequestCopyGroups}
+        showCoachNav={showCoachNav}
+        toolbarVariant={toolbarVariant}
+        scopeLabel={scopeLabel}
+        timeframeLabel={timeframeLabel}
+        onOpenTimeframe={() => setTimeframeOpen(true)}
+      />
+      <div
+        className={`hidden lg:block tt-psych-v2-filter-bar-root${isCoachToolbar ? " tt-psych-coach-v2-scope-toolbar-root" : ""}`}
+        data-testid="psychologyAnalytics.filterBar"
+      >
       <div className="tt-trades-v2-filter-bar tt-psych-v2-filter-bar-card">
         <div
           className={`tt-dash-v2-filter-toolbar tt-psych-v2-filter-bar-controls relative z-50 flex w-full max-w-full flex-wrap items-center overflow-visible px-2 py-3${isCoachToolbar ? " tt-psych-coach-v2-filter-bar-controls" : ""}`}
@@ -182,5 +197,6 @@ export default function PsychologyAnalyticsV2ScopeToolbar({
         }
       />
     </div>
+    </>
   )
 }

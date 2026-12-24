@@ -1,9 +1,12 @@
 import { readRoomSession } from "@/lib/roomSessionCache"
+import {
+  viewerOwnsTradeRoom,
+  type TradeRoomOwnershipFields,
+} from "@/lib/tradeRoomViewerOwnership"
 
-export type TradeRoomEntry = {
+export type TradeRoomEntry = TradeRoomOwnershipFields & {
   id: string
   slug?: string | null
-  owner_user_id?: string | null
 }
 
 /** Default room: owned room when present, otherwise first in list order. */
@@ -12,7 +15,7 @@ export function pickInitialTradeRoomId(
   userId: string
 ): string | null {
   if (rooms.length === 0) return null
-  const owned = rooms.find((r) => r.owner_user_id === userId)
+  const owned = rooms.find((r) => viewerOwnsTradeRoom(r, userId))
   return owned?.id ?? rooms[0].id
 }
 

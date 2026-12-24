@@ -29,7 +29,7 @@ export default function DashboardV2TradingRulesSection({
       data-testid="dashboard.tradingRulesCompliance"
     >
       <p className={dashV2SectionTitle}>Trading rules compliance</p>
-      <div className="tt-dash-v2-rules-panel mt-3">
+      <div className="tt-dash-v2-rules-panel">
         <TradingRulesCompliancePanel
           analytics={rules.analytics}
           loading={rules.loading}

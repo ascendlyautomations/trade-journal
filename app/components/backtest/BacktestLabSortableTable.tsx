@@ -29,8 +29,12 @@ function SortIndicator({
   active: boolean
   direction: BacktestLabSortDirection
 }) {
-  if (!active) return <span className="text-gray-600">↕</span>
-  return <span className="text-blue-300">{direction === "asc" ? "↑" : "↓"}</span>
+  if (!active) return <span className="tt-backtest-v2-table-sort-idle">↕</span>
+  return (
+    <span className="tt-backtest-v2-table-sort-active">
+      {direction === "asc" ? "↑" : "↓"}
+    </span>
+  )
 }
 
 export default function BacktestLabSortableTable({
@@ -46,37 +50,33 @@ export default function BacktestLabSortableTable({
   ariaLabel,
 }: BacktestLabSortableTableProps) {
   if (!rows.length) {
-    return (
-      <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-6 text-center text-sm text-gray-400 max-lg:px-3 max-lg:py-5">
-        {emptyMessage}
-      </p>
-    )
+    return <p className="tt-backtest-v2-table-empty">{emptyMessage}</p>
   }
 
   return (
     <>
-    <div className="grid grid-cols-2 gap-2 md:hidden">
+    <div className="grid grid-cols-2 gap-2 lg:hidden">
       {rows.map((row) => {
         const key = getRowKey(row)
         const selected = selectedRowKey != null && selectedRowKey === key
-        const cardClass = `rounded-[14px] border bg-white/5 p-3 text-left ${
-          selected ? "border-blue-400/40 bg-blue-500/10" : "border-white/10"
+        const cardClass = `tt-backtest-v2-mobile-row-card ${
+          selected ? "tt-backtest-v2-mobile-row-card--selected" : ""
         }`
         const body = (
           <>
-            <p className="truncate text-[13px] font-semibold text-white">
+            <p className="truncate text-[13px] font-semibold text-[color:var(--tt-text)]">
               {row.label}
             </p>
-            <p className="mt-1 text-[11px] text-gray-400">
+            <p className="tt-backtest-v2-muted mt-1 text-[11px]">
               Trades: {row.totalTrades}
             </p>
-            <p className="text-[11px] text-gray-400">
+            <p className="tt-backtest-v2-muted text-[11px]">
               Win rate: {formatBacktestLabWinRate(row.winRate)}
             </p>
             <p className={`text-[11px] font-medium ${pnlToneClass(row.netPnl)}`}>
               PnL: {formatBacktestLabNetPnl(row.netPnl)}
             </p>
-            <p className="text-[11px] text-gray-500">
+            <p className="tt-backtest-v2-muted text-[11px]">
               Avg RR: {formatBacktestLabAvgR(row.avgRR)}
             </p>
           </>
@@ -97,10 +97,10 @@ export default function BacktestLabSortableTable({
         )
       })}
     </div>
-    <div className="hidden overflow-x-auto rounded-xl border border-white/10 bg-white/5 backdrop-blur-md md:block">
-      <table className="w-full min-w-[640px] text-left text-sm" aria-label={ariaLabel}>
+    <div className="tt-backtest-v2-table-shell hidden lg:block">
+      <table className="text-left text-sm" aria-label={ariaLabel}>
         <thead>
-          <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-gray-400">
+          <tr className="tt-backtest-v2-table-header-row">
             {columns.map((column) => {
               const sortable = column.id !== "actions"
               const isLabel = column.id === "label"
@@ -116,7 +116,7 @@ export default function BacktestLabSortableTable({
                     <button
                       type="button"
                       onClick={() => onSort(headerSortKey)}
-                      className="inline-flex items-center gap-1 hover:text-white"
+                      className="tt-backtest-v2-table-header-btn"
                     >
                       {column.label}
                       <SortIndicator
@@ -140,14 +140,14 @@ export default function BacktestLabSortableTable({
               <tr
                 key={key}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`border-b border-white/5 last:border-0 ${
-                  onRowClick ? "cursor-pointer hover:bg-white/5" : ""
-                } ${selected ? "bg-blue-500/10" : ""}`}
+                className={`tt-backtest-v2-table-row ${
+                  onRowClick ? "tt-backtest-v2-table-row--interactive" : ""
+                } ${selected ? "tt-backtest-v2-table-row--selected" : ""}`}
               >
                 {columns.map((column) => (
                   <td
                     key={column.id}
-                    className={`px-3 py-2.5 tabular-nums text-gray-200 ${
+                    className={`px-3 py-2.5 tabular-nums ${
                       column.align === "right" ? "text-right" : "text-left"
                     } ${column.cellClass?.(row) ?? ""}`}
                   >

@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { mapProjectedRows } from "@/lib/supabaseProjectedQuery"
-import { ROOM_MESSAGE_SELECT_COMPACT } from "@/lib/roomMessageSelect"
+import { getRoomMessageSelectCompact } from "@/lib/roomMessageSelect"
 import { decodeRoomMessageV1, type RoomMessageV1 } from "./roomContracts.ts"
 import {
   applyRoomSectionMessageFilter,
@@ -68,7 +68,7 @@ export async function loadRoomMessagesFirstPage(
 
   let pinnedQ = client
     .from("room_messages")
-    .select(ROOM_MESSAGE_SELECT_COMPACT)
+    .select(getRoomMessageSelectCompact())
     .eq("pinned", true)
     .order("created_at", { ascending: false })
     .limit(100)
@@ -81,7 +81,7 @@ export async function loadRoomMessagesFirstPage(
 
   let mainQ = client
     .from("room_messages")
-    .select(ROOM_MESSAGE_SELECT_COMPACT)
+    .select(getRoomMessageSelectCompact())
     .eq("pinned", false)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -139,7 +139,7 @@ export async function loadOlderRoomMessagesPage(
 
   let query = client
     .from("room_messages")
-    .select(ROOM_MESSAGE_SELECT_COMPACT)
+    .select(getRoomMessageSelectCompact())
     .eq("pinned", false)
     .or(buildOlderRoomMessagesOrFilter(input.oldest))
     .order("created_at", { ascending: false })

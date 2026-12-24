@@ -57,7 +57,7 @@ export default function ScorecardRulesScopeToolbar({
 
   return (
     <header
-      className="tt-scorecard-v2-scope-toolbar-root hidden lg:block"
+      className="tt-dash-v2-filter-bar-root tt-scorecard-v2-scope-toolbar-root hidden lg:block"
       data-testid="scorecard.scope.toolbar"
     >
       <div

@@ -190,7 +190,35 @@ html[data-tt-appearance="light"] [data-tt-analyst-v2] .tt-analyst-v2-panel {
   border-bottom: 1px solid var(--tt-border);
 }
 
+[data-tt-analyst-v2] .tt-analyst-v2-sidebar-head--compact {
+  padding: 0.5rem 1rem;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-sidebar-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+  min-width: 0;
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-sidebar-head-divider {
+  width: 1px;
+  height: 0.875rem;
+  flex-shrink: 0;
+  background-color: color-mix(in srgb, var(--tt-border) 85%, var(--tt-text-muted));
+}
+
+[data-tt-analyst-v2] .tt-analyst-v2-sidebar-head-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--tt-text-secondary);
+  min-width: 0;
+}
+
 [data-tt-analyst-v2] .tt-analyst-v2-sidebar-kicker {
+  margin: 0;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -672,4 +700,23 @@ body:has([data-tt-analyst-v2]) .tt-analyst-v2-progress-dialog {
 body:has([data-tt-analyst-v2]) .tt-analyst-v2-progress-backdrop {
   background-color: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
+}
+
+body:has([data-tt-analyst-v2]) .tt-analyst-v2-progress-track {
+  background-color: var(--tt-surface-nested);
+}
+
+body:has([data-tt-analyst-v2]) .tt-analyst-v2-progress-fill {
+  background: linear-gradient(
+    90deg,
+    var(--tt-accent),
+    color-mix(in srgb, var(--tt-positive) 70%, var(--tt-accent)),
+    var(--tt-positive)
+  );
+}
+
+body:has([data-tt-analyst-v2]) .tt-analyst-v2-progress-icon {
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 28%, var(--tt-border));
+  background-color: color-mix(in srgb, var(--tt-accent) 12%, var(--tt-surface));
+  color: var(--tt-text);
 }

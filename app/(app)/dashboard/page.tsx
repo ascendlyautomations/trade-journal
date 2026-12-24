@@ -11,11 +11,11 @@ import DashboardAnalytics from "../../components/dashboard/DashboardAnalytics"
 import DashboardCharts from "../../components/dashboard/DashboardCharts"
 import DashboardV2HeroPerformance from "../../components/dashboard/v2/DashboardV2HeroPerformance"
 import DashboardV2ChartsMosaic from "../../components/dashboard/v2/DashboardV2ChartsMosaic"
+import DashboardV2LowerColumns from "../../components/dashboard/v2/DashboardV2LowerColumns"
 import DashboardV2TradingRulesSection from "../../components/dashboard/v2/DashboardV2TradingRulesSection"
 import DashboardV2PsychologyGuardrails from "../../components/dashboard/v2/DashboardV2PsychologyGuardrails"
 import { useDashboardPsychologyGuardrails } from "@/lib/psychology/useDashboardPsychologyGuardrails"
 import DashboardPropFirmDetails from "../../components/dashboard/DashboardPropFirmDetails"
-import DashboardDesktopLower from "../../components/dashboard/DashboardDesktopLower"
 import { syncTimeframeDisplayLabel } from "../../components/dashboard/DashboardTimeframePicker"
 import DashboardInsights from "../../components/dashboard/DashboardInsights"
 import DashboardModals from "../../components/dashboard/DashboardModals"
@@ -25,7 +25,6 @@ import { DailyCheckInDashboardSlot } from "../../components/dashboard/DailyCheck
 import DashboardBrokerIntegrationCard from "../../components/dashboard/DashboardBrokerIntegrationCard"
 import DashboardPsychologyInsights, {
   DashboardPsychologyInsightsPlacement,
-  DashboardPsychologyInsightsSlot,
 } from "../../components/dashboard/DashboardPsychologyInsights"
 import DashboardTradingScorecard, {
   buildDashboardScorecardFingerprint,
@@ -106,6 +105,10 @@ import { auditLogDashboardMounted } from "@/lib/onboardingChecklistAudit"
 import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { dashboardPayoutTotalFromHistory } from "@/lib/dashboardPayoutScope"
+import {
+  filterTradesForDashboardTradingReports,
+  type DashboardTradingReportScope,
+} from "@/lib/dashboardTradingReportScope"
 import { accountRowVisibleInAnalyticsFilters } from "@/lib/tradeAccountVisibility"
 import { useWithdrawalsHistory } from "@/lib/useWithdrawalsHistory"
 import { shouldShowProForLifeCard } from "@/lib/earlyAccess"
@@ -344,6 +347,8 @@ export default function Dashboard() {
     isDemo: isDashboardDemoExperience(user?.id),
   }
   const skipAnalyticsHistory = dashboardSkipAnalyticsHistory(v3EligibilityInput)
+  const requiresFullReportJournal =
+    skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")
   const { trades, loading: tradesLoading } = useCachedTrades(user?.id, {
     analyticsHistory: !(skipAnalyticsHistory && isBackendV2Enabled("dashboardAnalyticsV3")),
   })
@@ -521,6 +526,33 @@ export default function Dashboard() {
     () => excludeBacktestTrades([...trades]),
     [trades]
   )
+
+  const dashboardTradingReportScope = useMemo<DashboardTradingReportScope>(
+    () => ({
+      accountFilter,
+      accountTypeFilter,
+      accountById,
+      copyGroupAccountIds: copyGroupAccountIds ?? undefined,
+    }),
+    [accountFilter, accountTypeFilter, accountById, copyGroupAccountIds]
+  )
+
+  const tradesForTradingReports = useMemo(
+    () =>
+      filterTradesForDashboardTradingReports(
+        tradesExcludingBacktest,
+        dashboardTradingReportScope
+      ),
+    [tradesExcludingBacktest, dashboardTradingReportScope]
+  )
+
+  useEffect(() => {
+    if (!user?.id) return
+    if (!skipAnalyticsHistory || !isBackendV2Enabled("dashboardAnalyticsV3")) {
+      return
+    }
+    void ensureTradesLoaded(supabase, user.id, { analyticsHistory: true })
+  }, [user?.id, skipAnalyticsHistory])
   const previewTradesExcludingBacktest = useMemo(
     () => excludeBacktestTrades([...traxsProPreviewJournalTrades()]),
     []
@@ -1427,7 +1459,7 @@ export default function Dashboard() {
   )
 
   const recentTradesJournal = (
-    <div className="tt-dash-desktop-v1 hidden md:block">
+    <div className="tt-dash-desktop-v1 hidden lg:block">
       <DashboardRecentTrades
         presentation="journal"
         trades={recentTradesList}
@@ -1479,7 +1511,7 @@ export default function Dashboard() {
             showPublicOnly,
           }}
         />
-        <div className="hidden h-full min-h-0 md:flex md:flex-col">
+        <div className="hidden h-full min-h-0 lg:flex lg:flex-col">
           <DashboardV2TradingRulesSection
             userId={user.id}
             trades={filteredTrades}
@@ -1610,28 +1642,42 @@ export default function Dashboard() {
       />
     ) : null
 
-  const dashboardDesktopInsights = (
-    <div className="tt-dash-v2-insights tt-dash-v2-stack hidden md:flex">
-      <DashboardInsights
-        showInsights={showInsights}
-        showBestSetup={showBestSetup}
-        showWorstSetup={showWorstSetup}
-        showWarnings={showWarnings}
-        totalTrades={totalTrades}
-        hasTradingDayTimeSource={hasTradingDayTimeSource}
-        clientInsights={clientInsights}
-        insights={insights}
-        combinedInsights={combinedInsights}
-        worstInsight={worstInsight}
-        warnings={warnings}
-        insightBestSymbol={insightBestSymbol}
-        insightBestSymbolAvg={insightBestSymbolAvg}
-        insightBestWeekday={insightBestWeekday}
-        insightBestWeekdayAvg={insightBestWeekdayAvg}
-        bestSetup={bestSetup}
-      />
-      <DashboardPsychologyInsightsSlot slot="desktop" />
-    </div>
+  const dashboardV2LowerColumns = (
+    <DashboardV2LowerColumns
+      isPro={dashboardShowsPremiumLayout}
+      deferredSectionsReady={deferredSectionsReady}
+      totalTrades={totalTrades}
+      holdTimeStats={holdTimeStats}
+      longShortPerformance={longShortPerformance}
+      weekdayData={weekdayData}
+      symbolPerformanceRows={symbolPerformanceRows}
+      hasAnyTrades={tradesExcludingBacktest.length > 0}
+      showInsights={showInsights}
+      showBestSetup={showBestSetup}
+      showWorstSetup={showWorstSetup}
+      showWarnings={showWarnings}
+      hasTradingDayTimeSource={hasTradingDayTimeSource}
+      clientInsights={clientInsights}
+      insights={insights}
+      combinedInsights={combinedInsights}
+      worstInsight={worstInsight}
+      warnings={warnings}
+      insightBestSymbol={insightBestSymbol}
+      insightBestSymbolAvg={insightBestSymbolAvg}
+      insightBestWeekday={insightBestWeekday}
+      insightBestWeekdayAvg={insightBestWeekdayAvg}
+      bestSetup={bestSetup}
+      recentTrades={recentTradesList}
+      onSelectTrade={handleSelectRecentTrade}
+      userId={user?.id}
+      reportTrades={tradesForTradingReports}
+      reportScope={dashboardTradingReportScope}
+      requiresFullReportJournal={requiresFullReportJournal}
+      onOpenReportPeriod={(key) => tradingReportsRef.current?.openPeriod(key)}
+      onOpenPsychologyReport={(reportId) =>
+        tradingReportsRef.current?.openPsychology(reportId)
+      }
+    />
   )
 
   const dashboardRiskMetricSlots = {
@@ -1721,7 +1767,7 @@ export default function Dashboard() {
           />
         </div>
 
-          <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-2 overflow-x-hidden max-lg:gap-2 lg:gap-3 lg:px-6 xl:px-8 2xl:px-12">
+          <div className="tt-dash-workspace tt-dash-stack relative z-0 mx-auto flex w-full min-w-0 max-w-[1600px] flex-col overflow-x-hidden lg:px-6 xl:px-8 2xl:px-12">
 
   {user?.id ? (
     <div className="tt-dash-v2-quick-actions">
@@ -1740,7 +1786,7 @@ export default function Dashboard() {
   shouldShowProForLifeCard(profile) &&
   checklistSignalsReady &&
   checklistSignals.tradeCount === 0 ? (
-    <div className="mt-4 md:mt-6">
+    <div className="tt-dash-v2-stack-adjunct">
       <TraxsProForLifeCard
         referralCode={profile?.referral_code}
         onAwarded={refreshProfile}
@@ -1785,7 +1831,10 @@ export default function Dashboard() {
       {dashboardShowsPremiumLayout ? (
         <>
       {dashboardPreviewActive ? (
-        <TraxProPreviewBanner feature="premium_analytics" className="mb-2" />
+        <TraxProPreviewBanner
+          feature="premium_analytics"
+          className="tt-dash-v2-stack-adjunct--bottom"
+        />
       ) : null}
       {user?.id && deferredSectionsReady ? (
         <div className="contents">
@@ -1793,18 +1842,22 @@ export default function Dashboard() {
           ref={tradingReportsRef}
           userId={user.id}
           trades={
-            dashboardPreviewActive ? previewTradesExcludingBacktest : tradesExcludingBacktest
+            dashboardPreviewActive
+              ? previewTradesExcludingBacktest
+              : tradesExcludingBacktest
           }
+          reportScope={dashboardTradingReportScope}
+          requiresFullReportJournal={requiresFullReportJournal}
         />
         </div>
       ) : null}
-      <div className="tt-dash-v2-main hidden md:flex">
+      <div className="tt-dash-v2-main hidden lg:flex">
         {dashboardV2Hero}
         {propFirmOverview}
         {tradingScorecardSection}
         {dashboardV2Charts}
         {psychologyGuardrailsSection}
-        {dashboardDesktopInsights}
+        {dashboardV2LowerColumns}
       </div>
       <div className="lg:hidden">{tradingScorecardSection}</div>
       {mobileTradingRulesSection}
@@ -1881,54 +1934,22 @@ export default function Dashboard() {
   />
 
   {!deferredSectionsReady ? (
-    <div className="tt-dash-hide-desktop-v1 hidden md:block">
+    <div className="tt-dash-hide-desktop-v1 hidden lg:block">
       <DashboardDeferredSectionsSkeleton />
     </div>
   ) : (
     <>
-    {user?.id ? (
-      <DashboardDesktopLower
-        presentation="v2Journal"
-        userId={user.id}
-        reportTrades={tradesExcludingBacktest}
-        onOpenReportPeriod={(key) => tradingReportsRef.current?.openPeriod(key)}
-        onOpenPsychologyReport={(reportId) =>
-          tradingReportsRef.current?.openPsychology(reportId)
-        }
-        symbolPerformanceRows={symbolPerformanceRows}
-        rrTargetAnalysis={rrTargetAnalysis}
-        hasAnyTrades={tradesExcludingBacktest.length > 0}
-        longShortPerformance={longShortPerformance}
-        holdTimeStats={holdTimeStats}
-        totalTrades={totalTrades}
-        showInsights={showInsights}
-        showBestSetup={showBestSetup}
-        showWorstSetup={showWorstSetup}
-        showWarnings={showWarnings}
-        insights={insights}
-        combinedInsights={combinedInsights}
-        worstInsight={worstInsight}
-        warnings={warnings}
-        insightBestSymbol={insightBestSymbol}
-        insightBestSymbolAvg={insightBestSymbolAvg}
-        insightBestWeekday={insightBestWeekday}
-        insightBestWeekdayAvg={insightBestWeekdayAvg}
-        bestSetup={bestSetup}
-        recentTrades={recentTradesList}
-        onSelectTrade={handleSelectRecentTrade}
-      />
-    ) : null}
       </>
     )}
       </>
     ) : (
       <>
-          <div className="tt-dash-v2-main hidden md:flex">
+          <div className="tt-dash-v2-main hidden lg:flex">
             {dashboardV2Hero}
             {tradingScorecardSection}
             {dashboardV2Charts}
             {psychologyGuardrailsSection}
-            {dashboardDesktopInsights}
+            {dashboardV2LowerColumns}
           </div>
           <div className="lg:hidden">{tradingScorecardSection}</div>
           {mobileTradingRulesSection}

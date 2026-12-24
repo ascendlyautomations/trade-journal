@@ -3,6 +3,7 @@ import {
   computePropfirmAccountMetrics,
   computePropfirmEvalDisplayStatus,
   computePropfirmFundedDisplayStatus,
+  propfirmTrailingDrawdownRoomDisplay,
   formatPropfirmUsd,
   parseAccountSizeToNumber,
   type PropfirmAccountRules,
@@ -195,13 +196,18 @@ export function buildDashboardPropFirmSnapshot(
         : null,
     drawdown:
       maxDrawdown > 0
-        ? {
-            remainingLabel: formatPropfirmUsd(metrics.cycleTrailingMetrics.distanceToDD),
-            usedProgress: Math.min(Math.max(metrics.cycleProgress.ddPercent, 0), 100),
-            danger:
-              metrics.cycleProgress.distanceDanger ||
-              metrics.cycleTrailingMetrics.distanceToDD < 0,
-          }
+        ? (() => {
+            const room = propfirmTrailingDrawdownRoomDisplay({
+              breachedTrailingDD: metrics.cycleTrailingMetrics.breachedTrailingDD,
+              distanceToDD: metrics.cycleTrailingMetrics.distanceToDD,
+              cycleFailed: metrics.cycleProgress.isFailed,
+            })
+            return {
+              remainingLabel: room.label,
+              usedProgress: Math.min(Math.max(metrics.cycleProgress.ddPercent, 0), 100),
+              danger: room.breached || metrics.cycleProgress.distanceDanger,
+            }
+          })()
         : null,
     consistency: consistency.ruleActive
       ? {

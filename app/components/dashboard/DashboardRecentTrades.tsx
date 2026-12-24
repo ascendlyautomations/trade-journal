@@ -20,6 +20,7 @@ type DashboardRecentTradesProps = {
   presentation?: "cards" | "journal"
   /** Subtle link on the journal header. Cards presentation ignores this. */
   viewAllHref?: string
+  className?: string
 }
 
 function DashboardRecentTrades({
@@ -28,10 +29,13 @@ function DashboardRecentTrades({
   onSelectTrade,
   presentation = "cards",
   viewAllHref,
+  className = "",
 }: DashboardRecentTradesProps) {
   if (presentation === "journal") {
     return (
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-white/10">
+      <div
+        className={`overflow-hidden rounded-xl border border-white/10 bg-white/10 ${className}`.trim()}
+      >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
           <h3 className="tt-dash-section-title">Recent Trades</h3>
           {viewAllHref ? (

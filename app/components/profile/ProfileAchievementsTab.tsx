@@ -1,6 +1,6 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import AchievementCard from "@/app/components/AchievementCard"
 import ProfileAchievementSocialCard from "@/app/components/ProfileAchievementSocialCard"
 import type { FeedLikeMeta } from "@/app/components/feed/FeedPostCard"
@@ -41,6 +41,14 @@ type ProfileAchievementsTabProps = {
   ) => void
   onShare: (achievement: Achievement, postId: string) => void
   onToggleShowcasePin?: (achievement: Achievement) => void
+  hasMore?: boolean
+  onLoadMore?: () => void
+}
+
+function getAppScrollRoot(): Element | null {
+  if (typeof document === "undefined") return null
+  const el = document.querySelector("[data-tt-app-scroll]")
+  return el instanceof HTMLElement ? el : null
 }
 
 export default function ProfileAchievementsTab({
@@ -61,7 +69,39 @@ export default function ProfileAchievementsTab({
   onOpenPost,
   onShare,
   onToggleShowcasePin,
+  hasMore = false,
+  onLoadMore,
 }: ProfileAchievementsTabProps) {
+  const [isMobile, setIsMobile] = useState(false)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const hasMoreRef = useRef(hasMore)
+  hasMoreRef.current = hasMore
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)")
+    const sync = () => setIsMobile(mq.matches)
+    sync()
+    mq.addEventListener("change", sync)
+    return () => mq.removeEventListener("change", sync)
+  }, [])
+
+  useEffect(() => {
+    if (!isMobile || !canView || !hasMore || !onLoadMore) return
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        if (!hasMoreRef.current) return
+        onLoadMore()
+      },
+      { root: getAppScrollRoot(), rootMargin: "0px", threshold: 0 }
+    )
+
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [canView, hasMore, isMobile, onLoadMore, achievements.length])
   const renderAchievement = (achievement: Achievement) => {
     const achievementId = String(achievement.id)
     const postId = achievementPostIds[achievementId]
@@ -157,6 +197,20 @@ export default function ProfileAchievementsTab({
           {achievements.map((achievement) => renderAchievement(achievement))}
         </div>
       )}
+
+      {isMobile && hasMore && canView ? (
+        <div ref={sentinelRef} className="h-1 w-full shrink-0" aria-hidden />
+      ) : null}
+
+      {!isMobile && hasMore && canView && onLoadMore ? (
+        <button
+          type="button"
+          onClick={onLoadMore}
+          className="tt-profile-v2-load-more"
+        >
+          Load More
+        </button>
+      ) : null}
     </div>
   )
 }

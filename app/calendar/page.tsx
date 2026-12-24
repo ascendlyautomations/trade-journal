@@ -7,7 +7,6 @@ import TradesPageTradeCard from "../components/TradesPageTradeCard"
 import TradesPageOverlays from "../components/TradesPageOverlays"
 import ReelViewer from "../components/profile/ReelViewer"
 import { fetchReelsByTradeIds, type ReelRow } from "@/lib/reels"
-import { formatEST } from "@/lib/formatEST"
 import {
   getTradingDayKey,
   resolveTradingTimeSourceForKey,
@@ -591,6 +590,23 @@ export default function CalendarPage() {
     return count === 1 ? "1 tr" : `${count} tr`
   }
 
+  function formatCalendarDateHeading(dateKey: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey)
+    if (!match) return dateKey
+    const yearPart = Number(match[1])
+    const monthPart = Number(match[2])
+    const dayPart = Number(match[3])
+    return new Date(yearPart, monthPart - 1, dayPart).toLocaleDateString(
+      undefined,
+      {
+        weekday: "short",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }
+    )
+  }
+
   function renderCalendarDay(
     day: number | null,
     weekIndex: number,
@@ -600,7 +616,7 @@ export default function CalendarPage() {
       return (
         <div
           key={`empty-${weekIndex}-${keySuffix}`}
-          className="tt-calendar-v2-day-cell tt-calendar-v2-day-cell--empty aspect-square w-full min-h-0"
+          className="tt-calendar-v2-day-cell tt-calendar-v2-day-cell--empty w-full min-h-0"
           aria-hidden
         />
       )
@@ -624,7 +640,7 @@ export default function CalendarPage() {
           }
         }}
         className={cn(
-          "tt-calendar-v2-day-cell aspect-square w-full min-h-0",
+          "tt-calendar-v2-day-cell w-full min-h-0",
           data?.outcome === "win" && "tt-calendar-v2-day-cell--win",
           data?.outcome === "loss" && "tt-calendar-v2-day-cell--loss",
           data?.outcome === "breakeven" && "tt-calendar-v2-day-cell--breakeven",
@@ -694,7 +710,7 @@ export default function CalendarPage() {
             <SkeletonCalendarPage />
           ) : (
             <>
-          <div className="grid grid-cols-1 md:grid-cols-[2fr_1.4fr] gap-4 md:gap-8 items-start">
+          <div className="tt-calendar-v2-desktop-workspace">
 
           {/* LEFT SIDE (CALENDAR) */}
           <div className="tt-calendar-v2-main-card w-full min-w-0 overflow-x-hidden">
@@ -786,13 +802,13 @@ export default function CalendarPage() {
 
                 return (
                   <div key={weekIndex} className="tt-calendar-v2-week-row">
-                    <div className="grid min-w-0 grid-cols-7 gap-1 lg:hidden">
+                    <div className="tt-calendar-v2-week-days grid min-w-0 grid-cols-7 gap-1 lg:hidden">
                       {week.map((day, i) =>
                         renderCalendarDay(day, weekIndex, `m-${i}`)
                       )}
                     </div>
 
-                    <div className="hidden lg:grid min-w-0 grid-cols-7 gap-2">
+                    <div className="tt-calendar-v2-week-days hidden min-w-0 grid-cols-7 gap-2 lg:grid">
                       {week.map((day, i) =>
                         renderCalendarDay(day, weekIndex, `d-${i}`)
                       )}
@@ -824,14 +840,14 @@ export default function CalendarPage() {
           {/* RIGHT SIDE PANEL — NOW ALIGNED TO TOP */}
           <div
             className={cn(
-              "mt-4 w-full min-w-0 max-w-none space-y-4 md:mt-2",
+              "tt-calendar-v2-side-panel w-full min-w-0 max-w-none",
               calendarScope === "month" && !selectedDate && "max-lg:hidden"
             )}
           >
 
             {selectedDate && selectedDayStats ? (
               <MobileWebCalendarSelectedDayPanel
-                displayDateLabel={formatEST(`${selectedDate}T12:00:00`)}
+                displayDateLabel={formatCalendarDateHeading(selectedDate)}
                 stats={{
                   totalTradesForDay: selectedDayStats.totalTradesForDay,
                   totalPnlForDay: selectedDayStats.totalPnlForDay,
@@ -858,49 +874,75 @@ export default function CalendarPage() {
             <div className="tt-calendar-v2-panel tt-calendar-v2-stats-panel">
               {selectedDate && selectedDayStats ? (
                 <div className="hidden lg:block">
-                  <h3 className="tt-calendar-v2-panel-title mb-1">Selected Day Stats</h3>
-                  <p className="tt-calendar-v2-panel-subtitle mb-3">
-                    {formatEST(`${selectedDate}T12:00:00`)}
+                  <h3 className="tt-calendar-v2-panel-title mb-1">Selected day</h3>
+                  <p className="tt-calendar-v2-panel-subtitle mb-2">
+                    {formatCalendarDateHeading(selectedDate)}
                   </p>
 
                   {selectedDayStats.totalTradesForDay === 0 ? (
                     <p className="tt-calendar-v2-muted text-sm">No trades for this day.</p>
                   ) : (
-                    <div className="space-y-2 text-sm">
-                      <p>
-                        Total P&L:{" "}
+                    <div className="tt-calendar-v2-stats-body tt-calendar-v2-selected-day-stats grid grid-cols-2 gap-x-2 gap-y-1.5 text-sm">
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Total P&L</span>
                         <SignedFinancialText
                           value={selectedDayStats.totalPnlForDay}
                           format={(amount) => formatPNL(amount)}
+                          className="tt-calendar-v2-stats-value shrink-0 tabular-nums"
                         />
-                      </p>
-                      <p>Total Trades: {selectedDayStats.totalTradesForDay}</p>
-                      <p>Win Rate: {selectedDayStats.winRateForDay.toFixed(1)}%</p>
-                      <p>Avg RR: {formatRR(selectedDayStats.avgRRForDay)}</p>
-                      <p>Winning Trades: {selectedDayStats.winningTrades}</p>
-                      <p>Losing Trades: {selectedDayStats.losingTrades}</p>
-                      <p>
-                        Best Trade:{" "}
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Trades</span>
+                        <span className="tt-calendar-v2-stats-value shrink-0 tabular-nums">
+                          {selectedDayStats.totalTradesForDay}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Win rate</span>
+                        <span className="tt-calendar-v2-stats-value shrink-0 tabular-nums">
+                          {selectedDayStats.winRateForDay.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Avg RR</span>
+                        <span className="tt-calendar-v2-stats-value shrink-0 tabular-nums">
+                          {formatRR(selectedDayStats.avgRRForDay)}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Wins</span>
+                        <span className="tt-calendar-v2-stats-value shrink-0 tabular-nums">
+                          {selectedDayStats.winningTrades}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Losses</span>
+                        <span className="tt-calendar-v2-stats-value shrink-0 tabular-nums">
+                          {selectedDayStats.losingTrades}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Best</span>
                         <SignedFinancialText
                           value={selectedDayStats.bestTradeForDay}
                           format={(amount) => formatPNL(amount)}
+                          className="tt-calendar-v2-stats-value shrink-0 tabular-nums"
                         />
-                      </p>
-                      <p>
-                        Worst Trade:{" "}
+                      </div>
+                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Worst</span>
                         <SignedFinancialText
                           value={selectedDayStats.worstTradeForDay}
                           format={(amount) => formatPNL(amount)}
+                          className="tt-calendar-v2-stats-value shrink-0 tabular-nums"
                         />
-                      </p>
-                      <p>
-                        Avg Win:{" "}
-                        <SignedFinancialText
-                          value={selectedDayStats.avgWinForDay}
-                          format={(amount) => formatPNL(amount)}
-                        />
-                      </p>
-                      <p>Total Points: {formatDecimal(selectedDayStats.totalPointsForDay, 2)}</p>
+                      </div>
+                      <div className="col-span-2 flex min-w-0 items-baseline justify-between gap-2">
+                        <span className="tt-calendar-v2-stats-label truncate">Total points</span>
+                        <span className="tt-calendar-v2-stats-value shrink-0 tabular-nums">
+                          {formatDecimal(selectedDayStats.totalPointsForDay, 2)}
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -924,9 +966,9 @@ export default function CalendarPage() {
             </div>
 
             {selectedDate ? (
-              <div className="mt-4 hidden lg:block">
-                <h3 className="tt-calendar-v2-panel-title mb-2 text-center text-sm md:text-lg">
-                  Trades on {formatEST(`${selectedDate}T12:00:00`)}
+              <div className="tt-calendar-v2-day-trades hidden lg:block">
+                <h3 className="tt-calendar-v2-panel-title mb-2">
+                  {formatCalendarDateHeading(selectedDate)}
                 </h3>
 
                 {selectedTrades.length === 0 ? (
@@ -934,9 +976,9 @@ export default function CalendarPage() {
                     No trades this day
                   </p>
                 ) : (
-                  <div className="flex w-full flex-col gap-3">
+                  <div className="tt-calendar-v2-day-trades-list flex w-full flex-col gap-2">
                     {selectedTrades.map((trade) => (
-                      <div key={trade.id} className="w-full min-w-0">
+                      <div key={trade.id} className="tt-calendar-v2-trade-card-host w-full min-w-0">
                         <TradesPageTradeCard
                           trade={trade}
                           accountRow={accountById[String(trade.account_id ?? "")]}

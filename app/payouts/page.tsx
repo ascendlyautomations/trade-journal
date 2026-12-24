@@ -37,6 +37,9 @@ import {
   AUTH_UTILITY_SECTION_LABEL_CLASS,
   AUTH_UTILITY_TITLE_CLASS,
   AUTH_UTILITY_LINK_UNDERLINE_CLASS,
+  AUTH_UTILITY_EMPHASIS_CLASS,
+  AUTH_UTILITY_POSITIVE_CLASS,
+  AUTH_UTILITY_BODY_CLASS,
   authUtilityPresentationRootProps,
 } from "@/lib/authenticatedUtilityPageShell"
 
@@ -79,19 +82,19 @@ function PayoutRequestCard({ row }: { row: AffiliatePayoutRequestRow }) {
           {row.status}
         </span>
       </div>
-      <dl className="mt-2 grid gap-1 text-xs text-gray-400 sm:grid-cols-2">
+      <dl className={`mt-2 grid gap-1 text-xs sm:grid-cols-2 ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
         <div>
-          <dt className="inline text-gray-400">Requested </dt>
-          <dd className="inline text-gray-300">{formatTs(row.requested_at)}</dd>
+          <dt className="inline">Requested </dt>
+          <dd className={`inline ${AUTH_UTILITY_EMPHASIS_CLASS}`}>{formatTs(row.requested_at)}</dd>
         </div>
         <div>
-          <dt className="inline text-gray-400">Paid </dt>
-          <dd className="inline text-gray-300">{formatTs(row.paid_at)}</dd>
+          <dt className="inline">Paid </dt>
+          <dd className={`inline ${AUTH_UTILITY_EMPHASIS_CLASS}`}>{formatTs(row.paid_at)}</dd>
         </div>
       </dl>
       {row.status === "rejected" && row.admin_notes?.trim() ? (
         <p className={`mt-2 border-t border-[color:var(--tt-border)] pt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
-          <span className="text-gray-400">Note: </span>
+          <span>Note: </span>
           {row.admin_notes.trim()}
         </p>
       ) : null}
@@ -286,30 +289,30 @@ export default function AffiliatePayoutsPage() {
 
       <div
         {...authUtilityPresentationRootProps}
-        className={`tt-phase4-dark ${submissionPageShell}`}
+        className={submissionPageShell}
       >
-        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:p-10">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <Link href="/affiliate/dashboard" className={`text-sm ${AUTH_UTILITY_LINK_UNDERLINE_CLASS}`}>
+        <div className="mx-auto max-w-4xl px-4 py-8 max-lg:px-3 max-lg:py-5 sm:px-6 lg:p-10">
+          <div className="mb-6 flex flex-col gap-3 max-lg:gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <Link href="/affiliate/dashboard" className={`text-sm max-lg:hidden ${AUTH_UTILITY_LINK_UNDERLINE_CLASS}`}>
                 ← Affiliate dashboard
               </Link>
-              <h1 className={`mt-2 ${AUTH_UTILITY_TITLE_CLASS}`}>
+              <h1 className={`mt-2 max-lg:hidden ${AUTH_UTILITY_TITLE_CLASS}`}>
                 Payouts
               </h1>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className={`mt-1 text-sm max-lg:mt-0 ${AUTH_UTILITY_BODY_CLASS}`}>
                 Total earnings reflect recorded Stripe commissions ({Math.round(COMMISSION_RATE * 100)}% of paid
                 invoices). Payout request statuses reserve or consume balance, not Stripe settlement timing. You
                 need at least{" "}
-                <strong className="text-gray-200">${minimumPayout.toFixed(0)}</strong>{" "}
-                <span className="text-gray-400">available</span> before you can submit a payout request.
+                <strong className={AUTH_UTILITY_EMPHASIS_CLASS}>${minimumPayout.toFixed(0)}</strong>{" "}
+                available before you can submit a payout request.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void load()}
               disabled={loading}
-              className={AFFILIATE_PRIMARY_BUTTON_CLASS}
+              className={`${AFFILIATE_PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
             >
               Refresh
             </button>
@@ -354,75 +357,78 @@ export default function AffiliatePayoutsPage() {
                 </div>
               ) : null}
 
-              <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Lifetime commissions</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-400">
+                  <p className="text-sm text-[color:var(--tt-text-muted)]">Lifetime commissions</p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${AUTH_UTILITY_POSITIVE_CLASS}`}>
                     ${formatMoney(lifetimeCommissions)}
                   </p>
-                  <p className="mt-1 text-xs text-gray-400">
+                  <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
                     Gross commission from paid TraxPro invoices (before adjustments).
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Adjustments</p>
+                  <p className="text-sm text-[color:var(--tt-text-muted)]">Adjustments</p>
                   <p
                     className={`mt-1 text-2xl font-bold tabular-nums ${
-                      totalAdjustments < 0 ? "text-amber-300" : "text-gray-200"
+                      totalAdjustments < 0
+                        ? "text-[color:var(--tt-warning)]"
+                        : "text-[color:var(--tt-text)]"
                     }`}
                   >
                     ${formatMoney(totalAdjustments)}
                   </p>
-                  <p className="mt-1 text-xs text-gray-400">
+                  <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
                     Refund and dispute corrections. May carry forward if already paid out.
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Net ledger</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-blue-300">
+                  <p className="text-sm text-[color:var(--tt-text-muted)]">Net ledger</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-accent)]">
                     ${formatMoney(totalEarnings)}
                   </p>
                   <p className={`mt-2 border-t border-[color:var(--tt-border)] pt-2 text-xs ${AUTH_UTILITY_MUTED_TEXT_CLASS}`}>
                     Paid out (status paid):{" "}
-                    <span className="font-semibold tabular-nums text-gray-300">${formatMoney(totalPaidOut)}</span>
+                    <span className={`font-semibold tabular-nums ${AUTH_UTILITY_EMPHASIS_CLASS}`}>
+                      ${formatMoney(totalPaidOut)}
+                    </span>
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Earnings since last payout</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-blue-300">
+                  <p className="text-sm text-[color:var(--tt-text-muted)]">Earnings since last payout</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-accent)]">
                     ${formatMoney(earningsSinceLastPayout)}
                   </p>
-                  <p className="mt-2 text-xs text-gray-400">
-                    Total earnings minus amounts on <strong className="text-gray-400">approved</strong> or{" "}
-                    <strong className="text-gray-400">paid</strong> payout requests (${formatMoney(consumedApprovedAndPaid)}{" "}
+                  <p className="mt-2 text-xs text-[color:var(--tt-text-muted)]">
+                    Total earnings minus amounts on                     <strong>approved</strong> or <strong>paid</strong> payout requests (${formatMoney(consumedApprovedAndPaid)}{" "}
                     consumed).
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Available to request</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-white">
+                  <p className="text-sm text-[color:var(--tt-text-muted)]">Available to request</p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${AUTH_UTILITY_EMPHASIS_CLASS}`}>
                     ${formatMoney(availableToRequest)}
                   </p>
-                  <p className="mt-2 text-xs text-gray-400">
+                  <p className="mt-2 text-xs text-[color:var(--tt-text-muted)]">
                     Net since last payout (${formatMoney(earningsSinceLastPayout)}; may be negative) minus{" "}
-                    <strong className="text-gray-400">pending</strong> (${formatMoney(pendingReserved)}), floored at $0.
+                    <strong>pending</strong> (${formatMoney(pendingReserved)}), floored at $0.
                     Approved (${formatMoney(approvedReserved)}) is already deducted in “earnings since last payout”.
                   </p>
                 </div>
                 <div className={AUTH_UTILITY_CARD_NESTED_CLASS}>
-                  <p className="text-sm text-gray-400">Minimum payout</p>
-                  <p className="mt-1 text-2xl font-bold tabular-nums text-amber-200">
+                  <p className="text-sm text-[color:var(--tt-text-muted)]">Minimum payout</p>
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[color:var(--tt-warning)]">
                     ${formatMoney(minimumPayout)}
                   </p>
-                  <p className="mt-2 text-xs text-gray-400">
-                    You need at least this much <strong className="text-gray-300">available</strong> before the Request
+                  <p className="mt-2 text-xs text-[color:var(--tt-text-muted)]">
+                    You need at least this much <strong>available</strong> before the Request
                     payout button unlocks.
                   </p>
                 </div>
               </div>
 
               {payoutBalance?.lastPaidAt ? (
-                <p className="mb-6 text-xs text-gray-400">
+                <p className="mb-6 text-xs text-[color:var(--tt-text-muted)]">
                   Last paid payout request:{" "}
                   <span className="tabular-nums text-gray-400">{formatTs(payoutBalance.lastPaidAt)}</span>
                 </p>
@@ -489,7 +495,7 @@ export default function AffiliatePayoutsPage() {
                   Request payout
                 </button>
                 {!canRequestPayout && affiliateRowId ? (
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-[color:var(--tt-text-muted)]">
                     {!payoutSetupComplete
                       ? "Finish Stripe payout setup on the Affiliate Dashboard first."
                       : balanceRpcError
@@ -510,8 +516,8 @@ export default function AffiliatePayoutsPage() {
               <div className="space-y-10">
                 {payoutRows.length === 0 ? (
                   <div className={`${AUTH_UTILITY_CARD_NESTED_CLASS} p-10 text-center`}>
-                    <p className="text-sm font-medium text-gray-300">No payout requests yet</p>
-                    <p className="mt-2 text-sm text-gray-400">
+                    <p className={`text-sm font-medium ${AUTH_UTILITY_EMPHASIS_CLASS}`}>No payout requests yet</p>
+                    <p className="mt-2 text-sm text-[color:var(--tt-text-muted)]">
                       When you submit a request, it will appear here with status updates.
                     </p>
                   </div>

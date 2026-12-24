@@ -2,19 +2,18 @@
  * Psychology Analytics V2 ([data-tt-psychology-v2]).
  */
 
+[data-tt-psychology-v2] {
+  /* Match Dashboard `tt-dash-v2-main` section rhythm (12px). */
+  --tt-psych-v2-stack-gap: 0.75rem;
+}
+
 [data-tt-psychology-v2].tt-psych-v2-page {
   color: var(--tt-text);
   background-color: var(--tt-page);
   background-image: none;
   min-height: 100%;
   padding-bottom: 2.5rem;
-  padding-top: 0.25rem;
-}
-
-@media (min-width: 768px) {
-  [data-tt-psychology-v2].tt-psych-v2-page {
-    padding-top: 0.375rem;
-  }
+  padding-top: 0;
 }
 
 body:has([data-tt-psychology-v2]) :is(
@@ -28,14 +27,8 @@ body:has([data-tt-psychology-v2]) :is(
 [data-tt-psychology-v2] .tt-psych-v2-page-stack {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--tt-psych-v2-stack-gap);
   min-width: 0;
-}
-
-@media (min-width: 768px) {
-  [data-tt-psychology-v2] .tt-psych-v2-page-stack {
-    gap: 1.125rem;
-  }
 }
 
 [data-tt-psychology-v2] .tt-psych-v2-card {
@@ -331,10 +324,17 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-count-tile
   color: inherit;
 }
 
+[data-tt-psychology-v2] .tt-psych-v2-advanced-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-psych-v2-stack-gap);
+  min-width: 0;
+}
+
 [data-tt-psychology-v2] .tt-psych-v2-advanced-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.875rem;
+  gap: var(--tt-psych-v2-stack-gap);
   min-width: 0;
 }
 
@@ -453,12 +453,16 @@ body:has([data-tt-psychology-v2]) .tt-psych-v2-portaled-menu {
   color: var(--tt-text);
 }
 
+/* Match Dashboard `tt-dash-v2-filter-bar-root` (dashboardV2Canvas.css). */
 [data-tt-psychology-v2] .tt-psych-v2-filter-bar-root {
   width: 100%;
   min-width: 0;
-  margin-top: 0.5rem;
-  /* ~12–16px before overview cards */
-  margin-bottom: 0.875rem;
+  margin-top: 11px;
+  margin-bottom: 0;
+}
+
+[data-tt-psychology-v2] [data-testid="psychologyAnalytics.scope.toolbar.mobile"] {
+  margin-top: 11px;
 }
 
 [data-tt-psychology-v2] .tt-psych-v2-filter-bar-card {
@@ -534,6 +538,7 @@ body:has([data-tt-psychology-v2]) .tt-psych-v2-portaled-menu {
 [data-tt-psychology-v2] .tt-psych-v2-overview {
   display: flex;
   flex-direction: column;
+  gap: var(--tt-psych-v2-stack-gap);
   min-width: 0;
 }
 
@@ -668,7 +673,7 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-metric-til
 [data-tt-psychology-v2] .tt-psych-v2-overview-duo {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.625rem;
+  gap: var(--tt-psych-v2-stack-gap);
   align-items: stretch;
   margin-top: 0;
 }
@@ -676,7 +681,7 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-metric-til
 @media (min-width: 768px) {
   [data-tt-psychology-v2] .tt-psych-v2-overview-duo {
     grid-template-columns: 1fr 1fr;
-    gap: 0.875rem;
+    gap: var(--tt-psych-v2-stack-gap);
   }
 }
 
@@ -729,13 +734,25 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-metric-til
   min-width: 0;
 }
 
+[data-tt-psychology-v2] .tt-psych-v2-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.375rem;
+}
+
+[data-tt-psychology-v2] .tt-psych-v2-analytics-section {
+  min-width: 0;
+}
+
 [data-tt-psychology-v2] .tt-psych-v2-comparison-grid {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.625rem;
+  gap: var(--tt-psych-v2-stack-gap);
 }
 
 @media (min-width: 768px) {
@@ -938,14 +955,22 @@ html[data-tt-appearance="light"] [data-tt-psychology-v2] .tt-psych-v2-metric-til
   border-top: none;
 }
 
-[data-tt-psychology-v2] .tt-psych-v2-section-expand-btn {
+[data-tt-psychology-v2] .tt-psych-v2-section-expand-wrap {
   display: flex;
-  width: 100%;
+  justify-content: center;
+  padding-block: 0.25rem;
+  margin: 0;
+}
+
+[data-tt-psychology-v2] .tt-psych-v2-section-expand-btn {
+  display: inline-flex;
+  width: auto;
+  min-height: 2rem;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  margin-top: 0.625rem;
-  padding: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0.35rem 0.625rem;
   border: none;
   border-radius: var(--tt-radius-md);
   background: transparent;

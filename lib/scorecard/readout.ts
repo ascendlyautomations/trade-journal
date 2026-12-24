@@ -6,6 +6,7 @@ import {
   formatComplianceR,
   type PreferenceRuleContext,
 } from "../analytics/preferenceCompliance.ts"
+import { countMatchedCheckInTradingDays } from "../psychology/correlate.ts"
 import { psychologyTradeDateKey } from "../psychology/tradeDateKey.ts"
 import {
   planAdherenceRate,
@@ -30,22 +31,24 @@ function psychologyDayKey(trade: ScorecardTrade): string | null {
   )
 }
 
+function scorecardTradesForPsychologyMatch(
+  trades: readonly ScorecardTrade[]
+): Array<{ entry_time: string; created_at: string }> {
+  return trades.map((trade) => ({
+    entry_time: new Date(trade.entryTimeMs).toISOString(),
+    created_at: new Date(trade.entryTimeMs).toISOString(),
+  }))
+}
+
 export function scorecardCheckInCoverage(
   trades: readonly ScorecardTrade[],
   checkIns: readonly TraderDailyCheckIn[]
 ): { matchedDays: number; tradingDays: number } {
-  const completeDates = new Set(
-    checkIns.filter(isCompleteCheckIn).map((checkIn) => checkIn.checkInDate)
+  const { matchedTradingDays, tradingDays } = countMatchedCheckInTradingDays(
+    scorecardTradesForPsychologyMatch(trades),
+    checkIns
   )
-  const tradingDays = new Set<string>()
-  const matchedDays = new Set<string>()
-  for (const trade of trades) {
-    const key = psychologyDayKey(trade)
-    if (!key) continue
-    tradingDays.add(key)
-    if (completeDates.has(key)) matchedDays.add(key)
-  }
-  return { matchedDays: matchedDays.size, tradingDays: tradingDays.size }
+  return { matchedDays: matchedTradingDays, tradingDays }
 }
 
 function planReadout(

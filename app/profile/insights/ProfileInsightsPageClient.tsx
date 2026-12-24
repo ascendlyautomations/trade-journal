@@ -1,6 +1,9 @@
 "use client"
 
+import "./profileInsightsV2Canvas.css"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
+import { READABLE_SECTION_TITLE_CLASS } from "@/lib/readableTextStyles"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Info } from "lucide-react"
@@ -76,10 +79,10 @@ function MetricTitleWithInfo({
 
   return (
     <div className="relative flex items-baseline gap-0.5">
-      <p className="text-xs text-gray-400">{title}</p>
+      <p className="tt-profile-insights-v2-muted text-xs">{title}</p>
       <button
         type="button"
-        className="rounded-full p-0.5 text-gray-500 hover:text-gray-300"
+        className="rounded-full p-0.5 text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)]"
         aria-label={`About ${title}`}
         aria-expanded={showsInfo}
         onClick={() => setShowsInfo((open) => !open)}
@@ -89,10 +92,10 @@ function MetricTitleWithInfo({
       {showsInfo ? (
         <div
           role="tooltip"
-          className="absolute left-0 top-full z-20 mt-2 w-60 rounded-xl border border-white/10 bg-[#0f172a] p-3 text-left shadow-lg"
+          className="tt-profile-insights-v2-tooltip absolute left-0 top-full z-20 mt-2 w-60 p-3 text-left"
         >
-          <p className="text-xs font-semibold text-white">{title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-gray-300">
+          <p className="text-xs font-semibold text-[color:var(--tt-text)]">{title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[color:var(--tt-text-secondary)]">
             {infoBody}
           </p>
         </div>
@@ -113,17 +116,23 @@ function MetricCard({
   infoBody?: string
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
+    <div className="tt-profile-insights-v2-card">
       {infoBody ? (
         <MetricTitleWithInfo title={title} infoBody={infoBody} />
       ) : (
-        <p className="text-xs text-gray-400">{title}</p>
+        <p className="tt-profile-insights-v2-muted text-xs">{title}</p>
       )}
-      <p className="mt-1 text-xl font-semibold tabular-nums text-white">
-        {value}
-      </p>
+      <p className="tt-profile-insights-v2-metric-value">{value}</p>
       {priorPct ? (
-        <p className="mt-1 text-xs text-emerald-400/90">{priorPct}</p>
+        <p
+          className={`mt-1 text-xs ${
+            priorPct.startsWith("-")
+              ? "tt-profile-insights-v2-negative"
+              : "tt-profile-insights-v2-positive"
+          }`}
+        >
+          {priorPct}
+        </p>
       ) : null}
     </div>
   )
@@ -180,10 +189,10 @@ function ChartBlock({
   )
   if (!data.length) return null
   return (
-    <section className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-      <h3 className="text-sm font-semibold text-white">{title}</h3>
+    <section className="tt-profile-insights-v2-card">
+      <h3 className={`text-sm ${READABLE_SECTION_TITLE_CLASS}`}>{title}</h3>
       {subtitle ? (
-        <p className="mt-1 text-xs text-gray-400">{subtitle}</p>
+        <p className="tt-profile-insights-v2-muted mt-1 text-xs">{subtitle}</p>
       ) : null}
       <div className="mt-3 w-full">
         <ChartWhenSized height={160} className="h-40 w-full">
@@ -292,23 +301,26 @@ export default function ProfileInsightsPageClient() {
 
   if (!enabled) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-8 text-gray-300">
+      <main
+        data-tt-profile-insights-v2
+        className={`tt-profile-insights-v2-page mx-auto max-w-3xl px-4 py-8 text-[color:var(--tt-text-secondary)] ${AUTH_PAGE_CONTAINER_CLASS}`}
+      >
         Profile Insights is not enabled for this environment.
       </main>
     )
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 pb-24">
+    <main
+      data-tt-profile-insights-v2
+      className={`tt-profile-insights-v2-page tt-profile-insights-v2-stack mx-auto max-w-3xl px-4 py-6 pb-24 ${AUTH_PAGE_CONTAINER_CLASS}`}
+    >
       <header className="flex items-center justify-between gap-4">
         <div>
-          <Link
-            href="/profile"
-            className="text-sm text-gray-400 hover:text-white"
-          >
+          <Link href="/profile" className="tt-profile-insights-v2-link">
             ← Profile
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold text-white">Insights</h1>
+          <h1 className="tt-profile-insights-v2-title">Insights</h1>
         </div>
       </header>
 
@@ -318,10 +330,10 @@ export default function ProfileInsightsPageClient() {
             key={days}
             type="button"
             onClick={() => setScope({ kind: "preset", days })}
-            className={`rounded-lg px-3 py-1.5 text-sm ${
+            className={`tt-profile-insights-v2-chip ${
               scope.kind === "preset" && scope.days === days
-                ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40"
-                : "bg-white/5 text-gray-300 hover:bg-white/10"
+                ? "tt-profile-insights-v2-chip--selected"
+                : ""
             }`}
           >
             {label}
@@ -330,10 +342,8 @@ export default function ProfileInsightsPageClient() {
         <button
           type="button"
           onClick={openCustomRange}
-          className={`rounded-lg px-3 py-1.5 text-sm ${
-            scope.kind === "custom"
-              ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40"
-              : "bg-white/5 text-gray-300 hover:bg-white/10"
+          className={`tt-profile-insights-v2-chip ${
+            scope.kind === "custom" ? "tt-profile-insights-v2-chip--selected" : ""
           }`}
         >
           Custom
@@ -341,19 +351,19 @@ export default function ProfileInsightsPageClient() {
       </div>
 
       {showsCustomRange ? (
-        <div className="rounded-xl border border-white/10 bg-[#0f172a] p-4">
-          <p className="mb-2 text-sm text-gray-400">Custom Range</p>
+        <div className="tt-profile-insights-v2-card">
+          <p className="tt-profile-insights-v2-muted mb-2 text-sm">Custom Range</p>
           <div className="flex flex-wrap items-center gap-2">
             <NativeDateInput
               value={customDraftStart}
               onChange={(e) => setCustomDraftStart(e.target.value)}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-blue-400/20 bg-[#0b2345] px-3 text-sm text-white"
+              className="tt-v2-input h-11 min-w-0 flex-1 rounded-[var(--tt-radius-md)] px-3 text-sm"
               aria-label="Range start date"
             />
             <NativeDateInput
               value={customDraftEnd}
               onChange={(e) => setCustomDraftEnd(e.target.value)}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-blue-400/20 bg-[#0b2345] px-3 text-sm text-white"
+              className="tt-v2-input h-11 min-w-0 flex-1 rounded-[var(--tt-radius-md)] px-3 text-sm"
               aria-label="Range end date"
             />
           </div>
@@ -361,14 +371,14 @@ export default function ProfileInsightsPageClient() {
             <button
               type="button"
               onClick={applyCustomRange}
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600"
+              className="tt-v2-btn-primary px-4 py-2 text-sm font-medium"
             >
               Apply Range
             </button>
             <button
               type="button"
               onClick={() => setShowsCustomRange(false)}
-              className="rounded-lg bg-white/10 px-4 py-2 text-sm text-gray-300 hover:bg-white/20"
+              className="tt-v2-btn-secondary px-4 py-2 text-sm"
             >
               Cancel
             </button>
@@ -377,13 +387,13 @@ export default function ProfileInsightsPageClient() {
       ) : null}
 
       {loading && !bootstrap ? (
-        <p className="text-sm text-gray-400">Loading insights…</p>
+        <p className="tt-profile-insights-v2-muted text-sm">Loading insights…</p>
       ) : null}
       {refreshing ? (
-        <p className="text-xs text-gray-500">Updating insights…</p>
+        <p className="tt-profile-insights-v2-muted text-xs">Updating insights…</p>
       ) : null}
       {error ? (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="tt-profile-insights-v2-error">
           {error}
           <button
             type="button"
@@ -397,7 +407,7 @@ export default function ProfileInsightsPageClient() {
 
       {bootstrap ? (
         <>
-          <section className="space-y-2 text-xs text-gray-400">
+          <section className="tt-profile-insights-v2-muted space-y-2 text-xs">
             {bootstrap.data.coverage.profile_visits_since ? (
               <p>
                 Profile visits tracked since{" "}
@@ -492,27 +502,27 @@ export default function ProfileInsightsPageClient() {
             points={bootstrap.data.series.unfollows_per_day ?? []}
           />
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <h3 className="text-sm font-semibold text-white">
+          <section className="tt-profile-insights-v2-card">
+            <h3 className={`text-sm ${READABLE_SECTION_TITLE_CLASS}`}>
               Content views by type
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-gray-300">
+            <ul className="mt-3 space-y-2 text-sm text-[color:var(--tt-text-secondary)]">
               {Object.entries(bootstrap.data.content_views_by_kind ?? {})
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([k, n]) => (
                   <li key={k} className="flex justify-between">
                     <span>{kindLabel(k)}</span>
-                    <span className="tabular-nums text-gray-400">{n}</span>
+                    <span className="tt-profile-insights-v2-muted tabular-nums">{n}</span>
                   </li>
                 ))}
             </ul>
           </section>
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <h3 className="text-sm font-semibold text-white">
+          <section className="tt-profile-insights-v2-card">
+            <h3 className={`text-sm ${READABLE_SECTION_TITLE_CLASS}`}>
               Engagement breakdown
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-gray-300">
+            <ul className="mt-3 space-y-2 text-sm text-[color:var(--tt-text-secondary)]">
               <li className="flex justify-between">
                 <span>Likes</span>
                 <span>{bootstrap.data.summary.likes ?? "—"}</span>
@@ -536,32 +546,32 @@ export default function ProfileInsightsPageClient() {
             </ul>
           </section>
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <section className="tt-profile-insights-v2-card">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-white">Top content</h3>
+              <h3 className={`text-sm ${READABLE_SECTION_TITLE_CLASS}`}>Top content</h3>
               <select
                 value={topSort}
                 onChange={(e) => setTopSort(e.target.value as TopSort)}
-                className="rounded-md border border-white/10 bg-[#0f172a] px-2 py-1 text-xs text-gray-200"
+                className="tt-profile-insights-v2-select"
               >
                 <option value="views">Views</option>
                 <option value="engagement">Engagement</option>
               </select>
             </div>
             {topItems.length === 0 ? (
-              <p className="mt-3 text-sm text-gray-400">
+              <p className="tt-profile-insights-v2-muted mt-3 text-sm">
                 No ranked content in this period yet.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-white/10">
+              <ul className="tt-profile-insights-v2-list-divider mt-3">
                 {topItems.map((row) => {
                   const href = contentHref(row)
                   const inner = (
                     <>
-                      <span className="font-medium text-white">
+                      <span className="font-medium text-[color:var(--tt-text)]">
                         {kindLabel(row.content_kind)}
                       </span>
-                      <span className="text-xs text-gray-400">
+                      <span className="tt-profile-insights-v2-muted text-xs">
                         {row.views} views · {row.engagement} engagement
                       </span>
                     </>
@@ -571,7 +581,7 @@ export default function ProfileInsightsPageClient() {
                       {href ? (
                         <Link
                           href={href}
-                          className="flex flex-col gap-0.5 py-3 hover:bg-white/5"
+                          className="flex flex-col gap-0.5 py-3 hover:bg-[color:var(--tt-surface-hover)]"
                         >
                           {inner}
                         </Link>
