@@ -259,81 +259,35 @@
 }
 
 @media (min-width: 1200px) {
-  html[data-tt-appearance="dark"] :is(
-    [data-tt-dashboard-canvas],
-    body:has([data-tt-dashboard-canvas]) .z-\[10070\]
-  ) {
-    --tt-page: #0d1117;
-    --tt-surface: #222a34;
-    --tt-surface-nested: #1a222c;
-    --tt-surface-raised: #2a3440;
-    --tt-surface-hover: #303a48;
-    --tt-divider: #3a4654;
-    --tt-border: #3a4654;
-    --tt-border-strong: #4a5664;
-    --tt-text: #f0f3f6;
-    --tt-accent: #4ec4e0;
-    --tt-on-accent: #041018;
-    --tt-positive: #3ddc97;
-    --tt-negative: #ff7b72;
-    --tt-warning: #e3b341;
-    --tt-selected: rgb(78 196 224 / 0.12);
-
-    --color-accent: var(--tt-accent);
-    --color-accent-hover: #7dd3f0;
-    --color-accent-foreground: var(--tt-on-accent);
-    --color-accent-soft: var(--tt-selected);
-    --color-positive: var(--tt-positive);
-    --color-negative: var(--tt-negative);
-    --color-warning: var(--tt-warning);
-    --color-card: var(--tt-surface);
-    --color-card-foreground: var(--tt-text);
-    --color-card-border: var(--tt-border);
-    --color-border: var(--tt-border);
-    --color-divider: var(--tt-divider);
-    --color-foreground: var(--tt-text);
-    --color-foreground-secondary: var(--tt-text-muted);
-    --color-muted-foreground: var(--tt-text-tertiary);
-    --color-placeholder: var(--tt-text-placeholder);
-    --color-input: var(--tt-surface-raised);
-    --color-surface-elevated: var(--tt-surface-raised);
-    --color-surface-secondary: var(--tt-surface-nested);
-    --color-ring: rgb(78 196 224 / 0.28);
-    --color-focus-ring: rgb(78 196 224 / 0.35);
-    --surface-blur: 0px;
-
-    color: var(--tt-text);
-  }
-
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas],
+  html[data-tt-appearance] [data-tt-dashboard-canvas],
   html.tt-native-ios [data-tt-dashboard-canvas][data-tt-native-surface="dashboard"] {
-    background-color: #0d1117;
+    background-color: var(--tt-page);
     background-image: none;
     display: flow-root;
     min-height: calc(100dvh - var(--app-header-offset, 4rem));
   }
 
-  html[data-tt-appearance="dark"] body:has([data-tt-dashboard-canvas]) :is(
+  html[data-tt-appearance] body:has([data-tt-dashboard-canvas]) :is(
     .pt-\[var\(--app-header-offset\)\],
     :has(> [data-tt-dashboard-canvas])
   ) {
-    background-color: #0d1117;
+    background-color: var(--tt-page);
     background-image: none;
   }
 
-  html[data-tt-appearance="dark"] body:has([data-tt-dashboard-canvas]) .pt-\[var\(--app-header-offset\)\] {
+  html[data-tt-appearance] body:has([data-tt-dashboard-canvas]) .pt-\[var\(--app-header-offset\)\] {
     min-height: 100dvh;
   }
 
-  html[data-tt-appearance="dark"] body:has([data-tt-dashboard-canvas]) .z-\[10070\] {
-    background-color: #222a34;
+  html[data-tt-appearance] body:has([data-tt-dashboard-canvas]) .z-\[10070\] {
+    background-color: var(--tt-surface);
     background-image: none;
-    border-color: #3a4654;
+    border-color: var(--tt-border);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -342,13 +296,13 @@
     .bg-surface-elevated\/50,
     .bg-\[\#0b1f3a\]
   ) {
-    background-color: #222a34;
+    background-color: var(--tt-surface);
     background-image: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -358,11 +312,11 @@
     .bg-black\/25,
     .rounded-lg.border.bg-white\/5
   ) {
-    background-color: #1a222c;
+    background-color: var(--tt-surface-nested);
     background-image: none;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -375,16 +329,16 @@
     .bg-\[\#020617\],
     .bg-black\/30
   ) {
-    background-color: #2a3440;
+    background-color: var(--tt-surface-raised);
     background-image: none;
   }
 
   /* Widget shells use bg-white/10. Keep them on the card surface. */
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .rounded-xl.border.bg-white\/10 {
-    background-color: #222a34;
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .rounded-xl.border.bg-white\/10 {
+    background-color: var(--tt-surface);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -396,17 +350,17 @@
     .hover\:bg-\[\#1e293b\]:hover,
     .hover\:bg-\[\#1f2937\]:hover
   ) {
-    background-color: #303a48;
+    background-color: var(--tt-surface-hover);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.bg-\[\#1f2937\], .bg-\[\#1f2937\]:hover) {
-    background-color: rgb(78 196 224 / 0.12);
+    background-color: var(--tt-selected);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -422,60 +376,60 @@
     .md\:border-l.md\:border-white\/10,
     .border-white\/5
   ) {
-    border-color: #3a4654;
+    border-color: var(--tt-border);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
-    border-color: #3a4654;
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--tt-border);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.hover\:border-white\/20:hover, .hover\:border-blue-400\/30:hover) {
-    border-color: #4a5664;
+    border-color: var(--tt-border-strong);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur-lg, .backdrop-blur-xl, .ui-theme-backdrop) {
     --tw-backdrop-blur: blur(0px);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.text-white, .text-gray-100) {
-    color: #f0f3f6;
+    color: var(--tt-text);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] h2:not(.text-blue-300) {
-    color: #f0f3f6;
+  html[data-tt-appearance] [data-tt-dashboard-canvas] h2:not(.text-blue-300) {
+    color: var(--tt-text);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.text-gray-200, .text-gray-300) {
     color: var(--tt-text-muted);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.text-gray-400, .text-gray-500) {
     color: var(--tt-text-tertiary);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) .placeholder\:text-gray-400::placeholder {
     color: var(--tt-text-placeholder);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -485,28 +439,28 @@
     .text-blue-400,
     .hover\:text-blue-200:hover
   ) {
-    color: #4ec4e0;
+    color: var(--tt-accent);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .text-purple-300 {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .text-purple-300 {
     color: #e3b341;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.text-green-400, .text-emerald-400, .text-emerald-200) {
     color: #3ddc97;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.text-red-400, .text-red-100, .hover\:text-red-400:hover) {
     color: #ff7b72;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] :is(
+  html[data-tt-appearance] [data-tt-dashboard-canvas] :is(
     .text-yellow-400,
     .text-amber-100,
     .text-amber-200,
@@ -515,7 +469,7 @@
     color: #e3b341;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.bg-green-500\/10, .bg-green-500\/20, .bg-emerald-500\/15, .bg-emerald-500\/20) {
@@ -523,7 +477,7 @@
     box-shadow: inset 0 0 0 1px rgb(61 220 151 / 0.2);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.bg-red-500\/10, .bg-red-500\/20) {
@@ -531,15 +485,15 @@
     box-shadow: inset 0 0 0 1px rgb(255 123 114 / 0.2);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .border-green-500\/20 {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .border-green-500\/20 {
     border-color: rgb(61 220 151 / 0.2);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] :is(.border-red-500\/20, .border-red-400\/25) {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] :is(.border-red-500\/20, .border-red-400\/25) {
     border-color: rgb(255 123 114 / 0.2);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] :is(
+  html[data-tt-appearance] [data-tt-dashboard-canvas] :is(
     .bg-yellow-500\/20,
     .bg-amber-300\/10,
     .bg-amber-300\/\[0\.07\],
@@ -549,7 +503,7 @@
     background-image: none;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] :is(
+  html[data-tt-appearance] [data-tt-dashboard-canvas] :is(
     .border-amber-300\/25,
     .border-amber-300\/30,
     .border-amber-500\/20
@@ -557,49 +511,49 @@
     border-color: rgb(227 179 65 / 0.35);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .rounded-xl.border-amber-300\/25 {
-    background-color: #222a34;
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .rounded-xl.border-amber-300\/25 {
+    background-color: var(--tt-surface);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) .bg-emerald-500 {
     background-color: #3ddc97;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) .bg-red-500 {
     background-color: #ff7b72;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.bg-blue-500, .bg-blue-600) {
-    background-color: #4ec4e0;
+    background-color: var(--tt-accent);
     color: #041018;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(.hover\:bg-blue-500:hover, .hover\:bg-blue-600:hover) {
-    background-color: #7dd3f0;
+    background-color: var(--tt-accent-hover);
     color: #041018;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) .disabled\:hover\:bg-blue-500:disabled:hover {
-    background-color: #4ec4e0;
+    background-color: var(--tt-accent);
     color: #041018;
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -610,34 +564,34 @@
     .bg-blue-500\/80,
     .bg-blue-500\/90
   ) {
-    background-color: rgb(78 196 224 / 0.12);
-    color: #4ec4e0;
+    background-color: var(--tt-selected);
+    color: var(--tt-accent);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) .hover\:bg-green-500\/20:hover {
-    background-color: rgb(78 196 224 / 0.12);
+    background-color: var(--tt-selected);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-selected,
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-selected:hover {
-    background-color: rgb(78 196 224 / 0.12);
-    color: #4ec4e0;
-    box-shadow: inset 0 0 0 1px rgb(78 196 224 / 0.25);
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-selected,
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-selected:hover {
+    background-color: var(--tt-selected);
+    color: var(--tt-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-accent) 25%, transparent);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-selected:hover {
-    background-color: rgb(78 196 224 / 0.18);
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-selected:hover {
+    background-color: var(--tt-selected);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .from-blue-500.to-emerald-500 {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .from-blue-500.to-emerald-500 {
     background-image: none;
-    background-color: #4ec4e0;
+    background-color: var(--tt-accent);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -646,10 +600,10 @@
     .focus\:ring-blue-500\/40:focus,
     .focus-within\:ring-emerald-500\/30:focus-within
   ) {
-    --tw-ring-color: rgb(78 196 224 / 0.28);
+    --tw-ring-color: var(--tt-ring);
   }
 
-  html[data-tt-appearance="dark"] :is(
+  html[data-tt-appearance] :is(
     [data-tt-dashboard-canvas],
     body:has([data-tt-dashboard-canvas]) .z-\[10070\]
   ) :is(
@@ -659,7 +613,7 @@
     .focus-within\:border-emerald-400\/60:focus-within,
     .hover\:border-blue-300\/40:hover
   ) {
-    border-color: #4ec4e0;
+    border-color: var(--tt-accent);
   }
 
   [data-tt-dashboard-canvas] :is(
@@ -688,22 +642,22 @@
     color: var(--tt-text) !important;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [fill="#c084fc"],
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [style*="#c084fc"] {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] [fill="#c084fc"],
+  html[data-tt-appearance] [data-tt-dashboard-canvas] [style*="#c084fc"] {
     fill: #e3b341;
     background-color: #e3b341 !important;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [stroke="#334155"],
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [stroke="#1e293b"] {
-    stroke: #3a4654;
+  html[data-tt-appearance] [data-tt-dashboard-canvas] [stroke="#334155"],
+  html[data-tt-appearance] [data-tt-dashboard-canvas] [stroke="#1e293b"] {
+    stroke: var(--tt-border);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] [style*="conic-gradient"] {
-    background-image: conic-gradient(#4ec4e0 0deg 130deg, #3ddc97 130deg 240deg, #e3b341 240deg 360deg) !important;
+  html[data-tt-appearance] [data-tt-dashboard-canvas] [style*="conic-gradient"] {
+    background-image: conic-gradient(var(--tt-accent) 0deg 130deg, #3ddc97 130deg 240deg, #e3b341 240deg 360deg) !important;
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .from-\[\#0a1628\]\/60 {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .from-\[\#0a1628\]\/60 {
     background-image: linear-gradient(to top, rgb(13 17 23 / 0.72), transparent);
   }
 }
@@ -958,25 +912,25 @@
 }
 
 @media (min-width: 1200px) {
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-bar-pos,
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-ring-win {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-bar-pos,
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-ring-win {
     background-color: var(--tt-positive);
     color: var(--tt-positive);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-bar-neg {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-bar-neg {
     background-color: var(--tt-negative);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-bar-flat {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-bar-flat {
     background-color: var(--tt-accent);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-ring-track {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-ring-track {
     color: var(--tt-border);
   }
 
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-ring-win {
+  html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-ring-win {
     background-color: transparent;
   }
 }
@@ -985,36 +939,36 @@
  * Dark mode — readable secondary text at all breakpoints (mobile/tablet + desktop).
  * Desktop (1200px+) also sets these tokens on the canvas shell; keep values in sync.
  */
-html[data-tt-appearance="dark"] :is(
+html[data-tt-appearance] :is(
   [data-tt-dashboard-canvas],
   body:has([data-tt-dashboard-canvas]) .z-\[10070\]
 ) :is(.text-gray-200, .text-gray-300) {
   color: var(--tt-text-muted);
 }
 
-html[data-tt-appearance="dark"] :is(
+html[data-tt-appearance] :is(
   [data-tt-dashboard-canvas],
   body:has([data-tt-dashboard-canvas]) .z-\[10070\]
 ) :is(.text-gray-400, .text-gray-500) {
   color: var(--tt-text-tertiary);
 }
 
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .tt-dash-section-subtitle {
+html[data-tt-appearance] [data-tt-dashboard-canvas] .tt-dash-section-subtitle {
   color: var(--tt-text-label);
 }
 
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-cartesian-axis-tick text {
+html[data-tt-appearance] [data-tt-dashboard-canvas] .recharts-cartesian-axis-tick text {
   fill: var(--tt-chart-tick);
 }
 
 @media (min-width: 768px) {
-  html[data-tt-appearance="dark"] [data-tt-dashboard-canvas]
+  html[data-tt-appearance] [data-tt-dashboard-canvas]
     :is(.md\:text-sm, .md\:text-xs).md\:text-gray-400 {
     color: var(--tt-text-label);
   }
 }
 
-html[data-tt-appearance="dark"] [data-tt-dashboard-canvas] .recharts-tooltip-label {
+html[data-tt-appearance] [data-tt-dashboard-canvas] .recharts-tooltip-label {
   color: var(--tt-text-muted) !important;
 }
 

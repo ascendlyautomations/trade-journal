@@ -713,9 +713,13 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail:e
 }
 
 [data-tt-feed-v2] .tt-feed-v2-copy-badge {
-  border: 1px solid color-mix(in srgb, #8b5cf6 32%, var(--tt-border));
-  background-color: color-mix(in srgb, #8b5cf6 14%, var(--tt-surface-nested)) !important;
-  color: color-mix(in srgb, #4c1d95 72%, var(--tt-text)) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-chart-series-secondary) 36%, var(--tt-border));
+  background-color: color-mix(
+    in srgb,
+    var(--tt-chart-series-secondary) 18%,
+    var(--tt-surface-nested)
+  ) !important;
+  color: color-mix(in srgb, var(--tt-chart-series-secondary) 55%, var(--tt-text)) !important;
   padding: 0.125rem 0.5rem;
   border-radius: var(--tt-radius-sm);
   font-size: 0.6875rem;
@@ -723,12 +727,6 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail:e
   line-height: 1.25;
 }
 
-html[data-tt-appearance="dark"] [data-tt-feed-v2] .tt-feed-v2-copy-badge,
-html[data-tt-appearance="og"] [data-tt-feed-v2] .tt-feed-v2-copy-badge {
-  color: #e9d5ff !important;
-  border-color: color-mix(in srgb, #a78bfa 40%, transparent);
-  background-color: color-mix(in srgb, #7c3aed 22%, transparent) !important;
-}
 
 [data-tt-feed-v2] .tt-feed-v2-trade-caption {
   font-size: 0.8125rem;

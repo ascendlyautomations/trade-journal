@@ -222,9 +222,13 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-trade-card 
 }
 
 [data-tt-profile-v2] .tt-profile-v2-copy-badge {
-  border: 1px solid color-mix(in srgb, #8b5cf6 32%, var(--tt-border));
-  background-color: color-mix(in srgb, #8b5cf6 14%, var(--tt-surface-nested)) !important;
-  color: color-mix(in srgb, #4c1d95 72%, var(--tt-text)) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-chart-series-secondary) 36%, var(--tt-border));
+  background-color: color-mix(
+    in srgb,
+    var(--tt-chart-series-secondary) 18%,
+    var(--tt-surface-nested)
+  ) !important;
+  color: color-mix(in srgb, var(--tt-chart-series-secondary) 55%, var(--tt-text)) !important;
   padding: 0.125rem 0.5rem;
   border-radius: var(--tt-radius-sm);
   font-size: 0.6875rem;
@@ -232,34 +236,21 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-trade-card 
   line-height: 1.25;
 }
 
-html[data-tt-appearance="dark"] [data-tt-profile-v2] .tt-profile-v2-copy-badge,
-html[data-tt-appearance="og"] [data-tt-profile-v2] .tt-profile-v2-copy-badge {
-  color: #e9d5ff !important;
-  border-color: color-mix(in srgb, #a78bfa 40%, transparent);
-  background-color: color-mix(in srgb, #7c3aed 22%, transparent) !important;
-}
 
 [data-tt-profile-v2] .tt-profile-v2-trade-clip-btn {
-  border-color: color-mix(in srgb, #8b5cf6 38%, var(--tt-border)) !important;
+  border-color: color-mix(in srgb, var(--tt-chart-series-secondary) 40%, var(--tt-border)) !important;
   background-color: color-mix(
     in srgb,
-    #8b5cf6 16%,
+    var(--tt-chart-series-secondary) 20%,
     var(--tt-surface-raised)
   ) !important;
-  color: color-mix(in srgb, #5b21b6 78%, var(--tt-text)) !important;
-}
-
-html[data-tt-appearance="dark"] [data-tt-profile-v2] .tt-profile-v2-trade-clip-btn,
-html[data-tt-appearance="og"] [data-tt-profile-v2] .tt-profile-v2-trade-clip-btn {
-  border-color: color-mix(in srgb, #a78bfa 42%, transparent) !important;
-  background-color: color-mix(in srgb, #7c3aed 24%, transparent) !important;
-  color: #e9d5ff !important;
+  color: color-mix(in srgb, var(--tt-chart-series-secondary) 58%, var(--tt-text)) !important;
 }
 
 [data-tt-profile-v2] .tt-profile-v2-trade-clip-btn:hover {
   background-color: color-mix(
     in srgb,
-    #8b5cf6 26%,
+    var(--tt-chart-series-secondary) 28%,
     var(--tt-surface-hover)
   ) !important;
 }
@@ -492,6 +483,24 @@ html[data-tt-appearance="light"] [data-tt-profile-v2] .tt-profile-v2-post-card {
   font-size: 0.875rem;
   color: var(--tt-text-muted);
   padding: 2.5rem 1rem;
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab-empty-state {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--tt-radius-lg);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-card);
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab-empty-state h3 {
+  color: var(--tt-text);
+}
+
+[data-tt-profile-v2] .tt-profile-v2-tab-empty-state p {
+  color: var(--tt-text-muted);
 }
 
 [data-tt-profile-v2] .tt-profile-v2-grid-skeleton {

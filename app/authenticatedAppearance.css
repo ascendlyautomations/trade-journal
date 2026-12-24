@@ -8,21 +8,8 @@
  * This file changes color only.
  */
 
-/* Preset palette tokens: authoritative definitions in app/web-v2-appearance.css */
-html[data-tt-appearance="dark"] {
-  color-scheme: dark;
-  background-color: var(--tt-page);
-  background-image: none;
-}
-
-html[data-tt-appearance="og"] {
-  color-scheme: dark;
-  background-color: var(--tt-page);
-  background-image: none;
-}
-
-html[data-tt-appearance="light"] {
-  color-scheme: light;
+/* Color tokens: deriveAppearanceTokens() on documentElement (lib/webAppearance). */
+html[data-tt-appearance] {
   background-color: var(--tt-page);
   background-image: none;
 }
@@ -112,7 +99,7 @@ html[data-tt-appearance] [data-tt-app] {
   background-image: none;
 }
 
-html[data-tt-appearance="dark"] :is(
+html[data-tt-appearance] :is(
     [data-tt-app],
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
@@ -264,7 +251,7 @@ html[data-tt-appearance="light"] :is(
   background-image: none;
 }
 
-html[data-tt-appearance="dark"] :is(
+html[data-tt-appearance] :is(
     [data-tt-app],
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     [role="menu"],
@@ -334,7 +321,7 @@ html[data-tt-appearance="light"] :is(
   background-image: none;
 }
 
-html[data-tt-appearance="dark"] :is(
+html[data-tt-appearance] :is(
     [data-tt-app],
     [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]),
     .z-\[10070\],
@@ -472,7 +459,7 @@ html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Sto
   color: var(--tt-text-muted);
 }
 
-html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(.text-gray-400, .text-gray-500, .text-slate-400, .text-slate-500):not(
     :where([aria-label="Stories"] *, [aria-label="Clip viewer"] *, [data-tt-share-export] *)
   ) {
@@ -480,7 +467,7 @@ html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-lab
 }
 
 /* Labels, trade field prefixes, and similar — above generic gray-400 tertiary. */
-html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(
     label,
     span.text-gray-400,
@@ -495,14 +482,14 @@ html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-lab
   color: var(--tt-text-label);
 }
 
-html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(.text-white\/50, .text-white\/60, .text-white\/70):not(
     :where([aria-label="Stories"] *, [aria-label="Clip viewer"] *, [data-tt-share-export] *)
   ):not(:disabled):not([aria-disabled="true"]) {
   color: var(--tt-text-muted);
 }
 
-html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(button, [role="button"]):is(:disabled, [aria-disabled="true"]).text-white\/60 {
   color: var(--tt-text-disabled);
   opacity: 1;
@@ -541,7 +528,7 @@ html[data-tt-appearance="light"] [data-tt-dashboard-canvas] .tt-dash-checkin p {
   color: var(--tt-text-secondary);
 }
 
-html[data-tt-appearance="dark"] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
+html[data-tt-appearance] :is([data-tt-app], [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]))
   :is(
     .placeholder\:text-gray-400::placeholder,
     .placeholder\:text-gray-500::placeholder,
@@ -696,10 +683,8 @@ html[data-tt-appearance] [data-tt-app] .border-red-400\/50 {
   border-color: color-mix(in srgb, var(--tt-negative) 45%, transparent);
 }
 
-html[data-tt-appearance="dark"] [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]):not([data-tt-contextual-tour-popover]),
-html[data-tt-appearance="light"] [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]):not([data-tt-contextual-tour-popover]),
-html[data-tt-appearance="dark"] .z-\[10070\]:not([data-tt-contextual-tour-popover]):not([data-tt-contextual-tour-ring]),
-html[data-tt-appearance="light"] .z-\[10070\]:not([data-tt-contextual-tour-popover]):not([data-tt-contextual-tour-ring]) {
+html[data-tt-appearance] [role="dialog"]:not([aria-label="Stories"]):not([aria-label="Clip viewer"]):not([data-tt-contextual-tour-popover]),
+html[data-tt-appearance] .z-\[10070\]:not([data-tt-contextual-tour-popover]):not([data-tt-contextual-tour-ring]) {
   background-color: var(--tt-surface);
   background-image: none;
   border-color: var(--tt-border);
@@ -1016,7 +1001,7 @@ html[data-tt-appearance="light"] [data-tt-app] [data-tt-native-surface="leaderbo
   color: var(--tt-text);
 }
 
-html[data-tt-appearance="dark"] [data-tt-app] [data-tt-native-surface="leaderboard"]
+html[data-tt-appearance] [data-tt-app] [data-tt-native-surface="leaderboard"]
   .tt-leaderboard-audience-pill:not([data-selected="true"]) {
   color: var(--tt-text-muted);
 }
@@ -1042,7 +1027,7 @@ html[data-tt-appearance] [data-tt-app] .tt-leaderboard-chart-legend {
 }
 
 /* Web Calendar — All Accounts / All Modes filter triggers (dark only). */
-html[data-tt-appearance="dark"]
+html[data-tt-appearance]
   [data-tt-native-surface="calendar"]
   [data-tt-calendar-filters]
   [role="combobox"] {

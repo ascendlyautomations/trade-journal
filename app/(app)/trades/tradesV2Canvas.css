@@ -656,6 +656,22 @@ body:has([data-tt-trades-v2]) [data-tt-trades-v2-dialog] .tt-v2-filter-segment:h
   border: 1px solid var(--tt-border);
 }
 
+/* Portaled account picker: scrollable list + pinned Manage Accounts footer */
+.tt-trade-account-picker-portal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tt-trade-account-picker-portal .tt-trade-account-picker-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tt-trade-account-picker-portal .tt-trade-account-picker-footer {
+  flex-shrink: 0;
+}
+
 /* Portaled account + mode menus (dashboard + trades) */
 body:has(
     :is(
@@ -664,10 +680,12 @@ body:has(
       [data-tt-psychology-v2],
       [data-tt-psychology-coach-v2],
       [data-tt-leaderboard-v2],
-      [data-tt-propfirm-v2]
+      [data-tt-propfirm-v2],
+      [data-tt-withdrawals-v2],
+      [data-tt-calendar-v2]
     )
   )
-  .tt-trades-v2-portaled-menu {
+  :is(.tt-trades-v2-portaled-menu, .tt-trade-account-picker-portal) {
   border: 1px solid var(--tt-border) !important;
   background-color: var(--tt-surface-raised) !important;
   color: var(--tt-text);
@@ -737,16 +755,13 @@ body:has(
 
 /* —— Copy Trading badges —— */
 [data-tt-trades-v2] .tt-trades-v2-copy-badge {
-  border: 1px solid color-mix(in srgb, #8b5cf6 32%, var(--tt-border));
-  background-color: color-mix(in srgb, #8b5cf6 14%, var(--tt-surface-nested)) !important;
-  color: color-mix(in srgb, #4c1d95 72%, var(--tt-text)) !important;
-}
-
-html[data-tt-appearance="dark"] [data-tt-trades-v2] .tt-trades-v2-copy-badge,
-html[data-tt-appearance="og"] [data-tt-trades-v2] .tt-trades-v2-copy-badge {
-  color: #e9d5ff !important;
-  border-color: color-mix(in srgb, #a78bfa 40%, transparent);
-  background-color: color-mix(in srgb, #7c3aed 22%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--tt-chart-series-secondary) 36%, var(--tt-border));
+  background-color: color-mix(
+    in srgb,
+    var(--tt-chart-series-secondary) 18%,
+    var(--tt-surface-nested)
+  ) !important;
+  color: color-mix(in srgb, var(--tt-chart-series-secondary) 55%, var(--tt-text)) !important;
 }
 
 [data-tt-trades-v2] .tt-trades-v2-copy-mode-breakdown {

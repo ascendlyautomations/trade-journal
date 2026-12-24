@@ -347,13 +347,8 @@ html[data-tt-appearance="light"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble
 
 [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing {
   border: 1px solid color-mix(in srgb, var(--tt-accent) 38%, var(--tt-border));
-  background-color: color-mix(in srgb, var(--tt-accent) 16%, var(--tt-surface));
+  background-color: color-mix(in srgb, var(--tt-accent) 20%, var(--tt-surface-nested));
   color: var(--tt-text);
-}
-
-html[data-tt-appearance="dark"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing,
-html[data-tt-appearance="og"] [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-outgoing {
-  background-color: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
 }
 
 [data-tt-trade-rooms-v2] .tt-messages-v2-bubble-incoming .text-white,
@@ -712,4 +707,12 @@ body:has([data-tt-trade-rooms-v2]) .tt-trade-rooms-v2-modal-panel .tt-trade-room
 [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-room-row-favorite {
   color: var(--tt-accent);
   flex-shrink: 0;
+}
+
+[data-tt-trade-rooms-v2] .tt-trade-rooms-v2-join-cta {
+  color: #ffffff;
+}
+
+html[data-tt-appearance="custom"] [data-tt-trade-rooms-v2] .tt-trade-rooms-v2-join-cta {
+  color: var(--tt-on-accent, #ffffff);
 }
