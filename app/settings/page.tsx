@@ -84,7 +84,6 @@ import {
   reconcileSubscriptionEntitlementMutation,
 } from "@/lib/settings/settingsMutationReconciliation"
 import { ensureAffiliateApplicationLoaded } from "@/lib/affiliateDataRepository"
-import UserReviewModal from "../components/beta/UserReviewModal"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import {
   buildSettingsFormSeed,
@@ -265,7 +264,6 @@ export default function SettingsPage() {
       window.removeEventListener(CONTEXTUAL_TOUR_SETTINGS_TAB_EVENT, onTourTab)
   }, [applySelectSettingsPanel, runAfterTradingRulesGuard])
   const [isAdmin, setIsAdmin] = useState(false)
-  const [reviewModalOpen, setReviewModalOpen] = useState(false)
 
   const { user, profile: sharedProfile, loading: profileLoading, setProfile: setSharedProfile } =
     useUserProfile()
@@ -1236,7 +1234,7 @@ export default function SettingsPage() {
                   isAdmin={isAdmin}
                   planLabel={planHeadline}
                   onSelectPanel={selectSettingsPanel}
-                  onReview={() => setReviewModalOpen(true)}
+                  onReview={() => router.push("/leave-review")}
                   onSignOut={() => void handleSignOut()}
                 />
               </div>
@@ -1249,7 +1247,7 @@ export default function SettingsPage() {
                 isAdmin={isAdmin}
                 isDemo={isExploreWriteBlocked()}
                 onSelectPanel={(id) => selectSettingsPanel(id as TabId)}
-                onReview={() => setReviewModalOpen(true)}
+                onReview={() => router.push("/leave-review")}
                 onWalkthrough={tour ? () => tour.beginReplay() : undefined}
                 onCreateAccount={() => requestDemoSignup()}
                 onExitDemo={() => {
@@ -1298,11 +1296,7 @@ export default function SettingsPage() {
               />
             ) : null}
 
-            {activeTab === "vault" && (
-              <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--vault`}>
-                <VaultHome />
-              </div>
-            )}
+            {activeTab === "vault" && <VaultHome embedded />}
 
             {activeTab === "story-archive" && (
               <div className={`${SETTINGS_V2_CARD} ${SETTINGS_V2_EMBED} tt-settings-v2-embed--story-archive`}>
@@ -1404,11 +1398,7 @@ export default function SettingsPage() {
               />
             )}
 
-            {activeTab === "support" && (
-              <SettingsSupportWorkspace
-                onOpenReview={() => setReviewModalOpen(true)}
-              />
-            )}
+            {activeTab === "support" && <SettingsSupportWorkspace />}
 
             {activeTab === "legal" && <SettingsLegalWorkspace />}
 
@@ -1441,11 +1431,6 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <UserReviewModal
-        open={reviewModalOpen}
-        userId={user?.id ?? null}
-        onClose={() => setReviewModalOpen(false)}
-      />
       <AffiliateApplyModal
         open={showAffiliateModal}
         onClose={() => setShowAffiliateModal(false)}

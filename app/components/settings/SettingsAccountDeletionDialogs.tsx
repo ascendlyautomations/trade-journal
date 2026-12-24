@@ -30,6 +30,7 @@ export function SettingsAccountDeleteExplainer({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      data-tt-settings-v2
       onClick={onCancel}
       role="presentation"
     >
@@ -85,6 +86,7 @@ export function SettingsAccountDeleteFinalConfirm({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      data-tt-settings-v2
       onClick={() => {
         if (!deleting) onCancel()
       }}
@@ -113,7 +115,7 @@ export function SettingsAccountDeleteFinalConfirm({
             Keep my account
           </button>
           <HoldToPermanentlyDeleteButton
-            disabled={!open}
+            disabled={!open || deleting}
             processing={deleting}
             onHoldComplete={onHoldComplete}
           />

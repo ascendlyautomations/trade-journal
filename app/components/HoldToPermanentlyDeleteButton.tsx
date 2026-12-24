@@ -1,6 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  SETTINGS_V2_HOLD_TO_DELETE,
+  SETTINGS_V2_HOLD_TO_DELETE_FILL,
+} from "@/app/components/settings/settingsV2Chrome"
 
 const HOLD_MS = 5000
 
@@ -11,8 +15,8 @@ type HoldToPermanentlyDeleteButtonProps = {
 }
 
 /**
- * Requires continuous press for 5s; releasing, leaving, or blurring resets progress.
- * Does not submit via keyboard Enter or a normal click.
+ * Five-second continuous press (matches iOS HoldToPermanentlyDeleteControl).
+ * Release, blur, visibility loss, or pointer cancel resets progress immediately.
  */
 export default function HoldToPermanentlyDeleteButton({
   disabled = false,
@@ -20,19 +24,26 @@ export default function HoldToPermanentlyDeleteButton({
   onHoldComplete,
 }: HoldToPermanentlyDeleteButtonProps) {
   const [progress, setProgress] = useState(0)
+  const [holding, setHolding] = useState(false)
   const holdStartRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
   const completedRef = useRef(false)
+  const pointerActiveRef = useRef(false)
+  const keyHoldRef = useRef(false)
 
   const cancelHold = useCallback(() => {
     holdStartRef.current = null
-    completedRef.current = false
+    pointerActiveRef.current = false
+    keyHoldRef.current = false
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = null
     }
-    setProgress(0)
-  }, [])
+    setHolding(false)
+    if (!processing) {
+      setProgress(0)
+    }
+  }, [processing])
 
   const tick = useCallback(() => {
     const start = holdStartRef.current
@@ -42,19 +53,36 @@ export default function HoldToPermanentlyDeleteButton({
     setProgress(next)
     if (next >= 1 && !completedRef.current) {
       completedRef.current = true
-      cancelHold()
+      holdStartRef.current = null
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+      setHolding(false)
+      setProgress(1)
       onHoldComplete()
       return
     }
     rafRef.current = requestAnimationFrame(tick)
-  }, [cancelHold, onHoldComplete])
+  }, [onHoldComplete])
 
   const beginHold = useCallback(() => {
     if (disabled || processing || completedRef.current) return
+    if (holdStartRef.current != null) return
+    completedRef.current = false
     holdStartRef.current = Date.now()
+    setHolding(true)
     setProgress(0)
     rafRef.current = requestAnimationFrame(tick)
   }, [disabled, processing, tick])
+
+  useEffect(() => {
+    if (!processing) {
+      completedRef.current = false
+      setProgress(0)
+      setHolding(false)
+    }
+  }, [processing])
 
   useEffect(() => {
     return () => {
@@ -71,18 +99,31 @@ export default function HoldToPermanentlyDeleteButton({
   }, [cancelHold])
 
   const blocked = disabled || processing
+  const secondsLeft =
+    holding && progress < 1
+      ? Math.max(1, Math.ceil(((1 - progress) * HOLD_MS) / 1000))
+      : 5
+
+  const label = processing
+    ? "Deleting…"
+    : holding
+      ? "Keep holding"
+      : "Hold 5 Seconds to Delete"
 
   return (
     <div
       role="button"
       tabIndex={blocked ? -1 : 0}
       aria-disabled={blocked}
-      aria-label="Hold to permanently delete account"
-      className={`relative flex h-[52px] w-full select-none items-center justify-center overflow-hidden rounded-lg bg-red-600 text-center font-semibold text-white transition-opacity ${
-        blocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-      }`}
+      aria-busy={processing}
+      aria-label="Hold five seconds to permanently delete account"
+      aria-live="polite"
+      data-testid="settings.delete-account.hold"
+      className={SETTINGS_V2_HOLD_TO_DELETE}
       onPointerDown={(e) => {
         if (blocked || e.button !== 0) return
+        e.preventDefault()
+        pointerActiveRef.current = true
         e.currentTarget.setPointerCapture(e.pointerId)
         beginHold()
       }}
@@ -90,29 +131,49 @@ export default function HoldToPermanentlyDeleteButton({
         if (e.currentTarget.hasPointerCapture(e.pointerId)) {
           e.currentTarget.releasePointerCapture(e.pointerId)
         }
-        cancelHold()
+        if (pointerActiveRef.current) {
+          pointerActiveRef.current = false
+          if (!completedRef.current) cancelHold()
+        }
       }}
-      onPointerCancel={cancelHold}
-      onPointerLeave={cancelHold}
+      onPointerCancel={() => {
+        pointerActiveRef.current = false
+        if (!completedRef.current) cancelHold()
+      }}
       onClick={(e) => e.preventDefault()}
+      onBlur={() => {
+        if (keyHoldRef.current || pointerActiveRef.current) {
+          if (!completedRef.current) cancelHold()
+        }
+      }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") e.preventDefault()
+        if (blocked) return
+        if (e.key !== "Enter" && e.key !== " ") return
+        e.preventDefault()
+        if (e.repeat) return
+        keyHoldRef.current = true
+        beginHold()
+      }}
+      onKeyUp={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return
+        e.preventDefault()
+        keyHoldRef.current = false
+        if (!completedRef.current) cancelHold()
       }}
     >
-      <HoldProgressFill progress={progress} />
-      <span className="relative z-10 block px-4">
-        {processing ? "Deleting…" : "Hold 5 Seconds to Delete"}
+      <span
+        aria-hidden
+        className={SETTINGS_V2_HOLD_TO_DELETE_FILL}
+        style={{ width: `${Math.max(progress * 100, progress > 0 ? 0.5 : 0)}%` }}
+      />
+      <span className="tt-settings-v2-hold-to-delete__label">
+        <span>{label}</span>
+        {holding && !processing ? (
+          <span className="tt-settings-v2-hold-to-delete__countdown">
+            {secondsLeft} second{secondsLeft === 1 ? "" : "s"} remaining
+          </span>
+        ) : null}
       </span>
     </div>
-  )
-}
-
-function HoldProgressFill({ progress }: { progress: number }) {
-  return (
-    <span
-      aria-hidden
-      className="absolute inset-y-0 left-0 bg-red-900/90 transition-[width] duration-75 ease-linear"
-      style={{ width: `${progress * 100}%` }}
-    />
   )
 }
