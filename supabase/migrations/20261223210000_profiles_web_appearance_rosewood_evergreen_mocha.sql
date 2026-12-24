@@ -22,7 +22,7 @@ declare
   allowed_modes constant text[] := array[
     'dark', 'light', 'og',
     'rosewood', 'evergreen', 'mocha',
-    'sandstone', 'custom',
+    'sandstone', 'custom'
   ];
   legacy_modes constant text[] := array[
     'midnight', 'slate', 'forest', 'graphite'
