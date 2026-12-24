@@ -1,12 +1,19 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+import { createPortal } from "react-dom"
 import { usePathname } from "next/navigation"
 import GettingStartedChecklist from "@/app/components/dashboard/GettingStartedChecklist"
 import TraxsProForLifeCard from "@/app/components/dashboard/TraxsProForLifeCard"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
-import { NAVBAR_HEIGHT_CLASS } from "@/app/components/ui/DetailModalShell"
-import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import { useGettingStartedProgress } from "@/lib/GettingStartedProgressProvider"
 import { shouldOfferGettingStartedChecklist } from "@/lib/gettingStartedChecklist"
 import { shouldShowProForLifeCard } from "@/lib/earlyAccess"
@@ -14,6 +21,7 @@ import { useEarlyAccessChallengeProgress } from "@/lib/useEarlyAccessChallengePr
 import { auditLogNavbarDecision } from "@/lib/onboardingChecklistAudit"
 import { useUserProfile } from "@/lib/useUserProfile"
 import "@/app/components/gettingStartedNavBadge.css"
+import "@/app/components/gettingStartedOnboardingPanel.css"
 import {
   getTourOnboardingGateState,
   subscribeTourOnboardingGate,
@@ -21,6 +29,8 @@ import {
 } from "@/lib/contextualTour/tourOnboardingGate"
 
 const FOUNDING_CHALLENGE_TASK_COUNT = 3
+const PANEL_WIDTH_PX = 380
+const PANEL_ID = "tt-getting-started-onboarding-panel"
 
 type GettingStartedMobileEntryProps = {
   /**
@@ -29,6 +39,12 @@ type GettingStartedMobileEntryProps = {
    * `desktop-nav` — compact chip between notifications and profile.
    */
   placement?: "header" | "menu" | "desktop-nav"
+}
+
+type PanelPosition = {
+  top: number
+  left: number
+  width: number
 }
 
 export default function GettingStartedMobileEntry({
@@ -43,8 +59,6 @@ export default function GettingStartedMobileEntry({
     refreshChecklistSignals,
   } = useGettingStartedProgress()
 
-  // Early Access users get a combined Getting Started + Founding Challenge
-  // total. Eligibility reuses the exact dashboard card rule.
   const foundingChallengeEligible =
     Boolean(user?.id) && shouldShowProForLifeCard(profile)
   const { progress: challengeProgress } = useEarlyAccessChallengeProgress(
@@ -57,7 +71,10 @@ export default function GettingStartedMobileEntry({
       )
     : 0
 
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [panelPosition, setPanelPosition] = useState<PanelPosition | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const tradeTaskComplete = progress.items.some(
     (item) => item.id === "trade" && item.complete
@@ -69,7 +86,6 @@ export default function GettingStartedMobileEntry({
     (!foundingChallengeEligible ||
       challengeCompletedCount >= FOUNDING_CHALLENGE_TASK_COUNT)
 
-  // Desktop + mobile share the same completion gate.
   const canOffer =
     signalsReady &&
     shouldOfferGettingStartedChecklist(user?.id, {
@@ -77,7 +93,6 @@ export default function GettingStartedMobileEntry({
       hasSeenOnboardingCompletePopup: signals.hasSeenOnboardingCompletePopup,
     })
 
-  // Always visible until every combined task is complete (no first-trade gate).
   const visible = canOffer
 
   useEffect(() => {
@@ -115,38 +130,82 @@ export default function GettingStartedMobileEntry({
     hasFirstTrade,
   ])
 
-  const closeDrawer = useCallback(() => {
-    setDrawerOpen(false)
+  const closePanel = useCallback(() => {
+    setPanelOpen(false)
   }, [])
 
-  const openDrawer = useCallback(() => {
-    const gate = getTourOnboardingGateState()
-    if (gate.inviteOpen || gate.tourActive) return
-    setDrawerOpen(true)
+  const togglePanel = useCallback(() => {
+    setPanelOpen((prev) => {
+      if (prev) return false
+      const gate = getTourOnboardingGateState()
+      if (gate.inviteOpen || gate.tourActive) return false
+      return true
+    })
+  }, [])
+
+  const updatePanelPosition = useCallback(() => {
+    const triggerEl = triggerRef.current
+    if (!triggerEl) return
+    const rect = triggerEl.getBoundingClientRect()
+    const width = Math.min(PANEL_WIDTH_PX, window.innerWidth - 16)
+    const gap = 6
+    const top = rect.bottom + gap
+    const left = Math.max(
+      8,
+      Math.min(rect.right - width, window.innerWidth - width - 8)
+    )
+    setPanelPosition({ top, left, width })
+    document.documentElement.style.setProperty(
+      "--tt-getting-started-panel-top",
+      `${top}px`
+    )
   }, [])
 
   useEffect(() => {
-    closeDrawer()
-  }, [pathname, closeDrawer])
+    closePanel()
+  }, [pathname, closePanel])
+
+  useLayoutEffect(() => {
+    if (!panelOpen) {
+      setPanelPosition(null)
+      return
+    }
+    updatePanelPosition()
+    window.addEventListener("resize", updatePanelPosition)
+    window.addEventListener("scroll", updatePanelPosition, true)
+    return () => {
+      window.removeEventListener("resize", updatePanelPosition)
+      window.removeEventListener("scroll", updatePanelPosition, true)
+    }
+  }, [panelOpen, updatePanelPosition])
 
   useEffect(() => {
-    if (!drawerOpen) return
+    if (!panelOpen) return
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeDrawer()
+      if (e.key === "Escape") closePanel()
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [drawerOpen, closeDrawer])
-
-  useModalScrollLock(drawerOpen)
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as Node
+      if (rootRef.current?.contains(target)) return
+      const panel = document.getElementById(PANEL_ID)
+      if (panel?.contains(target)) return
+      closePanel()
+    }
+    document.addEventListener("keydown", onKey)
+    document.addEventListener("mousedown", onDocClick)
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      document.removeEventListener("mousedown", onDocClick)
+    }
+  }, [panelOpen, closePanel])
 
   useEffect(() => {
-  function maybeClose(state: TourOnboardingGateState) {
-    if (state.inviteOpen || state.tourActive) {
-      setDrawerOpen(false)
+    function maybeClose(state: TourOnboardingGateState) {
+      if (state.inviteOpen || state.tourActive) {
+        setPanelOpen(false)
+      }
     }
-  }
-  return subscribeTourOnboardingGate(maybeClose)
+    return subscribeTourOnboardingGate(maybeClose)
   }, [])
 
   if (!visible || !user?.id) return null
@@ -161,86 +220,85 @@ export default function GettingStartedMobileEntry({
     : placement === "desktop-nav"
       ? "Onboarding"
       : "Complete Onboarding"
-  const drawerTitle = foundingChallengeEligible
+  const panelTitle = foundingChallengeEligible
     ? "Getting Started"
     : "Complete Onboarding"
   const countLabel = `(${completedCount}/${totalCount})`
-  const ariaLabel = `${drawerTitle}, ${completedCount} of ${totalCount} tasks done`
-
-  const countSpan = (
-    <span className="tt-getting-started-nav-badge__count ml-1 tabular-nums">
-      {countLabel}
-    </span>
-  )
+  const ariaLabel = `${panelTitle}, ${completedCount} of ${totalCount} tasks done`
+  const ariaExpanded = panelOpen
 
   const openButton =
     placement === "menu" ? (
       <button
+        ref={triggerRef}
         type="button"
-        onClick={openDrawer}
+        onClick={togglePanel}
         data-tt-tour-target="dashboardGettingStarted"
+        aria-expanded={ariaExpanded}
+        aria-controls={PANEL_ID}
         className="tt-getting-started-nav-badge tt-getting-started-nav-badge--menu w-full rounded-lg px-3 py-2 text-left text-sm font-medium"
         aria-label={ariaLabel}
       >
         {buttonTitle}
-        {countSpan}
+        <span className="tt-getting-started-nav-badge__count ml-1 tabular-nums">
+          {countLabel}
+        </span>
       </button>
     ) : placement === "desktop-nav" ? (
       <button
+        ref={triggerRef}
         type="button"
-        onClick={openDrawer}
+        onClick={togglePanel}
+        aria-expanded={ariaExpanded}
+        aria-controls={PANEL_ID}
         className="tt-getting-started-nav-badge hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold md:inline-flex"
         aria-label={ariaLabel}
       >
         {buttonTitle}
-        {countSpan}
+        <span className="tt-getting-started-nav-badge__count ml-1 tabular-nums">
+          {countLabel}
+        </span>
       </button>
     ) : (
       <button
+        ref={triggerRef}
         type="button"
-        onClick={openDrawer}
+        onClick={togglePanel}
         data-tt-tour-target="dashboardGettingStarted"
+        aria-expanded={ariaExpanded}
+        aria-controls={PANEL_ID}
         className="tt-getting-started-nav-badge md:hidden shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
         aria-label={ariaLabel}
       >
         {buttonTitle}
-        {countSpan}
+        <span className="tt-getting-started-nav-badge__count ml-1 tabular-nums">
+          {countLabel}
+        </span>
       </button>
     )
 
-  const drawerOverlayClass =
-    placement === "desktop-nav"
-      ? "fixed inset-0 z-[10000]"
-      : "fixed inset-0 z-[10000] md:hidden"
-
-  return (
-    <>
-      {openButton}
-
-      {drawerOpen ? (
-        <div
-          className={drawerOverlayClass}
-          role="presentation"
-          onClick={closeDrawer}
-        >
+  const panel =
+    panelOpen && panelPosition && typeof document !== "undefined"
+      ? createPortal(
           <div
-            className="absolute inset-0 bg-[var(--tt-page)]/80 backdrop-blur-sm"
-            aria-hidden
-          />
-          <div
+            id={PANEL_ID}
             role="dialog"
-            aria-modal="true"
-            aria-label={`${drawerTitle} checklist`}
-            className={`absolute right-0 ${NAVBAR_HEIGHT_CLASS} bottom-0 flex w-full max-w-md flex-col border-l border-[var(--tt-border)] bg-[var(--tt-surface)] shadow-2xl`}
-            onClick={(e) => e.stopPropagation()}
+            aria-modal="false"
+            aria-label={`${panelTitle} checklist`}
+            className="tt-getting-started-onboarding-panel fixed z-[10065] overflow-hidden rounded-lg"
+            style={{
+              top: panelPosition.top,
+              left: panelPosition.left,
+              width: panelPosition.width,
+            }}
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-[var(--tt-border)] px-4 py-3">
-              <h2 className="text-base font-semibold text-[var(--tt-text)]">
-                {drawerTitle}
+            <div className="flex shrink-0 items-center justify-between border-b border-[color:var(--tt-border)] px-4 py-2.5">
+              <h2 className="text-sm font-semibold text-[color:var(--tt-text)]">
+                {panelTitle}
               </h2>
-              <ModalCloseButton onClick={closeDrawer} />
+              <ModalCloseButton onClick={closePanel} />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,var(--safe-area-bottom))]">
+            <div className="tt-getting-started-onboarding-panel__scroll px-4 py-3 pb-[max(0.75rem,var(--safe-area-bottom))]">
               <GettingStartedChecklist
                 progress={progress}
                 userId={user.id}
@@ -249,9 +307,10 @@ export default function GettingStartedMobileEntry({
                 onChecklistRefresh={() => void refreshChecklistSignals()}
                 alwaysExpanded
                 embedded
+                variant="dropdown"
               />
               {foundingChallengeEligible ? (
-                <div className="mt-7 border-t border-white/10 pt-6">
+                <div className="mt-5 border-t border-[color:var(--tt-border)] pt-4">
                   <TraxsProForLifeCard
                     referralCode={profile?.referral_code}
                     onAwarded={refreshProfile}
@@ -259,9 +318,26 @@ export default function GettingStartedMobileEntry({
                 </div>
               ) : null}
             </div>
-          </div>
-        </div>
-      ) : null}
+          </div>,
+          document.body
+        )
+      : null
+
+  return (
+    <>
+      <TriggerRoot ref={rootRef}>{openButton}</TriggerRoot>
+      {panel}
     </>
   )
 }
+
+const TriggerRoot = forwardRef<
+  HTMLDivElement,
+  { children: ReactNode }
+>(function GettingStartedTriggerRoot({ children }, ref) {
+  return (
+    <div ref={ref} className="inline-flex">
+      {children}
+    </div>
+  )
+})

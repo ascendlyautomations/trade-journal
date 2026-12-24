@@ -174,7 +174,6 @@ describe("resolveMobileWebNavChrome", () => {
         title: "Dashboard",
         backHref: null,
         leading: null,
-        suppressCenterTitle: true,
         showBell: true,
         showCompose: false,
         showExplore: false,
@@ -206,15 +205,14 @@ describe("resolveMobileWebNavChrome", () => {
     })
   })
 
-  it("uses back chrome on secondary pages; compact toolbars use in-page bell", () => {
+  it("uses back chrome on secondary pages; bell stays in the global navbar", () => {
     assert.deepEqual(
       resolveMobileWebNavChrome("/trades", "", { tradesCompactToolbar: true }),
       {
         title: "Trades",
         backHref: "/dashboard",
         leading: "back",
-        suppressCenterTitle: true,
-        showBell: false,
+        showBell: true,
         showCompose: false,
         showExplore: false,
       }
@@ -225,8 +223,7 @@ describe("resolveMobileWebNavChrome", () => {
         title: "Calendar",
         backHref: "/dashboard",
         leading: "back",
-        suppressCenterTitle: true,
-        showBell: false,
+        showBell: true,
         showCompose: false,
         showExplore: false,
       }

@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
@@ -14,7 +21,6 @@ import {
   Banknote,
   CircleDashed,
   FileSpreadsheet,
-  Plus,
   PlusCircle,
   SquarePen,
   Trophy,
@@ -44,13 +50,14 @@ type CreateMenuEntry = {
 type CreateHubMenuProps = {
   /** Navbar text trigger vs profile primary button styling vs tab-bar controller */
   variant: "navbar" | "profile-button" | "controller"
-  /** Centered plus icon for collapsed desktop sidebar (menu behavior unchanged). */
-  compactTrigger?: boolean
   navTriggerClass?: (active: boolean) => string
   onNavigate?: () => void
   className?: string
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Desktop collapsed sidebar: menu only; trigger lives outside this component. */
+  hideTrigger?: boolean
+  containerRef?: RefObject<HTMLDivElement | null>
 }
 
 const CREATE_HUB_ICON_CLASS = "h-[18px] w-[18px] shrink-0"
@@ -106,12 +113,13 @@ function MenuOptionsList({
 
 export default function CreateHubMenu({
   variant,
-  compactTrigger = false,
   navTriggerClass,
   onNavigate,
   className,
   open: openProp,
   onOpenChange,
+  hideTrigger = false,
+  containerRef,
 }: CreateHubMenuProps) {
   const router = useRouter()
   const pathname = usePathname() || "/"
@@ -119,18 +127,20 @@ export default function CreateHubMenu({
   const [isMobile, setIsMobile] = useState(false)
   const [mounted, setMounted] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const menuBoundaryRef = containerRef ?? rootRef
   const isController = variant === "controller"
-  const open = isController ? Boolean(openProp) : uncontrolledOpen
+  const isControlled = isController || hideTrigger
+  const open = isControlled ? Boolean(openProp) : uncontrolledOpen
   const setOpen = useCallback(
     (next: boolean | ((prev: boolean) => boolean)) => {
       const resolved = typeof next === "function" ? next(open) : next
-      if (isController) {
+      if (isControlled) {
         onOpenChange?.(resolved)
         return
       }
       setUncontrolledOpen(resolved)
     },
-    [isController, onOpenChange, open]
+    [isControlled, onOpenChange, open]
   )
 
   const close = useCallback(() => setOpen(false), [setOpen])
@@ -259,7 +269,7 @@ export default function CreateHubMenu({
   useEffect(() => {
     if (!open || isMobile) return
     function onPointerDown(e: MouseEvent | TouchEvent) {
-      const root = rootRef.current
+      const root = menuBoundaryRef.current
       if (!root?.contains(e.target as Node)) close()
     }
     document.addEventListener("mousedown", onPointerDown)
@@ -268,10 +278,10 @@ export default function CreateHubMenu({
       document.removeEventListener("mousedown", onPointerDown)
       document.removeEventListener("touchstart", onPointerDown)
     }
-  }, [open, isMobile, close])
+  }, [open, isMobile, close, menuBoundaryRef])
 
   const trigger =
-    variant === "navbar" ? (
+    variant === "navbar" && !hideTrigger ? (
       <button
         type="button"
         data-tt-tour-target={
@@ -283,24 +293,13 @@ export default function CreateHubMenu({
         aria-haspopup="menu"
         aria-label="Create"
         className={
-          compactTrigger
-            ? `tt-desktop-sidebar__create-btn ${
-                menuActive ? "tt-desktop-sidebar__create-btn--active" : ""
-              }`
-            : navTriggerClass?.(menuActive) ??
-              `shrink-0 rounded px-2 py-1 transition ${
-                menuActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
-              }`
+          navTriggerClass?.(menuActive) ??
+          `shrink-0 rounded px-2 py-1 transition ${
+            menuActive ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE
+          }`
         }
       >
-        {compactTrigger ? (
-          <>
-            <Plus className="h-[22px] w-[22px]" strokeWidth={2.25} aria-hidden />
-            <span className="sr-only">Create</span>
-          </>
-        ) : (
-          "+ Create"
-        )}
+        + Create
       </button>
     ) : null
 
@@ -359,21 +358,36 @@ export default function CreateHubMenu({
     return <>{sheet}</>
   }
 
-  return (
-    <div ref={rootRef} className={`relative shrink-0 ${className ?? ""}`}>
-      {trigger}
-      {open && !isMobile ? (
-        <div
-          role="menu"
-          aria-label="Create"
-          className={`${NAV_DROPDOWN_PANEL} left-0 w-64 overflow-hidden rounded-xl`}
-        >
-          <div className="border-b border-border px-3 py-2">
-            <p className={NAV_SECTION_LABEL}>Create</p>
-          </div>
-          <MenuOptionsList items={menuItems} onItemAction={handleItemAction} />
+  const dropdown =
+    open && !isMobile ? (
+      <div
+        role="menu"
+        aria-label="Create"
+        className={`${NAV_DROPDOWN_PANEL} left-0 w-64 overflow-hidden rounded-xl`}
+      >
+        <div className="border-b border-border px-3 py-2">
+          <p className={NAV_SECTION_LABEL}>Create</p>
         </div>
-      ) : null}
+        <MenuOptionsList items={menuItems} onItemAction={handleItemAction} />
+      </div>
+    ) : null
+
+  if (hideTrigger) {
+    return (
+      <>
+        {dropdown}
+        {sheet}
+      </>
+    )
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      className={`relative shrink-0${className ? ` ${className}` : ""}`}
+    >
+      {trigger}
+      {dropdown}
       {sheet}
     </div>
   )

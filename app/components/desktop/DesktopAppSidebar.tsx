@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
 import { usePathname } from "next/navigation"
-import { ChevronRight, PanelLeft, Settings, User } from "lucide-react"
+import { ChevronRight, PanelLeft, Plus, Settings, User } from "lucide-react"
 import {
   DESKTOP_APP_NAV_SECTIONS,
   isDesktopNavItemActive,
@@ -62,7 +62,9 @@ function NavLink({
         : {})}
       data-active={active ? "true" : "false"}
       className={`tt-desktop-sidebar__link relative${
-        collapsed ? " tt-desktop-sidebar__link--collapsed" : ""
+        collapsed
+          ? " tt-desktop-sidebar__link--collapsed tt-desktop-sidebar__collapsed-tile"
+          : ""
       }`}
       title={collapsed ? label : undefined}
       aria-label={label}
@@ -101,6 +103,8 @@ function NavLink({
 
 export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) {
   const pathname = usePathname() ?? ""
+  const collapsedCreateRef = useRef<HTMLDivElement>(null)
+  const [collapsedCreateOpen, setCollapsedCreateOpen] = useState(false)
   const { user, profile } = useUserProfile()
   const { showProLocks } = useProGate(profile)
   const profileHref = profile
@@ -133,6 +137,10 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
   }, [user?.id, user?.email])
 
   useEffect(() => {
+    if (!collapsed) setCollapsedCreateOpen(false)
+  }, [collapsed])
+
+  useEffect(() => {
     function onPrepare(event: Event) {
       const detail = (event as CustomEvent<ContextualTourSidebarPrepareDetail>)
         .detail
@@ -148,83 +156,103 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
 
   return (
     <aside
-      className="tt-desktop-sidebar fixed inset-y-0 left-0 z-[9000] flex w-[var(--tt-sidebar-width)] flex-col"
+      className={`tt-desktop-sidebar fixed inset-y-0 left-0 z-[9000] flex w-[var(--tt-sidebar-width)] flex-col${
+        collapsed ? " tt-desktop-sidebar--collapsed" : ""
+      }`}
       aria-label="Primary"
     >
       <div
-        className={`flex h-[var(--tt-app-topbar-height)] shrink-0 items-center border-b border-[var(--tt-border)] ${
-          collapsed ? "justify-center px-0" : "gap-2 px-2.5"
+        className={`tt-desktop-sidebar__header flex h-[var(--tt-app-topbar-height)] shrink-0 items-center border-b border-[var(--tt-border)] ${
+          collapsed ? "justify-center gap-0.5 px-1" : "gap-1 px-2.5"
         }`}
       >
-        {collapsed ? (
-          <div className="flex w-full flex-col items-center gap-1 py-0.5">
-            <IntentPrefetchLink
-              href="/"
-              className="tt-desktop-sidebar__brand-mark flex items-center justify-center rounded-md p-1"
-              title="TradeTraxs homepage"
-              aria-label="TradeTraxs homepage"
-            >
-              <Image
-                src="/App_Logo.png"
-                alt=""
-                width={28}
-                height={28}
-                className="h-7 w-7 shrink-0 object-contain"
-                priority
-              />
-            </IntentPrefetchLink>
-            <button
-              type="button"
-              className="tt-desktop-icon-btn tt-desktop-sidebar__collapse-toggle"
-              aria-label="Expand sidebar"
-              onClick={() => onSetCollapsed(false)}
-            >
-              <ChevronRight className="h-[18px] w-[18px]" aria-hidden />
-            </button>
-          </div>
-        ) : (
-          <>
-            <IntentPrefetchLink
-              href="/"
-              className={`tt-desktop-sidebar__brand flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1 py-0.5`}
-              title="TradeTraxs homepage"
-              aria-label="TradeTraxs homepage"
-            >
-              <Image
-                src="/App_Logo.png"
-                alt=""
-                width={30}
-                height={30}
-                className="h-[30px] w-[30px] shrink-0 object-contain"
-                priority
-              />
-              <span className="truncate text-sm font-semibold text-[var(--tt-text)]">
-                TradeTraxs
-              </span>
-            </IntentPrefetchLink>
-            <button
-              type="button"
-              className="tt-desktop-icon-btn shrink-0"
-              aria-label="Collapse sidebar"
-              onClick={() => onSetCollapsed(true)}
-            >
-              <PanelLeft className="h-4 w-4" aria-hidden />
-            </button>
-          </>
-        )}
+        <IntentPrefetchLink
+          href="/"
+          className={`flex items-center rounded-md transition-colors ${
+            collapsed
+              ? "tt-desktop-sidebar__brand-mark shrink-0 justify-center p-0.5"
+              : "tt-desktop-sidebar__brand min-w-0 flex-1 gap-2.5 px-1"
+          }`}
+          title="TradeTraxs homepage"
+          aria-label="TradeTraxs homepage"
+        >
+          <Image
+            src="/App_Logo.png"
+            alt=""
+            width={collapsed ? 24 : 30}
+            height={collapsed ? 24 : 30}
+            className={`shrink-0 object-contain ${
+              collapsed ? "h-6 w-6" : "h-[30px] w-[30px]"
+            }`}
+            priority
+          />
+          {!collapsed ? (
+            <span className="truncate text-sm font-semibold text-[var(--tt-text)]">
+              TradeTraxs
+            </span>
+          ) : null}
+        </IntentPrefetchLink>
+        <button
+          type="button"
+          className={`tt-desktop-icon-btn shrink-0 ${
+            collapsed
+              ? "tt-desktop-sidebar__collapse-toggle tt-desktop-sidebar__collapse-toggle--compact"
+              : "tt-desktop-sidebar__collapse-toggle"
+          }`}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={() => onSetCollapsed(!collapsed)}
+        >
+          {collapsed ? (
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          ) : (
+            <PanelLeft className="h-4 w-4" aria-hidden />
+          )}
+        </button>
       </div>
 
       <div
-        className={`pb-1 pt-1.5 ${collapsed ? "flex justify-center px-0" : "px-2"}`}
+        className={`pb-1 pt-1.5 ${
+          collapsed ? "tt-desktop-sidebar__collapsed-pad" : "px-2"
+        }`}
       >
-        <CreateHubMenu
-          variant="navbar"
-          compactTrigger={collapsed}
-          navTriggerClass={() => "tt-v2-btn-primary w-full"}
-        />
+        {collapsed ? (
+          <div className="tt-desktop-sidebar__collapsed-slot">
+            <div ref={collapsedCreateRef} className="relative">
+              <button
+                type="button"
+                className="tt-desktop-sidebar__create-accent tt-desktop-sidebar__create-compact tt-desktop-sidebar__collapsed-tile"
+                data-tt-tour-target="desktopNavCreate"
+                data-tt-tour-prefer="compact"
+                aria-expanded={collapsedCreateOpen}
+                aria-haspopup="menu"
+                aria-label="Create"
+                onClick={() => setCollapsedCreateOpen((open) => !open)}
+              >
+                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+              </button>
+              <CreateHubMenu
+                variant="navbar"
+                hideTrigger
+                open={collapsedCreateOpen}
+                onOpenChange={setCollapsedCreateOpen}
+                containerRef={collapsedCreateRef}
+              />
+            </div>
+          </div>
+        ) : (
+          <CreateHubMenu
+            variant="navbar"
+            className="w-full"
+            navTriggerClass={() => "tt-desktop-sidebar__create-accent w-full"}
+          />
+        )}
       </div>
 
-      <nav className="tt-desktop-sidebar__nav-scroll mt-1 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-2 pb-2">
+      <nav
+        className={`tt-desktop-sidebar__nav-scroll mt-1 min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-2 ${
+          collapsed ? "tt-desktop-sidebar__collapsed-pad" : "px-2"
+        }`}
+      >
         {DESKTOP_APP_NAV_SECTIONS.map((section) => {
           const items = section.items.filter((item) => {
             if (item.adminOnly && !isAdmin) return false
@@ -239,7 +267,7 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
                 </div>
               ) : (
                 <div
-                  className="tt-desktop-sidebar__section-rule my-2 border-t border-[var(--tt-border)]"
+                  className="tt-desktop-sidebar__section-rule tt-desktop-sidebar__collapsed-slot my-2"
                   role="presentation"
                 />
               )}
@@ -254,7 +282,14 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
                       ? unreadMessagesCount
                       : undefined
                   return (
-                    <li key={item.id}>
+                    <li
+                      key={item.id}
+                      className={
+                        collapsed
+                          ? "tt-desktop-sidebar__collapsed-slot"
+                          : undefined
+                      }
+                    >
                       <NavLink
                         item={item}
                         active={active}
@@ -280,7 +315,9 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
         <IntentPrefetchLink
           href={profileHref}
           className={`tt-desktop-sidebar__link${
-            collapsed ? " tt-desktop-sidebar__link--collapsed" : ""
+            collapsed
+              ? " tt-desktop-sidebar__link--collapsed tt-desktop-sidebar__collapsed-tile"
+              : ""
           }`}
           data-tt-tour-target="desktopNavProfile"
           data-tt-tour-prefer="compact"
@@ -317,7 +354,9 @@ export default function DesktopAppSidebar({ collapsed, onSetCollapsed }: Props) 
         <IntentPrefetchLink
           href="/settings"
           className={`tt-desktop-sidebar__link${
-            collapsed ? " tt-desktop-sidebar__link--collapsed" : ""
+            collapsed
+              ? " tt-desktop-sidebar__link--collapsed tt-desktop-sidebar__collapsed-tile"
+              : ""
           }`}
           data-tt-tour-target="desktopNavSettings"
           data-tt-tour-prefer="compact"

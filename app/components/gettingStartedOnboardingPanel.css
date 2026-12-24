@@ -1,0 +1,13 @@
+/* Portaled onboarding checklist panel (navbar dropdown). */
+
+.tt-getting-started-onboarding-panel {
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface);
+  box-shadow: var(--tt-shadow-elevated, 0 10px 40px rgb(0 0 0 / 0.18));
+}
+
+.tt-getting-started-onboarding-panel__scroll {
+  max-height: min(70vh, calc(100dvh - var(--tt-getting-started-panel-top, 4rem) - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

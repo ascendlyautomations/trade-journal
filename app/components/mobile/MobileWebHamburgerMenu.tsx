@@ -122,8 +122,6 @@ type MobileWebHamburgerMenuProps = {
   isActive: (path: string) => boolean
   isGroupActive: (paths: string[]) => boolean
   isAdmin: boolean
-  onOpenReview: () => void
-  onOpenBugReport: () => void
   onSignOut: () => void
 }
 
@@ -139,8 +137,6 @@ export default function MobileWebHamburgerMenu({
   isActive,
   isGroupActive,
   isAdmin,
-  onOpenReview,
-  onOpenBugReport,
   onSignOut,
 }: MobileWebHamburgerMenuProps) {
   const createActive = openSection === MOBILE_WEB_HAMBURGER_CREATE_SECTION_ID
@@ -148,6 +144,11 @@ export default function MobileWebHamburgerMenu({
   const createChildActive = CREATE_ENTRIES.some((entry) => isActive(entry.href))
   const supportChildActive = isGroupActive([
     "/help",
+    "/support",
+    "/feedback",
+    "/report-bug",
+    "/leave-review",
+    "/whats-new",
     "/privacy",
     "/terms",
     "/feature-requests",
@@ -239,20 +240,20 @@ export default function MobileWebHamburgerMenu({
         >
           Help Center
         </IntentPrefetchLink>
-        <button
-          type="button"
-          className={rowClass(false)}
-          onClick={onOpenReview}
+        <IntentPrefetchLink
+          href="/leave-review"
+          className={rowClass(isActive("/leave-review"))}
+          onClick={onNavigate}
         >
           Leave a Review
-        </button>
-        <button
-          type="button"
-          className={rowClass(false)}
-          onClick={onOpenBugReport}
+        </IntentPrefetchLink>
+        <IntentPrefetchLink
+          href="/report-bug"
+          className={rowClass(isActive("/report-bug"))}
+          onClick={onNavigate}
         >
           Report Bug
-        </button>
+        </IntentPrefetchLink>
         <IntentPrefetchLink
           href="/feature-requests"
           className={rowClass(isActive("/feature-requests"))}

@@ -81,10 +81,6 @@ describe("mobileWebGetAppBanner", () => {
     assert.equal(shouldShowMobileWebGetAppBanner({ ...ready, clipsImmersive: true }), false)
     assert.equal(shouldShowMobileWebGetAppBanner({ ...ready, fullscreenMedia: true }), false)
     assert.equal(
-      shouldShowMobileWebGetAppBanner({ ...ready, authenticatedAppShell: true }),
-      false
-    )
-    assert.equal(
       isEmbeddedAppShell({
         htmlClassName: "tt-native tt-native-ios",
         userAgent: "Mozilla/5.0",

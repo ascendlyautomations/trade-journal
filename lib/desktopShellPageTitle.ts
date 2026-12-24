@@ -1,3 +1,5 @@
+import { pathMatchesPrefix } from "@/lib/pathPrefixMatch"
+
 const TITLES: { prefix: string; title: string }[] = [
   { prefix: "/dashboard", title: "Dashboard" },
   { prefix: "/create/post", title: "Create Post" },
@@ -36,12 +38,19 @@ const TITLES: { prefix: string; title: string }[] = [
   { prefix: "/affiliate/dashboard", title: "Affiliate Dashboard" },
   { prefix: "/payouts", title: "Payouts" },
   { prefix: "/admin", title: "Admin" },
+  { prefix: "/help", title: "Help Center" },
+  { prefix: "/support", title: "Contact Support" },
+  { prefix: "/feedback", title: "Feedback" },
+  { prefix: "/report-bug", title: "Report a Bug" },
+  { prefix: "/leave-review", title: "Leave a Review" },
+  { prefix: "/whats-new", title: "What's New" },
+  { prefix: "/feature-requests", title: "Feature Requests" },
 ]
 
 export function resolveDesktopShellPageTitle(pathname: string): string | null {
   const path = pathname.split("?")[0] ?? pathname
   for (const row of TITLES) {
-    if (path === row.prefix || path.startsWith(row.prefix)) {
+    if (pathMatchesPrefix(path, row.prefix)) {
       return row.title
     }
   }

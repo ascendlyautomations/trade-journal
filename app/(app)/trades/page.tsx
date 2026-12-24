@@ -848,6 +848,7 @@ export default function TradesPage() {
           advancedFilters={advancedFilters}
           onAdvancedFiltersChange={setAdvancedFilters}
           searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
           onAccountPickerOpen={requestCopyGroups}
         />
 

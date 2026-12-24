@@ -30,8 +30,6 @@ import { profilePath } from "../../lib/profileRoutes"
 import { prefetchCriticalAppRoutes } from "../../lib/routePrefetch"
 import { scheduleDeferredWork } from "../../lib/scheduleDeferredWork"
 import { ProfileAvatarImg } from "./SafeProfileAvatar"
-import UserReviewModal from "./beta/UserReviewModal"
-import BugReportModal from "./BugReportModal"
 import GettingStartedMobileEntry from "./GettingStartedMobileEntry"
 import { isDemoUserId } from "@/lib/demo/constants"
 import { isAuthenticatedAppUser } from "@/lib/marketingAccess"
@@ -64,11 +62,11 @@ import CreateHubMenu from "@/app/components/create/CreateHubMenu"
 import MobileWebHamburgerMenu, {
   MobileWebHamburgerHeader,
 } from "@/app/components/mobile/MobileWebHamburgerMenu"
+import MobileWebHamburgerOverlay from "@/app/components/mobile/MobileWebHamburgerOverlay"
 import MobileWebShellNavActions from "@/app/components/mobile/MobileWebShellNavActions"
 import { resolveMobileWebHamburgerSection } from "@/lib/mobileWebHamburger"
 import { resolveAffiliateMenuItem } from "@/lib/affiliateMenuItem"
 import { buildMobileWebNavSections } from "@/lib/mobileWebNavConfig"
-import { isMobileWebCompactToolbarRoute } from "@/lib/mobileWebCompactToolbar"
 import { publishMobileWebHamburgerOpen } from "@/lib/mobileWebHamburgerOpen"
 import {
   MOBILE_WEB_TOGGLE_HAMBURGER_EVENT,
@@ -144,8 +142,6 @@ export default function Navbar() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null)
   const [moreSubmenu, setMoreSubmenu] = useState<string | null>(null)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
-  const [reviewModalOpen, setReviewModalOpen] = useState(false)
-  const [bugReportModalOpen, setBugReportModalOpen] = useState(false)
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0)
   const { count: unreadCount, refresh: refreshSocialUnread } =
     useSocialNotificationUnreadCount(user?.id)
@@ -256,9 +252,7 @@ export default function Navbar() {
   const forceNavbarVisible =
     mobileMenuOpen ||
     Boolean(activeMenu) ||
-    accountMenuOpen ||
-    reviewModalOpen ||
-    bugReportModalOpen
+    accountMenuOpen
 
   const mobileNavbarHidden = useMobileAutoHideNavbar({
     forceVisible: forceNavbarVisible || !isNativeIos(),
@@ -291,9 +285,7 @@ export default function Navbar() {
       : null
   const hidePhoneWebNavbar =
     !isNativeIos() &&
-    (isMobileWebMessageThreadPath(pathname) ||
-      phoneClipsImmersive ||
-      isMobileWebCompactToolbarRoute(pathname, Boolean(user) || demoActive))
+    (isMobileWebMessageThreadPath(pathname) || phoneClipsImmersive)
   const showPhoneWebShellNav =
     !isNativeIos() && showMobileNav && !hidePhoneWebNavbar
   const showPhoneWebShellBell =
@@ -1486,7 +1478,7 @@ export default function Navbar() {
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false)
-                          setReviewModalOpen(true)
+                          router.push("/leave-review")
                         }}
                         className={NAV_MENU_ROW}
                       >
@@ -1749,26 +1741,20 @@ export default function Navbar() {
               <p className="px-3 pb-0.5 pt-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 Support
               </p>
-              <button
-                type="button"
-                className={`rounded-lg px-3 py-1.5 text-left transition ${NAV_ITEM_INACTIVE}`}
-                onClick={() => {
-                  closeMobile()
-                  setReviewModalOpen(true)
-                }}
+              <IntentPrefetchLink
+                href="/leave-review"
+                className={`rounded-lg px-3 py-1.5 transition ${isActive("/leave-review") ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE}`}
+                onClick={closeMobile}
               >
                 Leave a Review
-              </button>
-              <button
-                type="button"
-                className={`rounded-lg px-3 py-1.5 text-left transition ${NAV_ITEM_INACTIVE}`}
-                onClick={() => {
-                  closeMobile()
-                  setBugReportModalOpen(true)
-                }}
+              </IntentPrefetchLink>
+              <IntentPrefetchLink
+                href="/report-bug"
+                className={`rounded-lg px-3 py-1.5 transition ${isActive("/report-bug") ? NAV_ITEM_ACTIVE : NAV_ITEM_INACTIVE}`}
+                onClick={closeMobile}
               >
                 Report Bug
-              </button>
+              </IntentPrefetchLink>
               <IntentPrefetchLink
                 href="/feature-requests"
                 className={`rounded-lg px-3 py-1.5 transition ${
@@ -1832,69 +1818,36 @@ export default function Navbar() {
         </div>
       ) : null}
 
-      <UserReviewModal
-        open={reviewModalOpen}
-        userId={user?.id ?? null}
-        onClose={() => setReviewModalOpen(false)}
-      />
-      <BugReportModal
-        open={bugReportModalOpen}
-        onClose={() => setBugReportModalOpen(false)}
-      />
     </div>
   )
 
   const phoneWebHamburgerPortal =
     mobileMenuOpen && !isNativeIos() && mounted ? (
-      <>
-        <button
-          type="button"
-          className="tt-mobile-web-hamburger-backdrop fixed inset-0 z-[9997] bg-black/45 lg:hidden"
-          aria-label="Close menu"
-          onClick={closeMobile}
-        />
-        <div
-          className="tt-mobile-web-hamburger-panel fixed inset-x-0 z-[9998] overflow-y-auto overscroll-y-contain border-t border-chrome-border bg-chrome text-chrome-foreground lg:hidden"
-          style={{
-            top: "var(--app-header-offset)",
-            bottom: "var(--app-tab-bar-offset)",
-          }}
-        >
-          <div className="px-3 py-2 text-sm">
-            <MobileWebHamburgerMenu
-              header={
-                <MobileWebHamburgerHeader
-                  showReturnToApp={showReturnToApp}
-                  onReturnToApp={handleReturnToApp}
-                  gettingStarted={
-                    user ? <GettingStartedMobileEntry placement="menu" /> : null
-                  }
-                />
+      <MobileWebHamburgerOverlay open onClose={closeMobile}>
+        <MobileWebHamburgerMenu
+          header={
+            <MobileWebHamburgerHeader
+              showReturnToApp={showReturnToApp}
+              onReturnToApp={handleReturnToApp}
+              gettingStarted={
+                user ? <GettingStartedMobileEntry placement="menu" /> : null
               }
-              navSections={mobileWebNavSections}
-              openSection={openSection}
-              onToggleSection={toggleSection}
-              onNavigate={() => {
-                queueMicrotask(() => dismissMobileMenu({ navigating: true }))
-              }}
-              isActive={isActive}
-              isGroupActive={isGroupActive}
-              isAdmin={isAdmin}
-              onOpenReview={() => {
-                closeMobile()
-                setReviewModalOpen(true)
-              }}
-              onOpenBugReport={() => {
-                closeMobile()
-                setBugReportModalOpen(true)
-              }}
-              onSignOut={() => {
-                void handleSignOut()
-              }}
             />
-          </div>
-        </div>
-      </>
+          }
+          navSections={mobileWebNavSections}
+          openSection={openSection}
+          onToggleSection={toggleSection}
+          onNavigate={() => {
+            queueMicrotask(() => dismissMobileMenu({ navigating: true }))
+          }}
+          isActive={isActive}
+          isGroupActive={isGroupActive}
+          isAdmin={isAdmin}
+          onSignOut={() => {
+            void handleSignOut()
+          }}
+        />
+      </MobileWebHamburgerOverlay>
     ) : null
 
   if (!mounted) return null

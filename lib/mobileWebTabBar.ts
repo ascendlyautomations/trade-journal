@@ -79,18 +79,11 @@ export function resolveMobileWebNavChrome(
   }
   const secondary = resolveMobileWebPageHeader(pathname, search)
   if (secondary) {
-    const tradesCompact =
-      options.tradesCompactToolbar === true && pathname === "/trades"
-    const calendarCompact =
-      options.calendarCompactToolbar === true && pathname === "/calendar"
     return {
       title: secondary.title,
       backHref: secondary.backHref,
       leading: "back",
-      ...(tradesCompact || calendarCompact
-        ? { suppressCenterTitle: true as const }
-        : {}),
-      showBell: !(tradesCompact || calendarCompact),
+      showBell: true,
       showCompose: false,
       showExplore: false,
     }
@@ -101,7 +94,6 @@ export function resolveMobileWebNavChrome(
       title: "Dashboard",
       backHref: null,
       leading: compact ? null : "calendar",
-      ...(compact ? { suppressCenterTitle: true as const } : {}),
       showBell: true,
       showCompose: false,
       showExplore: false,
@@ -264,6 +256,11 @@ export const MOBILE_WEB_PAGE_HEADERS: Record<
     backHref: "/dashboard",
   },
   "/help": { title: "Help Center", backHref: "/dashboard" },
+  "/support": { title: "Contact Support", backHref: "/help" },
+  "/feedback": { title: "Feedback", backHref: "/help" },
+  "/report-bug": { title: "Report a Bug", backHref: "/help" },
+  "/leave-review": { title: "Leave a Review", backHref: "/help" },
+  "/whats-new": { title: "What's New", backHref: "/help" },
   "/suggestions": { title: "Suggestions", backHref: "/dashboard" },
   "/import": { title: "Import CSV", backHref: "/trades" },
   "/scorecard": { title: "Scorecard & Rules", backHref: "/dashboard" },

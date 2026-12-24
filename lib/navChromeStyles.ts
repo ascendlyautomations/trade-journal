@@ -67,6 +67,16 @@ export const NAV_MENU_ROW_DESTRUCTIVE =
 
 export const NAV_DIVIDER = "mx-2 border-t border-border"
 
+/** Compact palette swatches in the account appearance submenu. */
+export const NAV_ACCOUNT_APPEARANCE_SWATCHES =
+  "mt-1 flex gap-0.5"
+
+export const NAV_ACCOUNT_APPEARANCE_SWATCH =
+  "h-2.5 w-2.5 shrink-0 rounded-sm border border-black/15"
+
+export const NAV_ACCOUNT_APPEARANCE_CHECK_SLOT =
+  "flex h-4 w-4 shrink-0 items-center justify-center text-foreground"
+
 export const NAV_SECTION_LABEL =
   "text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
 

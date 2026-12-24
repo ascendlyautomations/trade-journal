@@ -7,9 +7,6 @@ import { MOBILE_WEB_DASHBOARD_TOOLBAR_ACTION_CLASS } from "@/lib/mobileWebDashbo
 import { NATIVE_IOS_PAGE_HEADER_ACTION_CLASS } from "@/app/components/platform/PlatformPageHeader"
 import type { CopyTradingGroup } from "@/lib/copyTradingGroups"
 import { hapticLight } from "@/lib/nativeHaptics"
-import { useUserProfile } from "@/lib/useUserProfile"
-import { useSocialNotificationUnreadCount } from "@/lib/useSocialNotificationUnreadCount"
-
 type MobileWebTradesActionBarProps = {
   accounts: Array<{ value: string; label: string; accountType?: string | null }>
   accountFilter: string
@@ -32,17 +29,12 @@ export default function MobileWebTradesActionBar({
   activeFilterCount = 0,
 }: MobileWebTradesActionBarProps) {
   const { isNativeIos } = usePlatformPresentation()
-  const { user } = useUserProfile()
-  const { count: shellNavUnreadCount } = useSocialNotificationUnreadCount(user?.id)
   const filterClass = isNativeIos
     ? NATIVE_IOS_PAGE_HEADER_ACTION_CLASS
     : MOBILE_WEB_DASHBOARD_TOOLBAR_ACTION_CLASS
 
   return (
     <PlatformPageHeader
-      shellNavActions={!isNativeIos}
-      shellNavBell={!isNativeIos}
-      shellNavUnreadCount={shellNavUnreadCount}
       leftContent={
         <div className="min-w-0 w-full max-w-[min(100%,19rem)]">
           <TradeAccountPicker
@@ -55,6 +47,7 @@ export default function MobileWebTradesActionBar({
             filterPlaceholder="All Accounts"
             showExternalCreateButton={false}
             onPickerOpen={onAccountPickerOpen}
+            filterLayout="v2"
             triggerClassName="inline-flex min-h-9 w-full max-w-full items-center justify-between rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 text-[14px] font-medium text-[color:var(--tt-text)]"
           />
         </div>
