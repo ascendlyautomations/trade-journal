@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, type LucideIcon } from "lucide-react"
 import {
   SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_LIST_ROW,
@@ -14,6 +14,7 @@ const LIST_BUTTON = "tt-settings-v2-list-button"
 type Props = {
   title: string
   description: string
+  icon?: LucideIcon
   href?: string
   newTab?: boolean
   onAction?: () => void
@@ -23,6 +24,7 @@ type Props = {
 export default function SettingsSupportActionRow({
   title,
   description,
+  icon: Icon,
   href,
   newTab,
   onAction,
@@ -30,6 +32,13 @@ export default function SettingsSupportActionRow({
 }: Props) {
   const content = (
     <>
+      {Icon ? (
+        <Icon
+          className={`h-[1.125rem] w-[1.125rem] shrink-0 ${SETTINGS_V2_BODY_MUTED}`}
+          strokeWidth={1.75}
+          aria-hidden
+        />
+      ) : null}
       <div className="min-w-0 flex-1">
         <p className={SETTINGS_V2_LIST_ROW_TITLE}>{title}</p>
         <p className={SETTINGS_V2_LIST_ROW_SUB}>{description}</p>

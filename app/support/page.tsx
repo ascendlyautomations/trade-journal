@@ -11,23 +11,23 @@ import { validateImageUpload } from "@/lib/uploadValidation"
 import { notifyAdminSubmission } from "@/lib/notifyAdminSubmission"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
 import { USER_FACING_ERROR_MESSAGES } from "@/lib/userFacingError"
+import SubmissionHistorySection from "@/app/components/support/SubmissionHistorySection"
+import SupportSubmissionShell from "@/app/components/support/SupportSubmissionShell"
 import {
   submissionFileBrowse,
   submissionFilePicker,
   submissionFormCard,
-  submissionHistoryCard,
+  submissionFormIntro,
   submissionHistoryItem,
   submissionHistoryList,
   submissionInput,
   submissionLabel,
-  submissionPageContainer,
-  submissionPageShell,
+  submissionMessageError,
+  submissionMessageSuccess,
   submissionSelect,
   submissionStatusPill,
   submissionSubmitButton,
-  submissionSubtitle,
   submissionTextarea,
-  submissionTitle,
 } from "@/lib/submissionFormStyles"
 import { useUserProfile } from "@/lib/useUserProfile"
 
@@ -174,12 +174,9 @@ export default function SupportPage() {
   }
 
   return (
-    <>
-      <div className={`tt-phase4-dark ${submissionPageShell}`}>
-        <div className={submissionPageContainer}>
+    <SupportSubmissionShell>
           <form onSubmit={handleSubmit} className={submissionFormCard}>
-            <h1 className={submissionTitle}>Need Help?</h1>
-            <p className={submissionSubtitle}>
+            <p className={submissionFormIntro}>
               Submit a support request and we&apos;ll review it as soon as possible.
             </p>
 
@@ -208,7 +205,7 @@ export default function SupportPage() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Describe what happened and what you need."
-              rows={6}
+              rows={5}
               className={submissionTextarea}
             />
 
@@ -240,8 +237,8 @@ export default function SupportPage() {
               />
             </label>
 
-            {error ? <p className="mb-3 text-sm text-red-300">{error}</p> : null}
-            {success ? <p className="mb-3 text-sm text-emerald-300">{success}</p> : null}
+            {error ? <p className={submissionMessageError}>{error}</p> : null}
+            {success ? <p className={submissionMessageSuccess}>{success}</p> : null}
 
             <button
               type="submit"
@@ -252,21 +249,24 @@ export default function SupportPage() {
             </button>
           </form>
 
-          <section className={submissionHistoryCard}>
-            <h2 className="text-lg font-semibold text-white">Your recent requests</h2>
-            <p className="mt-1 text-sm text-gray-400">
-              Subject, status, and date for tickets you opened.
-            </p>
+          <SubmissionHistorySection
+            title="Your recent requests"
+            subtitle="Subject, status, and date for tickets you opened."
+          >
             {historyLoading ? (
-              <p className="mt-4 text-sm text-gray-400">Loading...</p>
+              <p className="mt-4 text-sm text-[color:var(--tt-text-muted)]">Loading…</p>
             ) : !history.length ? (
-              <p className="mt-4 text-sm text-gray-400">No support requests yet.</p>
+              <p className="mt-4 text-sm text-[color:var(--tt-text-muted)]">
+                No support requests yet.
+              </p>
             ) : (
               <ul className={submissionHistoryList}>
                 {history.map((row) => (
                   <li key={row.id} className={submissionHistoryItem}>
-                    <span className="font-medium text-gray-100">{row.subject}</span>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                    <span className="font-medium text-[color:var(--tt-text)]">
+                      {row.subject}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[color:var(--tt-text-muted)]">
                       <span className={submissionStatusPill}>
                         {row.status || "open"}
                       </span>
@@ -278,9 +278,7 @@ export default function SupportPage() {
                 ))}
               </ul>
             )}
-          </section>
-        </div>
-      </div>
-    </>
+          </SubmissionHistorySection>
+    </SupportSubmissionShell>
   )
 }

@@ -1,5 +1,15 @@
 /** Settings Support & Legal destination inventory (presentation only). */
 
+import type { LucideIcon } from "lucide-react"
+import {
+  Bug,
+  CircleHelp,
+  Headset,
+  MessageSquare,
+  Sparkles,
+  Star,
+} from "lucide-react"
+
 export type SettingsSupportActionId =
   | "help-center"
   | "contact-support"
@@ -7,82 +17,59 @@ export type SettingsSupportActionId =
   | "bug-report"
   | "whats-new"
   | "leave-review"
-  | "withdrawals"
-  | "prop-firm-expenses"
 
-export type SettingsSupportDestination =
-  | {
-      id: SettingsSupportActionId
-      title: string
-      description: string
-      kind: "link"
-      href: string
-      newTab?: boolean
-    }
-  | {
-      id: SettingsSupportActionId
-      title: string
-      description: string
-      kind: "action"
-      action: "bug-report" | "review"
-    }
+export type SettingsSupportDestination = {
+  id: SettingsSupportActionId
+  title: string
+  description: string
+  href: string
+  newTab?: boolean
+  icon: LucideIcon
+}
 
 export const SETTINGS_SUPPORT_DESTINATIONS: SettingsSupportDestination[] = [
   {
     id: "help-center",
     title: "Help center",
     description: "Browse help topics and common questions.",
-    kind: "link",
     href: "/help",
+    icon: CircleHelp,
   },
   {
     id: "contact-support",
     title: "Contact support",
     description: "Reach the support team about account or product issues.",
-    kind: "link",
     href: "/support",
+    icon: Headset,
   },
   {
     id: "feedback",
     title: "Product feedback",
     description: "Share what works well and what we should improve.",
-    kind: "link",
     href: "/feedback",
+    icon: MessageSquare,
   },
   {
     id: "bug-report",
     title: "Report a bug",
-    description: "Send a bug report with optional screenshot (no passwords or broker credentials).",
-    kind: "action",
-    action: "bug-report",
+    description:
+      "Send a bug report with optional screenshot (no passwords or broker credentials).",
+    href: "/report-bug",
+    icon: Bug,
   },
   {
     id: "whats-new",
     title: "What's new",
     description: "See recent product updates and release notes.",
-    kind: "link",
     href: "/whats-new",
+    icon: Sparkles,
   },
   {
     id: "leave-review",
     title: "Leave a review",
     description: "Rate TradeTraxs when you have a moment.",
-    kind: "action",
-    action: "review",
-  },
-  {
-    id: "withdrawals",
-    title: "Withdrawal history",
-    description: "Journal payouts and withdrawal ledger (not affiliate payouts).",
-    kind: "link",
-    href: "/withdrawals",
-  },
-  {
-    id: "prop-firm-expenses",
-    title: "Expense tracker",
-    description: "Prop firm fees, business costs, and trading tools.",
-    kind: "link",
-    href: "/prop-firm-expenses",
+    href: "/leave-review",
+    icon: Star,
   },
 ]
 

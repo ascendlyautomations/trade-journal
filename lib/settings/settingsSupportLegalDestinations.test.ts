@@ -6,17 +6,16 @@ import {
 } from "./settingsSupportLegalDestinations.ts"
 
 describe("settings support destinations", () => {
-  it("includes contact support and bug report action", () => {
+  it("includes contact support and bug report page links", () => {
     const ids = SETTINGS_SUPPORT_DESTINATIONS.map((row) => row.id)
     assert.ok(ids.includes("contact-support"))
     assert.ok(ids.includes("bug-report"))
+    assert.ok(!ids.includes("withdrawals"))
+    assert.ok(!ids.includes("prop-firm-expenses"))
     const bug = SETTINGS_SUPPORT_DESTINATIONS.find((row) => row.id === "bug-report")
-    assert.equal(bug && bug.kind === "action" ? bug.action : null, "bug-report")
-  })
-
-  it("withdrawals route is journal ledger not affiliate payouts", () => {
-    const withdrawals = SETTINGS_SUPPORT_DESTINATIONS.find((row) => row.id === "withdrawals")
-    assert.equal(withdrawals && withdrawals.kind === "link" ? withdrawals.href : null, "/withdrawals")
+    assert.equal(bug?.href, "/report-bug")
+    const review = SETTINGS_SUPPORT_DESTINATIONS.find((row) => row.id === "leave-review")
+    assert.equal(review?.href, "/leave-review")
   })
 })
 
