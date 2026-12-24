@@ -16,11 +16,16 @@ import {
   readWebAppearancePreferences,
   writeWebAppearancePreferencesLocal,
 } from "./webAppearance/preferences.ts"
-import { parseWebAppearanceMode, parseWebAppearancePreferences } from "./webAppearance/validate.ts"
-import type { WebAppearanceMode } from "./webAppearance/types.ts"
+import {
+  parseWebAppearanceMode,
+  parseWebAppearancePreferences,
+  WEB_APPEARANCE_LEGACY_PRESET_ALIASES,
+} from "./webAppearance/validate.ts"
+import { PRESET_CUSTOM_PALETTES } from "./webAppearance/customPalette.ts"
+import { WEB_APPEARANCE_MODES, type WebAppearanceMode } from "./webAppearance/types.ts"
 
 /** Authenticated web appearance. Independent of html[data-theme]. */
-export const WEB_APPEARANCES = ["dark", "light", "og", "custom"] as const
+export const WEB_APPEARANCES = WEB_APPEARANCE_MODES
 
 export type WebAppearance = WebAppearanceMode
 
@@ -33,9 +38,13 @@ export const WEB_APPEARANCE_CHANGE_EVENT = "tt-appearance-change"
 const PUBLIC_THEME_COLOR = "#0b1f3a"
 
 const APPEARANCE_THEME_COLOR: Record<Exclude<WebAppearance, "custom">, string> = {
-  dark: "#0d1117",
-  light: "#f6f8fa",
-  og: "#0b1f3a",
+  dark: PRESET_CUSTOM_PALETTES.dark.page,
+  light: PRESET_CUSTOM_PALETTES.light.page,
+  og: PRESET_CUSTOM_PALETTES.og.page,
+  rosewood: PRESET_CUSTOM_PALETTES.rosewood.page,
+  evergreen: PRESET_CUSTOM_PALETTES.evergreen.page,
+  mocha: PRESET_CUSTOM_PALETTES.mocha.page,
+  sandstone: PRESET_CUSTOM_PALETTES.sandstone.page,
 }
 
 /** Paths that must never receive the authenticated appearance attribute. */
@@ -176,5 +185,7 @@ export function webAppearanceBootScript(): string {
   const legacyDerivedKey = JSON.stringify("tt-web-appearance-custom-derived")
   const prefsKey = JSON.stringify("tt-web-appearance-prefs")
   const presetVars = JSON.stringify(PRESET_DERIVED_APPEARANCE_VARS)
-  return `(function(){try{var root=document.documentElement;if(root.classList.contains("tt-native")||root.classList.contains("tt-native-ios"))return;var path=location.pathname||"/";var exact=${exact};var prefixes=${prefixes};var flowExact=${flowExact};var PRESETS=${presetVars};function optedOut(p){if(flowExact.indexOf(p)!==-1)return false;if(exact.indexOf(p)!==-1)return true;for(var i=0;i<prefixes.length;i++){var pre=prefixes[i];if(p===pre||p.indexOf(pre+"/")===0)return true;}return false;}function applyAppearanceVars(vars){var ok=vars&&vars["--tt-page"]&&vars["--tt-text"];if(!ok)return false;for(var k in vars){if(!Object.prototype.hasOwnProperty.call(vars,k))continue;if(k==="colorScheme")root.style.colorScheme=vars[k]==="light"?"light":"dark";else root.style.setProperty(k,vars[k]);}if(meta&&vars["--tt-page"])meta.setAttribute("content",vars["--tt-page"]);return true;}var meta=document.querySelector('meta[name="theme-color"]');if(optedOut(path)){root.removeAttribute("data-tt-appearance");if(meta)meta.setAttribute("content","${PUBLIC_THEME_COLOR}");return;}var raw=null;try{raw=localStorage.getItem(${key});}catch(e){}var next=raw==="light"||raw==="og"||raw==="dark"||raw==="custom"?raw:"dark";root.setAttribute("data-tt-appearance",next);try{var applied=false;var dj=localStorage.getItem(${derivedKey})||localStorage.getItem(${legacyDerivedKey});if(dj){var cached=JSON.parse(dj);applied=applyAppearanceVars(cached);}if(!applied&&next!=="custom"&&PRESETS[next]){applied=applyAppearanceVars(PRESETS[next]);}if(!applied&&next==="custom"){var pr=localStorage.getItem(${prefsKey});if(pr){var p=JSON.parse(pr);if(p&&p.mode==="custom"&&p.custom&&p.custom.tokens){var t=p.custom.tokens;var bootstrap={"--tt-page":t.page,"--tt-surface":t.surface,"--tt-accent":t.accent,"--tt-text":t.text,"--tt-text-secondary":t.textSecondary,"--tt-border":t.border,"--tt-positive":t.positive,"--tt-negative":t.negative,"--foreground":t.text,"--background":t.page,"--card":t.surface,"colorScheme":"light"};applyAppearanceVars(bootstrap);}}}}catch(e){}if(!meta)return;if(!meta.getAttribute("content")||meta.getAttribute("content")==="${PUBLIC_THEME_COLOR}"){meta.setAttribute("content",next==="light"?"${APPEARANCE_THEME_COLOR.light}":next==="og"?"${APPEARANCE_THEME_COLOR.og}":"${APPEARANCE_THEME_COLOR.dark}");}}catch(e){}})();`
+  const modes = JSON.stringify(WEB_APPEARANCE_MODES)
+  const legacyModes = JSON.stringify(WEB_APPEARANCE_LEGACY_PRESET_ALIASES)
+  return `(function(){try{var root=document.documentElement;if(root.classList.contains("tt-native")||root.classList.contains("tt-native-ios"))return;var path=location.pathname||"/";var exact=${exact};var prefixes=${prefixes};var flowExact=${flowExact};var PRESETS=${presetVars};var MODES=${modes};var LEGACY=${legacyModes};function optedOut(p){if(flowExact.indexOf(p)!==-1)return false;if(exact.indexOf(p)!==-1)return true;for(var i=0;i<prefixes.length;i++){var pre=prefixes[i];if(p===pre||p.indexOf(pre+"/")===0)return true;}return false;}function applyAppearanceVars(vars){var ok=vars&&vars["--tt-page"]&&vars["--tt-text"];if(!ok)return false;for(var k in vars){if(!Object.prototype.hasOwnProperty.call(vars,k))continue;if(k==="colorScheme")root.style.colorScheme=vars[k]==="light"?"light":"dark";else root.style.setProperty(k,vars[k]);}if(meta&&vars["--tt-page"])meta.setAttribute("content",vars["--tt-page"]);return true;}var meta=document.querySelector('meta[name="theme-color"]');if(optedOut(path)){root.removeAttribute("data-tt-appearance");if(meta)meta.setAttribute("content","${PUBLIC_THEME_COLOR}");return;}var raw=null;try{raw=localStorage.getItem(${key});}catch(e){}var mode=LEGACY[raw]||raw;var next=MODES.indexOf(mode)!==-1?mode:"dark";root.setAttribute("data-tt-appearance",next);try{var applied=false;var dj=localStorage.getItem(${derivedKey})||localStorage.getItem(${legacyDerivedKey});if(dj){var cached=JSON.parse(dj);applied=applyAppearanceVars(cached);}if(!applied&&next!=="custom"&&PRESETS[next]){applied=applyAppearanceVars(PRESETS[next]);}if(!applied&&next==="custom"){var pr=localStorage.getItem(${prefsKey});if(pr){var p=JSON.parse(pr);if(p&&p.mode==="custom"&&p.custom&&p.custom.tokens){var t=p.custom.tokens;var bootstrap={"--tt-page":t.page,"--tt-surface":t.surface,"--tt-accent":t.accent,"--tt-accent-secondary":t.accentSecondary||t.accent,"--tt-text":t.text,"--tt-text-secondary":t.textSecondary,"--tt-border":t.border,"--tt-positive":t.positive,"--tt-negative":t.negative,"--foreground":t.text,"--background":t.page,"--card":t.surface,"colorScheme":"light"};applyAppearanceVars(bootstrap);}}}}catch(e){}if(!meta)return;if(!meta.getAttribute("content")||meta.getAttribute("content")==="${PUBLIC_THEME_COLOR}"){var fallback=next!=="custom"&&PRESETS[next]&&PRESETS[next]["--tt-page"]?PRESETS[next]["--tt-page"]:"${APPEARANCE_THEME_COLOR.dark}";meta.setAttribute("content",fallback);}}catch(e){}})();`
 }

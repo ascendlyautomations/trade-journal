@@ -10,6 +10,59 @@ import {
   resolvedTokenOnShowcaseCard,
 } from "./appearanceHelpers.ts"
 
+const STANDARD_MODES = ["dark", "light", "og"] as const
+
+test("settings theme persists across immediate reload", async ({ page }) => {
+  await page.goto("/dev/web-v2-design-system", { waitUntil: "networkidle" })
+  await page.getByTestId("presentation.role-spec").waitFor({ timeout: 60_000 })
+  const hydrated = await page
+    .locator('[data-appearance-settings-ready="true"]')
+    .waitFor({ timeout: 20_000 })
+    .then(() => true)
+    .catch(() => false)
+  if (!hydrated) {
+    test.skip(true, "Settings appearance panel did not hydrate in this run")
+    return
+  }
+
+  for (const mode of STANDARD_MODES) {
+    await page.getByTestId(`settings.appearance.theme.${mode}`).scrollIntoViewIfNeeded()
+    await page.getByTestId(`settings.appearance.theme.${mode}`).click()
+    await page.waitForFunction(
+      (expected) =>
+        document.documentElement.getAttribute("data-tt-appearance") === expected &&
+        localStorage.getItem("tt-web-appearance") === expected,
+      mode,
+      { timeout: 15_000 },
+    )
+    await page.reload({ waitUntil: "networkidle" })
+    await expect(page.locator("html")).toHaveAttribute("data-tt-appearance", mode)
+    await expect
+      .poll(async () => page.evaluate(() => localStorage.getItem("tt-web-appearance")))
+      .toBe(mode)
+  }
+})
+
+test("rapid settings switching then reload keeps last mode", async ({ page }) => {
+  await page.goto("/dev/web-v2-design-system", { waitUntil: "networkidle" })
+  await page.getByTestId("presentation.role-spec").waitFor({ timeout: 60_000 })
+  const hydrated = await page
+    .locator('[data-appearance-settings-ready="true"]')
+    .waitFor({ timeout: 20_000 })
+    .then(() => true)
+    .catch(() => false)
+  if (!hydrated) {
+    test.skip(true, "Settings appearance panel did not hydrate in this run")
+    return
+  }
+
+  for (const mode of ["dark", "og", "light", "og", "light"] as const) {
+    await page.getByTestId(`settings.appearance.theme.${mode}`).click()
+  }
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(page.locator("html")).toHaveAttribute("data-tt-appearance", "light")
+})
+
 test("settings theme controls apply appearance when hydrated", async ({ page }) => {
   await page.goto("/dev/web-v2-design-system", { waitUntil: "networkidle" })
   await page.getByTestId("presentation.role-spec").waitFor({ timeout: 60_000 })
@@ -48,6 +101,7 @@ test("custom colors survive switching away and back", async ({ page }) => {
     page: storedPage,
     surface: "#ebe3d6",
     accent,
+    accentSecondary: "#2563eb",
     text: "#1e3a8a",
     textSecondary: "#14532d",
     border: "#475569",

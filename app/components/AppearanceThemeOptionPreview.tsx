@@ -1,100 +1,90 @@
 "use client"
 
 import type { WebAppearance } from "@/lib/webAppearance"
-import type { CustomAppearancePalette } from "@/lib/webAppearance/customPalette.ts"
+import {
+  PRESET_CUSTOM_PALETTES,
+  type CustomAppearancePalette,
+} from "@/lib/webAppearance/customPalette.ts"
+import type { WebAppearancePreset } from "@/lib/webAppearance/types.ts"
 
-type PreviewColors = {
-  page: string
-  surface: string
-  accent: string
-  text: string
-  positive: string
-}
-
-const PRESET_PREVIEW: Record<Exclude<WebAppearance, "custom">, PreviewColors> = {
-  dark: {
-    page: "#0a0e13",
-    surface: "#151b22",
-    accent: "#4ec4e0",
-    text: "#eef1f4",
-    positive: "#3ddc97",
-  },
-  light: {
-    page: "#f4f6f8",
-    surface: "#ffffff",
-    accent: "#0369a1",
-    text: "#0f172a",
-    positive: "#047857",
-  },
-  og: {
-    page: "#0b1220",
-    surface: "#142033",
-    accent: "#3b82f6",
-    text: "#e8eef8",
-    positive: "#4ade80",
-  },
-}
+const SWATCH_KEYS = [
+  "page",
+  "surface",
+  "accent",
+  "accentSecondary",
+  "positive",
+  "negative",
+] as const satisfies readonly (keyof CustomAppearancePalette)[]
 
 type Props = {
   theme: WebAppearance
   customTokens?: CustomAppearancePalette | null
 }
 
+function paletteForTheme(theme: WebAppearance, customTokens?: CustomAppearancePalette | null) {
+  if (theme === "custom") {
+    return customTokens ?? PRESET_CUSTOM_PALETTES.dark
+  }
+  return PRESET_CUSTOM_PALETTES[theme as WebAppearancePreset]
+}
+
 export default function AppearanceThemeOptionPreview({ theme, customTokens }: Props) {
-  const colors: PreviewColors =
-    theme === "custom" && customTokens
-      ? {
-          page: customTokens.page,
-          surface: customTokens.surface,
-          accent: customTokens.accent,
-          text: customTokens.text,
-          positive: customTokens.positive,
-        }
-      : theme === "custom"
-        ? {
-            page: "#1a1524",
-            surface: "#2a2340",
-            accent: "#a78bfa",
-            text: "#f5f3ff",
-            positive: "#34d399",
-          }
-        : PRESET_PREVIEW[theme]
+  const palette = paletteForTheme(theme, customTokens)
 
   return (
-    <div className="tt-settings-v2-appearance-theme-preview" aria-hidden>
+    <div className="tt-appearance-gallery-card__visual" aria-hidden>
       <div
-        className="tt-settings-v2-appearance-theme-preview__frame"
-        style={{ backgroundColor: colors.page, color: colors.text }}
+        className="tt-appearance-gallery-card__canvas"
+        style={{ backgroundColor: palette.page, color: palette.text }}
       >
         <div
-          className="tt-settings-v2-appearance-theme-preview__topbar"
-          style={{ backgroundColor: colors.surface }}
-        />
-        <div className="tt-settings-v2-appearance-theme-preview__body">
-          <div
-            className="tt-settings-v2-appearance-theme-preview__card"
-            style={{ backgroundColor: colors.surface, borderColor: colors.accent }}
-          >
-            <span
-              className="tt-settings-v2-appearance-theme-preview__line"
-              style={{ backgroundColor: colors.text, opacity: 0.85 }}
-            />
-            <span
-              className="tt-settings-v2-appearance-theme-preview__line tt-settings-v2-appearance-theme-preview__line--short"
-              style={{ backgroundColor: colors.text, opacity: 0.45 }}
-            />
-            <span
-              className="tt-settings-v2-appearance-theme-preview__pill"
-              style={{ backgroundColor: colors.accent }}
-            />
-          </div>
+          className="tt-appearance-gallery-card__surface"
+          style={{
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+          }}
+        >
           <span
-            className="tt-settings-v2-appearance-theme-preview__stat"
-            style={{ color: colors.positive }}
-          >
-            +0.0%
+            className="tt-appearance-gallery-card__text-primary"
+            style={{ backgroundColor: palette.text }}
+          />
+          <span
+            className="tt-appearance-gallery-card__text-secondary"
+            style={{ backgroundColor: palette.textSecondary }}
+          />
+          <span className="tt-appearance-gallery-card__accents">
+            <span
+              className="tt-appearance-gallery-card__accent"
+              style={{ backgroundColor: palette.accent }}
+            />
+            <span
+              className="tt-appearance-gallery-card__accent tt-appearance-gallery-card__accent--secondary"
+              style={{ backgroundColor: palette.accentSecondary }}
+            />
+          </span>
+          <span className="tt-appearance-gallery-card__chart">
+            {[52, 68, 44, 72, 56, 64].map((h, i) => (
+              <span
+                key={i}
+                className="tt-appearance-gallery-card__chart-bar"
+                style={{
+                  height: `${h}%`,
+                  backgroundColor: i % 2 === 0 ? palette.accent : palette.accentSecondary,
+                }}
+              />
+            ))}
           </span>
         </div>
+      </div>
+      <div className="tt-appearance-gallery-card__swatches">
+        {SWATCH_KEYS.map((key) => (
+          <span
+            key={key}
+            className="tt-appearance-gallery-card__swatch"
+            style={{ backgroundColor: palette[key] }}
+            title={key}
+          />
+        ))}
       </div>
     </div>
   )

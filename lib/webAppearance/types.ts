@@ -1,6 +1,14 @@
 import type { CustomAppearancePalette } from "./customPalette.ts"
 
-export const WEB_APPEARANCE_PRESETS = ["dark", "light", "og"] as const
+export const WEB_APPEARANCE_PRESETS = [
+  "dark",
+  "light",
+  "og",
+  "rosewood",
+  "evergreen",
+  "mocha",
+  "sandstone",
+] as const
 export type WebAppearancePreset = (typeof WEB_APPEARANCE_PRESETS)[number]
 
 export const WEB_APPEARANCE_MODES = [...WEB_APPEARANCE_PRESETS, "custom"] as const

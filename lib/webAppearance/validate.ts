@@ -1,6 +1,7 @@
 import {
   CUSTOM_APPEARANCE_PALETTE_KEYS,
   defaultCustomPalette,
+  deriveLegacySecondaryAccent,
   type CustomAppearancePalette,
 } from "./customPalette.ts"
 import { normalizeHexColor } from "./colorMath.ts"
@@ -17,6 +18,35 @@ import {
 
 const PRESET_NAME_MAX = 40
 const PRESET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+/** Retired built-in ids (DB / older clients) → current preset tokens. */
+export const WEB_APPEARANCE_LEGACY_PRESET_ALIASES = {
+  forest: "evergreen",
+  midnight: "rosewood",
+  slate: "evergreen",
+  graphite: "mocha",
+} as const satisfies Record<string, WebAppearancePreset>
+
+export type WebAppearanceLegacyPreset = keyof typeof WEB_APPEARANCE_LEGACY_PRESET_ALIASES
+
+export function normalizeWebAppearancePreset(value: string): WebAppearancePreset | null {
+  if (value in WEB_APPEARANCE_LEGACY_PRESET_ALIASES) {
+    return WEB_APPEARANCE_LEGACY_PRESET_ALIASES[
+      value as WebAppearanceLegacyPreset
+    ]
+  }
+  return isWebAppearancePreset(value) ? value : null
+}
+
+function normalizeWebAppearanceModeInput(
+  value: string | null | undefined,
+): string | null | undefined {
+  if (!value) return value
+  if (value in WEB_APPEARANCE_LEGACY_PRESET_ALIASES) {
+    return WEB_APPEARANCE_LEGACY_PRESET_ALIASES[value as WebAppearanceLegacyPreset]
+  }
+  return value
+}
 
 export function sanitizePresetName(raw: unknown): string | null {
   if (typeof raw !== "string") return null
@@ -42,9 +72,8 @@ export function sanitizeSavedCustomPresets(raw: unknown): SavedCustomAppearanceP
     const id = sanitizePresetId(obj.id)
     const name = sanitizePresetName(obj.name)
     if (!id || !name || seen.has(id)) continue
-    const basePreset = isWebAppearancePreset(String(obj.basePreset ?? ""))
-      ? (obj.basePreset as WebAppearancePreset)
-      : "dark"
+    const basePreset =
+      normalizeWebAppearancePreset(String(obj.basePreset ?? "")) ?? "dark"
     const tokens = sanitizeCustomPalette(obj.tokens, basePreset)
     const updatedAt =
       typeof obj.updatedAt === "string" && Number.isFinite(Date.parse(obj.updatedAt))
@@ -67,7 +96,10 @@ function sanitizeActiveSavedPresetId(
 }
 
 export function parseWebAppearanceMode(value: string | null | undefined): WebAppearanceMode {
-  if (value === "light" || value === "og" || value === "dark" || value === "custom") return value
+  const normalized = normalizeWebAppearanceModeInput(value)
+  if (normalized && (WEB_APPEARANCE_MODES as readonly string[]).includes(normalized)) {
+    return normalized as WebAppearanceMode
+  }
   return "dark"
 }
 
@@ -89,6 +121,9 @@ export function sanitizeCustomPalette(
     const hex = normalizeHexColor(raw)
     if (hex) out[key] = hex.length === 9 ? hex.slice(0, 7) : hex
   }
+  if (typeof input.accentSecondary !== "string" || !normalizeHexColor(String(input.accentSecondary))) {
+    out.accentSecondary = deriveLegacySecondaryAccent(out)
+  }
   return out
 }
 
@@ -98,9 +133,8 @@ export function sanitizeCustomState(value: unknown): WebAppearanceCustomState {
     return { basePreset: fallbackPreset, tokens: defaultCustomPalette(fallbackPreset) }
   }
   const obj = value as Record<string, unknown>
-  const basePreset = isWebAppearancePreset(String(obj.basePreset ?? ""))
-    ? (obj.basePreset as WebAppearancePreset)
-    : fallbackPreset
+  const basePreset =
+    normalizeWebAppearancePreset(String(obj.basePreset ?? "")) ?? fallbackPreset
   return {
     basePreset,
     tokens: sanitizeCustomPalette(obj.tokens, basePreset),

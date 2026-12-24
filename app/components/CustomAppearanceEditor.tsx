@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
+import CustomSelect from "@/app/components/CustomSelect"
 import CustomAppearanceSavedPresets from "@/app/components/CustomAppearanceSavedPresets"
 import { readWebAppearancePreferences } from "@/lib/webAppearance"
 import {
@@ -11,15 +12,17 @@ import {
 } from "@/lib/webAppearance/customPalette.ts"
 import { normalizeHexColor } from "@/lib/webAppearance/colorMath.ts"
 import { persistWebAppearancePreferences } from "@/lib/webAppearance/persistClientPreferences.ts"
-import { updateCustomTokens } from "@/lib/webAppearance/preferences.ts"
-import type { WebAppearancePreferencesV1 } from "@/lib/webAppearance/types.ts"
+import { loadCustomPaletteFromStarterPreset, updateCustomTokens } from "@/lib/webAppearance/preferences.ts"
+import type { WebAppearancePreferencesV1, WebAppearancePreset } from "@/lib/webAppearance/types.ts"
+import { APPEARANCE_GALLERY_OPTIONS } from "@/lib/webAppearance/builtinAppearanceOptions.ts"
 import {
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
   SETTINGS_V2_INPUT,
   SETTINGS_V2_PROFILE_INPUT,
-  SETTINGS_V2_PROFILE_PANEL_SECTION,
+  SETTINGS_V2_LABEL,
   SETTINGS_V2_PROFILE_SECTION_HEADING,
+  SETTINGS_V2_SELECT_TRIGGER,
 } from "@/app/components/settings/settingsV2Chrome"
 import {
   draftHasUnsavedColorEdits,
@@ -31,6 +34,13 @@ import {
   updateSavedCustomPresetRecord,
 } from "@/lib/webAppearance/savedCustomPresets.ts"
 import { MAX_SAVED_CUSTOM_PRESETS } from "@/lib/webAppearance/types.ts"
+
+const EDIT_FROM_PRESET_OPTIONS = APPEARANCE_GALLERY_OPTIONS.filter(
+  (option) => option.id !== "custom",
+).map((option) => ({
+  label: option.label,
+  value: option.id,
+}))
 
 type Props = {
   draft: WebAppearancePreferencesV1
@@ -46,6 +56,7 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
   const [savingPreset, setSavingPreset] = useState(false)
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null)
   const [presetName, setPresetName] = useState("")
+  const [editFromPresetValue, setEditFromPresetValue] = useState("")
 
   const syncPersistedRef = (next: WebAppearancePreferencesV1) => {
     persistedRef.current = next
@@ -131,12 +142,26 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
     setStatus(persistResult.message ?? "Preset saved.")
   }, [draft.custom, editingPresetId, presetName])
 
+  const loadColorsFromBuiltInPreset = useCallback(
+    (preset: WebAppearancePreset) => {
+      setStatus(null)
+      exitPresetEditing()
+      onDraftChange(loadCustomPaletteFromStarterPreset(draft, preset))
+      setEditFromPresetValue("")
+    },
+    [draft, exitPresetEditing, onDraftChange],
+  )
+
   const startEditingPreset = useCallback(
     (presetId: string) => {
       setStatus(null)
       const result = draftWithPresetColorsForEditing(draft, presetId)
-      if (!result.ok || !result.preset) {
+      if (!result.ok) {
         setStatus(result.message)
+        return
+      }
+      if (!result.preset) {
+        setStatus("Preset not found.")
         return
       }
       onDraftChange({
@@ -151,12 +176,31 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
 
   return (
     <div className="min-w-0 space-y-4" data-testid="appearance.custom-editor">
-      <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Custom colors</h3>
           {hasUnsavedColorEdits ? (
             <span className="tt-settings-v2-appearance-unsaved-badge">Unsaved</span>
           ) : null}
+        </div>
+
+        <div className="mt-2.5 min-w-0" data-testid="appearance.edit-from-preset">
+          <label htmlFor="appearance-edit-from-preset" className={SETTINGS_V2_LABEL}>
+            Edit from preset
+          </label>
+          <CustomSelect
+            id="appearance-edit-from-preset"
+            value={editFromPresetValue}
+            onChange={(presetId) => {
+              setEditFromPresetValue(presetId)
+              loadColorsFromBuiltInPreset(presetId as WebAppearancePreset)
+            }}
+            placeholder="Choose a built-in palette"
+            options={EDIT_FROM_PRESET_OPTIONS}
+            className="mt-1.5 w-full max-w-sm"
+            triggerClassName={`${SETTINGS_V2_SELECT_TRIGGER} ${SETTINGS_V2_PROFILE_INPUT} h-9 py-1.5 text-xs`}
+            aria-label="Edit from preset"
+          />
         </div>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -184,7 +228,7 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
           />
           <button
             type="button"
-            className={`${SETTINGS_V2_BTN_PRIMARY} shrink-0 px-3 py-2 text-sm disabled:opacity-50`}
+            className={`${SETTINGS_V2_BTN_PRIMARY} !w-auto shrink-0 px-3 py-2 text-sm disabled:opacity-50`}
             disabled={
               savingPreset || (editingPresetId ? !canUpdatePreset : !canSaveNewPreset)
             }
@@ -207,7 +251,7 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
           </button>
           <button
             type="button"
-            className={`${SETTINGS_V2_BTN_PRIMARY} min-w-0 flex-1 px-3 py-2 text-sm disabled:opacity-50`}
+            className={`${SETTINGS_V2_BTN_PRIMARY} !w-auto min-w-0 flex-1 px-3 py-2 text-sm disabled:opacity-50`}
             disabled={savingColors || !hasUnsavedColorEdits}
             onClick={() => void saveColors()}
           >

@@ -18,7 +18,7 @@ import {
 import { persistWebAppearancePreferences } from "@/lib/webAppearance/persistClientPreferences.ts"
 import type { SavedCustomAppearancePreset } from "@/lib/webAppearance/types.ts"
 
-const SWATCH_KEYS = ["page", "surface", "accent", "positive", "negative"] as const
+const SWATCH_KEYS = ["page", "surface", "accent", "accentSecondary", "positive", "negative"] as const
 
 type Props = {
   draft: WebAppearancePreferencesV1
@@ -190,7 +190,7 @@ function SavedPresetRow({
       <div className="tt-settings-v2-appearance-saved-presets__actions">
         <button
           type="button"
-          className={`${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`}
+          className={`${SETTINGS_V2_BTN_SECONDARY} tt-settings-v2-appearance-saved-presets__action-btn tt-settings-v2-appearance-saved-presets__action-btn--apply text-xs`}
           disabled={busy}
           onClick={onApply}
         >
@@ -198,7 +198,7 @@ function SavedPresetRow({
         </button>
         <button
           type="button"
-          className={`${SETTINGS_V2_BTN_SECONDARY} px-2 py-1.5 text-xs`}
+          className={`${SETTINGS_V2_BTN_SECONDARY} tt-settings-v2-appearance-saved-presets__action-btn tt-settings-v2-appearance-saved-presets__action-btn--icon text-xs`}
           disabled={busy}
           onClick={onEdit}
           aria-label={`Edit ${preset.name}`}
@@ -208,7 +208,7 @@ function SavedPresetRow({
         </button>
         <button
           type="button"
-          className={`${SETTINGS_V2_BTN_SECONDARY} px-2 py-1.5 text-xs`}
+          className={`${SETTINGS_V2_BTN_SECONDARY} tt-settings-v2-appearance-saved-presets__action-btn tt-settings-v2-appearance-saved-presets__action-btn--icon text-xs`}
           disabled={busy}
           onClick={onDelete}
           aria-label={`Delete ${preset.name}`}

@@ -10,9 +10,14 @@ import {
   rgbToHex,
 } from "./colorMath.ts"
 import type { CustomAppearancePalette } from "./customPalette.ts"
-import { PRESET_CUSTOM_PALETTES } from "./customPalette.ts"
+import { PRESET_CUSTOM_PALETTES, withResolvedSecondaryAccent } from "./customPalette.ts"
 import { chartExtensionsFromPalette } from "./deriveChartExtensionsFromPalette.ts"
 import type { WebAppearancePreset } from "./types.ts"
+import {
+  isWebAppearancePreset,
+  normalizeWebAppearancePreset,
+  type WebAppearanceLegacyPreset,
+} from "./validate.ts"
 
 export type DerivedAppearanceCssVars = Record<string, string>
 
@@ -38,11 +43,12 @@ function mixHex(a: string, b: string, weightB: number): string {
 export function deriveAppearanceTokens(
   palette: CustomAppearancePalette,
 ): DerivedAppearanceCssVars {
-  const light = isLightAppearance(palette.page)
-  const page = palette.page
-  const surface = palette.surface
-  const text = ensureReadableText(palette.text, page)
-  const textSecondary = ensureReadableText(palette.textSecondary, surface)
+  const paletteResolved = withResolvedSecondaryAccent(palette)
+  const light = isLightAppearance(paletteResolved.page)
+  const page = paletteResolved.page
+  const surface = paletteResolved.surface
+  const text = ensureReadableText(paletteResolved.text, page)
+  const textSecondary = ensureReadableText(paletteResolved.textSecondary, surface)
   const textTertiary = mixHex(textSecondary, page, light ? 0.35 : 0.25)
   const textMuted = mixHex(textSecondary, page, light ? 0.55 : 0.4)
   const textDisabled = mixHex(textMuted, page, 0.45)
@@ -51,27 +57,28 @@ export function deriveAppearanceTokens(
   const surfaceNested = mixHex(surface, page, light ? 0.55 : 0.65)
   const surfaceRaised = light ? surface : lighten(surface, 0.06)
   const surfaceHover = light ? darken(surface, 0.04) : lighten(surface, 0.1)
-  const borderSubtle = mixHex(palette.border, page, light ? 0.55 : 0.35)
-  const borderStrong = light ? darken(palette.border, 0.12) : lighten(palette.border, 0.12)
-  const accentHover = light ? darken(palette.accent, 0.08) : lighten(palette.accent, 0.12)
-  const accentPressed = light ? darken(palette.accent, 0.16) : darken(palette.accent, 0.08)
-  const textAccent = light ? darken(palette.accent, 0.06) : lighten(palette.accent, 0.06)
-  const accentRgb = parseHexColor(palette.accent)
+  const borderSubtle = mixHex(paletteResolved.border, page, light ? 0.55 : 0.35)
+  const borderStrong = light ? darken(paletteResolved.border, 0.12) : lighten(paletteResolved.border, 0.12)
+  const accentHover = light ? darken(paletteResolved.accent, 0.08) : lighten(paletteResolved.accent, 0.12)
+  const accentPressed = light ? darken(paletteResolved.accent, 0.16) : darken(paletteResolved.accent, 0.08)
+  const textAccent = light ? darken(paletteResolved.accent, 0.06) : lighten(paletteResolved.accent, 0.06)
+  const accentRgb = parseHexColor(paletteResolved.accent)
+  const accentSecondaryRgb = parseHexColor(paletteResolved.accentSecondary)
   const onAccent = accentRgb ? pickOnColor(accentRgb) : "#041018"
   const selectedAlpha = light ? 0.1 : 0.12
-  const positiveRgb = parseHexColor(palette.positive)
-  const negativeRgb = parseHexColor(palette.negative)
+  const positiveRgb = parseHexColor(paletteResolved.positive)
+  const negativeRgb = parseHexColor(paletteResolved.negative)
   const positiveSoft = positiveRgb
     ? rgbaFromRgb(positiveRgb, light ? 0.1 : 0.14)
-    : palette.positive
+    : paletteResolved.positive
   const negativeSoft = negativeRgb
     ? rgbaFromRgb(negativeRgb, light ? 0.08 : 0.14)
-    : palette.negative
+    : paletteResolved.negative
   const warning = light ? "#b45309" : "#e3b341"
   const warningRgb = parseHexColor(warning)!
-  const info = light ? "#0284c7" : lighten(palette.accent, 0.15)
+  const info = light ? "#0284c7" : lighten(paletteResolved.accent, 0.15)
   const infoRgb = parseHexColor(info)!
-  const ring = accentRgb ? rgbaFromRgb(accentRgb, light ? 0.32 : 0.35) : palette.accent
+  const ring = accentRgb ? rgbaFromRgb(accentRgb, light ? 0.32 : 0.35) : paletteResolved.accent
   const overlay = light ? "rgb(15 23 42 / 0.35)" : "rgb(0 0 0 / 0.62)"
   const sidebar = mixHex(page, surface, light ? 0.15 : 0.35)
   const pageRgb = parseHexColor(page)!
@@ -82,10 +89,10 @@ export function deriveAppearanceTokens(
   const shadowElevated = light
     ? "0 8px 24px rgb(15 23 42 / 0.1)"
     : "0 12px 32px rgb(0 0 0 / 0.45)"
-  const chartGrid = light ? borderSubtle : palette.border
+  const chartGrid = light ? borderSubtle : paletteResolved.border
   const chartTooltipBg = surfaceRaised
   const surfaceBlur = light ? "0px" : "10px"
-  const extensions = chartExtensionsFromPalette(palette, light, textMuted)
+  const extensions = chartExtensionsFromPalette(paletteResolved, light, textMuted)
 
   const core: DerivedAppearanceCssVars = {
     "--tt-page": page,
@@ -96,7 +103,7 @@ export function deriveAppearanceTokens(
     "--tt-surface-raised": surfaceRaised,
     "--tt-surface-hover": surfaceHover,
     "--tt-surface-overlay": overlay,
-    "--tt-border": palette.border,
+    "--tt-border": paletteResolved.border,
     "--tt-border-subtle": borderSubtle,
     "--tt-border-strong": borderStrong,
     "--tt-text": text,
@@ -109,18 +116,23 @@ export function deriveAppearanceTokens(
     "--tt-text-link": accentHover,
     "--tt-text-label": textLabel,
     "--tt-text-placeholder": textPlaceholder,
-    "--tt-accent": palette.accent,
+    "--tt-accent": paletteResolved.accent,
+    "--tt-accent-secondary": paletteResolved.accentSecondary,
     "--tt-accent-fill": "var(--tt-accent)",
+    "--tt-accent-foreground": onAccent,
     "--tt-accent-hover": accentHover,
     "--tt-accent-pressed": accentPressed,
     "--tt-on-accent": onAccent,
-    "--tt-selected": accentRgb ? rgbaFromRgb(accentRgb, selectedAlpha) : palette.accent,
-    "--tt-positive": palette.positive,
-    "--tt-negative": palette.negative,
+    "--tt-selected": accentRgb ? rgbaFromRgb(accentRgb, selectedAlpha) : paletteResolved.accent,
+    "--tt-selected-secondary": accentSecondaryRgb
+      ? rgbaFromRgb(accentSecondaryRgb, selectedAlpha)
+      : paletteResolved.accentSecondary,
+    "--tt-positive": paletteResolved.positive,
+    "--tt-negative": paletteResolved.negative,
     "--tt-neutral-financial": textMuted,
-    "--tt-success": palette.positive,
+    "--tt-success": paletteResolved.positive,
     "--tt-warning": warning,
-    "--tt-error": palette.negative,
+    "--tt-error": paletteResolved.negative,
     "--tt-info": info,
     "--tt-positive-soft": positiveSoft,
     "--tt-negative-soft": negativeSoft,
@@ -131,12 +143,12 @@ export function deriveAppearanceTokens(
     "--tt-shadow-elevated": shadowElevated,
     "--tt-chart-grid": chartGrid,
     "--tt-chart-axis": textMuted,
-    "--tt-chart-series": palette.accent,
-    "--tt-chart-positive": palette.positive,
-    "--tt-chart-negative": palette.negative,
+    "--tt-chart-series": paletteResolved.accent,
+    "--tt-chart-positive": paletteResolved.positive,
+    "--tt-chart-negative": paletteResolved.negative,
     "--tt-chart-tooltip-bg": chartTooltipBg,
     "--tt-chart-tooltip-text": text,
-    "--tt-chart-tooltip-border": palette.border,
+    "--tt-chart-tooltip-border": paletteResolved.border,
     "--tt-chart-reference": textDisabled,
     "--tt-chart-tick": textMuted,
     "--tt-cat-balanced-label": textSecondary,
@@ -151,9 +163,12 @@ export function deriveAppearanceTokens(
 }
 
 export function derivePresetAppearanceTokens(
-  preset: Exclude<WebAppearancePreset, never>,
+  preset: WebAppearancePreset | WebAppearanceLegacyPreset,
 ): DerivedAppearanceCssVars {
-  return deriveAppearanceTokens(PRESET_CUSTOM_PALETTES[preset])
+  const key =
+    normalizeWebAppearancePreset(preset) ??
+    (isWebAppearancePreset(preset) ? preset : "dark")
+  return deriveAppearanceTokens(PRESET_CUSTOM_PALETTES[key])
 }
 
 export function deriveCustomAppearanceCssVars(
@@ -192,9 +207,10 @@ function bridgeTailwindSemantics(
     "--input-foreground": tt["--tt-text"],
     "--placeholder": tt["--tt-text-muted"],
     "--accent": tt["--tt-accent"],
+    "--accent-secondary": tt["--tt-accent-secondary"],
     "--accent-hover": tt["--tt-accent-hover"],
     "--accent-soft": tt["--tt-selected"],
-    "--accent-foreground": tt["--tt-on-accent"],
+    "--accent-foreground": tt["--tt-accent-foreground"] ?? tt["--tt-on-accent"],
     "--positive": tt["--tt-positive"],
     "--positive-soft": tt["--tt-positive-soft"],
     "--negative": tt["--tt-negative"],

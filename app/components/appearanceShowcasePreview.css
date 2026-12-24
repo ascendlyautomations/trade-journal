@@ -1,0 +1,125 @@
+[data-tt-appearance-showcase] {
+  --tt-showcase-gap: 0.75rem; /* 12px */
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-showcase-gap);
+  min-width: 0;
+  color: var(--tt-text);
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tt-showcase-gap);
+}
+
+[data-tt-appearance-showcase] .tt-showcase-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-hero-grid.tt-dash-v2-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tt-showcase-gap);
+  align-items: stretch;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--tt-showcase-gap);
+  align-items: stretch;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-equity-card,
+[data-tt-appearance-showcase] .tt-showcase-perf-card,
+[data-tt-appearance-showcase] .tt-showcase-analytics-card {
+  padding: 0.75rem !important;
+  min-height: 0;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-analytics-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 11.5rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-equity-plot.tt-dash-v2-equity-plot-wrap {
+  flex: 1 1 auto;
+  min-height: 7.5rem;
+  height: auto;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-metric-primary,
+[data-tt-appearance-showcase] .tt-dash-v2-metric-primary.tt-showcase-metric-primary {
+  font-size: 1.05rem;
+  line-height: var(--tt-leading-tight, 1.25);
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-native {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-native-legend {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-donut-wrap {
+  width: 8.5rem;
+  height: 8.5rem;
+  flex-shrink: 0;
+  transform: none;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-donut-wrap > div {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .recharts-responsive-container {
+  height: 100% !important;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-legend-row {
+  padding: 0.1rem 0;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-legend-name {
+  font-size: var(--tt-font-caption);
+}
+
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap > div {
+  gap: 0.375rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap .tt-dash-weekday-heatmap-cell {
+  max-height: 2.35rem !important;
+  min-height: 2rem;
+  aspect-ratio: auto;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap > div > p:last-child {
+  display: none;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap .hidden.lg\:block {
+  display: block !important;
+}

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import WebV2AppearancePreview from "@/app/components/WebV2AppearancePreview"
+import AppearanceShowcasePreview from "@/app/components/AppearanceShowcasePreview"
 import {
   applyCssVarsToElement,
   clearAppliedCssVars,
@@ -34,15 +34,20 @@ export default function AppearanceLivePreview({
   return (
     <div
       ref={rootRef}
-      className={`min-w-0 rounded-xl border border-border bg-[var(--tt-page)] ${
+      className={`min-w-0 rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-page)] ${
         compact ? "p-3" : "p-4"
       } ${className}`}
       data-testid="appearance.preview"
       data-tt-appearance-preview=""
-      data-tt-app=""
     >
-      <p className={`tt-v2-section-label ${compact ? "mb-2" : "mb-3"}`}>Preview</p>
-      <WebV2AppearancePreview />
+      <p
+        className={`text-[0.6875rem] font-semibold uppercase tracking-wide text-[color:var(--tt-text-muted)] ${
+          compact ? "mb-2" : "mb-3"
+        }`}
+      >
+        Live preview
+      </p>
+      <AppearanceShowcasePreview />
     </div>
   )
 }

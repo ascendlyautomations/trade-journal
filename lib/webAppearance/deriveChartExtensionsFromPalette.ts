@@ -1,4 +1,5 @@
 import type { CustomAppearancePalette } from "./customPalette.ts"
+import { withResolvedSecondaryAccent } from "./customPalette.ts"
 import {
   darken,
   lighten,
@@ -26,27 +27,25 @@ function catLabel(hex: string, light: boolean): string {
 }
 
 /**
- * Categorical + secondary chart tokens for Custom — derived from the eight palette colors only.
+ * Categorical + secondary chart tokens from palette accents, P/L, and neutrals.
  */
 export function chartExtensionsFromPalette(
   palette: CustomAppearancePalette,
   light: boolean,
   textMuted: string,
 ): Record<string, string> {
-  const { page, accent, positive, negative } = palette
+  const resolved = withResolvedSecondaryAccent(palette)
+  const { accent, accentSecondary, positive } = resolved
   const catLong = positive
   const catShort = accent
   const catNeutral = textMuted
   const sessionNyAm = positive
-  const sessionNyLunch = mixHex(positive, accent, 0.42)
-  const sessionNyPm = light ? darken(positive, 0.06) : lighten(positive, 0.04)
+  const sessionNyLunch = mixHex(accent, accentSecondary, 0.44)
+  const sessionNyPm = mixHex(positive, accentSecondary, light ? 0.28 : 0.22)
   const sessionLondon = accent
-  const sessionAsia = mixHex(accent, negative, 0.38)
-  const sessionAfter = mixHex(textMuted, page, light ? 0.25 : 0.35)
-  let chartSecondary = mixHex(accent, positive, 0.48)
-  if (chartSecondary === accent || chartSecondary === positive) {
-    chartSecondary = mixHex(accent, negative, 0.32)
-  }
+  const sessionAsia = accentSecondary
+  const sessionAfter = mixHex(accentSecondary, textMuted, light ? 0.32 : 0.4)
+  const chartSecondary = accentSecondary
 
   return {
     "--tt-cat-long": catLong,

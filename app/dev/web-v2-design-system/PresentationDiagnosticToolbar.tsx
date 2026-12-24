@@ -8,7 +8,9 @@ import {
 import type { WebAppearanceMode } from "@/lib/webAppearance/types"
 import { diagnosticPaletteById } from "@/lib/webAppearance/diagnosticPalettes"
 
-const MODES: WebAppearanceMode[] = ["dark", "light", "og", "custom"]
+import { WEB_APPEARANCE_MODES } from "@/lib/webAppearance/types.ts"
+
+const MODES: WebAppearanceMode[] = [...WEB_APPEARANCE_MODES]
 
 export default function PresentationDiagnosticToolbar() {
   return (
