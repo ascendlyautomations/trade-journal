@@ -3,23 +3,17 @@
 import { useCallback, useState } from "react"
 import { Pencil, Trash2 } from "lucide-react"
 import {
-  SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
-  SETTINGS_V2_INPUT,
-  SETTINGS_V2_PROFILE_INPUT,
   SETTINGS_V2_PROFILE_SECTION_HEADING,
 } from "@/app/components/settings/settingsV2Chrome"
 import { MAX_SAVED_CUSTOM_PRESETS, type WebAppearancePreferencesV1 } from "@/lib/webAppearance/types.ts"
+import { parseWebAppearancePreferences } from "@/lib/webAppearance/validate.ts"
 import {
   applySavedCustomPreset,
   deleteSavedCustomPreset,
   draftHasUnsavedColorEdits,
   isActiveSavedPreset,
   listSavedCustomPresets,
-  renameSavedCustomPreset,
-  savedPresetMatchesCustom,
-  saveCurrentCustomAsNewPreset,
-  updateSavedCustomPresetFromDraft,
 } from "@/lib/webAppearance/savedCustomPresets.ts"
 import { persistWebAppearancePreferences } from "@/lib/webAppearance/persistClientPreferences.ts"
 import type { SavedCustomAppearancePreset } from "@/lib/webAppearance/types.ts"
@@ -29,27 +23,30 @@ const SWATCH_KEYS = ["page", "surface", "accent", "positive", "negative"] as con
 type Props = {
   draft: WebAppearancePreferencesV1
   persisted: WebAppearancePreferencesV1
+  editingPresetId: string | null
   onDraftChange: (next: WebAppearancePreferencesV1) => void
   onPersistedChange: (next: WebAppearancePreferencesV1) => void
+  onEditPreset: (presetId: string) => void
+  onClearPresetEditing: () => void
   onStatus: (message: string | null) => void
 }
 
 export default function CustomAppearanceSavedPresets({
   draft,
   persisted,
+  editingPresetId,
   onDraftChange,
   onPersistedChange,
+  onEditPreset,
+  onClearPresetEditing,
   onStatus,
 }: Props) {
   const presets = listSavedCustomPresets(draft)
   const slotsFull = presets.length >= MAX_SAVED_CUSTOM_PRESETS
   const hasUnsavedEdits = draftHasUnsavedColorEdits(draft, persisted)
-  const [newName, setNewName] = useState("")
-  const [renamingId, setRenamingId] = useState<string | null>(null)
-  const [renameValue, setRenameValue] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
 
-  const commit = useCallback(
+  const commitApplied = useCallback(
     async (next: WebAppearancePreferencesV1) => {
       onDraftChange(next)
       const result = await persistWebAppearancePreferences(next)
@@ -68,54 +65,35 @@ export default function CustomAppearanceSavedPresets({
       onStatus(result.message)
       return
     }
-    await commit(result.prefs)
-  }
-
-  async function handleSaveAsNew() {
-    onStatus(null)
-    const result = saveCurrentCustomAsNewPreset(draft, newName)
-    if (!result.ok) {
-      onStatus(result.message)
-      return
-    }
-    setNewName("")
-    await commit(result.prefs)
-  }
-
-  async function handleUpdate(presetId: string) {
-    setBusyId(presetId)
-    onStatus(null)
-    const result = updateSavedCustomPresetFromDraft(draft, presetId)
-    setBusyId(null)
-    if (!result.ok) {
-      onStatus(result.message)
-      return
-    }
-    await commit(result.prefs)
+    await commitApplied(result.prefs)
   }
 
   async function handleDelete(presetId: string) {
     setBusyId(presetId)
     onStatus(null)
-    const result = deleteSavedCustomPreset(draft, presetId)
+    const result = deleteSavedCustomPreset(persisted, presetId)
     setBusyId(null)
     if (!result.ok) {
       onStatus(result.message)
       return
     }
-    await commit(result.prefs)
-  }
-
-  async function handleRename(presetId: string) {
-    onStatus(null)
-    const result = renameSavedCustomPreset(draft, presetId, renameValue)
-    if (!result.ok) {
-      onStatus(result.message)
-      return
+    const merged = parseWebAppearancePreferences({
+      ...persisted,
+      savedCustomPresets: result.prefs.savedCustomPresets,
+      activeSavedPresetId: result.prefs.activeSavedPresetId,
+    })
+    await persistWebAppearancePreferences(merged)
+    onPersistedChange(merged)
+    onDraftChange({
+      ...draft,
+      savedCustomPresets: merged.savedCustomPresets,
+      activeSavedPresetId: merged.activeSavedPresetId,
+      custom: editingPresetId === presetId ? merged.custom : draft.custom,
+    })
+    if (editingPresetId === presetId) {
+      onClearPresetEditing()
     }
-    setRenamingId(null)
-    setRenameValue("")
-    await commit(result.prefs)
+    onStatus(null)
   }
 
   return (
@@ -151,48 +129,14 @@ export default function CustomAppearanceSavedPresets({
               preset={preset}
               draft={draft}
               busy={busyId === preset.id}
-              renaming={renamingId === preset.id}
-              renameValue={renameValue}
-              onRenameValueChange={setRenameValue}
-              onStartRename={() => {
-                setRenamingId(preset.id)
-                setRenameValue(preset.name)
-              }}
-              onCancelRename={() => {
-                setRenamingId(null)
-                setRenameValue("")
-              }}
-              onConfirmRename={() => void handleRename(preset.id)}
+              editing={editingPresetId === preset.id}
               onApply={() => void handleApply(preset.id)}
-              onUpdate={() => void handleUpdate(preset.id)}
+              onEdit={() => onEditPreset(preset.id)}
               onDelete={() => void handleDelete(preset.id)}
             />
           ))
         )}
       </ul>
-
-      <div className="tt-settings-v2-appearance-saved-presets__new">
-        <input
-          type="text"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="Preset name"
-          maxLength={40}
-          disabled={slotsFull}
-          className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_PROFILE_INPUT} max-w-[14rem]`}
-          aria-label="Name for new custom preset"
-          data-testid="appearance.saved-presets.new-name"
-        />
-        <button
-          type="button"
-          className={`${SETTINGS_V2_BTN_PRIMARY} px-3 py-2 text-sm disabled:opacity-50`}
-          disabled={slotsFull || !newName.trim()}
-          onClick={() => void handleSaveAsNew()}
-          data-testid="appearance.saved-presets.save-new"
-        >
-          Save as new preset
-        </button>
-      </div>
     </section>
   )
 }
@@ -201,74 +145,38 @@ function SavedPresetRow({
   preset,
   draft,
   busy,
-  renaming,
-  renameValue,
-  onRenameValueChange,
-  onStartRename,
-  onCancelRename,
-  onConfirmRename,
+  editing,
   onApply,
-  onUpdate,
+  onEdit,
   onDelete,
 }: {
   preset: SavedCustomAppearancePreset
   draft: WebAppearancePreferencesV1
   busy: boolean
-  renaming: boolean
-  renameValue: string
-  onRenameValueChange: (value: string) => void
-  onStartRename: () => void
-  onCancelRename: () => void
-  onConfirmRename: () => void
+  editing: boolean
   onApply: () => void
-  onUpdate: () => void
+  onEdit: () => void
   onDelete: () => void
 }) {
   const active = isActiveSavedPreset(draft, preset.id)
-  const draftMatches = savedPresetMatchesCustom(preset, draft.custom)
-  const showUpdate = !active || !draftMatches
 
   return (
     <li
       className={`tt-settings-v2-appearance-saved-presets__row${
         active ? " tt-settings-v2-appearance-saved-presets__row--active" : ""
-      }`}
+      }${editing ? " tt-settings-v2-appearance-saved-presets__row--editing" : ""}`}
       data-testid={`appearance.saved-presets.row.${preset.id}`}
     >
       <div className="min-w-0 flex-1">
-        {renaming ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={renameValue}
-              onChange={(e) => onRenameValueChange(e.target.value)}
-              maxLength={40}
-              className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_PROFILE_INPUT} max-w-[12rem]`}
-              aria-label="Rename preset"
-            />
-            <button
-              type="button"
-              className={`${SETTINGS_V2_BTN_PRIMARY} px-2.5 py-1.5 text-xs`}
-              onClick={onConfirmRename}
-            >
-              Save name
-            </button>
-            <button
-              type="button"
-              className={`${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`}
-              onClick={onCancelRename}
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="tt-settings-v2-appearance-saved-presets__name">{preset.name}</span>
-            {active ? (
-              <span className="tt-settings-v2-appearance-saved-presets__active-pill">Active</span>
-            ) : null}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="tt-settings-v2-appearance-saved-presets__name">{preset.name}</span>
+          {active ? (
+            <span className="tt-settings-v2-appearance-saved-presets__active-pill">Active</span>
+          ) : null}
+          {editing ? (
+            <span className="tt-settings-v2-appearance-saved-presets__active-pill">Editing</span>
+          ) : null}
+        </div>
         <div className="tt-settings-v2-appearance-saved-presets__swatches" aria-hidden>
           {SWATCH_KEYS.map((key) => (
             <span
@@ -279,46 +187,35 @@ function SavedPresetRow({
           ))}
         </div>
       </div>
-      {!renaming ? (
-        <div className="tt-settings-v2-appearance-saved-presets__actions">
-          <button
-            type="button"
-            className={`${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`}
-            disabled={busy}
-            onClick={onApply}
-          >
-            Apply
-          </button>
-          {showUpdate ? (
-            <button
-              type="button"
-              className={`${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`}
-              disabled={busy}
-              onClick={onUpdate}
-            >
-              Update
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className={`${SETTINGS_V2_BTN_SECONDARY} px-2 py-1.5 text-xs`}
-            disabled={busy}
-            onClick={onStartRename}
-            aria-label={`Rename ${preset.name}`}
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className={`${SETTINGS_V2_BTN_SECONDARY} px-2 py-1.5 text-xs`}
-            disabled={busy}
-            onClick={onDelete}
-            aria-label={`Delete ${preset.name}`}
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
-      ) : null}
+      <div className="tt-settings-v2-appearance-saved-presets__actions">
+        <button
+          type="button"
+          className={`${SETTINGS_V2_BTN_SECONDARY} px-2.5 py-1.5 text-xs`}
+          disabled={busy}
+          onClick={onApply}
+        >
+          Apply
+        </button>
+        <button
+          type="button"
+          className={`${SETTINGS_V2_BTN_SECONDARY} px-2 py-1.5 text-xs`}
+          disabled={busy}
+          onClick={onEdit}
+          aria-label={`Edit ${preset.name}`}
+          aria-pressed={editing}
+        >
+          <Pencil className="h-3.5 w-3.5" aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={`${SETTINGS_V2_BTN_SECONDARY} px-2 py-1.5 text-xs`}
+          disabled={busy}
+          onClick={onDelete}
+          aria-label={`Delete ${preset.name}`}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      </div>
     </li>
   )
 }

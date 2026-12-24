@@ -2,9 +2,7 @@
 
 import { useCallback, useRef, useState } from "react"
 import CustomAppearanceSavedPresets from "@/app/components/CustomAppearanceSavedPresets"
-import {
-  readWebAppearancePreferences,
-} from "@/lib/webAppearance"
+import { readWebAppearancePreferences } from "@/lib/webAppearance"
 import {
   CUSTOM_APPEARANCE_PALETTE_KEYS,
   CUSTOM_PALETTE_LABELS,
@@ -13,28 +11,26 @@ import {
 } from "@/lib/webAppearance/customPalette.ts"
 import { normalizeHexColor } from "@/lib/webAppearance/colorMath.ts"
 import { persistWebAppearancePreferences } from "@/lib/webAppearance/persistClientPreferences.ts"
-import {
-  setCustomBasePreset,
-  updateCustomTokens,
-} from "@/lib/webAppearance/preferences.ts"
-import type { WebAppearancePreferencesV1, WebAppearancePreset } from "@/lib/webAppearance/types.ts"
+import { updateCustomTokens } from "@/lib/webAppearance/preferences.ts"
+import type { WebAppearancePreferencesV1 } from "@/lib/webAppearance/types.ts"
 import {
   SETTINGS_V2_BTN_PRIMARY,
   SETTINGS_V2_BTN_SECONDARY,
+  SETTINGS_V2_INPUT,
+  SETTINGS_V2_PROFILE_INPUT,
   SETTINGS_V2_PROFILE_PANEL_SECTION,
   SETTINGS_V2_PROFILE_SECTION_HEADING,
 } from "@/app/components/settings/settingsV2Chrome"
 import {
   draftHasUnsavedColorEdits,
+  draftWithPresetColorsForEditing,
   listSavedCustomPresets,
+  mergeSavedPresetLibrary,
+  saveCustomPresetWithTokens,
   savedPresetMatchesCustom,
+  updateSavedCustomPresetRecord,
 } from "@/lib/webAppearance/savedCustomPresets.ts"
-
-const PRESET_OPTIONS: { id: WebAppearancePreset; label: string }[] = [
-  { id: "dark", label: "Dark" },
-  { id: "light", label: "Light" },
-  { id: "og", label: "TradeTraxs OG" },
-]
+import { MAX_SAVED_CUSTOM_PRESETS } from "@/lib/webAppearance/types.ts"
 
 type Props = {
   draft: WebAppearancePreferencesV1
@@ -42,11 +38,14 @@ type Props = {
   onClose?: () => void
 }
 
-export default function CustomAppearanceEditor({ draft, onDraftChange, onClose }: Props) {
+export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) {
   const [persisted, setPersisted] = useState(() => readWebAppearancePreferences())
   const persistedRef = useRef(persisted)
   const [status, setStatus] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [savingColors, setSavingColors] = useState(false)
+  const [savingPreset, setSavingPreset] = useState(false)
+  const [editingPresetId, setEditingPresetId] = useState<string | null>(null)
+  const [presetName, setPresetName] = useState("")
 
   const syncPersistedRef = (next: WebAppearancePreferencesV1) => {
     persistedRef.current = next
@@ -68,20 +67,20 @@ export default function CustomAppearanceEditor({ draft, onDraftChange, onClose }
     [draft, onDraftChange],
   )
 
-  const resetToPreset = useCallback(() => {
-    onDraftChange(setCustomBasePreset(draft, draft.custom.basePreset, true))
-  }, [draft, onDraftChange])
+  const exitPresetEditing = useCallback(() => {
+    setEditingPresetId(null)
+    setPresetName("")
+  }, [])
 
   const cancel = useCallback(() => {
     const saved = persistedRef.current
     onDraftChange(saved)
-    void persistWebAppearancePreferences(saved).then(() => {
-      onClose?.()
-    })
-  }, [onClose, onDraftChange])
+    exitPresetEditing()
+    setStatus(null)
+  }, [exitPresetEditing, onDraftChange])
 
-  const save = useCallback(async () => {
-    setSaving(true)
+  const saveColors = useCallback(async () => {
+    setSavingColors(true)
     setStatus(null)
     let activeSavedPresetId = draft.activeSavedPresetId ?? null
     if (activeSavedPresetId) {
@@ -94,94 +93,139 @@ export default function CustomAppearanceEditor({ draft, onDraftChange, onClose }
     const result = await persistWebAppearancePreferences(next)
     syncPersistedRef(next)
     setStatus(result.message ?? "Saved.")
-    setSaving(false)
-    onClose?.()
-  }, [draft, onClose])
+    setSavingColors(false)
+  }, [draft])
 
-  const hasUnsavedEdits = draftHasUnsavedColorEdits(draft, persisted)
+  const hasUnsavedColorEdits = draftHasUnsavedColorEdits(draft, persisted)
+  const presetSlotsFull = listSavedCustomPresets(persisted).length >= MAX_SAVED_CUSTOM_PRESETS
+  const canSaveNewPreset = !editingPresetId && !presetSlotsFull && presetName.trim().length > 0
+  const canUpdatePreset = Boolean(editingPresetId && presetName.trim().length > 0)
+
+  const saveOrUpdatePreset = useCallback(async () => {
+    setSavingPreset(true)
+    setStatus(null)
+    const applied = persistedRef.current
+    const result = editingPresetId
+      ? updateSavedCustomPresetRecord(
+          applied,
+          editingPresetId,
+          presetName,
+          draft.custom.tokens,
+        )
+      : saveCustomPresetWithTokens(applied, presetName, draft.custom.tokens)
+    setSavingPreset(false)
+    if (!result.ok) {
+      setStatus(result.message)
+      return
+    }
+    const merged = mergeSavedPresetLibrary(applied, result.prefs)
+    const persistResult = await persistWebAppearancePreferences(merged)
+    syncPersistedRef(merged)
+    onDraftChange({
+      ...draft,
+      savedCustomPresets: merged.savedCustomPresets,
+    })
+    if (!editingPresetId && result.presetId) {
+      setEditingPresetId(result.presetId)
+    }
+    setStatus(persistResult.message ?? "Preset saved.")
+  }, [draft.custom, editingPresetId, presetName])
+
+  const startEditingPreset = useCallback(
+    (presetId: string) => {
+      setStatus(null)
+      const result = draftWithPresetColorsForEditing(draft, presetId)
+      if (!result.ok || !result.preset) {
+        setStatus(result.message)
+        return
+      }
+      onDraftChange({
+        ...result.prefs,
+        activeSavedPresetId: persistedRef.current.activeSavedPresetId,
+      })
+      setEditingPresetId(presetId)
+      setPresetName(result.preset.name)
+    },
+    [draft, onDraftChange],
+  )
 
   return (
-    <div className="min-w-0 space-y-3" data-testid="appearance.custom-editor">
-      <CustomAppearanceSavedPresets
-        draft={draft}
-        persisted={persisted}
-        onDraftChange={onDraftChange}
-        onPersistedChange={syncPersistedRef}
-        onStatus={setStatus}
-      />
-
+    <div className="min-w-0 space-y-4" data-testid="appearance.custom-editor">
       <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Custom colors</h3>
-          {hasUnsavedEdits ? (
+          {hasUnsavedColorEdits ? (
             <span className="tt-settings-v2-appearance-unsaved-badge">Unsaved</span>
           ) : null}
         </div>
-        <p className="tt-settings-v2-body-muted mt-1 max-w-prose">
-          Text colors you pick may be adjusted automatically so they stay readable on your page
-          and card surfaces. The live preview shows the colors actually used in the app.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {PRESET_OPTIONS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`rounded-lg border px-3 py-1.5 text-sm transition ${
-                draft.custom.basePreset === p.id
-                  ? "border-accent bg-accent-soft text-foreground"
-                  : "border-border bg-surface-secondary text-muted-foreground hover:bg-surface-hover"
-              }`}
-              onClick={() => onDraftChange(setCustomBasePreset(draft, p.id, false))}
-            >
-              {p.label}
-            </button>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {CUSTOM_APPEARANCE_PALETTE_KEYS.map((key) => (
+            <ColorField
+              key={key}
+              label={CUSTOM_PALETTE_LABELS[key]}
+              value={draft.custom.tokens[key]}
+              onChange={(v) => setToken(key, v)}
+            />
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+
+        <div className="mt-4 flex flex-wrap items-stretch gap-2">
+          <input
+            type="text"
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+            placeholder="Name your preset"
+            maxLength={40}
+            disabled={!editingPresetId && presetSlotsFull}
+            className={`${SETTINGS_V2_INPUT} ${SETTINGS_V2_PROFILE_INPUT} min-w-0 flex-1`}
+            aria-label="Preset name"
+            data-testid="appearance.preset-name"
+          />
           <button
             type="button"
-            className={`${SETTINGS_V2_BTN_SECONDARY} px-3 py-2 text-sm`}
-            onClick={() =>
-              onDraftChange(setCustomBasePreset(draft, draft.custom.basePreset, true))
+            className={`${SETTINGS_V2_BTN_PRIMARY} shrink-0 px-3 py-2 text-sm disabled:opacity-50`}
+            disabled={
+              savingPreset || (editingPresetId ? !canUpdatePreset : !canSaveNewPreset)
+            }
+            onClick={() => void saveOrUpdatePreset()}
+            data-testid={
+              editingPresetId ? "appearance.update-preset" : "appearance.save-preset"
             }
           >
-            Load preset colors
+            {editingPresetId ? "Update preset" : "Save preset"}
           </button>
+        </div>
+
+        <div className="mt-2 flex gap-2">
           <button
             type="button"
-            className={`${SETTINGS_V2_BTN_PRIMARY} px-3 py-2 text-sm disabled:opacity-50`}
-            disabled={saving || !hasUnsavedEdits}
-            onClick={() => void save()}
-          >
-            Save colors
-          </button>
-          <button
-            type="button"
-            className={`${SETTINGS_V2_BTN_SECONDARY} px-3 py-2 text-sm`}
+            className={`${SETTINGS_V2_BTN_SECONDARY} shrink-0 px-3 py-2 text-sm`}
             onClick={cancel}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-            onClick={resetToPreset}
+            className={`${SETTINGS_V2_BTN_PRIMARY} min-w-0 flex-1 px-3 py-2 text-sm disabled:opacity-50`}
+            disabled={savingColors || !hasUnsavedColorEdits}
+            onClick={() => void saveColors()}
           >
-            Reset to preset
+            Save colors
           </button>
         </div>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        {CUSTOM_APPEARANCE_PALETTE_KEYS.map((key) => (
-          <ColorField
-            key={key}
-            label={CUSTOM_PALETTE_LABELS[key]}
-            value={draft.custom.tokens[key]}
-            onChange={(v) => setToken(key, v)}
-          />
-        ))}
-      </div>
+      <CustomAppearanceSavedPresets
+        draft={draft}
+        persisted={persisted}
+        editingPresetId={editingPresetId}
+        onDraftChange={onDraftChange}
+        onPersistedChange={syncPersistedRef}
+        onEditPreset={startEditingPreset}
+        onClearPresetEditing={exitPresetEditing}
+        onStatus={setStatus}
+      />
 
       {status ? <p className="text-sm text-muted-foreground">{status}</p> : null}
     </div>

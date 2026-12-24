@@ -67,11 +67,8 @@ export default function AppearanceSettingsSection() {
 
   const draftPreviewVars = useMemo(() => {
     if (!editingCustom) return null
-    return deriveCustomAppearanceCssVars(
-      customDraft.custom.tokens,
-      customDraft.custom.basePreset,
-    )
-  }, [editingCustom, customDraft.custom.tokens, customDraft.custom.basePreset])
+    return deriveCustomAppearanceCssVars(customDraft.custom.tokens)
+  }, [editingCustom, customDraft.custom.tokens])
 
   const openCustomEditor = () => {
     setCustomDraft(readWebAppearancePreferences())
