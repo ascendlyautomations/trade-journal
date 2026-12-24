@@ -29,9 +29,6 @@ export default function CreateClipPage() {
 
   return (
     <CreatePageLayout
-      title="Create Clip"
-      subtitle="Share a short vertical trading video with your followers."
-      backHref="/feed"
       primaryLabel="Upload Clip"
       primaryBusy={primaryBusy}
       primaryDisabled={primaryDisabled}

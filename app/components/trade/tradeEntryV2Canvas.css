@@ -68,6 +68,12 @@
 
 @media (min-width: 768px) {
   [data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-save {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-tt-trade-entry-v2] .tt-trade-entry-v2-essentials-save {
     display: flex;
     align-items: flex-end;
     justify-content: flex-end;
@@ -100,9 +106,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--tt-trade-entry-v2-stack-gap);
   min-width: 0;
   flex: 1 1 auto;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+[data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar-cluster .tt-trade-entry-v2-toolbar-account {
+  width: auto;
+  flex: 0 0 auto;
 }
 
 [data-tt-trade-entry-v2] .tt-trade-entry-v2-toolbar-actions-end {

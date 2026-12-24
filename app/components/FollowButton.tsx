@@ -10,6 +10,11 @@ import {
   unfollowOrCancelRequest,
   type FollowUiState,
 } from "@/lib/followActions"
+import {
+  UI_BUTTON_ACCENT_SOFT,
+  UI_BUTTON_PRIMARY,
+  UI_BUTTON_SECONDARY,
+} from "@/lib/uiPrimitiveStyles"
 import DropdownMenu, {
   FOLLOW_RELATIONSHIP_FUTURE_MENU_ITEMS,
 } from "@/app/components/ui/DropdownMenu"
@@ -30,8 +35,10 @@ type FollowButtonProps = {
   onRequestedChange?: (targetUserId: string, requested: boolean) => void
   className?: string
   stopPropagation?: boolean
-  variant?: "default" | "profileV2" | "exploreV2"
+  variant?: "default" | "profileV2" | "exploreV2" | "followList"
 }
+
+const FOLLOW_LIST_ACTION_CLASS = "tt-profile-v2-follow-list-action"
 
 function stateFromSets(
   targetUserId: string,
@@ -46,10 +53,8 @@ function stateFromSets(
   return null
 }
 
-const FOLLOWING_BUTTON_CLASS =
-  "tt-v2-btn-secondary shrink-0 px-3 py-1 text-sm min-h-[var(--tt-control-height)]"
-const PRIMARY_BUTTON_CLASS =
-  "tt-v2-btn-primary shrink-0 px-3 py-1 text-sm min-h-[var(--tt-control-height)]"
+const FOLLOWING_BUTTON_CLASS = `${UI_BUTTON_SECONDARY} shrink-0 px-3 py-1 text-sm min-h-[var(--tt-control-height)]`
+const PRIMARY_BUTTON_CLASS = `${UI_BUTTON_PRIMARY} shrink-0 px-3 py-1 text-sm min-h-[var(--tt-control-height)]`
 
 export default function FollowButton({
   targetUserId,
@@ -66,16 +71,21 @@ export default function FollowButton({
 }: FollowButtonProps) {
   const profileV2 = variant === "profileV2"
   const exploreV2 = variant === "exploreV2"
-  const followingClass = profileV2
-    ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--muted"
-    : exploreV2
-      ? "tt-v2-btn-secondary tt-explore-v2-follow-btn"
-      : FOLLOWING_BUTTON_CLASS
-  const primaryClass = profileV2
-    ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--primary"
-    : exploreV2
-      ? "tt-v2-btn-primary tt-explore-v2-follow-btn"
-      : PRIMARY_BUTTON_CLASS
+  const followList = variant === "followList"
+  const followingClass = followList
+    ? `${UI_BUTTON_SECONDARY} ${FOLLOW_LIST_ACTION_CLASS}`
+    : profileV2
+      ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--muted"
+      : exploreV2
+        ? `${UI_BUTTON_SECONDARY} tt-explore-v2-follow-btn`
+        : FOLLOWING_BUTTON_CLASS
+  const primaryClass = followList
+    ? `${UI_BUTTON_ACCENT_SOFT} ${FOLLOW_LIST_ACTION_CLASS}`
+    : profileV2
+      ? "tt-profile-v2-follow-btn tt-profile-v2-follow-btn--primary"
+      : exploreV2
+        ? `${UI_BUTTON_PRIMARY} tt-explore-v2-follow-btn`
+        : PRIMARY_BUTTON_CLASS
   const presetState = stateFromSets(targetUserId, followingIds, requestedIds)
   const [followState, setFollowState] = useState<FollowUiState>(
     presetState ?? "none"
@@ -220,8 +230,8 @@ export default function FollowButton({
   }
 
   if (followState === "following" && relationshipLabel) {
-    const followMenuAlign = profileV2 ? "left" : "right"
-    const followMenuClass = profileV2 ? "z-[9100]" : ""
+    const followMenuAlign = profileV2 && !followList ? "left" : "right"
+    const followMenuClass = profileV2 && !followList ? "z-[9100]" : ""
 
     return (
       <DropdownMenu
@@ -229,7 +239,11 @@ export default function FollowButton({
         stopPropagation={stopPropagation}
         align={followMenuAlign}
         menuClassName={followMenuClass}
-        className={profileV2 ? `min-w-0 shrink-0 ${className}`.trim() : className}
+        className={
+          profileV2 && !followList
+            ? `min-w-0 shrink-0 ${className}`.trim()
+            : className
+        }
         triggerButtonClassName={`${followingClass} gap-1 ${
           exploreV2 ? "tt-explore-v2-follow-btn" : ""
         } ${busy ? MICRO.syncPulse : ""}`}

@@ -40,6 +40,9 @@ html[data-tt-appearance] {
   --tt-tabular: tabular-nums;
   /* Deprecated alias — use --tt-accent for all primary interactive fills */
   --tt-accent-fill: var(--tt-accent);
+  /* Destructive fills — alias negative (used by livestream, trade rooms, etc.) */
+  --tt-danger: var(--tt-negative);
+  --tt-on-danger: #ffffff;
 }
 
 /*
@@ -185,6 +188,41 @@ html[data-tt-appearance] body {
   background: var(--tt-accent-pressed);
 }
 
+.tt-v2-btn-accent-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--tt-control-height);
+  padding: 0 0.875rem;
+  border-radius: var(--tt-radius-md);
+  font-size: var(--tt-font-body);
+  font-weight: var(--tt-weight-medium);
+  border: 1px solid color-mix(in srgb, var(--tt-accent) 35%, var(--tt-border));
+  background: var(--tt-selected);
+  color: var(--tt-text-accent, var(--tt-accent));
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.tt-v2-btn-accent-soft:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tt-accent) 18%, var(--tt-surface-hover));
+  border-color: color-mix(in srgb, var(--tt-accent) 45%, var(--tt-border));
+}
+
+.tt-v2-btn-accent-soft:active:not(:disabled) {
+  background: color-mix(in srgb, var(--tt-accent) 22%, var(--tt-surface-nested));
+  border-color: color-mix(in srgb, var(--tt-accent) 50%, var(--tt-border));
+}
+
+.tt-v2-btn-accent-soft:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .tt-v2-btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -200,8 +238,51 @@ html[data-tt-appearance] body {
   color: var(--tt-text);
 }
 
-.tt-v2-btn-secondary:hover {
+.tt-v2-btn-secondary:hover:not(:disabled) {
   background: var(--tt-surface-hover);
+  border-color: var(--tt-border-strong, var(--tt-border));
+}
+
+.tt-v2-btn-secondary:active:not(:disabled) {
+  background: var(--tt-surface-nested);
+}
+
+.tt-v2-btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tt-v2-btn-destructive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--tt-control-height);
+  padding: 0 0.875rem;
+  border-radius: var(--tt-radius-md);
+  font-size: var(--tt-font-body);
+  font-weight: var(--tt-weight-semibold, 600);
+  border: 1px solid color-mix(in srgb, var(--tt-negative, #dc2626) 55%, transparent);
+  background-color: var(--tt-negative, #dc2626);
+  color: var(--tt-on-danger, #ffffff);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.tt-v2-btn-destructive:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tt-negative, #dc2626) 88%, #000);
+  border-color: color-mix(in srgb, var(--tt-negative, #dc2626) 70%, transparent);
+}
+
+.tt-v2-btn-destructive:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tt-negative, #dc2626) 78%, #000);
+}
+
+.tt-v2-btn-destructive:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .tt-v2-btn-ghost {

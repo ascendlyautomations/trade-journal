@@ -21,8 +21,10 @@ import {
   detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
   DETAIL_MODAL_MEDIA_DETAILS_CLASS,
+  socialDetailEngagementSurface,
 } from "@/app/components/ui/detailModalEngagement"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
+import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import type { FeedLikeMeta } from "@/app/components/feed/FeedPostCard"
 import type { ProfileCardIdentity } from "./profileTypes"
 import { profileWallImageSrc } from "./ProfilePostCard"
@@ -72,8 +74,9 @@ export default function ProfileWallPostDetailModal({
   const [commentsFocused, setCommentsFocused] = useState(openCommentsOnMount)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const isMobile = useMobileWebShellViewport()
-  const engagementSurface: "profile-v2" = "profile-v2"
-  const feedCommentsV2 = true
+  const isNativeIos = useIsNativeIos()
+  const engagementSurface = socialDetailEngagementSurface(isNativeIos)
+  const feedCommentsV2 = engagementSurface === "feed-v2"
 
   const scrollCommentsIntoView = useCallback(() => {
     requestAnimationFrame(() => {
@@ -141,7 +144,7 @@ export default function ProfileWallPostDetailModal({
       onOpenComments={() => focusComments()}
       onSharePost={onSharePost ? () => onSharePost(post) : undefined}
       vaultContentRef={vaultRef}
-      surface="profile-v2"
+      surface={engagementSurface}
     />
   )
 
@@ -211,7 +214,6 @@ export default function ProfileWallPostDetailModal({
         />
       }
       engagement={showEngagementInPanel ? engagementRow : undefined}
-      engagementClassName={`${DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS} md:px-4`}
       collapsibleContent={metaOnLeft ? undefined : postDetailMeta}
       comments={
         <FeedCommentsSection

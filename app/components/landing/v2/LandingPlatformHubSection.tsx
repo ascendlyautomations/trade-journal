@@ -49,44 +49,45 @@ export default function LandingPlatformHubSection() {
       className="tt-section tt-section--hub"
       aria-labelledby="platform-hub-heading"
     >
-      <div className="tt-section-inner">
+      <div className="tt-section-inner tt-hub-layout">
         <div
           ref={ref as RefObject<HTMLDivElement>}
-          className={`tt-section-head tt-section-head--center ${LANDING_REVEAL_TRANSITION} ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
+          className={`tt-hub-copy ${LANDING_REVEAL_TRANSITION} ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
         >
           <p className="tt-section-eyebrow">All in one platform</p>
           <h2 id="platform-hub-heading" className="tt-section-title">
             Your Trades Don&apos;t Belong in Separate Apps.
           </h2>
-          <p className="tt-section-lede tt-section-lede--center">
+          <p className="tt-section-lede">
             Why journal in one place, analyze in another, and share your progress somewhere else?
             TradeTraxs connects your trading journal, performance analytics, and community so
             everything works together.
           </p>
-        </div>
-
-        <div
-          className={`tt-platform-hub ${LANDING_REVEAL_TRANSITION} delay-75 ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
-        >
-          <div className="tt-platform-hub-core" aria-hidden={false}>
+          <div className="tt-platform-hub-core">
             <p className="tt-platform-hub-core-title">Log once. Use everywhere.</p>
             <p className="tt-platform-hub-core-sub">
               The same entry powers your dashboard, calendar, profile, and, when you choose, what
               you share publicly or with your group.
             </p>
           </div>
+        </div>
 
-          <ul className="tt-platform-hub-spokes">
-            {HUB_SPOKES.map((spoke) => (
-              <li key={spoke.id} className={`tt-platform-hub-spoke tt-platform-hub-spoke--${spoke.id}`}>
-                <span className="tt-platform-hub-spoke-dot" aria-hidden />
-                <div className="tt-platform-hub-spoke-body">
-                  <p className="tt-platform-hub-spoke-title">{spoke.title}</p>
-                  <p className="tt-platform-hub-spoke-detail">{spoke.detail}</p>
+        <div
+          className={`tt-hub-pipeline ${LANDING_REVEAL_TRANSITION} delay-75 ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
+        >
+          <ol className="tt-hub-pipeline-track">
+            {HUB_SPOKES.map((spoke, index) => (
+              <li key={spoke.id} className={`tt-hub-pipeline-node tt-hub-pipeline-node--${spoke.id}`}>
+                <span className="tt-hub-pipeline-index" aria-hidden>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="tt-hub-pipeline-body">
+                  <p className="tt-hub-pipeline-title">{spoke.title}</p>
+                  <p className="tt-hub-pipeline-detail">{spoke.detail}</p>
                 </div>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       </div>
     </section>

@@ -8,6 +8,7 @@ import StarRatingDisplay from "@/app/components/beta/StarRatingDisplay"
 import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
 import type { UserReviewRow, UserReviewStatus } from "@/lib/userReviews"
 import { supabase } from "@/lib/supabaseClient"
+import { ConfirmModal, usePromptConfirm, useToast } from "@/app/components/ui"
 
 type StatusFilter = "all" | UserReviewStatus | "featured"
 type SortFilter = "newest" | "rating"
@@ -46,6 +47,8 @@ function displayUser(row: AdminUserReviewRow) {
 }
 
 export default function AdminReviewsPage() {
+  const toast = useToast()
+  const { ask, confirmModalProps } = usePromptConfirm()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -147,7 +150,7 @@ export default function AdminReviewsPage() {
 
     if (error) {
       console.error("[admin-reviews] update failed", error)
-      alert("Failed to update review.")
+      toast.error({ message: "Failed to update review." })
       setSavingDetail(false)
       return false
     }
@@ -169,7 +172,7 @@ export default function AdminReviewsPage() {
 
   async function handleToggleFeatured(row: AdminUserReviewRow) {
     if (row.status !== "approved") {
-      alert("Approve the review before featuring it.")
+      toast.error({ message: "Approve the review before featuring it." })
       return
     }
     const ok = await patchRow(row.id, { featured: !row.featured })
@@ -178,19 +181,29 @@ export default function AdminReviewsPage() {
     }
   }
 
-  async function handleDelete(row: AdminUserReviewRow) {
-    if (!window.confirm("Delete this review permanently?")) return
-    setSavingDetail(true)
-    const { error } = await supabase.from("user_reviews").delete().eq("id", row.id)
-    if (error) {
-      console.error("[admin-reviews] delete failed", error)
-      alert("Failed to delete review.")
-      setSavingDetail(false)
-      return
-    }
-    setSavingDetail(false)
-    setSelected(null)
-    await fetchRows()
+  function handleDelete(row: AdminUserReviewRow) {
+    ask({
+      title: "Delete this review?",
+      description: "This permanently removes the review.",
+      confirmLabel: "Delete review",
+      destructive: true,
+      onConfirm: async () => {
+        setSavingDetail(true)
+        const { error } = await supabase
+          .from("user_reviews")
+          .delete()
+          .eq("id", row.id)
+        if (error) {
+          console.error("[admin-reviews] delete failed", error)
+          toast.error({ message: "Failed to delete review." })
+          setSavingDetail(false)
+          throw error
+        }
+        setSavingDetail(false)
+        setSelected(null)
+        await fetchRows()
+      },
+    })
   }
 
   const filterBtn = (
@@ -389,6 +402,7 @@ export default function AdminReviewsPage() {
           </aside>
         </div>
       </div>
+      <ConfirmModal {...confirmModalProps} loading={savingDetail} />
     </div>
   )
 }

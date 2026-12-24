@@ -23,7 +23,7 @@ export const LANDING_FAQ_ITEMS: LandingFaqItem[] = [
   },
   {
     q: "What are Trade Rooms?",
-    a: "Trade Rooms are trader communities inside TradeTraxs: group chat organized into sections (like channels), invites, and rich shares such as trades, images, and voice notes. Live voice channels are planned for the future; they are not available today.",
+    a: "Trade Rooms are trader communities inside TradeTraxs: group chat organized into sections (like channels), invites, and rich shares such as trades, images, and voice notes. Many rooms also support live voice conversation for the group when voice is enabled for that room.",
   },
   {
     q: "Can I track multiple trading accounts?",

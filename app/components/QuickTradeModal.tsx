@@ -29,12 +29,16 @@ import { SELECT_TRIGGER_COMPACT_CLASS } from "@/lib/accountDropdownStyles"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import NativeDateInput from "@/app/components/ui/NativeDateInput"
 import NativeTimeInput from "@/app/components/ui/NativeTimeInput"
-import { FeedbackModal, useFeedbackPopup, buttonVariants } from "@/app/components/ui"
+import { FeedbackModal, useAppFeedback, buttonVariants } from "@/app/components/ui"
 import {
   parseQuickCsvImport,
   type QuickTradeCsvFormPatch,
 } from "@/lib/parseQuickCsvPaste"
-import { feedbackPresets, persistentError } from "@/lib/feedbackPresets"
+import {
+  feedbackPresets,
+  feedbackToast,
+  persistentError,
+} from "@/lib/feedbackPresets"
 import { syncPropFirmAccountPurchaseExpense } from "@/lib/propFirmExpenses"
 import { handleTradeNumericInput } from "@/lib/formatMoney"
 import TradeFormCurrencyInput from "@/app/components/trade/TradeFormCurrencyInput"
@@ -221,10 +225,11 @@ export default function QuickTradeModal({
   const { profile: contextProfile } = useUserProfile()
   const { fromError, presentLimit, verifiedTraxPro, access } = useProGate(contextProfile)
   const isPro = verifiedTraxPro
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
 
   function showMutationLimitOrError(error: unknown, title: string) {
     if (fromError(error)) return
-    showPopup(supabaseMutationFeedback(error, title))
+    showBlockingFeedback(supabaseMutationFeedback(error, title))
   }
   const csvFileInputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -261,12 +266,11 @@ export default function QuickTradeModal({
   const [description, setDescription] = useState("")
   const [isPublic, setIsPublic] = useState(false)
   const [communityPreviewOpen, setCommunityPreviewOpen] = useState(false)
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
   const [image, setImage] = useState<File | null>(null)
   const imageCrop = useTradeImageCropUpload({
     onCropped: setImage,
     onValidationError: (message) =>
-      showPopup(persistentError("Invalid Image", message)),
+      showBlockingFeedback(persistentError("Invalid Image", message)),
   })
   const fileInputRef = imageCrop.fileInputRef
   const [pendingReelFile, setPendingReelFile] = useState<File | null>(null)
@@ -628,14 +632,14 @@ export default function QuickTradeModal({
         })
 
       if (failure.kind === "missing") {
-        showPopup({
+        showBlockingFeedback({
           ...feedbackPresets.missingRequiredInformation(failure.message),
           onDismiss: focusField,
         })
         return
       }
 
-      showPopup({
+      showBlockingFeedback({
         type: "error",
         title: failure.title ?? "Invalid Input",
         message: failure.message,
@@ -643,7 +647,7 @@ export default function QuickTradeModal({
         onDismiss: focusField,
       })
     },
-    [showPopup]
+    [showBlockingFeedback]
   )
 
   function handleClose() {
@@ -731,13 +735,13 @@ export default function QuickTradeModal({
         knownTraxProActiveForPreflight(access)
       )
       if (!gate.ok) {
-        showPopup(feedbackPresets.accountLimit())
+        showBlockingFeedback(feedbackPresets.accountLimit())
         return
       }
 
       const sizeGate = assertRequiredAccountValue(newAccount.size)
       if (!sizeGate.ok) {
-        showPopup(persistentError("Account Value Required", sizeGate.message))
+        showBlockingFeedback(persistentError("Account Value Required", sizeGate.message))
         return
       }
 
@@ -785,7 +789,7 @@ export default function QuickTradeModal({
         }
       )
       if (!purchaseExpense.ok) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Purchase Cost Not Saved",
             "Account saved, but the purchase cost was not recorded. Edit the account and save again."
@@ -863,7 +867,7 @@ export default function QuickTradeModal({
     )
     const parsedPlannedDollarRisk = parseOptionalPlannedDollarRisk(plannedDollarRisk)
     if (parsedPlannedDollarRisk === "invalid") {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Save Failed",
           "Enter a dollar amount above 0 for planned risk, or leave it blank."
@@ -894,7 +898,7 @@ export default function QuickTradeModal({
               copyGroupListAccounts
             )
             if (groupAccounts.length === 0) {
-              showPopup(
+              showBlockingFeedback(
                 persistentError(
                   "Copy Group Empty",
                   "This copy trading group has no linked accounts."
@@ -919,7 +923,7 @@ export default function QuickTradeModal({
                 }
               )
               if (uploaded.error) {
-                showPopup(persistentError("Upload Failed", uploaded.error))
+                showBlockingFeedback(persistentError("Upload Failed", uploaded.error))
                 throw new Error(uploaded.error)
               }
               screenshotUrl = uploaded.path
@@ -943,7 +947,7 @@ export default function QuickTradeModal({
             }
             const realizedCap = validateRealizedRrAgainstTargeted(saveRiskSource)
             if (realizedCap != null) {
-              showPopup(persistentError("Save Failed", realizedCap))
+              showBlockingFeedback(persistentError("Save Failed", realizedCap))
               throw new Error(realizedCap)
             }
             const realizedRr = realizedRrForManualTradeSave(saveRiskSource)
@@ -1006,7 +1010,7 @@ export default function QuickTradeModal({
             })
 
             if (!copyResult.ok) {
-              showPopup(persistentError("Save Failed", copyResult.message))
+              showBlockingFeedback(persistentError("Save Failed", copyResult.message))
               throw new Error(copyResult.message)
             }
 
@@ -1031,10 +1035,10 @@ export default function QuickTradeModal({
 
             notifyGettingStartedChecklistMaybeCompleted()
             if (!hasMoreQueuedTrades) {
-              showPopup(
+              toast.success(
                 isPublic
-                  ? feedbackPresets.postPublished()
-                  : feedbackPresets.tradeSaveSuccess()
+                  ? feedbackToast.postPublished()
+                  : feedbackToast.tradeSaved()
               )
             }
             onSaved?.()
@@ -1045,7 +1049,7 @@ export default function QuickTradeModal({
           }
 
           if (!selectedAccount) {
-            showPopup(
+            showBlockingFeedback(
               persistentError(
                 "Account Required",
                 "Select an account to save this trade."
@@ -1084,12 +1088,12 @@ export default function QuickTradeModal({
           if (!result.ok) {
             if (result.code === "account_limit") {
               if (!presentLimit("account_count")) {
-                showPopup(feedbackPresets.accountLimit())
+                showBlockingFeedback(feedbackPresets.accountLimit())
               }
               throw new Error("Account limit reached.")
             }
             if (result.code === "account_locked") {
-              showPopup(feedbackPresets.accountLocked())
+              showBlockingFeedback(feedbackPresets.accountLocked())
               throw new Error("Account is locked.")
             }
             const failureTitle =
@@ -1097,7 +1101,7 @@ export default function QuickTradeModal({
             if (result.error != null) {
               showMutationLimitOrError(result.error, failureTitle)
             } else {
-              showPopup(persistentError(failureTitle, result.message))
+              showBlockingFeedback(persistentError(failureTitle, result.message))
             }
             throw new Error(result.message)
           }
@@ -1124,10 +1128,10 @@ export default function QuickTradeModal({
 
           notifyGettingStartedChecklistMaybeCompleted()
           if (!hasMoreQueuedTrades) {
-            showPopup(
+            toast.success(
               result.posted
-                ? feedbackPresets.postPublished()
-                : feedbackPresets.tradeSaveSuccess()
+                ? feedbackToast.postPublished()
+                : feedbackToast.tradeSaved()
             )
           }
           onSaved?.()

@@ -1,4 +1,6 @@
 import {
+  broadcastCompositeCanvasSize,
+  screenContentLetterboxRect,
   screenOverlayPipRect,
   screenOverlayPipSize,
   SCREEN_OVERLAY_CORNER_RADIUS_PX,
@@ -6,7 +8,6 @@ import {
 import type { ScreenCameraOverlayPosition } from "./tradeRoomBroadcastScreenOverlayTypes.ts"
 import { logBroadcast } from "./tradeRoomBroadcastDiagnostics.ts"
 
-const MAX_CANVAS_LONG_EDGE = 1920
 const COMPOSITE_FPS = 24
 
 export type BroadcastScreenOverlayCompositorOptions = {
@@ -33,6 +34,8 @@ export class BroadcastScreenOverlayCompositor {
   private outputStream: MediaStream | null = null
   private raf = 0
   private running = false
+  /** Avoid drawing a PiP until the camera element has real frame dimensions. */
+  private cameraPiPDrawAllowed = false
 
   constructor(options: BroadcastScreenOverlayCompositorOptions) {
     this.screenTrack = options.screenTrack
@@ -47,9 +50,13 @@ export class BroadcastScreenOverlayCompositor {
 
   setShowCamera(show: boolean): void {
     this.showCamera = show
+    if (!show) {
+      this.cameraPiPDrawAllowed = false
+    }
   }
 
   setCameraTrack(track: MediaStreamTrack | null): void {
+    this.cameraPiPDrawAllowed = false
     if (this.cameraVideo) {
       this.cameraVideo.srcObject = null
     }
@@ -57,6 +64,21 @@ export class BroadcastScreenOverlayCompositor {
     if (this.cameraVideo && track) {
       this.cameraVideo.srcObject = new MediaStream([track])
       void this.cameraVideo.play().catch(() => {})
+      void waitForVideoDimensions(this.cameraVideo, "camera")
+        .then(() => {
+          if (
+            this.cameraTrack === track &&
+            track.readyState === "live" &&
+            this.cameraVideo &&
+            this.cameraVideo.videoWidth > 0 &&
+            this.cameraVideo.videoHeight > 0
+          ) {
+            this.cameraPiPDrawAllowed = true
+          }
+        })
+        .catch(() => {
+          this.cameraPiPDrawAllowed = false
+        })
     }
   }
 
@@ -76,19 +98,13 @@ export class BroadcastScreenOverlayCompositor {
       })
     })
     await waitForVideoDimensions(this.screenVideo, "screen")
-    const sw = this.screenVideo.videoWidth
-    const sh = this.screenVideo.videoHeight
-    const scale =
-      Math.max(sw, sh) > MAX_CANVAS_LONG_EDGE
-        ? MAX_CANVAS_LONG_EDGE / Math.max(sw, sh)
-        : 1
-    this.canvas.width = Math.max(2, Math.round(sw * scale))
-    this.canvas.height = Math.max(2, Math.round(sh * scale))
     await this.warmupFrames(2)
     logBroadcast("compositor screen track replaced", {
       screenTrackId: nextScreenTrack.id,
       canvasWidth: this.canvas.width,
       canvasHeight: this.canvas.height,
+      screenVideoWidth: this.screenVideo.videoWidth,
+      screenVideoHeight: this.screenVideo.videoHeight,
     })
   }
 
@@ -133,18 +149,25 @@ export class BroadcastScreenOverlayCompositor {
     ])
 
     await waitForVideoDimensions(this.screenVideo, "screen")
-    if (this.cameraTrack) {
-      await waitForVideoDimensions(this.cameraVideo!, "camera").catch(() => {})
+    if (this.cameraTrack && this.cameraVideo) {
+      try {
+        await waitForVideoDimensions(this.cameraVideo, "camera")
+        if (
+          this.cameraTrack.readyState === "live" &&
+          this.cameraVideo.videoWidth > 0 &&
+          this.cameraVideo.videoHeight > 0
+        ) {
+          this.cameraPiPDrawAllowed = true
+        }
+      } catch {
+        this.cameraPiPDrawAllowed = false
+        this.showCamera = false
+      }
     }
 
-    const sw = this.screenVideo.videoWidth
-    const sh = this.screenVideo.videoHeight
-    const scale =
-      Math.max(sw, sh) > MAX_CANVAS_LONG_EDGE
-        ? MAX_CANVAS_LONG_EDGE / Math.max(sw, sh)
-        : 1
-    this.canvas.width = Math.max(2, Math.round(sw * scale))
-    this.canvas.height = Math.max(2, Math.round(sh * scale))
+    const { width: outW, height: outH } = broadcastCompositeCanvasSize()
+    this.canvas.width = outW
+    this.canvas.height = outH
 
     this.outputStream = this.canvas.captureStream(COMPOSITE_FPS)
     this.running = true
@@ -225,11 +248,25 @@ export class BroadcastScreenOverlayCompositor {
 
     ctx.fillStyle = "#000"
     ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(screen, 0, 0, canvas.width, canvas.height)
+    const screenRect = screenContentLetterboxRect({
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      sourceWidth: screen.videoWidth,
+      sourceHeight: screen.videoHeight,
+    })
+    ctx.drawImage(
+      screen,
+      screenRect.x,
+      screenRect.y,
+      screenRect.width,
+      screenRect.height
+    )
 
-    if (!this.showCamera || !this.cameraTrack || !this.cameraVideo) return
+    if (!this.showCamera || !this.cameraPiPDrawAllowed) return
+    if (!this.cameraTrack || !this.cameraVideo) return
+    if (this.cameraTrack.readyState !== "live" || !this.cameraTrack.enabled) return
     const cam = this.cameraVideo
-    if (cam.readyState < 2 || cam.videoWidth === 0) return
+    if (cam.readyState < 2 || cam.videoWidth === 0 || cam.videoHeight === 0) return
 
     const { width: pipW, height: pipH } = screenOverlayPipSize({
       canvasWidth: canvas.width,
@@ -248,12 +285,12 @@ export class BroadcastScreenOverlayCompositor {
     const r = SCREEN_OVERLAY_CORNER_RADIUS_PX
     roundRectPath(ctx, x, y, pipW, pipH, r)
     ctx.clip()
-    ctx.drawImage(cam, x, y, pipW, pipH)
+    ctx.drawImage(cam, 0, 0, cam.videoWidth, cam.videoHeight, x, y, pipW, pipH)
     ctx.restore()
 
     ctx.save()
-    ctx.strokeStyle = "rgba(255,255,255,0.35)"
-    ctx.lineWidth = 2
+    ctx.strokeStyle = "rgba(255,255,255,0.28)"
+    ctx.lineWidth = Math.max(1, Math.round(canvas.width / 960))
     roundRectPath(ctx, x, y, pipW, pipH, r)
     ctx.stroke()
     ctx.restore()

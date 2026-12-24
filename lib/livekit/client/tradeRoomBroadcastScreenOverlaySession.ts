@@ -18,9 +18,14 @@ import {
   type ScreenCameraOverlayPosition,
 } from "./tradeRoomBroadcastScreenOverlayTypes.ts"
 import { logBroadcast } from "./tradeRoomBroadcastDiagnostics.ts"
+import {
+  getBrowserDisplayMedia,
+  type BrowserDisplayMediaConstraints,
+} from "./tradeRoomBroadcastDisplayMediaCapture.ts"
 
 export type EnableScreenCameraOverlayOptions = {
   reuseCameraTrack?: MediaStreamTrack
+  preferredCameraDeviceId?: string | null
 }
 
 type OverlaySession = {
@@ -34,6 +39,7 @@ type OverlaySession = {
   releaseCameraTrackOnTeardown: boolean
   position: ScreenCameraOverlayPosition
   cameraVisible: boolean
+  preferredCameraDeviceId: string | null
 }
 
 export type SwapBrowserScreenShareDisplaySourceResult = {
@@ -47,6 +53,11 @@ let overlaySessionEpoch = 0
 let screenShareDisplaySwapInFlight: Promise<SwapBrowserScreenShareDisplaySourceResult> | null =
   null
 
+/** True while a live surface swap is in progress (picker open or replaceTrack pending). */
+export function isScreenShareDisplaySwapInFlight(): boolean {
+  return screenShareDisplaySwapInFlight != null
+}
+
 /** Matches `BROWSER_SCREEN_SHARE_OPTS` — used for acquire-then-replace picker opens. */
 /** Mirrors `BROWSER_SCREEN_SHARE_OPTS` for acquire-then-replace getDisplayMedia calls. */
 export const BROWSER_DISPLAY_MEDIA_CAPTURE_OPTIONS = {
@@ -57,7 +68,7 @@ export const BROWSER_DISPLAY_MEDIA_CAPTURE_OPTIONS = {
 } as const
 
 export type AcquireBrowserDisplayMedia = (
-  options: DisplayMediaStreamOptions
+  options: BrowserDisplayMediaConstraints
 ) => Promise<MediaStream>
 
 let acquireBrowserDisplayMediaImpl: AcquireBrowserDisplayMedia | null = null
@@ -78,19 +89,11 @@ export function resetTradeRoomBroadcastScreenOverlaySessionForTests(): void {
 }
 
 function acquireBrowserDisplayMedia(
-  options: DisplayMediaStreamOptions & {
-    selfBrowserSurface?: "include" | "exclude"
-    surfaceSwitching?: "include" | "exclude"
-  }
+  options: BrowserDisplayMediaConstraints
 ): Promise<MediaStream> {
   const impl = acquireBrowserDisplayMediaImpl
   if (impl) return impl(options)
-  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
-    return Promise.reject(
-      new DOMException("getDisplayMedia is not available.", "NotSupportedError")
-    )
-  }
-  return navigator.mediaDevices.getDisplayMedia(options)
+  return getBrowserDisplayMedia(options)
 }
 
 async function acquireReplacementDisplayStream(): Promise<MediaStream> {
@@ -105,6 +108,53 @@ async function acquireReplacementDisplayStream(): Promise<MediaStream> {
     }
     throw err
   }
+}
+
+/** Publishes screen (+ optional tab audio) from a picker that can retain focus via CaptureController. */
+export async function startBrowserScreenShareFromDisplayPicker(
+  room: Room,
+  options: BrowserDisplayMediaConstraints = BROWSER_DISPLAY_MEDIA_CAPTURE_OPTIONS
+): Promise<void> {
+  let stream: MediaStream
+  try {
+    stream = await acquireBrowserDisplayMedia(options)
+  } catch (err) {
+    if (shouldRetryBrowserScreenShareWithoutAudio(err)) {
+      stream = await acquireBrowserDisplayMedia({ ...options, audio: false })
+    } else {
+      throw err
+    }
+  }
+
+  const videoTrack = stream.getVideoTracks()[0]
+  if (!videoTrack || videoTrack.readyState !== "live") {
+    stopLiveMediaStreamTracks(stream.getTracks())
+    throw new Error("Screen share was cancelled or no video track was published.")
+  }
+
+  const existingPub = findLocalBroadcastVideoPublication(room, "screen")
+  const existing = existingPub?.track
+  if (
+    existing &&
+    isLocalTrack(existing) &&
+    existing.kind === Track.Kind.Video
+  ) {
+    await (existing as LocalVideoTrack).replaceTrack(videoTrack, {
+      userProvidedTrack: true,
+    })
+  } else {
+    await room.localParticipant.publishTrack(
+      new LocalVideoTrack(videoTrack, undefined, true),
+      { source: Track.Source.ScreenShare }
+    )
+  }
+
+  const tabAudio = stream.getAudioTracks()[0] ?? null
+  await reconcileScreenShareAudioAfterSwap(room, tabAudio, null)
+  logBroadcast("browser screen share started (display picker)", {
+    screenTrackId: videoTrack.id,
+    hasTabAudio: Boolean(tabAudio),
+  })
 }
 
 function findLocalScreenShareAudioPublication(room: Room) {
@@ -355,16 +405,28 @@ function resolvePublishedScreenVideoTrack(room: Room): {
   return { published, rawScreenTrack: raw }
 }
 
-async function acquireCameraTrack(): Promise<MediaStreamTrack> {
-  logOverlayStep("camera getUserMedia start")
+async function acquireCameraTrack(
+  preferredDeviceId?: string | null
+): Promise<MediaStreamTrack> {
+  logOverlayStep("camera getUserMedia start", {
+    deviceId: preferredDeviceId ?? null,
+  })
   try {
+    const video: MediaTrackConstraints = preferredDeviceId
+      ? {
+          deviceId: { exact: preferredDeviceId },
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 24, max: 30 },
+        }
+      : {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 24, max: 30 },
+        }
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "user",
-        width: { ideal: 640 },
-        height: { ideal: 360 },
-        frameRate: { ideal: 24, max: 30 },
-      },
+      video,
       audio: false,
     })
     const track = stream.getVideoTracks()[0]
@@ -430,7 +492,7 @@ export async function enableScreenCameraOverlay(
       label: reuse.label,
     })
   } else {
-    cameraTrack = await acquireCameraTrack()
+    cameraTrack = await acquireCameraTrack(options?.preferredCameraDeviceId)
     cameraStream = new MediaStream([cameraTrack])
   }
 
@@ -497,6 +559,7 @@ export async function enableScreenCameraOverlay(
     releaseCameraTrackOnTeardown,
     position,
     cameraVisible: true,
+    preferredCameraDeviceId: options?.preferredCameraDeviceId ?? null,
   }
   if (enableEpoch !== overlaySessionEpoch) {
     compositor.stop()
@@ -508,6 +571,7 @@ export async function enableScreenCameraOverlay(
       releaseCameraTrackOnTeardown,
       position,
       cameraVisible: true,
+      preferredCameraDeviceId: options?.preferredCameraDeviceId ?? null,
     })
     stopLiveMediaStreamTracks([rawScreenTrack, compositeMedia])
     session = null
@@ -540,10 +604,35 @@ export async function setScreenOverlayCameraVisible(
   }
 
   if (!session.cameraStream || session.cameraStream.getVideoTracks().length === 0) {
-    const cameraTrack = await acquireCameraTrack()
+    const cameraTrack = await acquireCameraTrack(session.preferredCameraDeviceId)
     session.cameraStream = new MediaStream([cameraTrack])
+    session.releaseCameraTrackOnTeardown = true
     session.compositor.setCameraTrack(cameraTrack)
+    session.compositor.setShowCamera(true)
   }
+}
+
+export async function refreshScreenOverlayCameraDevice(
+  preferredDeviceId: string | null
+): Promise<void> {
+  if (!session) return
+  session.preferredCameraDeviceId = preferredDeviceId
+  session.compositor.setShowCamera(false)
+  if (session.releaseCameraTrackOnTeardown) {
+    session.cameraStream?.getTracks().forEach((t) => t.stop())
+  }
+  session.cameraStream = null
+  session.compositor.setCameraTrack(null)
+
+  if (!session.cameraVisible) {
+    return
+  }
+
+  const cameraTrack = await acquireCameraTrack(preferredDeviceId)
+  session.cameraStream = new MediaStream([cameraTrack])
+  session.releaseCameraTrackOnTeardown = true
+  session.compositor.setCameraTrack(cameraTrack)
+  session.compositor.setShowCamera(true)
 }
 
 export async function setScreenCameraOverlayPosition(

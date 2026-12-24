@@ -39,6 +39,10 @@ export function exploreFeedItemKindLabel(item: FeedItem): string {
   }
 }
 
+export function exploreFeedItemHasMediaPreview(item: FeedItem): boolean {
+  return exploreFeedItemPreviewUrl(item) != null
+}
+
 export function exploreFeedItemPreviewUrl(item: FeedItem): string | null {
   switch (item.feedKind) {
     case "trade":
@@ -77,6 +81,21 @@ export function exploreFeedItemAuthor(item: FeedItem): {
     username,
     avatarUrl: profile?.avatar_url ?? null,
   }
+}
+
+/** When display name equals handle, hide redundant @username in cards. */
+export function exploreFeedItemShowUsername(author: {
+  name: string
+  username: string | null
+}): boolean {
+  const username = author.username?.trim()
+  if (!username) return false
+  const normalizedName = author.name.trim().replace(/^@/, "").toLowerCase()
+  return normalizedName !== username.toLowerCase()
+}
+
+export function buildFeedGlobalHomeHref(): string {
+  return "/feed?scope=global"
 }
 
 export function exploreFeedItemSnippet(item: FeedItem): string | null {

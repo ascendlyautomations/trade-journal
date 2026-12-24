@@ -13,7 +13,7 @@ describe("tradeRoomGeneralVoiceConnectionLabel", () => {
         micPublishRestricted: false,
         isMicrophoneEnabled: false,
       }),
-      "Connected · Listen only"
+      "Listen only"
     )
     assert.equal(
       tradeRoomGeneralVoiceConnectionLabel({
@@ -23,7 +23,7 @@ describe("tradeRoomGeneralVoiceConnectionLabel", () => {
         micPublishRestricted: true,
         isMicrophoneEnabled: false,
       }),
-      "Connected · Muted by moderator"
+      "Muted by moderator"
     )
   })
 })

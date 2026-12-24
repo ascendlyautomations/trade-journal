@@ -91,7 +91,11 @@ import {
 } from "@/lib/achievementPostEngagement"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
 import { supabaseMutationFeedback } from "@/lib/supabaseMutationFeedback"
-import { feedbackPresets, persistentError } from "@/lib/feedbackPresets"
+import {
+  feedbackPresets,
+  feedbackToast,
+  persistentError,
+} from "@/lib/feedbackPresets"
 import {
   type Achievement,
   fetchVisibleProfileAchievements,
@@ -121,7 +125,13 @@ import { logSupabaseError } from "@/lib/logSupabaseError"
 import { ensureDmConversation } from "@/lib/dmConversation"
 import { dmThreadPath } from "@/lib/messageRoutes"
 import { productAnalyticsProfileViewed } from "@/lib/productAnalytics/tracker"
-import { ConfirmModal, FeedbackModal, useDeleteReelConfirmation, useFeedbackPopup } from "@/app/components/ui"
+import {
+  ConfirmModal,
+  FeedbackModal,
+  useAppFeedback,
+  useDeleteReelConfirmation,
+  usePromptConfirm,
+} from "@/app/components/ui"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import { PlatformProfileHeader } from "../../components/platform"
 import {
@@ -412,7 +422,9 @@ function mergeUniqueById<T extends { id: string | number }>(
 }
 
 function ProfilePageContent() {
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
+  const { ask: askConfirm, confirmModalProps: deletePostConfirmProps } =
+    usePromptConfirm()
   const PAGE_SIZE = PROFILE_TRADES_PAGE_SIZE_DESKTOP
 
   const params = useParams()
@@ -599,6 +611,9 @@ function ProfilePageContent() {
   )
   const [selectedAchievementDetail, setSelectedAchievementDetail] =
     useState<Achievement | null>(null)
+  const [feedPostIdByTradeId, setFeedPostIdByTradeId] = useState<
+    Record<string, string>
+  >({})
   const [feedDeepLinkPost, setFeedDeepLinkPost] = useState<any | null>(null)
   const [sharePost, setSharePost] = useState<any | null>(null)
   const [feedDeepLinkLikeMeta, setFeedDeepLinkLikeMeta] = useState(EMPTY_LIKE_META)
@@ -751,7 +766,7 @@ function ProfilePageContent() {
 
       const { error } = await deleteStoryById(supabase, storyId)
       if (error) {
-        showPopup({
+        showBlockingFeedback({
           type: "error",
           message: "Couldn't delete story. Please try again.",
         })
@@ -786,7 +801,7 @@ function ProfilePageContent() {
       profileId,
       profileStoryUserIds,
       setProfileStoriesByUser,
-      showPopup,
+      toast,
     ]
   )
 
@@ -888,7 +903,7 @@ function ProfilePageContent() {
       void (async () => {
         const validationError = validateStorySourceFile(file)
         if (validationError) {
-          showPopup({ type: "error", message: validationError })
+          toast.error({ message: validationError })
           return
         }
         const preview = createStoryPreviewUrl(file)
@@ -901,7 +916,7 @@ function ProfilePageContent() {
         )
         if (durationError) {
           revokeStoryPreviewUrl(preview)
-          showPopup({ type: "error", message: durationError })
+          toast.error({ message: durationError })
           return
         }
         revokeStoryPreviewUrl(pendingStoryPreviewUrl)
@@ -910,7 +925,7 @@ function ProfilePageContent() {
         setStoryComposeOpen(true)
       })()
     },
-    [pendingStoryPreviewUrl, showPopup]
+    [pendingStoryPreviewUrl, toast]
   )
 
   const handleStoryFileSelect = useCallback(
@@ -955,7 +970,7 @@ function ProfilePageContent() {
             throw new Error(result.message)
           }
 
-          showPopup({ type: "success", message: "Story uploaded!" })
+          toast.success(feedbackToast.storyUploaded())
           setProfileStoriesLoadRequested(true)
           await loadProfileStories()
         },
@@ -970,7 +985,7 @@ function ProfilePageContent() {
   }, [
     currentUserId,
     postingStory,
-    showPopup,
+    toast,
     closeStoryCompose,
     loadProfileStories,
     runUpload,
@@ -2634,17 +2649,20 @@ function ProfilePageContent() {
     if (!profile) return
     const result = await sharePublicProfile(profile, {
       onCopied: () =>
-        showPopup({ type: "success", message: "Profile link copied." }),
+        toast.success(feedbackToast.copied()),
       onShared: () =>
-        showPopup({ type: "success", message: "Profile shared." }),
+        toast.success({
+          title: "Profile shared",
+          message: "Share sheet opened.",
+        }),
     })
     if (result === "failed") {
-      showPopup({
+      showBlockingFeedback({
         type: "error",
         message: "Could not share profile. Copy the URL from the address bar.",
       })
     }
-  }, [profile, showPopup])
+  }, [profile, toast])
 
   function closeFollowModals() {
     setShowFollowers(false)
@@ -2701,9 +2719,9 @@ function ProfilePageContent() {
       setActiveTab("reels")
       const published = data.find((row) => String(row.id) === String(reelId)) ?? null
       if (published) openReelDetail(published)
-      showPopup(feedbackPresets.reelPublished())
+      toast.success(feedbackToast.reelPublished())
     },
-    [fetchProfileReels, openReelDetail, profile?.id, showPopup]
+    [fetchProfileReels, openReelDetail, profile?.id, toast]
   )
 
   const applyReelPatch = useCallback(
@@ -2900,7 +2918,7 @@ function ProfilePageContent() {
       })
 
       if ("error" in result) {
-        showPopup({ type: "error", message: handleSupabaseError(result.error) })
+        toast.error({ message: handleSupabaseError(result.error) })
         return
       }
 
@@ -2921,7 +2939,7 @@ function ProfilePageContent() {
       removeFeedReelFromSessionsForUser(currentUserId, reelId)
       setOpenMenuId(null)
     },
-    [currentUserId, profile, selectedReelDetail, showPopup]
+    [currentUserId, profile, selectedReelDetail, toast]
   )
 
   const {
@@ -3478,7 +3496,7 @@ function ProfilePageContent() {
         tradeId,
         error,
       })
-      showPopup({ type: "error", message: handleSupabaseError(error) })
+      toast.error({ message: handleSupabaseError(error) })
       return false
     }
 
@@ -3555,41 +3573,46 @@ function ProfilePageContent() {
       if (feedDeepLinkPost && String(feedDeepLinkPost.id) === target.stateKey) {
         setFeedDeepLinkComments(previous)
       }
-      showPopup({ type: "error", message: handleSupabaseError(error) })
+      toast.error({ message: handleSupabaseError(error) })
       return false
     }
 
     return true
   }
 
-  async function handleDeletePost(postId: string) {
+  function handleDeletePost(postId: string) {
     if (isExploreWriteBlocked(currentUserId)) {
       requestDemoSignup("delete", currentUserId)
       return
     }
-    const confirmDelete = window.confirm("Delete this post?")
-    if (!confirmDelete) return
+    askConfirm({
+      title: "Delete this post?",
+      description: "This cannot be undone.",
+      confirmLabel: "Delete post",
+      destructive: true,
+      onConfirm: async () => {
+        const { error } = await supabase
+          .from("profile_posts")
+          .delete()
+          .eq("id", postId)
 
-    const { error } = await supabase
-      .from("profile_posts")
-      .delete()
-      .eq("id", postId)
+        if (error) {
+          console.error(error)
+          throw error
+        }
 
-    if (error) {
-      console.error(error)
-      return
-    }
-
-    setWallPosts((prev) => {
-      const next = removeProfileWallPost(prev, postId)
-      patchProfileSession(profileId, {
-        wallPosts: next,
-        wallPostsHasMore: wallPostsHasMoreRef.current,
-        wallPostsCursor: wallPostsCursorRef.current,
-      })
-      return next
+        setWallPosts((prev) => {
+          const next = removeProfileWallPost(prev, postId)
+          patchProfileSession(profileId, {
+            wallPosts: next,
+            wallPostsHasMore: wallPostsHasMoreRef.current,
+            wallPostsCursor: wallPostsCursorRef.current,
+          })
+          return next
+        })
+        setOpenMenuId(null)
+      },
     })
-    setOpenMenuId(null)
   }
 
   async function handleUpdatePost() {
@@ -3660,7 +3683,7 @@ function ProfilePageContent() {
     })
     if (error && error.code !== "23505") {
       console.error(error)
-      showPopup({ type: "error", message: "Could not save post." })
+      toast.error({ message: "Could not save post." })
     }
   }
 
@@ -3725,13 +3748,13 @@ function ProfilePageContent() {
       if (error) {
         console.error(error)
         if (isProfilePinLimitError(error.message, error.code)) {
-          showPopup({
+          showBlockingFeedback({
             type: "info",
             message:
               "You can pin up to 3 items on your profile (trades, posts, or achievements).",
           })
         } else {
-          showPopup({
+          showBlockingFeedback({
             type: "error",
             message: wasPinned
               ? "Could not unpin this achievement."
@@ -3831,6 +3854,26 @@ function ProfilePageContent() {
     },
     []
   )
+
+  const refreshProfileFollowCounts = useCallback(async () => {
+    if (!profile?.id) return
+    invalidateFollowListCache(profile.id)
+    if (currentUserId) invalidateFollowListCache(currentUserId)
+
+    const [{ count: followersN }, { count: followingN }] = await Promise.all([
+      supabase
+        .from("followers")
+        .select("*", { count: "exact", head: true })
+        .eq("following_id", profile.id),
+      supabase
+        .from("followers")
+        .select("*", { count: "exact", head: true })
+        .eq("follower_id", profile.id),
+    ])
+
+    setFollowersCount(followersN ?? 0)
+    setFollowingCount(followingN ?? 0)
+  }, [profile?.id, currentUserId])
 
   const clearProfileQueryParams = useCallback(() => {
     if (!profile) return
@@ -4169,7 +4212,7 @@ function ProfilePageContent() {
             .maybeSingle()
 
           if (error || !data) {
-            showPopup(
+            showBlockingFeedback(
               persistentError(
                 "Room Unavailable",
                 "Could not load this room for sharing."
@@ -4197,7 +4240,7 @@ function ProfilePageContent() {
     openCreatePostModal,
     profile?.id,
     searchParams,
-    showPopup,
+    toast,
   ])
 
   const toggleFeedDeepLinkLike = useCallback(
@@ -4336,6 +4379,39 @@ function ProfilePageContent() {
     fetchedOverviewPayoutTotal,
     streakEquity,
   })
+
+  useEffect(() => {
+    if (!canViewTrades || sortedTrades.length === 0) {
+      setFeedPostIdByTradeId({})
+      return
+    }
+    const tradeIds = [
+      ...new Set(
+        sortedTrades
+          .map((row) => (row.id != null ? String(row.id) : ""))
+          .filter((id) => id !== "")
+      ),
+    ].slice(0, 120)
+    let cancelled = false
+    void supabase
+      .from("posts")
+      .select("id, trade_id")
+      .in("trade_id", tradeIds)
+      .then(({ data, error }) => {
+        if (cancelled || error) return
+        const map: Record<string, string> = {}
+        for (const row of data ?? []) {
+          const tradeId =
+            row.trade_id != null ? String(row.trade_id) : ""
+          const postId = row.id != null ? String(row.id) : ""
+          if (tradeId && postId) map[tradeId] = postId
+        }
+        setFeedPostIdByTradeId(map)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [canViewTrades, sortedTrades])
 
   const overviewPostsCount = useMemo(() => {
     if (!canViewProfilePosts) return null
@@ -4539,6 +4615,7 @@ function ProfilePageContent() {
     <>
       <FeedbackModal {...feedbackModalProps} />
       <ConfirmModal {...deleteReelConfirmProps} />
+      <ConfirmModal {...deletePostConfirmProps} />
       {currentUserId === profile?.id ? (
         <StoryComposeModal
           open={storyComposeOpen}
@@ -4625,7 +4702,7 @@ function ProfilePageContent() {
           onPrevUser={() => {}}
           onNextUser={() => {}}
           onStoryReplyError={(message) =>
-            showPopup({ type: "error", message })
+            showBlockingFeedback({ type: "error", message })
           }
           onDeleteStory={
             currentUserId === profile.id ? handleDeleteProfileStory : undefined
@@ -4851,6 +4928,10 @@ function ProfilePageContent() {
                     onStartEditTrade={() => openEditTradeModal(trade)}
                     onTogglePinTrade={() => void handlePinTrade(trade)}
                     showInteractions
+                    feedPostId={feedPostIdByTradeId[String(trade.id)] ?? null}
+                    onShareFeedPost={(post) => {
+                      if (currentUserId) setSharePost(post)
+                    }}
                     onOpenDetail={() => openTradeDetail(trade, false)}
                     onOpenComments={() => openTradeDetail(trade, true)}
                   />
@@ -5085,6 +5166,9 @@ function ProfilePageContent() {
               if (reel) openReelDetail(reel)
             }}
             scrollToCommentsOnMount={tradeDetailFocusComments}
+            onSharePost={(post) => {
+              if (currentUserId) setSharePost(post)
+            }}
             onClose={() => {
               setSelectedTradeDetail(null)
               setTradeDetailFocusComments(false)
@@ -5130,7 +5214,6 @@ function ProfilePageContent() {
           onReplaceReelVideo={() => handleReplaceReelVideo(selectedReelDetail)}
           isTradeAttachedReel={isTradeAttachedReel(selectedReelDetail)}
           stacked={selectedTradeDetail != null}
-          engagementSurface="profile-v2"
         />
       ) : null}
 
@@ -5230,7 +5313,6 @@ function ProfilePageContent() {
               handleShareAchievement(achievement, String(post.id))
             }
           }}
-          engagementSurface="profile-v2"
         />
       ) : null}
 
@@ -5322,7 +5404,9 @@ function ProfilePageContent() {
         profileId={profile?.id ?? ""}
         kind="followers"
         isOwnProfile={isOwnProfile}
+        currentUserId={currentUserId}
         presentation="profileV2"
+        onFollowGraphChange={() => void refreshProfileFollowCounts()}
       />
       <FollowListModal
         open={showFollowing}
@@ -5330,7 +5414,9 @@ function ProfilePageContent() {
         profileId={profile?.id ?? ""}
         kind="following"
         isOwnProfile={isOwnProfile}
+        currentUserId={currentUserId}
         presentation="profileV2"
+        onFollowGraphChange={() => void refreshProfileFollowCounts()}
       />
 
     </>

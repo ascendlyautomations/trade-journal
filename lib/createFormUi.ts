@@ -34,6 +34,9 @@ export const CREATE_V2_MEDIA_PICKER_CLASS = `tt-create-media-picker ${CREATE_V2_
 
 export const CREATE_V2_MEDIA_PICKER_TALL_CLASS = `${CREATE_V2_MEDIA_PICKER_CLASS} tt-create-media-picker--tall flex-col text-center`
 
+/** Compact dashed upload card (create pages — not full-height dropzone). */
+export const CREATE_V2_MEDIA_PICKER_CARD_CLASS = `${CREATE_V2_MEDIA_PICKER_CLASS} flex-col gap-1 py-4 text-center`
+
 export const CREATE_V2_ATTACHMENT_BUTTON_CLASS = "tt-create-secondary-button"
 
 export const CREATE_V2_LIST_PANEL_CLASS =

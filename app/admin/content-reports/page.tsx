@@ -36,6 +36,7 @@ import { profilePath } from "@/lib/profileRoutes"
 import { supabase } from "@/lib/supabaseClient"
 import type { TableUpdate } from "@/lib/supabaseTypes"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import { ConfirmModal, usePromptConfirm, useToast } from "@/app/components/ui"
 
 type StatusFilter = "all" | ContentReportStatus
 
@@ -149,6 +150,8 @@ function TargetPreviewCard({
 }
 
 export default function AdminContentReportsPage() {
+  const toast = useToast()
+  const { ask, confirmModalProps } = usePromptConfirm()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -277,7 +280,7 @@ export default function AdminContentReportsPage() {
 
     if (error) {
       console.error("[admin-content-reports] update failed", error)
-      alert(toUserFacingErrorMessage(error))
+      toast.error({ message: toUserFacingErrorMessage(error) })
       setSavingDetail(false)
       return
     }
@@ -287,26 +290,34 @@ export default function AdminContentReportsPage() {
     void fetchRows()
   }
 
-  async function handleBanReportedUser() {
+  function handleBanReportedUser() {
     if (!selected || !adminUserId || !selectedReportedUserId) return
     if (!banReason.trim()) {
-      alert("Please enter a ban reason.")
+      toast.error({
+        title: "Ban reason required",
+        message: "Please enter a ban reason.",
+      })
       return
     }
     const handle = profileHandle(selectedReportedProfile)
-    if (!window.confirm(`Ban ${handle}? This uses the platform ban system.`)) return
-
+    const targetUserId = selectedReportedUserId
+    ask({
+      title: `Ban ${handle}?`,
+      description: "This uses the platform ban system.",
+      confirmLabel: "Ban user",
+      destructive: true,
+      onConfirm: async () => {
     setModerationBusy(true)
     const { error } = await banUser(supabase, {
       adminUserId,
-      targetUserId: selectedReportedUserId,
+      targetUserId,
       reason: banReason,
     })
     setModerationBusy(false)
 
     if (error) {
-      alert(toUserFacingErrorMessage(error))
-      return
+      toast.error({ message: toUserFacingErrorMessage(error) })
+      throw error
     }
 
     await fetchRows()
@@ -328,25 +339,31 @@ export default function AdminContentReportsPage() {
         }
     setEnrichment((prev) => ({
       ...prev,
-      profiles: { ...prev.profiles, [selectedReportedUserId]: updatedProfile },
+      profiles: { ...prev.profiles, [targetUserId]: updatedProfile },
     }))
+      },
+    })
   }
 
-  async function handleUnbanReportedUser() {
+  function handleUnbanReportedUser() {
     if (!selected || !adminUserId || !selectedReportedUserId) return
     const handle = profileHandle(selectedReportedProfile)
-    if (!window.confirm(`Unban ${handle}?`)) return
-
+  const targetUserId = selectedReportedUserId
+    ask({
+      title: `Unban ${handle}?`,
+      description: "They will be able to use the platform again.",
+      confirmLabel: "Unban",
+      onConfirm: async () => {
     setModerationBusy(true)
     const { error } = await unbanUser(supabase, {
       adminUserId,
-      targetUserId: selectedReportedUserId,
+      targetUserId,
     })
     setModerationBusy(false)
 
     if (error) {
-      alert(toUserFacingErrorMessage(error))
-      return
+      toast.error({ message: toUserFacingErrorMessage(error) })
+      throw error
     }
 
     setBanReason("")
@@ -371,6 +388,8 @@ export default function AdminContentReportsPage() {
       ...prev,
       profiles: { ...prev.profiles, [selectedReportedUserId]: updatedProfile },
     }))
+      },
+    })
   }
 
   if (checking) {
@@ -707,6 +726,7 @@ export default function AdminContentReportsPage() {
           </div>
         </div>
       ) : null}
+      <ConfirmModal {...confirmModalProps} loading={moderationBusy} />
     </div>
   )
 }

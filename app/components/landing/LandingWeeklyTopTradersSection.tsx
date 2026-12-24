@@ -3,14 +3,6 @@
 import ExploreTopPerformersSection from "@/app/components/explore/ExploreTopPerformersSection"
 import { navigateMarketingAppExplore } from "@/lib/marketingAppExplore"
 import type { WeeklyTopPerformersPayload } from "@/lib/weeklyTopPerformersBuild"
-import {
-  LANDING_HEADLINE_SM,
-  LANDING_LEAD,
-  LANDING_LEAD_GAP,
-  LANDING_SECTION_BORDER,
-  LANDING_SECTION_SHELL,
-  LANDING_SECTION_SPACING,
-} from "@/lib/landingPageUi"
 
 function landingWeeklyTitle(payload: WeeklyTopPerformersPayload): string {
   if (!payload.isHistoricalPeriod && payload.period?.kind === "current_week") {
@@ -37,11 +29,11 @@ export default function LandingWeeklyTopTradersSection({
     <section
       id="weekly-top-traders"
       className={`tt-landing-weekly-traders relative z-10 ${
-        inCommunity ? "tt-community-subsection" : LANDING_SECTION_SPACING
+        inCommunity ? "tt-community-subsection" : "tt-section"
       }`}
       aria-labelledby="weekly-top-traders-heading"
     >
-      <div className={LANDING_SECTION_SHELL}>
+      <div className={inCommunity ? "mx-auto w-full max-w-7xl px-4 md:px-6" : "tt-section-inner"}>
         <div
           className={`mx-auto max-w-3xl text-center ${
             inCommunity ? "tt-community-subsection-head" : ""
@@ -53,21 +45,21 @@ export default function LandingWeeklyTopTradersSection({
                 {title}
               </h3>
             ) : (
-              <h2 id="weekly-top-traders-heading" className={LANDING_HEADLINE_SM}>
+              <h2 id="weekly-top-traders-heading" className="tt-section-title">
                 {title}
               </h2>
             )}
             <button
               type="button"
-              className="tt-landing-leaderboard-cta shrink-0 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-blue-300 transition hover:border-blue-400/30 hover:bg-white/10 hover:text-blue-200 md:text-sm"
+              className="tt-btn tt-btn-secondary tt-btn--compact shrink-0"
               onClick={() => void navigateMarketingAppExplore("leaderboard")}
             >
               View Leaderboard
             </button>
           </div>
           <p
-            className={`${LANDING_LEAD} mx-auto ${
-              inCommunity ? "mt-2 md:mt-3" : LANDING_LEAD_GAP
+            className={`tt-section-lede tt-section-lede--center mx-auto ${
+              inCommunity ? "mt-2 md:mt-3" : ""
             }`}
           >
             {initialPayload.periodSubtitle}

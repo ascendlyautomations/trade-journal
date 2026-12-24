@@ -75,7 +75,7 @@ export default function MobileCommentFocusLayout({
     ) : null
 
   return (
-    <div className="flex min-h-0 flex-col overflow-hidden md:min-h-0 md:max-h-[var(--tt-social-detail-modal-max-h,90vh)]">
+    <div className="tt-social-detail-right-column flex min-h-0 flex-1 flex-col overflow-hidden">
       {mobileMediaBeforeHeader ? mobileMediaBlock : null}
       {headerBlock}
       {!mobileMediaBeforeHeader ? mobileMediaBlock : null}
@@ -84,7 +84,7 @@ export default function MobileCommentFocusLayout({
       {collapsibleBlock}
       {engagementAfterCollapsible ? engagementBlock : null}
 
-      <div className="flex min-h-0 flex-col overflow-hidden md:min-h-0 md:flex-1">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {comments}
       </div>
     </div>

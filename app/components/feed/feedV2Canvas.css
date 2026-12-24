@@ -482,6 +482,15 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail--
   gap: 0.5rem;
 }
 
+[data-tt-feed-v2] .tt-feed-v2-rail-follow,
+[data-tt-feed-v2] a.tt-feed-v2-rail-follow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  text-decoration: none;
+}
+
 [data-tt-feed-v2] .tt-feed-v2-rail-follow {
   border-radius: var(--tt-radius-md, 0.5rem) !important;
   padding: 0.25rem 0.625rem !important;
@@ -998,11 +1007,14 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail:e
 /* —— Engagement & comments (IMP-15F) —— */
 
 .tt-feed-v2-engagement-row {
+  display: flex;
   width: 100%;
   min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-btn {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-btn {
   display: inline-flex;
   height: 2.5rem;
   min-width: 2.5rem;
@@ -1022,13 +1034,13 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail:e
     color 0.15s ease;
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-btn:hover:not(:disabled) {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-btn:hover:not(:disabled) {
   background-color: var(--tt-surface-hover);
   border-color: transparent;
   color: var(--tt-text);
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-btn:active:not(:disabled) {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-btn:active:not(:disabled) {
   background-color: var(--tt-surface-nested);
 }
 
@@ -1036,24 +1048,24 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail:e
   opacity: 0.5;
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-btn--icon-only {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-btn--icon-only {
   width: 2.5rem;
   padding-inline: 0;
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-btn--liked {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-btn--liked {
   border-color: transparent;
   background-color: rgb(var(--tt-negative-rgb, 248 81 73) / 0.1);
   color: var(--tt-negative);
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-btn--vaulted {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-btn--vaulted {
   border-color: transparent;
   background-color: rgb(var(--tt-accent-rgb, 78 196 224) / 0.1);
   color: var(--tt-accent);
 }
 
-[data-tt-feed-v2] .tt-feed-v2-engagement-count {
+:is([data-tt-feed-v2], .tt-social-detail-modal) .tt-feed-v2-engagement-count {
   color: var(--tt-text-muted);
   font-size: 0.8125rem;
 }
@@ -1086,6 +1098,11 @@ html:not(.tt-native-ios) [data-tt-feed-v2] [data-tt-feed-rail].tt-feed-v2-rail:e
 
   .tt-social-detail-modal--split .tt-social-detail-modal-body {
     min-height: min(520px, var(--tt-social-detail-modal-max-h));
+  }
+
+  .tt-social-detail-modal--split:not(:has(.tt-social-detail-modal-media))
+    .tt-social-detail-modal-body {
+    min-height: min(var(--tt-social-detail-modal-min-h), var(--tt-social-detail-modal-max-h));
   }
 
   .tt-social-detail-modal--split .tt-social-detail-modal-left,

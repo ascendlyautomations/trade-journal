@@ -13,6 +13,8 @@ type Props = {
   toolbar?: ReactNode
   /** Controls stacked above the video in the left column (host). */
   videoColumnPrefix?: ReactNode
+  /** Controls below the video in the left column (host toolbar). */
+  videoColumnSuffix?: ReactNode
   video: ReactNode
   sidebar: ReactNode | null
   confirmDialog?: ReactNode
@@ -25,6 +27,7 @@ export default function TradeRoomBroadcastStudioShell({
   headerActions,
   toolbar,
   videoColumnPrefix,
+  videoColumnSuffix,
   video,
   sidebar,
   confirmDialog,
@@ -53,6 +56,9 @@ export default function TradeRoomBroadcastStudioShell({
             <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black lg:aspect-auto lg:min-h-[280px] lg:flex-1">
               {video}
             </div>
+            {videoColumnSuffix ? (
+              <div className="mt-2 shrink-0">{videoColumnSuffix}</div>
+            ) : null}
           </div>
           {sidebar ? (
             <div className="flex min-h-[220px] w-full flex-col lg:min-h-0 lg:w-[min(380px,38vw)] lg:shrink-0">

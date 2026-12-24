@@ -869,7 +869,7 @@ export default function ExplorePage() {
       tradeMetaByUserId={tradeMetaByUserId}
       displayedTraders={displayedTraders}
     />
-    <div className="hidden w-full min-w-0 pb-8 pt-1 lg:block">
+    <div className="hidden w-full min-w-0 pb-8 pt-[11px] lg:block">
       <div className="tt-explore-v2-desktop-inner tt-explore-v2-stack">
         <section
           data-tt-tour-target="feedExplore"

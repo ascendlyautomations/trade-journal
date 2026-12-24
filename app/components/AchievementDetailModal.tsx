@@ -6,7 +6,12 @@ import DetailModalImage from "@/app/components/ui/DetailModalImage"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import FeedAchievementDetailMeta from "@/app/components/feed/FeedAchievementDetailMeta"
 import VaultEngagementButton from "@/app/components/vault/VaultEngagementButton"
-import { DETAIL_MODAL_MEDIA_DETAILS_CLASS } from "@/app/components/ui/detailModalEngagement"
+import {
+  DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
+  DETAIL_MODAL_MEDIA_DETAILS_CLASS,
+  detailModalMetaInLeftColumn,
+} from "@/app/components/ui/detailModalEngagement"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import type { Achievement } from "@/lib/achievements"
 import { achievementImagePublicUrl } from "@/lib/storagePublicUrl"
 
@@ -22,6 +27,27 @@ export default function AchievementDetailModal({
 }: AchievementDetailModalProps) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
   const imageSrc = achievementImagePublicUrl(achievement.image_url)
+  const isMobile = useMobileWebShellViewport()
+  const metaOnLeft = detailModalMetaInLeftColumn(imageSrc != null, isMobile)
+
+  const achievementMeta = (
+    <FeedAchievementDetailMeta
+      achievement={achievement}
+      showPrivacy
+      className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}
+    />
+  )
+
+  const vaultButton = (
+    <VaultEngagementButton
+      contentRef={{
+        contentType: "achievement",
+        contentID: String(achievement.id),
+      }}
+      variant="boxed"
+      className="tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
+    />
+  )
 
   return (
     <>
@@ -33,27 +59,20 @@ export default function AchievementDetailModal({
         splitMedia={
           imageSrc ? (
             <DetailModalImage src={imageSrc} onClick={setLightboxUrl} />
-          ) : undefined
+          ) : null
         }
-        splitMediaDetails={
-          <FeedAchievementDetailMeta
-            achievement={achievement}
-            showPrivacy
-            className={DETAIL_MODAL_MEDIA_DETAILS_CLASS}
-          />
-        }
-        splitMediaActions={
-          <div className="flex w-full items-center gap-3">
-            <VaultEngagementButton
-              contentRef={{
-                contentType: "achievement",
-                contentID: String(achievement.id),
-              }}
-              variant="boxed"
-            />
+        splitMediaDetails={metaOnLeft ? achievementMeta : undefined}
+        splitMediaActions={vaultButton}
+        splitPanel={
+          <div className="tt-social-detail-right-column flex min-h-0 flex-1 flex-col overflow-hidden">
+            {!metaOnLeft ? achievementMeta : null}
+            {!metaOnLeft ? (
+              <div className={DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}>
+                {vaultButton}
+              </div>
+            ) : null}
           </div>
         }
-        splitPanel={<div className="min-h-0 flex-1" aria-hidden />}
       />
       {lightboxUrl ? (
         <ImageLightbox imageUrl={lightboxUrl} onClose={() => setLightboxUrl(null)} />

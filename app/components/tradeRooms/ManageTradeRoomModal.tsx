@@ -1,8 +1,18 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import "@/app/components/create/createV2Canvas.css"
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react"
+import ImageCropModal from "@/app/components/ImageCropModal"
 import CustomSelect from "@/app/components/CustomSelect"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
+import TradeRoomDiscoveryTagsMultiSelect from "@/app/components/tradeRooms/TradeRoomDiscoveryTagsMultiSelect"
+import { cn } from "@/app/components/ui/cn"
 import {
   TRADE_ROOM_CATEGORIES,
   TRADE_ROOM_ACCESS_OPTIONS,
@@ -40,7 +50,19 @@ import {
 } from "@/lib/tradeRoomManagementPermission"
 import { supabase } from "@/lib/supabaseClient"
 import { ProfileAvatarLink, ProfileUsernameLink } from "@/app/components/ProfileLink"
-import { AUTH_MODAL_FIELD_INPUT_CLASS } from "@/lib/authenticatedModalPanel"
+import {
+  CREATE_V2_ATTACHMENT_BUTTON_CLASS,
+  CREATE_V2_ERROR_BANNER_CLASS,
+  CREATE_V2_FIELD_CONTROL_CLASS,
+  CREATE_V2_FIELD_TEXTAREA_CLASS,
+  CREATE_V2_LABEL_CLASS,
+  CREATE_V2_PORTAL_MENU_CLASS,
+  CREATE_V2_SECTION_TITLE_CLASS,
+  CREATE_V2_SELECT_TRIGGER_CLASS,
+} from "@/lib/createFormUi"
+import { useImageCropUpload } from "@/lib/useImageCropUpload"
+import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
+import { uploadTradeRoomImage } from "@/lib/tradeRoomImageUpload"
 import {
   OVERLAY_DROPDOWN_MENU_CLASS,
   OVERLAY_LINK_CANCEL_CLASS,
@@ -48,30 +70,33 @@ import {
   OVERLAY_PANEL_LG_CLASS,
   OVERLAY_SECTION_LABEL_CLASS,
 } from "@/lib/webAppearance/overlayPresentation"
-import { UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
+import { UI_BUTTON_PRIMARY, UI_THEME_BACKDROP } from "@/lib/uiPrimitiveStyles"
+import { ConfirmModal, usePromptConfirm } from "@/app/components/ui"
+import {
+  ROOM_MEMBER_TAG_COLOR_OPTIONS,
+  roomMemberTagToneAttr,
+  type RoomMemberTagColorKey,
+} from "@/lib/roomMemberTagAppearance"
+import RoomMemberTagColorOptionLabel from "@/app/components/tradeRooms/RoomMemberTagColorOptionLabel"
+import "./tradeRoomManageModal.css"
 
-const FIELD = AUTH_MODAL_FIELD_INPUT_CLASS
-const LABEL = `${OVERLAY_SECTION_LABEL_CLASS} mb-1.5 block text-xs font-medium`
-
-const TAG_COLORS = [
-  "accent",
-  "blue",
-  "green",
-  "orange",
-  "purple",
-  "pink",
-  "teal",
-  "gray",
-] as const
+const FIELD = CREATE_V2_FIELD_CONTROL_CLASS
+const FIELD_TEXTAREA = CREATE_V2_FIELD_TEXTAREA_CLASS
+const LABEL = CREATE_V2_LABEL_CLASS
+const SECTION_TITLE = CREATE_V2_SECTION_TITLE_CLASS
+const SELECT_MENU = `fixed z-[10070] max-h-60 overflow-y-auto rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-lg ${CREATE_V2_PORTAL_MENU_CLASS}`
 
 type Section = { id: string; name: string }
 
-type TabId =
+export type ManageTradeRoomTabId =
   | "details"
   | "channels"
   | "requests"
   | "tags"
-  | "settings"
+  | "members"
+  | "delete"
+
+type TabId = ManageTradeRoomTabId
 
 type Props = {
   open: boolean
@@ -82,11 +107,15 @@ type Props = {
   sections: Section[]
   onClose: () => void
   onRoomUpdated: (room: TradeRoomRow) => void
-  onOpenManageMembers: () => void
   onOpenChannelSettings: (section: Section) => void
+  showMembersTab?: boolean
+  membersTabContent?: ReactNode
+  onTabChange?: (tab: ManageTradeRoomTabId) => void
   onAddChannel: () => void
   onDeleted: () => void
   onLeaveRoom: () => void
+  /** Increment to focus the Channels tab (e.g. after channel edit). */
+  focusChannelsTabNonce?: number
 }
 
 function roomToDraft(room: TradeRoomRow): TradeRoomConfiguration {
@@ -119,12 +148,17 @@ export default function ManageTradeRoomModal({
   sections,
   onClose,
   onRoomUpdated,
-  onOpenManageMembers,
   onOpenChannelSettings,
+  showMembersTab = false,
+  membersTabContent,
+  onTabChange,
   onAddChannel,
   onDeleted,
   onLeaveRoom,
+  focusChannelsTabNonce = 0,
 }: Props) {
+  const { runUpload } = useUploadProgress()
+  const { ask, confirmModalProps } = usePromptConfirm()
   const isOwner = room.owner_user_id === viewerId
   const canManage = canManageTradeRoom({
     viewerId,
@@ -142,17 +176,58 @@ export default function ManageTradeRoomModal({
   const [tags, setTags] = useState<RoomMemberTag[]>([])
   const [, setAssignments] = useState<{ user_id: string; tag_id: string }[]>([])
   const [newTagName, setNewTagName] = useState("")
-  const [newTagColor, setNewTagColor] = useState<string>("accent")
+  const [newTagColor, setNewTagColor] = useState<RoomMemberTagColorKey>("accent")
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [pendingImageFile, setPendingImageFile] = useState<File | null>(null)
+  const [imageRemoved, setImageRemoved] = useState(false)
+
+  const imageCrop = useImageCropUpload({
+    preset: "room",
+    onCropped: (file) => {
+      setPendingImageFile(file)
+      setImagePreview(URL.createObjectURL(file))
+      setImageRemoved(false)
+    },
+    onValidationError: setError,
+  })
+
+  const tagColorSelectOptions = useMemo(
+    () =>
+      ROOM_MEMBER_TAG_COLOR_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: (
+          <RoomMemberTagColorOptionLabel colorKey={opt.value} label={opt.label} />
+        ),
+      })),
+    []
+  )
 
   const showsJoinRequests =
     !room.is_private && String(room.join_policy) === "approval"
+
+  const selectTab = useCallback(
+    (next: TabId) => {
+      setTab(next)
+      onTabChange?.(next)
+    },
+    [onTabChange]
+  )
 
   useEffect(() => {
     if (!open) return
     setDraft(roomToDraft(room))
     setTab("details")
+    onTabChange?.("details")
     setError(null)
-  }, [open, room])
+    setImagePreview(room.image_url ?? null)
+    setPendingImageFile(null)
+    setImageRemoved(false)
+  }, [open, room, onTabChange])
+
+  useEffect(() => {
+    if (!open || focusChannelsTabNonce === 0) return
+    selectTab("channels")
+  }, [open, focusChannelsTabNonce, selectTab])
 
   const loadTags = useCallback(async () => {
     await ensureDefaultMemberTags(supabase, room.id)
@@ -178,15 +253,18 @@ export default function ManageTradeRoomModal({
   }, [open, tab, canManage, showsJoinRequests, loadJoinRequests, loadTags])
 
   const tabs = useMemo(() => {
-    const items: { id: TabId; label: string }[] = [
+    const items: { id: TabId; label: string; danger?: boolean }[] = [
       { id: "details", label: "Details" },
       { id: "channels", label: "Channels" },
     ]
     if (showsJoinRequests) items.push({ id: "requests", label: "Join requests" })
     items.push({ id: "tags", label: "Tags" })
-    items.push({ id: "settings", label: "Settings" })
+    if (showMembersTab) {
+      items.push({ id: "members", label: "Members & bans" })
+    }
+    items.push({ id: "delete", label: "Delete", danger: true })
     return items
-  }, [showsJoinRequests])
+  }, [showsJoinRequests, showMembersTab])
 
   async function saveDetails() {
     setError(null)
@@ -197,36 +275,57 @@ export default function ManageTradeRoomModal({
     }
 
     setSaving(true)
-    const { room: updated, error: updErr } = await updateTradeRoom(supabase, room.id, {
-      name: draft.name.trim(),
-      description: draft.description.trim() || null,
-      show_on_profile: draft.showsOnProfile,
-      is_private: persistedTradeRoomIsPrivate(draft),
-      category: draft.category,
-      discovery_tags: draft.discoveryTags,
-      join_policy: effectiveJoinPolicy(draft),
-      rules: draft.rules.trim() || null,
-      members_can_message: draft.membersCanMessage,
-      members_can_share_trades: draft.membersCanShareTrades,
-      members_can_share_media: draft.membersCanShareMedia,
-    })
-    setSaving(false)
-    if (updErr || !updated) {
-      setError(updErr ?? "Save failed")
-      return
+    try {
+      let imageUrl: string | null = draft.imageUrl
+      if (pendingImageFile) {
+        await runUpload({
+          title: "Uploading room picture",
+          execute: async (report) => {
+            imageUrl = await uploadTradeRoomImage(
+              supabase,
+              viewerId,
+              pendingImageFile,
+              report
+            )
+          },
+        })
+      } else if (imageRemoved) {
+        imageUrl = null
+      }
+
+      const { room: updated, error: updErr } = await updateTradeRoom(
+        supabase,
+        room.id,
+        {
+          name: draft.name.trim(),
+          description: draft.description.trim() || null,
+          image_url: imageUrl,
+          show_on_profile: draft.showsOnProfile,
+          is_private: persistedTradeRoomIsPrivate(draft),
+          category: draft.category,
+          discovery_tags: draft.discoveryTags,
+          join_policy: effectiveJoinPolicy(draft),
+          rules: draft.rules.trim() || null,
+        }
+      )
+      if (updErr || !updated) {
+        setError(updErr ?? "Save failed")
+        return
+      }
+      setPendingImageFile(null)
+      setImageRemoved(false)
+      setImagePreview(updated.image_url ?? null)
+      setDraft((prev) => ({ ...prev, imageUrl: updated.image_url ?? null }))
+      onRoomUpdated(updated)
+    } catch (err) {
+      console.error(err)
+      setError(err instanceof Error ? err.message : "Save failed")
+    } finally {
+      setSaving(false)
     }
-    onRoomUpdated(updated)
   }
 
-  function toggleDiscoveryTag(tag: string) {
-    setDraft((prev) => {
-      if (prev.discoveryTags.includes(tag)) {
-        return { ...prev, discoveryTags: prev.discoveryTags.filter((t) => t !== tag) }
-      }
-      if (prev.discoveryTags.length >= TRADE_ROOM_VALIDATION.maxDiscoveryTags) return prev
-      return { ...prev, discoveryTags: [...prev.discoveryTags, tag] }
-    })
-  }
+  const roomPictureSrc = imagePreview
 
   if (!open) return null
 
@@ -254,6 +353,7 @@ export default function ManageTradeRoomModal({
   if (!canManage) return null
 
   return (
+    <>
     <div
       className={`fixed inset-0 z-[10055] flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-4 ${UI_THEME_BACKDROP}`}
       onClick={onClose}
@@ -278,172 +378,253 @@ export default function ManageTradeRoomModal({
         </div>
 
         <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[color:var(--tt-border)] px-3 py-2">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                tab === t.id
-                  ? "bg-[color:var(--tt-selected)] text-[color:var(--tt-text)] font-semibold"
-                  : "text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              onOpenManageMembers()
-              onClose()
-            }}
-            className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
-          >
-            Members & bans
-          </button>
+          {tabs
+            .filter((t) => t.id !== "delete")
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => selectTab(t.id)}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  tab === t.id
+                    ? "bg-[color:var(--tt-selected)] text-[color:var(--tt-text)] font-semibold"
+                    : "text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          {tabs
+            .filter((t) => t.id === "delete")
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => selectTab(t.id)}
+                className={`tt-trade-room-manage-tab--danger shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                  tab === t.id ? "tt-trade-room-manage-tab--active" : ""
+                } ${
+                  tab !== t.id
+                    ? "hover:bg-[color:var(--tt-surface-hover)]"
+                    : ""
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto px-5 py-3"
+          data-tt-create-v2={tab === "details" ? true : undefined}
+        >
           {tab === "details" ? (
-            <div className="space-y-4">
-              <div>
-                <label className={LABEL}>Room name</label>
-                <input
-                  className={FIELD}
-                  value={draft.name}
-                  onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
-                />
-              </div>
-              <div>
-                <label className={LABEL}>Description</label>
-                <textarea
-                  className={`${FIELD} min-h-[4rem]`}
-                  value={draft.description}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, description: e.target.value }))
-                  }
-                />
-              </div>
-              <div>
-                <label className={LABEL}>Category</label>
-                <CustomSelect
-                  value={draft.category}
-                  onChange={(v) =>
-                    setDraft((p) => ({
-                      ...p,
-                      category: v as TradeRoomConfiguration["category"],
-                    }))
-                  }
-                  triggerClassName={`${FIELD} flex h-10 items-center justify-between`}
-                  menuClassName={OVERLAY_DROPDOWN_MENU_CLASS}
-                  options={TRADE_ROOM_CATEGORIES.map((c) => ({
-                    label: c.label,
-                    value: c.value,
-                  }))}
-                />
-              </div>
-              <div>
-                <p className="mb-2 text-xs text-gray-500">Discovery tags (up to 5)</p>
-                <div className="flex flex-wrap gap-2">
-                  {TRADE_ROOM_PRESET_DISCOVERY_TAGS.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => toggleDiscoveryTag(tag)}
-                      className={`rounded-full border px-2 py-0.5 text-xs ${
-                        draft.discoveryTags.includes(tag)
-                          ? "border-blue-400/40 bg-blue-500/20 text-blue-100"
-                          : "border-white/10 text-gray-400"
-                      }`}
+            <div className="space-y-0">
+              <section className="tt-create-v2-form-section">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3">
+                  <div className="flex shrink-0 flex-col items-center gap-1 sm:w-[4.5rem]">
+                    <h3
+                      className={`${SECTION_TITLE} mb-0 w-full self-start text-left`}
                     >
-                      {tag}
-                    </button>
-                  ))}
+                      Basic info
+                    </h3>
+                    {roomPictureSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={roomPictureSrc}
+                        alt=""
+                        className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-lg border border-[color:var(--tt-border)] object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-lg border border-dashed border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-xs text-[color:var(--tt-text-muted)]"
+                        aria-hidden
+                      >
+                        Photo
+                      </div>
+                    )}
+                    <label
+                      className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} cursor-pointer px-2 py-0.5 text-xs`}
+                    >
+                      {roomPictureSrc ? "Replace" : "Add"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          imageCrop.handleFileSelected(e.target.files?.[0])
+                          e.target.value = ""
+                        }}
+                      />
+                    </label>
+                    {roomPictureSrc ? (
+                      <button
+                        type="button"
+                        className="text-xs leading-tight text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)]"
+                        onClick={() => {
+                          setImagePreview(null)
+                          setPendingImageFile(null)
+                          setImageRemoved(true)
+                        }}
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="min-w-0">
+                      <label className={LABEL}>Room name *</label>
+                      <input
+                        className={FIELD}
+                        value={draft.name}
+                        onChange={(e) =>
+                          setDraft((p) => ({ ...p, name: e.target.value }))
+                        }
+                        maxLength={TRADE_ROOM_VALIDATION.nameMaxLength}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <label className={LABEL}>Description</label>
+                      <textarea
+                        className={`${FIELD_TEXTAREA} min-h-[2.75rem] resize-y`}
+                        rows={2}
+                        value={draft.description}
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            description: e.target.value,
+                          }))
+                        }
+                        maxLength={TRADE_ROOM_VALIDATION.descriptionMaxLength}
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <label className={LABEL}>Room access</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {TRADE_ROOM_ACCESS_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() =>
-                        setDraft((p) => applyTradeRoomAccessMode(p, opt.value))
+              </section>
+
+              <section className="tt-create-v2-form-section">
+                <h3 className={`${SECTION_TITLE} tt-trade-room-create-section-title`}>
+                  Discovery
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className={LABEL}>Category</label>
+                    <CustomSelect
+                      value={draft.category}
+                      onChange={(value) =>
+                        setDraft((p) => ({
+                          ...p,
+                          category: value as TradeRoomConfiguration["category"],
+                        }))
                       }
-                      className={`rounded-lg border px-3 py-2 text-sm ${
-                        tradeRoomAccessMode(draft) === opt.value
-                          ? "border-blue-400/40 bg-blue-500/15 text-blue-100"
-                          : "border-white/10 text-gray-400"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-1 text-xs text-gray-500">
-                  {
-                    TRADE_ROOM_ACCESS_OPTIONS.find(
-                      (opt) => opt.value === tradeRoomAccessMode(draft),
-                    )?.summary
-                  }
-                </p>
-                {legacyPrivateAccessFootnote(draft) ? (
-                  <p className="mt-1 text-xs text-amber-200/80">
-                    {legacyPrivateAccessFootnote(draft)}
-                  </p>
-                ) : null}
-              </div>
-              <label className="flex items-center gap-2 text-sm text-gray-300">
-                <input
-                  type="checkbox"
-                  checked={draft.showsOnProfile}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, showsOnProfile: e.target.checked }))
-                  }
-                />
-                Show on my profile
-              </label>
-              <div>
-                <label className={LABEL}>Room rules</label>
-                <textarea
-                  className={`${FIELD} min-h-[4rem]`}
-                  value={draft.rules}
-                  onChange={(e) => setDraft((p) => ({ ...p, rules: e.target.value }))}
-                />
-              </div>
-              <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                  Member permissions
-                </p>
-                {(
-                  [
-                    ["membersCanMessage", "Members can send messages"],
-                    ["membersCanShareTrades", "Members can share trades"],
-                    ["membersCanShareMedia", "Members can share images/media"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label key={key} className="mb-2 flex items-center gap-2 text-sm text-gray-300">
-                    <input
-                      type="checkbox"
-                      checked={draft[key]}
-                      onChange={(e) =>
-                        setDraft((p) => ({ ...p, [key]: e.target.checked }))
+                      triggerClassName={CREATE_V2_SELECT_TRIGGER_CLASS}
+                      menuClassName={SELECT_MENU}
+                      options={TRADE_ROOM_CATEGORIES.map((c) => ({
+                        label: c.label,
+                        value: c.value,
+                      }))}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className={LABEL}>Discovery tags</label>
+                    <TradeRoomDiscoveryTagsMultiSelect
+                      options={TRADE_ROOM_PRESET_DISCOVERY_TAGS.map((tag) => ({
+                        value: tag,
+                        label: tag,
+                      }))}
+                      selected={draft.discoveryTags}
+                      maxSelected={TRADE_ROOM_VALIDATION.maxDiscoveryTags}
+                      onChange={(next) =>
+                        setDraft((p) => ({ ...p, discoveryTags: next }))
                       }
                     />
-                    {label}
+                  </div>
+                </div>
+              </section>
+
+              <section className="tt-create-v2-form-section">
+                <h3 className={`${SECTION_TITLE} tt-trade-room-create-section-title`}>
+                  Access
+                </h3>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    {TRADE_ROOM_ACCESS_OPTIONS.map((opt) => {
+                      const active = tradeRoomAccessMode(draft) === opt.value
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() =>
+                            setDraft((p) => applyTradeRoomAccessMode(p, opt.value))
+                          }
+                          className={cn(
+                            "rounded-lg border px-3 py-2 text-sm transition-colors",
+                            active
+                              ? "border-[color:var(--tt-accent)] bg-[color-mix(in_srgb,var(--tt-accent)_12%,var(--tt-surface-nested))] text-[color:var(--tt-text)]"
+                              : "border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-text-secondary)] hover:bg-[color:var(--tt-surface-hover)]"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-xs text-[color:var(--tt-text-muted)]">
+                    {
+                      TRADE_ROOM_ACCESS_OPTIONS.find(
+                        (opt) => opt.value === tradeRoomAccessMode(draft)
+                      )?.summary
+                    }
+                  </p>
+                  {legacyPrivateAccessFootnote(draft) ? (
+                    <p className="text-xs text-[color:var(--tt-warning)]">
+                      {legacyPrivateAccessFootnote(draft)}
+                    </p>
+                  ) : null}
+                  <label className="flex items-start gap-2 text-sm text-[color:var(--tt-text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={draft.showsOnProfile}
+                      onChange={(e) =>
+                        setDraft((p) => ({
+                          ...p,
+                          showsOnProfile: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span className="min-w-0">
+                      <span className="font-medium text-[color:var(--tt-text)]">
+                        Show on my profile
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-snug text-[color:var(--tt-text-muted)]">
+                        Hiding from your profile does not make the room private.
+                      </span>
+                    </span>
                   </label>
-                ))}
-              </div>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void saveDetails()}
-                className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-              >
-                {saving ? "Saving…" : "Save details"}
-              </button>
+                </div>
+              </section>
+
+              <section className="tt-create-v2-form-section">
+                <h3 className={`${SECTION_TITLE} tt-trade-room-create-section-title`}>
+                  Room rules
+                </h3>
+                <textarea
+                  className={`${FIELD_TEXTAREA} min-h-[3.5rem] resize-y`}
+                  value={draft.rules}
+                  onChange={(e) =>
+                    setDraft((p) => ({ ...p, rules: e.target.value }))
+                  }
+                  placeholder="Optional guidelines for members"
+                  maxLength={TRADE_ROOM_VALIDATION.rulesMaxLength}
+                />
+              </section>
+
+              {error ? (
+                <p className={CREATE_V2_ERROR_BANNER_CLASS} role="alert">
+                  {error}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -531,41 +712,34 @@ export default function ManageTradeRoomModal({
           ) : null}
 
           {tab === "tags" ? (
-            <div className="space-y-4">
-              <p className="text-xs text-gray-500">
-                Member tags for organizing your community (separate from Explore discovery tags).
+            <div className="space-y-3">
+              <p className="text-xs text-[color:var(--tt-text-muted)]">
+                Member tags for organizing your community (separate from Explore
+                discovery tags).
               </p>
-              <div className="flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <span
-                    key={tag.id}
-                    className="rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs text-gray-200"
-                  >
-                    {tag.name}
-                  </span>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="tt-trade-room-manage-tags-compose">
                 <input
-                  className={`${FIELD} max-w-[12rem]`}
+                  className={`${FIELD} tt-trade-room-manage-tags-compose__name`}
                   placeholder="New tag name"
                   value={newTagName}
                   onChange={(e) => setNewTagName(e.target.value)}
                 />
-                <select
-                  className={FIELD}
+                <CustomSelect
                   value={newTagColor}
-                  onChange={(e) => setNewTagColor(e.target.value)}
-                >
-                  {TAG_COLORS.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) =>
+                    setNewTagColor(roomMemberTagToneAttr(v))
+                  }
+                  options={tagColorSelectOptions}
+                  aria-label="Tag color"
+                  className="tt-trade-room-manage-tags-compose__color"
+                  triggerClassName={`${FIELD} flex items-center justify-between`}
+                  menuClassName={OVERLAY_DROPDOWN_MENU_CLASS}
+                  triggerLabelClassName="flex min-w-0 flex-1 items-center text-left"
+                  placeholder="Color"
+                />
                 <button
                   type="button"
-                  className="rounded-lg bg-blue-500 px-3 py-2 text-xs text-white"
+                  className={`${UI_BUTTON_PRIMARY} tt-trade-room-manage-tags-compose__create w-full sm:w-auto`}
                   onClick={() => {
                     void createRoomMemberTag(
                       supabase,
@@ -586,91 +760,153 @@ export default function ManageTradeRoomModal({
                 </button>
               </div>
               {tags.length > 0 ? (
-                <div className="space-y-2">
-                  {tags.map((tag) => (
-                    <div
-                      key={tag.id}
-                      className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2"
-                    >
-                      <input
-                        className="bg-transparent text-sm text-white outline-none"
-                        defaultValue={tag.name}
-                        onBlur={(e) => {
-                          const name = e.target.value.trim()
-                          if (!name || name === tag.name) return
-                          void updateRoomMemberTag(supabase, {
-                            ...tag,
-                            name,
-                          }).then(() => loadTags())
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="text-xs text-red-400"
-                        onClick={() => {
-                          if (
-                            !confirm(
-                              "Delete this tag? It will be unassigned from members."
-                            )
-                          ) {
-                            return
-                          }
-                          void deleteRoomMemberTag(supabase, room.id, tag.id).then(
-                            () => loadTags()
-                          )
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  ))}
+                <div className="tt-trade-room-manage-tag-grid">
+                  {tags.map((tag) => {
+                    const tone = roomMemberTagToneAttr(tag.color_key)
+                    return (
+                      <div key={tag.id} className="tt-trade-room-manage-tag-row">
+                        <div className="tt-trade-room-manage-tag-row__name">
+                          <span
+                            className="tt-room-member-tag-chip tt-room-member-tag-chip--editable"
+                            data-tt-room-tag-tone={tone}
+                          >
+                            <input
+                              className="tt-trade-room-manage-tag-row__input bg-transparent font-[inherit] text-[length:inherit] text-[color:inherit] placeholder:text-[color:var(--tt-text-muted)]"
+                              style={{ color: "inherit" }}
+                              defaultValue={tag.name}
+                              size={Math.min(28, Math.max(4, tag.name.length))}
+                              aria-label={`Tag name ${tag.name}`}
+                              onBlur={(e) => {
+                                const name = e.target.value.trim()
+                                if (!name || name === tag.name) return
+                                void updateRoomMemberTag(supabase, {
+                                  ...tag,
+                                  name,
+                                }).then(() => loadTags())
+                              }}
+                            />
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="tt-trade-room-manage-tag-delete"
+                          onClick={() => {
+                            ask({
+                              title: "Delete member tag?",
+                              description:
+                                "This tag will be unassigned from all members.",
+                              confirmLabel: "Delete tag",
+                              destructive: true,
+                              onConfirm: async () => {
+                                await deleteRoomMemberTag(
+                                  supabase,
+                                  room.id,
+                                  tag.id
+                                )
+                                await loadTags()
+                              },
+                            })
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )
+                  })}
                 </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          {tab === "settings" ? (
-            <div className="space-y-4">
-              {canDeleteTradeRoom({
-                viewerId,
-                ownerUserId: room.owner_user_id,
-                roomKind: room.room_kind,
-              }) ? (
-                <button
-                  type="button"
-                  className="w-full rounded-lg border border-red-400/30 bg-red-500/10 py-2 text-sm text-red-200"
-                  onClick={() => {
-                    if (
-                      !confirm(
-                        "Delete this Trade Room? This removes the room and its data for all members."
-                      )
-                    ) {
-                      return
-                    }
-                    void deleteTradeRoom(supabase, room.id).then(({ error: delErr }) => {
-                      if (delErr) setError(delErr)
-                      else onDeleted()
-                    })
-                  }}
-                >
-                  Delete Trade Room
-                </button>
               ) : (
-                <p className="text-sm text-gray-400">
-                  Official rooms cannot be deleted from settings.
+                <p className="text-sm text-[color:var(--tt-text-muted)]">
+                  No member tags yet.
                 </p>
               )}
             </div>
           ) : null}
 
-          {error ? (
-            <p className="mt-3 text-sm text-red-300" role="alert">
+          {tab === "members" && showMembersTab && membersTabContent ? (
+            <div className="min-h-0">{membersTabContent}</div>
+          ) : null}
+
+          {tab === "delete" ? (
+            <div className="tt-trade-room-manage-delete-panel">
+              {canDeleteTradeRoom({
+                viewerId,
+                ownerUserId: room.owner_user_id,
+                roomKind: room.room_kind,
+              }) ? (
+                <>
+                  <p className="tt-trade-room-manage-delete-warning">
+                    Deleting this Trade Room is permanent. All channels, messages,
+                    and member data for this room will be removed and cannot be
+                    recovered.
+                  </p>
+                  <button
+                    type="button"
+                    className="tt-trade-room-manage-delete-btn"
+                    onClick={() => {
+                      ask({
+                        title: "Delete this Trade Room?",
+                        description:
+                          "This removes the room, channels, messages, and member data for everyone. This cannot be undone.",
+                        confirmLabel: "Delete room",
+                        destructive: true,
+                        onConfirm: async () => {
+                          const { error: delErr } = await deleteTradeRoom(
+                            supabase,
+                            room.id
+                          )
+                          if (delErr) {
+                            setError(delErr)
+                            throw new Error(delErr)
+                          }
+                          onDeleted()
+                        },
+                      })
+                    }}
+                  >
+                    Delete Trade Room
+                  </button>
+                </>
+              ) : (
+                <p className="text-sm text-[color:var(--tt-text-muted)]">
+                  Official rooms cannot be deleted here.
+                </p>
+              )}
+            </div>
+          ) : null}
+
+          {tab !== "details" && error ? (
+            <p
+              className="mt-3 text-sm text-[color:var(--tt-negative)]"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
         </div>
+
+        {tab === "details" ? (
+          <div className="flex shrink-0 justify-end border-t border-[color:var(--tt-border)] px-5 py-3">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void saveDetails()}
+              className={`${UI_BUTTON_PRIMARY} h-[var(--tt-control-height)] min-w-[9rem] px-4 text-sm font-semibold disabled:opacity-50`}
+            >
+              {saving ? "Saving…" : "Save details"}
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
+      <ImageCropModal
+        open={imageCrop.cropSourceFile != null}
+        file={imageCrop.cropSourceFile}
+        preset="room"
+        onCancel={imageCrop.handleCropCancel}
+        onSave={imageCrop.handleCropSave}
+      />
+      <ConfirmModal {...confirmModalProps} />
+    </>
   )
 }
 

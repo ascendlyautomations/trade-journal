@@ -31,6 +31,7 @@ import {
   type ReferredSubscriberStatus,
 } from "@/lib/affiliateReferredUserStatus"
 import AffiliateDashboardProgramLanding from "@/app/components/affiliate/AffiliateDashboardProgramLanding"
+import { useToast } from "@/app/components/ui"
 import { AFFILIATE_PRIMARY_BUTTON_CLASS } from "@/lib/affiliateUi"
 import { AUTH_PAGE_CONTAINER_CLASS } from "@/lib/authenticatedPageShell"
 import {
@@ -92,6 +93,7 @@ type ReferredUserDisplayRow = ReferredProfileRow & {
 
 export default function AffiliateDashboard() {
   useScrollPageTopOnMount()
+  const toast = useToast()
   const router = useRouter()
   const { user, profile: contextProfile } = useUserProfile()
   const [loading, setLoading] = useState(true)
@@ -302,7 +304,10 @@ export default function AffiliateDashboard() {
       setCopyDone(true)
       window.setTimeout(() => setCopyDone(false), 2000)
     } catch {
-      alert("Could not copy link")
+      toast.error({
+        title: "Could not copy",
+        message: "Try again or copy the link manually.",
+      })
     }
   }
 
@@ -313,7 +318,10 @@ export default function AffiliateDashboard() {
       setCopyCodeDone(true)
       window.setTimeout(() => setCopyCodeDone(false), 2000)
     } catch {
-      alert("Could not copy code")
+      toast.error({
+        title: "Could not copy",
+        message: "Try again or copy the code manually.",
+      })
     }
   }
 

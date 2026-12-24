@@ -2,8 +2,9 @@
 
 import type { MouseEvent } from "react"
 
+/** Transparent icon control — matches token engagement rows (no filled chip). */
 export const ENGAGEMENT_SHARE_BUTTON_CLASS =
-  "tt-mobile-web-hit flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-gray-300 transition hover:bg-white/10 hover:text-white"
+  "tt-mobile-web-hit inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--tt-radius-md,0.5rem)] border border-transparent bg-transparent text-[var(--tt-text-secondary)] transition hover:bg-[var(--tt-surface-hover)] hover:text-[var(--tt-text)]"
 
 export const FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS =
   "tt-feed-v2-engagement-btn tt-feed-v2-engagement-btn--icon-only"
@@ -49,7 +50,7 @@ export default function EngagementShareButton({
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        className="h-4 w-4"
+        className="h-[18px] w-[18px]"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

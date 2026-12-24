@@ -46,13 +46,6 @@ const VIDEO_SOURCES: {
   { id: "obs", label: "OBS Studio", icon: Radio },
 ]
 
-const VIDEO_HINTS: Record<TradeRoomBroadcastVideoSource, string> = {
-  screen:
-    "Allow browser screen sharing and macOS Screen Recording if prompted.",
-  camera: "Grant camera and microphone permission before starting.",
-  obs: "Program video and audio from OBS via RTMP. This browser session stays connected for moderation, chat, and Invite to Talk. You are not live until Go live to room.",
-}
-
 const VOICE_MODES: {
   id: TradeRoomBroadcastVoiceMode
   title: string
@@ -75,29 +68,19 @@ const VOICE_MODES: {
 
 function GoLiveDialogHeader({ onClose, disabled }: { onClose: () => void; disabled: boolean }) {
   return (
-    <header className="tt-broadcast-go-live-header relative flex shrink-0 items-start gap-3 px-5 pb-4 pt-5">
-      <div
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[color:var(--tt-accent)]"
-        aria-hidden
-      >
-        <Radio className="h-5 w-5" strokeWidth={1.75} />
-      </div>
-      <div className="min-w-0 flex-1 pr-8">
-        <h2 id="go-live-title" className="text-lg font-semibold text-[color:var(--tt-text)]">
+    <header className="tt-broadcast-go-live-header flex shrink-0 items-start justify-between gap-3 px-5 py-3.5">
+      <div className="min-w-0 flex-1">
+        <h2
+          id="go-live-title"
+          className="text-base font-semibold text-[color:var(--tt-text)]"
+        >
           Go Live
         </h2>
-        <p className="mt-0.5 text-sm text-[color:var(--tt-text-secondary)]">
-          Set up your livestream
-        </p>
-        <p className="tt-broadcast-go-live-hint mt-2">
-          Dedicated live video — separate from General Voice in this room.
+        <p className="mt-0.5 text-sm text-[color:var(--tt-text-muted)]">
+          Stream title, video source, and voice mode
         </p>
       </div>
-      <ModalCloseButton
-        onClick={onClose}
-        disabled={disabled}
-        className="absolute right-3 top-3"
-      />
+      <ModalCloseButton onClick={onClose} disabled={disabled} className="shrink-0" />
     </header>
   )
 }
@@ -116,12 +99,12 @@ function GoLiveDialogFooter({
   onConfirm: () => void
 }) {
   return (
-    <footer className="tt-broadcast-go-live-footer flex shrink-0 justify-end gap-2 px-5 py-4">
+    <footer className="tt-broadcast-go-live-footer flex shrink-0 justify-end gap-2 px-5 py-3">
       <button
         type="button"
         disabled={busy}
         onClick={onClose}
-        className="tt-v2-btn-secondary px-4 py-2 text-sm disabled:opacity-50"
+        className="tt-v2-btn-secondary h-[var(--tt-control-height)] px-4 text-sm disabled:opacity-50"
       >
         Cancel
       </button>
@@ -129,7 +112,7 @@ function GoLiveDialogFooter({
         type="button"
         disabled={busy || !canSubmit}
         onClick={onConfirm}
-        className="tt-v2-btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold disabled:opacity-50"
+        className="tt-v2-btn-primary inline-flex h-[var(--tt-control-height)] items-center gap-2 px-4 text-sm font-semibold disabled:opacity-50"
       >
         <Radio className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         {primaryCta}
@@ -175,8 +158,8 @@ export default function TradeRoomBroadcastGoLiveDialog({
     })
   }
 
-  const scrollBody = (
-    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-5">
+  const dialogBody = (
+    <div className="tt-broadcast-go-live-body space-y-3 px-5 py-3">
       {phoneWeb ? (
         <div {...dismiss}>
           <div className="flex justify-center pt-1 pb-1 md:hidden">
@@ -192,6 +175,7 @@ export default function TradeRoomBroadcastGoLiveDialog({
         value={streamTitle}
         onChange={setStreamTitle}
         disabled={busy}
+        className="w-full min-w-0"
       />
 
       <div>
@@ -224,7 +208,6 @@ export default function TradeRoomBroadcastGoLiveDialog({
             )
           })}
         </div>
-        <p className="tt-broadcast-go-live-hint mt-2">{VIDEO_HINTS[videoSource]}</p>
       </div>
 
       <div>
@@ -232,7 +215,7 @@ export default function TradeRoomBroadcastGoLiveDialog({
           Voice mode
         </p>
         <div
-          className="flex flex-col gap-2"
+          className="tt-broadcast-go-live-voice-grid"
           role="radiogroup"
           aria-labelledby="go-live-voice-label"
         >
@@ -245,6 +228,7 @@ export default function TradeRoomBroadcastGoLiveDialog({
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                aria-label={`${mode.title}. ${mode.description}`}
                 data-selected={selected ? "true" : "false"}
                 className="tt-broadcast-go-live-voice-row"
                 onClick={() => setVoiceMode(mode.id)}
@@ -252,13 +236,8 @@ export default function TradeRoomBroadcastGoLiveDialog({
                 <span className="tt-broadcast-go-live-voice-icon">
                   <Icon className="h-4 w-4" strokeWidth={1.75} />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-[color:var(--tt-text)]">
-                    {mode.title}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-[color:var(--tt-text-muted)]">
-                    {mode.description}
-                  </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold text-[color:var(--tt-text)]">
+                  {mode.title}
                 </span>
               </button>
             )
@@ -279,9 +258,9 @@ export default function TradeRoomBroadcastGoLiveDialog({
   )
 
   const dialogInner = (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="tt-broadcast-go-live-inner flex flex-col">
       <GoLiveDialogHeader onClose={onClose} disabled={busy} />
-      {scrollBody}
+      {dialogBody}
       <GoLiveDialogFooter
         busy={busy}
         canSubmit={canSubmit}
@@ -303,7 +282,7 @@ export default function TradeRoomBroadcastGoLiveDialog({
           role="dialog"
           aria-modal="true"
           aria-labelledby="go-live-title"
-          className="tt-broadcast-go-live-dialog relative flex max-h-[min(92svh,640px)] w-full max-w-[34rem] flex-col overflow-hidden rounded-t-2xl shadow-2xl md:rounded-xl"
+          className="tt-broadcast-go-live-dialog relative flex w-full flex-col overflow-hidden rounded-t-2xl border border-[color:var(--tt-border)] shadow-[var(--tt-shadow-elevated)] md:rounded-[var(--tt-radius-lg)]"
           onClick={(e) => e.stopPropagation()}
         >
           {dialogInner}
@@ -319,7 +298,7 @@ export default function TradeRoomBroadcastGoLiveDialog({
       onClose={onClose}
       closeDisabled={busy}
       ariaLabel="Go Live"
-      panelClassName="tt-broadcast-go-live-dialog relative max-w-[34rem]"
+      panelClassName="tt-broadcast-go-live-dialog relative w-full"
     >
       {dialogInner}
     </TradeRoomV2ModalShell>

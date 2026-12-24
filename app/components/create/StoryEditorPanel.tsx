@@ -20,6 +20,8 @@ export type StoryEditorPanelProps = {
   profile?: StoryBarProfile | null
   showFeedPreview?: boolean
   layout?: "page" | "compact"
+  /** Split page layout: controls only, canvas only, or combined (default). */
+  surface?: "combined" | "controls" | "canvas"
   /** Shown once after picking a photo — explains unified editor. */
   showEditorIntro?: boolean
   onDismissEditorIntro?: () => void
@@ -32,6 +34,7 @@ export default function StoryEditorPanel({
   profile,
   showFeedPreview = false,
   layout = "page",
+  surface = "combined",
   showEditorIntro = false,
   onDismissEditorIntro,
 }: StoryEditorPanelProps) {
@@ -226,6 +229,33 @@ export default function StoryEditorPanel({
       {chrome}
     </div>
   )
+
+  if (surface === "controls") {
+    return (
+      <div className="space-y-3">
+        {toolbar}
+        {introBanner}
+        {chrome}
+        {showFeedPreview && profile && previewObjectUrl ? (
+          <div className="hidden space-y-2 lg:block">
+            <p className="text-xs font-medium text-[color:var(--tt-text-muted)]">
+              Feed preview
+            </p>
+            <StoryFrame
+              profile={profile}
+              imageUrl={previewObjectUrl}
+              imageKey={previewObjectUrl}
+              className="aspect-[400/700] w-full max-w-[200px] rounded-2xl border border-[color:var(--tt-border)] shadow-lg"
+            />
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
+  if (surface === "canvas") {
+    return <div className="w-full">{editorBlock}</div>
+  }
 
   if (layout === "compact") {
     return editorColumn

@@ -7,6 +7,7 @@ import {
   COMMENT_PRIVATE_TRADE_DISCLAIMER,
   isPrivateTradeRow,
 } from "@/lib/commentSharedTrade"
+import { ConfirmModal } from "@/app/components/ui"
 
 type CommentTradeAttachPickerProps = {
   open: boolean
@@ -23,6 +24,8 @@ export default function CommentTradeAttachPicker({
 }: CommentTradeAttachPickerProps) {
   const [trades, setTrades] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(false)
+  const [pendingPrivateTrade, setPendingPrivateTrade] =
+    useState<Record<string, unknown> | null>(null)
 
   useEffect(() => {
     if (!open || !userId) return
@@ -51,14 +54,15 @@ export default function CommentTradeAttachPicker({
 
   function handlePick(trade: Record<string, unknown>) {
     if (isPrivateTradeRow(trade)) {
-      const ok = window.confirm(COMMENT_PRIVATE_TRADE_DISCLAIMER + "\n\nAttach this trade?")
-      if (!ok) return
+      setPendingPrivateTrade(trade)
+      return
     }
     onSelect(trade)
     onClose()
   }
 
   return (
+    <>
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
       role="presentation"
@@ -112,5 +116,20 @@ export default function CommentTradeAttachPicker({
         </button>
       </div>
     </div>
+    <ConfirmModal
+      open={pendingPrivateTrade != null}
+      title="Attach private trade?"
+      description={`${COMMENT_PRIVATE_TRADE_DISCLAIMER}\n\nAttach this trade?`}
+      confirmLabel="Attach trade"
+      onCancel={() => setPendingPrivateTrade(null)}
+      onConfirm={() => {
+        if (pendingPrivateTrade) {
+          onSelect(pendingPrivateTrade)
+          setPendingPrivateTrade(null)
+          onClose()
+        }
+      }}
+    />
+    </>
   )
 }

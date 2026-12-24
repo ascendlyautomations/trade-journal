@@ -15,6 +15,7 @@ export type FollowListUser = {
   username: string | null
   avatar_url: string | null
   name: string | null
+  is_private?: boolean | null
 }
 
 export type FollowListPageResult = {
@@ -136,7 +137,7 @@ export async function fetchFollowListPage(
 
     const { data: profiles, error: profileError } = await supabase
       .from("profiles")
-      .select("id, username, avatar_url, name")
+      .select("id, username, avatar_url, name, is_private")
       .in("id", ids)
 
     if (profileError) throw profileError
@@ -171,7 +172,7 @@ export async function fetchFollowListPage(
 
   const { data: profiles, error: profileError } = await supabase
     .from("profiles")
-    .select("id, username, avatar_url, name")
+    .select("id, username, avatar_url, name, is_private")
     .in("id", ids)
 
   if (profileError) throw profileError
@@ -181,4 +182,103 @@ export async function fetchFollowListPage(
     nextOffset: offset + (rows?.length ?? 0),
     hasMore: (rows?.length ?? 0) === pageSize,
   }
+}
+
+export function filterFollowListUsers(
+  users: FollowListUser[],
+  query: string
+): FollowListUser[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return users
+  return users.filter((user) => {
+    const username = (user.username ?? "").toLowerCase()
+    const name = (user.name ?? "").toLowerCase()
+    return username.includes(q) || name.includes(q)
+  })
+}
+
+/** Loads every accessible page for search (caller should guard list size). */
+export async function fetchAllFollowListUsers(
+  supabase: SupabaseClient,
+  profileId: string,
+  kind: FollowListKind,
+  pageSize: number = FOLLOW_LIST_PAGE_SIZE
+): Promise<FollowListUser[]> {
+  const merged: FollowListUser[] = []
+  let offset = 0
+  let hasMore = true
+
+  while (hasMore) {
+    const page = await fetchFollowListPage(
+      supabase,
+      profileId,
+      kind,
+      offset,
+      pageSize
+    )
+    for (const user of page.users) {
+      if (!merged.some((row) => row.id === user.id)) {
+        merged.push(user)
+      }
+    }
+    hasMore = page.hasMore
+    offset = page.nextOffset
+    if (page.users.length === 0) break
+  }
+
+  return merged
+}
+
+const VIEWER_RELATION_CHUNK = 80
+
+function chunkIds(ids: string[], size: number): string[][] {
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += size) {
+    chunks.push(ids.slice(i, i + size))
+  }
+  return chunks
+}
+
+/** Viewer → each target: following edge or pending request (for follow buttons in lists). */
+export async function loadViewerFollowRelations(
+  supabase: SupabaseClient,
+  viewerId: string,
+  targetIds: string[]
+): Promise<{ followingIds: Set<string>; requestedIds: Set<string> }> {
+  const followingIds = new Set<string>()
+  const requestedIds = new Set<string>()
+  const unique = [...new Set(targetIds)].filter(
+    (id) => Boolean(id) && id !== viewerId
+  )
+  if (unique.length === 0) {
+    return { followingIds, requestedIds }
+  }
+
+  for (const chunk of chunkIds(unique, VIEWER_RELATION_CHUNK)) {
+    const [followRes, requestRes] = await Promise.all([
+      supabase
+        .from("followers")
+        .select("following_id")
+        .eq("follower_id", viewerId)
+        .in("following_id", chunk),
+      supabase
+        .from("follow_requests")
+        .select("target_id")
+        .eq("requester_id", viewerId)
+        .eq("status", "pending")
+        .in("target_id", chunk),
+    ])
+
+    if (followRes.error) throw followRes.error
+    if (requestRes.error) throw requestRes.error
+
+    for (const row of followRes.data ?? []) {
+      if (row.following_id) followingIds.add(String(row.following_id))
+    }
+    for (const row of requestRes.data ?? []) {
+      if (row.target_id) requestedIds.add(String(row.target_id))
+    }
+  }
+
+  return { followingIds, requestedIds }
 }

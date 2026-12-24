@@ -16,6 +16,7 @@ import {
   type AffiliateApplicationRow,
 } from "@/lib/affiliateApplication"
 import { useUserProfile } from "@/lib/useUserProfile"
+import { useToast } from "@/app/components/ui"
 
 export type AffiliateApplyFormHandle = {
   focusFirstField: () => void
@@ -60,6 +61,7 @@ function AffiliateApplyFormInner(
   }: AffiliateApplyFormProps,
   ref: Ref<AffiliateApplyFormHandle>
 ) {
+  const toast = useToast()
   const { user } = useUserProfile()
   const socialHandleRef = useRef<HTMLInputElement>(null)
   const [socialHandle, setSocialHandle] = useState("")
@@ -221,7 +223,10 @@ function AffiliateApplyFormInner(
     }
 
     if (saveAndLock) {
-      alert("Application saved and locked.")
+      toast.success({
+        title: "Application saved",
+        message: "Your application is saved and locked for review.",
+      })
     }
 
     await onSubmit()

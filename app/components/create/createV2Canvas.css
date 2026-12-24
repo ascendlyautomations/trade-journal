@@ -7,6 +7,12 @@
   color: var(--tt-text);
   background-color: var(--tt-page);
   background-image: none;
+  --tt-create-v2-stack-gap: 0.5rem;
+}
+
+[data-tt-create-page] .tt-create-v2-form-section + .tt-create-v2-form-section {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
 }
 
 [data-tt-create-v2] .tt-create-v2-page-heading {
@@ -24,6 +30,14 @@
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--tt-border);
+}
+
+[data-tt-create-v2] .tt-trade-room-create-section-title {
+  margin-bottom: 0.5rem;
+}
+
+[data-tt-create-v2] .tt-trade-room-create-section-header {
+  margin-bottom: 0.5rem;
 }
 
 [data-tt-create-v2] .tt-create-v2-field {
@@ -174,6 +188,47 @@ html[data-tt-appearance="light"] [data-tt-create-v2] .tt-create-v2-media-picker 
 
 [data-tt-create-v2] .tt-create-v2-list button:hover {
   background-color: var(--tt-surface-hover) !important;
+}
+
+[data-tt-create-v2] .tt-create-withdrawal-section-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tt-text-muted);
+}
+
+[data-tt-create-v2] .tt-create-withdrawal-account-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+[data-tt-create-v2] .tt-create-withdrawal-account-row:hover {
+  background-color: var(--tt-surface-hover);
+}
+
+[data-tt-create-v2] .tt-create-clip-workspace {
+  display: grid;
+  gap: var(--tt-create-v2-stack-gap);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  [data-tt-create-v2] .tt-create-clip-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  }
+
+  [data-tt-create-v2] .tt-create-clip-preview-rail {
+    position: sticky;
+    top: calc(var(--app-header-offset, 0px) + 0.5rem);
+    justify-self: end;
+  }
 }
 
 [data-tt-create-v2] :is(.bg-black\/20, .bg-black\/30) {

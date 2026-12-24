@@ -1,11 +1,32 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import {
+  broadcastCompositeCanvasSize,
+  screenContentLetterboxRect,
   screenOverlayPipRect,
   screenOverlayPipSize,
 } from "./tradeRoomBroadcastScreenOverlayLayout.ts"
 
 describe("tradeRoomBroadcastScreenOverlayLayout", () => {
+  it("uses fixed 16:9 composite output", () => {
+    const { width, height } = broadcastCompositeCanvasSize()
+    assert.equal(width, 1920)
+    assert.equal(height, 1080)
+  })
+
+  it("letterboxes portrait capture in landscape canvas", () => {
+    const box = screenContentLetterboxRect({
+      canvasWidth: 1920,
+      canvasHeight: 1080,
+      sourceWidth: 400,
+      sourceHeight: 900,
+    })
+    assert.equal(box.width, 480)
+    assert.equal(box.height, 1080)
+    assert.equal(box.x, 720)
+    assert.equal(box.y, 0)
+  })
+
   it("defaults PiP to bottom-right", () => {
     const { width, height } = screenOverlayPipSize({
       canvasWidth: 1280,

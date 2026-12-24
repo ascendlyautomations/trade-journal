@@ -13,6 +13,9 @@ export const UI_BUTTON_PRIMARY = "tt-v2-btn-primary"
 
 export const UI_BUTTON_SECONDARY = "tt-v2-btn-secondary"
 
+/** Soft accent fill — selected surface, accent text, accent-tinted border */
+export const UI_BUTTON_ACCENT_SOFT = "tt-v2-btn-accent-soft"
+
 export const UI_BUTTON_GHOST = "tt-v2-btn-ghost"
 
 /* —— Cards —— */
@@ -78,18 +81,16 @@ export const UI_SKELETON_CARD =
 /* —— Toast (status borders/backgrounds — semantic status tokens) —— */
 
 export const UI_TOAST_BASE =
-  "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 ui-theme-backdrop transition-all duration-300 ease-out"
+  "pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-4 py-3 text-[color:var(--tt-text)] shadow-[var(--tt-shadow-elevated)] ui-theme-backdrop transition-all duration-300 ease-out"
 
 export const UI_TOAST_SUCCESS =
-  "border-positive/40 bg-positive-soft text-foreground shadow-card"
+  "border-[color:var(--tt-border)]"
 
-export const UI_TOAST_ERROR =
-  "border-negative/40 bg-negative-soft text-foreground shadow-card"
+export const UI_TOAST_ERROR = "border-[color:var(--tt-border)]"
 
-export const UI_TOAST_INFO = "border-info/40 bg-info-soft text-foreground shadow-card"
+export const UI_TOAST_INFO = "border-[color:var(--tt-border)]"
 
-export const UI_TOAST_WARNING =
-  "border-warning/40 bg-warning-soft text-foreground shadow-card"
+export const UI_TOAST_WARNING = "border-[color:var(--tt-border)]"
 
 export const UI_TOAST_DISMISS =
   "shrink-0 rounded p-1 text-xs text-muted-foreground transition hover:bg-surface-elevated hover:text-foreground"
@@ -101,8 +102,9 @@ export const UI_INPUT_BASE =
 
 export const UI_INPUT_ERROR = "border-negative focus:ring-negative/40"
 
+/** @deprecated Use feedbackChrome FEEDBACK_DIALOG_* — kept for gradual migration */
 export const UI_FEEDBACK_MODAL_PANEL_BASE =
-  "relative w-full max-w-sm rounded-xl border bg-card px-6 py-5 text-center shadow-modal ui-theme-backdrop"
+  "relative w-full max-w-md rounded-[var(--tt-radius-xl)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] px-5 py-5 text-left shadow-[var(--tt-shadow-elevated)] ui-theme-backdrop sm:px-6"
 
 export const UI_FEEDBACK_MODAL_DISMISS =
-  "mt-4 rounded-lg border border-border bg-surface-elevated px-4 py-2 text-sm font-medium text-foreground transition hover:bg-surface-secondary"
+  "tt-v2-btn-primary mt-5 w-full justify-center px-4 py-2.5 text-sm font-semibold sm:w-auto"

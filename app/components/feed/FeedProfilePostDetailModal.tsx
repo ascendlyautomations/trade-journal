@@ -32,13 +32,11 @@ import {
   detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
   DETAIL_MODAL_MEDIA_DETAILS_CLASS,
+  socialDetailEngagementSurface,
 } from "@/app/components/ui/detailModalEngagement"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import {
-  feedEngagementSurfaceForWeb,
-  type FeedEngagementSurface,
-} from "@/lib/feedEngagementPresentation"
+import type { FeedEngagementSurface } from "@/lib/feedEngagementPresentation"
 import type { FeedLikeMeta } from "./FeedPostCard"
 import { queueCreatorContentView } from "@/lib/creatorContentViews"
 
@@ -105,9 +103,8 @@ export default function FeedProfilePostDetailModal({
   const isMobile = useMobileWebShellViewport()
   const isNativeIos = useIsNativeIos()
   const engagementSurface =
-    engagementSurfaceProp ?? feedEngagementSurfaceForWeb(isNativeIos)
-  const feedCommentsV2 =
-    engagementSurface === "feed-v2" || engagementSurface === "profile-v2"
+    engagementSurfaceProp ?? socialDetailEngagementSurface(isNativeIos)
+  const feedCommentsV2 = engagementSurface !== "default"
 
   const scrollCommentsIntoView = useCallback(() => {
     requestAnimationFrame(() => {

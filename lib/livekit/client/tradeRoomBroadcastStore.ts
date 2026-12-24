@@ -6,6 +6,7 @@ import {
   Room,
   RoomEvent,
   Track,
+  type ScreenShareCaptureOptions,
 } from "livekit-client"
 import { createExternalStoreSnapshotCache } from "./externalStoreSnapshot.ts"
 import { classifyViewerBroadcastDisconnect } from "./tradeRoomBroadcastViewerDisconnect.ts"
@@ -14,6 +15,7 @@ import {
   BROADCAST_DURATION_LIMIT_VIEWER_MESSAGE,
   isBroadcastPastExpiresAt,
 } from "../tradeRoomBroadcastDurationLimit.ts"
+import { VIEWER_BROADCAST_HOST_ENDED_MESSAGE } from "./tradeRoomBroadcastViewerTerminationCopy.ts"
 import { runSingleFlightByKey } from "./runSingleFlightByKey.ts"
 import {
   broadcastCaptureErrorMessage,
@@ -97,6 +99,9 @@ import {
   setScreenOverlayCameraVisible,
   stopScreenCameraOverlaySession,
   swapBrowserScreenShareDisplaySource,
+  isScreenShareDisplaySwapInFlight,
+  refreshScreenOverlayCameraDevice,
+  startBrowserScreenShareFromDisplayPicker,
 } from "./tradeRoomBroadcastScreenOverlaySession.ts"
 import {
   DisplayCaptureSwapUnsupportedError,
@@ -105,6 +110,10 @@ import {
   tradeRoomBroadcastScreenShareProgramActive,
   tradeRoomBroadcastShareScreenWhileLiveAvailable,
 } from "./tradeRoomBroadcastScreenShareWhileLive.ts"
+import {
+  applyDisplayCaptureNoFocusChange,
+  displayCaptureNoFocusChangeSupported,
+} from "./tradeRoomBroadcastDisplayMediaCapture.ts"
 import {
   clearBroadcastChatProfileCache,
   normalizeBroadcastChatAvatarUrl,
@@ -266,6 +275,7 @@ export type BroadcastStoreSnapshot = {
   screenCameraOverlayPosition: ScreenCameraOverlayPosition
   screenCameraOverlayBusy: boolean
   screenCameraOverlayError: string | null
+  screenCameraOverlayDeviceId: string | null
   screenShareWhileLiveBusy: boolean
   screenShareWhileLiveError: string | null
 }
@@ -397,6 +407,7 @@ let screenCameraOverlayPosition: ScreenCameraOverlayPosition =
   DEFAULT_SCREEN_CAMERA_OVERLAY_POSITION
 let screenCameraOverlayBusy = false
 let screenCameraOverlayError: string | null = null
+let screenCameraOverlayDeviceId: string | null = null
 let screenShareWhileLiveBusy = false
 let screenShareWhileLiveError: string | null = null
 let broadcasterScreenShareEndedEpoch = 0
@@ -409,14 +420,41 @@ const BROWSER_SCREEN_SHARE_OPTS = {
 
 /** Video-only when the browser or token cannot provide tab audio. */
 async function enableBrowserScreenShare(room: Room): Promise<void> {
+  if (displayCaptureNoFocusChangeSupported()) {
+    try {
+      await startBrowserScreenShareFromDisplayPicker(room, {
+        video: true,
+        ...BROWSER_SCREEN_SHARE_OPTS,
+      })
+    } catch (err) {
+      if (!shouldRetryBrowserScreenShareWithoutAudio(err)) throw err
+      await startBrowserScreenShareFromDisplayPicker(room, {
+        video: true,
+        ...BROWSER_SCREEN_SHARE_OPTS,
+        audio: false,
+      })
+    }
+    return
+  }
+  const withFocus = applyDisplayCaptureNoFocusChange({
+    video: true,
+    ...BROWSER_SCREEN_SHARE_OPTS,
+  })
   try {
-    await room.localParticipant.setScreenShareEnabled(true, BROWSER_SCREEN_SHARE_OPTS)
+    await room.localParticipant.setScreenShareEnabled(
+      true,
+      withFocus as ScreenShareCaptureOptions
+    )
   } catch (err) {
     if (!shouldRetryBrowserScreenShareWithoutAudio(err)) throw err
-    await room.localParticipant.setScreenShareEnabled(true, {
-      ...BROWSER_SCREEN_SHARE_OPTS,
-      audio: false,
-    })
+    await room.localParticipant.setScreenShareEnabled(
+      true,
+      applyDisplayCaptureNoFocusChange({
+        video: true,
+        ...BROWSER_SCREEN_SHARE_OPTS,
+        audio: false,
+      }) as ScreenShareCaptureOptions
+    )
   }
 }
 
@@ -583,6 +621,7 @@ function buildSnapshot(): BroadcastStoreSnapshot {
     screenCameraOverlayPosition,
     screenCameraOverlayBusy,
     screenCameraOverlayError,
+    screenCameraOverlayDeviceId,
     screenShareWhileLiveBusy,
     screenShareWhileLiveError,
   }
@@ -770,12 +809,28 @@ function presentViewerStreamEndedNotice(
 ): void {
   const sid = sessionId.trim()
   if (!sid || voluntaryViewerBroadcastLeave) return
-  if (presentedStreamEndedSessionId === sid) return
+  if (viewerStreamRemovalNotice) return
+  const resolvedMessage =
+    message?.trim() || VIEWER_BROADCAST_HOST_ENDED_MESSAGE
+  if (presentedStreamEndedSessionId === sid) {
+    if (
+      viewerStreamEndedNotice?.sessionId === sid &&
+      viewerStreamEndedNotice.message !== resolvedMessage
+    ) {
+      viewerStreamEndedNotice = {
+        ...viewerStreamEndedNotice,
+        message: resolvedMessage,
+      }
+      emit()
+    }
+    return
+  }
   presentedStreamEndedSessionId = sid
+  studioPresentation = "hidden"
   viewerStreamEndedNotice = {
     sessionId: sid,
     roomTitle: roomTitle?.trim() || "Trade Room",
-    message: message?.trim() || undefined,
+    message: resolvedMessage,
   }
   viewerBroadcastConnectionLost = null
   emit()
@@ -919,9 +974,11 @@ async function forceViewerOffStream(
   const prevStatus = { ...status }
   const activeVoiceRoomId = roomId
 
+  studioPresentation = "hidden"
   viewerStreamRemovalNotice = notice
   viewerBroadcastConnectionLost = null
   viewerStreamEndedNotice = null
+  presentedStreamEndedSessionId = null
   speakInviteNotice = null
   emit()
 
@@ -2025,7 +2082,13 @@ export function setTradeRoomBroadcastStatus(next: BroadcastRoomStatus): void {
       merged.broadcastSessionId ??
       ""
     if (sid && !voluntaryViewerBroadcastLeave) {
-      presentViewerStreamEndedNotice(sid)
+      const expiryAt = merged.expiresAt ?? prev.expiresAt ?? null
+      const durationEnded =
+        expiryAt != null && isBroadcastPastExpiresAt(expiryAt)
+      presentViewerStreamEndedNotice(
+        sid,
+        durationEnded ? BROADCAST_DURATION_LIMIT_VIEWER_MESSAGE : undefined
+      )
     }
     void teardownBroadcastRoom({ preserveViewerCredentials: true }).then(() => {
       isWatching = false
@@ -2101,19 +2164,6 @@ export async function refreshTradeRoomBroadcastStatus(
       prevVisibility: prevSnap.visibility ?? null,
     })
     setTradeRoomBroadcastStatus(next)
-
-    const hadExpiry = prevSnap.expiresAt ?? null
-    if (
-      isWatching &&
-      !next.live &&
-      hadExpiry &&
-      isBroadcastPastExpiresAt(hadExpiry)
-    ) {
-      presentViewerStreamEndedNotice(
-        currentSessionId ?? prevSnap.broadcastSessionId ?? "",
-        BROADCAST_DURATION_LIMIT_VIEWER_MESSAGE
-      )
-    }
 
     if (
       isPublishing &&
@@ -2497,7 +2547,8 @@ export async function ensureObsIngressCredentials(options: {
         const duplicateWould409 =
           !options.forceRecreate &&
           existingIngressId.length > 0 &&
-          inferredObs
+          inferredObs &&
+          status.visibility !== "preparing"
 
         if (duplicateWould409) {
           obsHasIngressCredentials = false
@@ -2524,9 +2575,43 @@ export async function ensureObsIngressCredentials(options: {
           })
         }
 
+        const revokeExistingIngress = async (): Promise<string | null> => {
+          const rev = await fetch("/api/livekit/broadcast/obs/revoke", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              roomId: options.roomId,
+              sessionId: options.sessionId,
+            }),
+          })
+          if (!rev.ok) {
+            const revPayload = (await rev.json().catch(() => ({}))) as {
+              error?: string
+            }
+            return revPayload.error || "Could not revoke previous OBS credentials."
+          }
+          return null
+        }
+
         let res = await fetchCredentials()
         if (res.status === 423 && !options.forceRecreate) {
           await new Promise((resolve) => setTimeout(resolve, 1200))
+          res = await fetchCredentials()
+        }
+        if (
+          res.status === 409 &&
+          !options.forceRecreate &&
+          status.visibility === "preparing"
+        ) {
+          const revokeError = await revokeExistingIngress()
+          if (revokeError) {
+            obsCredentialsError = revokeError
+            emit()
+            return { ok: false, message: revokeError }
+          }
           res = await fetchCredentials()
         }
         const payload = (await res.json().catch(() => ({}))) as {
@@ -2548,18 +2633,22 @@ export async function ensureObsIngressCredentials(options: {
             return { ok: false, message: busyMsg }
           }
           if (res.status === 409 && !options.forceRecreate) {
+            const conflictMsg =
+              payload.error ||
+              "This session already has OBS ingress. Revoke it before creating new credentials."
             obsHasIngressCredentials = false
             obsRtmpUrlMemory = null
             obsStreamKeyMemory = null
             obsStreamKeyRevealed = false
             obsCredentialsLostOrUnavailable = true
-            obsCredentialsError = OBS_CREDENTIALS_LOST_MESSAGE
+            obsCredentialsError = `${conflictMsg} Use Regenerate stream key or Cancel setup.`
             status = {
               ...status,
               broadcastSource: "obs",
+              livekitIngressId: null,
             }
             emit()
-            return { ok: false, message: OBS_CREDENTIALS_LOST_MESSAGE }
+            return { ok: false, message: obsCredentialsError }
           }
           const msg =
             payload.error || "Could not create OBS streaming credentials."
@@ -3517,6 +3606,25 @@ export async function leaveTradeRoomBroadcastConversation(options: {
   }
 }
 
+async function fetchBroadcastCancelObsPreparationApi(
+  activeRoomId: string,
+  sessionId: string,
+  token: string
+): Promise<void> {
+  const res = await fetch("/api/livekit/broadcast/obs/cancel-preparation", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ roomId: activeRoomId, sessionId }),
+  })
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(payload.error || "Could not cancel OBS setup.")
+  }
+}
+
 async function fetchBroadcastStopApi(
   activeRoomId: string,
   sessionId: string,
@@ -3566,8 +3674,26 @@ export async function stopTradeRoomBroadcast(options: {
   let apiError: string | null = null
   try {
     if (!options.skipApi && sessionId && activeRoomId) {
+      const preparingObsHost =
+        isPublishing &&
+        status.visibility === "preparing" &&
+        (status.videoSource === "obs" ||
+          activeBroadcastSource === "obs" ||
+          status.broadcastSource === "obs")
+      const bearerToken =
+        creds?.accessToken?.trim() ||
+        (await getSupabaseApiAccessToken()) ||
+        ""
       try {
-        await fetchBroadcastStopApi(activeRoomId, sessionId, options.fetchStop)
+        if (preparingObsHost && bearerToken) {
+          await fetchBroadcastCancelObsPreparationApi(
+            activeRoomId,
+            sessionId,
+            bearerToken
+          )
+        } else {
+          await fetchBroadcastStopApi(activeRoomId, sessionId, options.fetchStop)
+        }
       } catch (err) {
         apiError =
           err instanceof Error ? err.message : "Could not stop the stream."
@@ -3653,7 +3779,8 @@ export async function retryTradeRoomBroadcasterCapture(): Promise<void> {
       if (!getScreenOverlaySessionActive()) {
         await enableScreenCameraOverlay(
           broadcastRoom,
-          screenCameraOverlayPosition
+          screenCameraOverlayPosition,
+          { preferredCameraDeviceId: screenCameraOverlayDeviceId }
         )
         try {
           await broadcastRoom.localParticipant.setCameraEnabled(false)
@@ -3789,6 +3916,12 @@ function bindBroadcasterScreenShareEnded(rawScreen: MediaStreamTrack): void {
       if (endedEpoch !== broadcasterScreenShareEndedEpoch) {
         return
       }
+      if (isScreenShareDisplaySwapInFlight()) {
+        logBroadcast("ignore screen capture ended during surface swap", {
+          trackId: rawScreen.id,
+        })
+        return
+      }
       if (getScreenOverlaySessionActive() || preferredVideoSource === "screen") {
         void releaseBrowserScreenShareCapture(broadcastRoom, {
           stopDisplayCapture: true,
@@ -3817,7 +3950,9 @@ async function publishBrowserScreenShareWithOverlay(room: Room): Promise<void> {
   if (!screenPub?.track) {
     throw new Error("Screen share was cancelled or no video track was published.")
   }
-  await enableScreenCameraOverlay(room, screenCameraOverlayPosition)
+  await enableScreenCameraOverlay(room, screenCameraOverlayPosition, {
+    preferredCameraDeviceId: screenCameraOverlayDeviceId,
+  })
   try {
     await room.localParticipant.setCameraEnabled(false)
   } catch (err) {
@@ -3920,6 +4055,10 @@ export async function switchTradeRoomBroadcastScreenShareSurface(): Promise<void
   if (screenShareWhileLiveBusy || screenCameraOverlayBusy) return
 
   const room = broadcastRoom
+  const previousRawScreen =
+    getScreenOverlayRawScreenTrack() ??
+    findLocalBroadcastVideoPublication(room, "screen")?.track?.mediaStreamTrack ??
+    null
   screenShareWhileLiveBusy = true
   screenShareWhileLiveError = null
   emit()
@@ -3941,6 +4080,9 @@ export async function switchTradeRoomBroadcastScreenShareSurface(): Promise<void
   } catch (err) {
     if (isBroadcastScreenShareCancelled(err)) {
       screenShareWhileLiveError = null
+      if (previousRawScreen?.readyState === "live") {
+        bindBroadcasterScreenShareEnded(previousRawScreen)
+      }
       logBroadcast("change screen share surface cancelled — existing capture preserved")
       return
     }
@@ -3957,9 +4099,12 @@ export async function switchTradeRoomBroadcastScreenShareSurface(): Promise<void
       message: screenShareWhileLiveError,
       errorName: err instanceof Error ? err.name : typeof err,
     })
-    const stillLive = findLocalBroadcastVideoPublication(room, "screen")?.track
-      ?.mediaStreamTrack
+    const stillLive =
+      getScreenOverlayRawScreenTrack() ??
+      findLocalBroadcastVideoPublication(room, "screen")?.track?.mediaStreamTrack ??
+      null
     if (stillLive?.readyState === "live") {
+      bindBroadcasterScreenShareEnded(stillLive)
       publisherCaptureDegraded = false
       if (
         broadcasterPreviewError?.includes("Screen share not selected") ||
@@ -4059,7 +4204,8 @@ export async function setTradeRoomBroadcastScreenCameraOverlayEnabled(
     if (enabled) {
       await enableScreenCameraOverlay(
         broadcastRoom,
-        screenCameraOverlayPosition
+        screenCameraOverlayPosition,
+        { preferredCameraDeviceId: screenCameraOverlayDeviceId }
       )
       screenCameraOverlayEnabled = true
       screenCameraOverlayCameraVisible = true
@@ -4099,7 +4245,8 @@ export async function setTradeRoomBroadcastScreenOverlayCameraVisible(
     if (!screenCameraOverlayEnabled && visible) {
       await enableScreenCameraOverlay(
         broadcastRoom,
-        screenCameraOverlayPosition
+        screenCameraOverlayPosition,
+        { preferredCameraDeviceId: screenCameraOverlayDeviceId }
       )
       screenCameraOverlayEnabled = true
     }
@@ -4128,6 +4275,33 @@ export async function setTradeRoomBroadcastScreenCameraOverlayPosition(
   } catch (err) {
     screenCameraOverlayError =
       err instanceof Error ? err.message : "Could not move overlay."
+    emit()
+  }
+}
+
+export async function setTradeRoomBroadcastScreenOverlayCameraDevice(
+  deviceId: string | null
+): Promise<void> {
+  if (!broadcastRoom || !isPublishing || role !== "broadcaster") return
+  screenCameraOverlayDeviceId = deviceId?.trim() || null
+  screenCameraOverlayError = null
+  emit()
+  if (!screenCameraOverlayEnabled || !getScreenOverlaySessionActive()) return
+  if (screenCameraOverlayBusy) return
+  screenCameraOverlayBusy = true
+  try {
+    await refreshScreenOverlayCameraDevice(screenCameraOverlayDeviceId)
+    screenCameraOverlayCameraVisible = true
+    resyncBroadcasterPreviewAfterProgramChange()
+  } catch (err) {
+    screenCameraOverlayError =
+      err instanceof Error ? err.message : "Could not switch overlay camera."
+    logBroadcast("screen overlay camera device change failed", {
+      deviceId: screenCameraOverlayDeviceId,
+      message: screenCameraOverlayError,
+    })
+  } finally {
+    screenCameraOverlayBusy = false
     emit()
   }
 }

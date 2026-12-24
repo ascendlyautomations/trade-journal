@@ -19,6 +19,7 @@ import { isDemoSupabaseBlocked } from "@/lib/demo/demoSupabaseGuard"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { countNoun } from "@/lib/countNoun"
+import { exploreRoomSecondaryMetaLine } from "@/lib/exploreCommunityTradeRoomsSelection"
 import { tradeRoomSharePath } from "@/lib/tradeRoomShareUrl"
 import {
   EXPLORE_V2_DISCOVERY_CARD_CLASS,
@@ -228,30 +229,30 @@ export default function ExploreSuggestedRoomsSection({
             {visibleRooms.map((room) => (
               <article
                 key={room.id}
-                className={`flex h-full flex-col p-4 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
+                className={`tt-explore-v2-room-card flex h-full flex-col p-3 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
               >
                 <div className="flex gap-3">
                   <RoomAvatar room={room} />
                   <div className="min-w-0 flex-1">
                     <Link
                       href={roomHref(room)}
-                      className="line-clamp-2 text-base font-semibold text-[color:var(--tt-text)] hover:text-[color:var(--tt-accent)]"
+                      className="line-clamp-2 text-sm font-semibold leading-snug text-[color:var(--tt-text)] hover:text-[color:var(--tt-accent)]"
                     >
                       {room.name}
                     </Link>
-                    <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
-                      {countNoun(room.memberCount, "active member")}
+                    <p className="mt-0.5 line-clamp-2 text-xs text-[color:var(--tt-text-muted)]">
+                      {exploreRoomSecondaryMetaLine(room)}
                     </p>
                   </div>
                 </div>
                 {room.description ? (
-                  <p className="mt-3 line-clamp-3 flex-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
+                  <p className="mt-2 line-clamp-2 flex-1 text-xs leading-snug text-[color:var(--tt-text-secondary)]">
                     {room.description}
                   </p>
                 ) : (
                   <div className="flex-1" />
                 )}
-                <div className="mt-3 flex gap-2">
+                <div className="mt-2.5 flex gap-2">
                   <Link
                     href={roomHref(room)}
                     className="tt-v2-btn-secondary tt-explore-v2-action-btn flex-1 px-3 py-2 text-center text-sm font-medium"

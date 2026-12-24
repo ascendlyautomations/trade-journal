@@ -68,9 +68,8 @@ export default function StoryComposeModal({
         footer={null}
       >
         <StoryCreateWorkspace
-          subtitle="Frame your media, add text, then share."
-          headerActions={
-            <>
+          footer={
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 disabled={posting || publishing}
@@ -102,7 +101,7 @@ export default function StoryComposeModal({
               >
                 Share Story
               </button>
-            </>
+            </div>
           }
           editor={
             <StoryEditorPanel

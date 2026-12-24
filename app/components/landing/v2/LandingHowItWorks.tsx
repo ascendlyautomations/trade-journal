@@ -35,13 +35,15 @@ export default function LandingHowItWorks() {
       <div className="tt-section-inner">
         <div
           ref={ref as RefObject<HTMLDivElement>}
-          className={`tt-section-head tt-section-head--center ${LANDING_REVEAL_TRANSITION} ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
+          className={`tt-section-head tt-section-head--split ${LANDING_REVEAL_TRANSITION} ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
         >
-          <p className="tt-section-eyebrow">How it works</p>
-          <h2 id="how-heading" className="tt-section-title">
-            One workflow from execution to improvement, and optional visibility.
-          </h2>
-          <p className="tt-section-lede tt-section-lede--center tt-section-lede--how">
+          <div>
+            <p className="tt-section-eyebrow">How it works</p>
+            <h2 id="how-heading" className="tt-section-title">
+              One workflow from execution to improvement, and optional visibility.
+            </h2>
+          </div>
+          <p className="tt-section-lede tt-section-lede--how">
             Traditional journals stop at the log. TradeTraxs starts there, then connects analysis,
             psychology, and community around the same trade record when you want them.
           </p>

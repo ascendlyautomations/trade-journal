@@ -284,11 +284,9 @@ function FeedCommentsSection({
   ) : null
 
   if (listScrollRef) {
-    const hasComments = comments.length > 0
-
     return (
       <div
-        className={`tt-mobile-web-keyboard-composer tt-social-detail-comments flex min-h-0 flex-col overflow-hidden px-4 pb-4 pt-2 md:min-h-0 md:flex-1${
+        className={`tt-mobile-web-keyboard-composer tt-social-detail-comments flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4 pt-2${
           feedV2 || listScrollRef ? " tt-feed-v2-comments-section" : ""
         }`}
         onClick={stopPropagation}
@@ -296,13 +294,9 @@ function FeedCommentsSection({
       >
         <div
           ref={listScrollRef}
-          className={
-            hasComments
-              ? "tt-social-detail-comments-scroll min-h-0 max-h-[min(42vh,22rem)] shrink-0 overflow-y-auto overscroll-contain md:max-h-none md:min-h-0 md:flex-1"
-              : "shrink-0 md:min-h-0 md:flex-1"
-          }
+          className="tt-social-detail-comments-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          {hasComments ? (
+          {comments.length > 0 ? (
             commentList
           ) : (
             <p
@@ -316,7 +310,9 @@ function FeedCommentsSection({
             </p>
           )}
         </div>
-        {composer ? <div className="shrink-0 pt-2">{composer}</div> : null}
+        {composer ? (
+          <div className="tt-social-detail-composer shrink-0 pt-2">{composer}</div>
+        ) : null}
         {deleteModal}
         {tradePickerModal}
       </div>

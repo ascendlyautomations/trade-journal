@@ -14,7 +14,7 @@ import {
 } from "@/lib/roomSharePost"
 import { supabase } from "@/lib/supabaseClient"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
-import { useFeedbackPopup } from "@/app/components/ui"
+import { useAppFeedback } from "@/app/components/ui"
 
 type FeedRoomShareCardProps = {
   post: RoomSharePostFields
@@ -30,7 +30,7 @@ export default function FeedRoomShareCard({
   mediaPriority = false,
 }: FeedRoomShareCardProps) {
   const router = useRouter()
-  const { showPopup } = useFeedbackPopup()
+  const { toast } = useAppFeedback()
   const [memberCount, setMemberCount] = useState<number | null>(null)
   const [isMember, setIsMember] = useState(false)
   const [actionBusy, setActionBusy] = useState(false)
@@ -125,8 +125,7 @@ export default function FeedRoomShareCard({
       try {
         const result = await joinTradeRoom(supabase, roomId, viewerUserId)
         if (!result.ok) {
-          showPopup({
-            type: "error",
+          toast.error({
             message: handleSupabaseError({ message: result.error }),
           })
           return
@@ -144,7 +143,7 @@ export default function FeedRoomShareCard({
       openRoom,
       roomId,
       router,
-      showPopup,
+      toast,
       viewerUserId,
     ]
   )

@@ -32,7 +32,7 @@ export default function CopyTradedBadge({
 
   return (
     <span
-      className={`tt-trades-v2-copy-badge rounded bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-200 ${className}`}
+      className={`tt-trades-v2-copy-badge inline-flex rounded px-2 py-0.5 text-[11px] font-medium ${className}`}
     >
       {label}
     </span>

@@ -263,11 +263,99 @@
   box-shadow: var(--tt-shadow-elevated, 0 16px 48px rgb(0 0 0 / 0.2));
 }
 
+.tt-profile-v2-follow-modal-shell {
+  height: min(
+    36rem,
+    calc(100dvh - 2rem - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px))
+  );
+  max-height: min(
+    36rem,
+    calc(100dvh - 2rem - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px))
+  );
+}
+
+@media (max-width: 480px) {
+  .tt-profile-v2-follow-modal-shell {
+    height: min(
+      36rem,
+      calc(100dvh - 1rem - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px))
+    );
+    max-height: min(
+      36rem,
+      calc(100dvh - 1rem - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px))
+    );
+  }
+}
+
+.tt-profile-v2-follow-modal-search {
+  position: relative;
+}
+
+.tt-profile-v2-follow-modal-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  height: 1rem;
+  width: 1rem;
+  translate: 0 -50%;
+  color: var(--tt-text-muted);
+  pointer-events: none;
+}
+
+.tt-profile-v2-follow-modal-search-input {
+  display: block;
+  width: 100%;
+  min-height: var(--tt-control-height);
+  padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+  border-radius: var(--tt-radius-md);
+  border: 1px solid var(--tt-border);
+  background-color: var(--tt-surface-raised);
+  color: var(--tt-text);
+  font-size: 0.875rem;
+}
+
+.tt-profile-v2-follow-modal-search-input::placeholder {
+  color: var(--tt-text-placeholder);
+}
+
+.tt-profile-v2-follow-modal-search-input:focus-visible {
+  outline: 2px solid var(--tt-ring, var(--tt-accent));
+  outline-offset: 1px;
+}
+
 .tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-row {
   border-radius: var(--tt-radius-md);
-  padding: 0.5rem;
+  padding: 0.375rem 0.5rem;
   color: var(--tt-text);
   transition: background-color 0.12s ease;
+}
+
+/* Follow list row actions — shared 32px chrome, width fits “Request to Follow” */
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-list-action {
+  box-sizing: border-box;
+  height: 2rem;
+  min-height: 2rem;
+  max-height: 2rem;
+  min-width: 10.75rem;
+  padding-inline: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: var(--tt-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-list-action:disabled {
+  opacity: 0.6;
+}
+
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-list-remove:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tt-negative) 45%, var(--tt-border));
+  background: color-mix(in srgb, var(--tt-negative) 10%, var(--tt-surface-raised));
+  color: var(--tt-negative);
+}
+
+.tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-list-remove:active:not(:disabled) {
+  background: color-mix(in srgb, var(--tt-negative) 16%, var(--tt-surface-raised));
 }
 
 .tt-profile-v2-follow-modal-panel .tt-profile-v2-follow-row:hover {

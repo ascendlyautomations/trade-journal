@@ -64,7 +64,7 @@ export default function ExploreSuggestedTradersSection({
           Public profiles to follow · matched to your filters
         </p>
       </div>
-      <p className="mb-3 text-xs text-[color:var(--tt-text-muted)]">
+      <p className="mb-2 text-xs text-[color:var(--tt-text-muted)]">
         Showing {displayedCount.toLocaleString()} of {countNoun(totalCount, "trader")}
         {hasMoreProfiles ? "+" : ""}
       </p>

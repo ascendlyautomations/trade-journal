@@ -27,12 +27,10 @@ import {
   detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
   DETAIL_MODAL_MEDIA_DETAILS_CLASS,
+  socialDetailEngagementSurface,
 } from "@/app/components/ui/detailModalEngagement"
 import { useIsNativeIos } from "@/lib/useIsNativeIos"
-import {
-  feedEngagementSurfaceForWeb,
-  type FeedEngagementSurface,
-} from "@/lib/feedEngagementPresentation"
+import type { FeedEngagementSurface } from "@/lib/feedEngagementPresentation"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 
 const NativeIosMediaViewer = dynamic(
@@ -108,9 +106,8 @@ export default function FeedReelDetailModal({
 }: FeedReelDetailModalProps) {
   const nativeIos = useIsNativeIos()
   const engagementSurface =
-    engagementSurfaceProp ?? feedEngagementSurfaceForWeb(nativeIos)
-  const feedCommentsV2 =
-    engagementSurface === "feed-v2" || engagementSurface === "profile-v2"
+    engagementSurfaceProp ?? socialDetailEngagementSurface(nativeIos)
+  const feedCommentsV2 = engagementSurface !== "default"
   const pid = String(post.id)
   const playbackRef = useRef<ReelClipPlaybackHandle>(null)
   const commentsScrollRef = useRef<HTMLDivElement>(null)

@@ -463,7 +463,6 @@ export default function DashboardDesktopTerminal({
       ) : null}
 
       <div>
-        <SectionTitle>Weekdays</SectionTitle>
         <Panel>
           <p className="tt-dash-section-title mb-3">Performance by Weekday</p>
           <DashboardWeekdayHeatmap

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import EmptyState from "@/app/components/ui/EmptyState"
-import { countNoun } from "@/lib/countNoun"
+import { exploreRoomSecondaryMetaLine } from "@/lib/exploreCommunityTradeRoomsSelection"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { fetchExploreSuggestedTradeRooms } from "@/lib/exploreCommunityTradeRooms"
 import {
@@ -80,7 +80,7 @@ function DiscoverRoomCard({
 
   return (
     <article
-      className={`flex h-full cursor-pointer flex-col p-4 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
+      className={`tt-explore-v2-room-card flex h-full cursor-pointer flex-col p-3 ${EXPLORE_V2_DISCOVERY_CARD_CLASS}`}
       onClick={() => router.push(href)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -95,17 +95,16 @@ function DiscoverRoomCard({
       <div className="flex gap-3">
         <RoomAvatar room={room} />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-base font-semibold text-[color:var(--tt-text)]">
-            <span>{room.name}</span>
-            <span className="font-normal text-[color:var(--tt-text-muted)]">
-              {" "}
-              · {countNoun(room.memberCount, "member")}
-            </span>
+          <p className="line-clamp-2 text-sm font-semibold leading-snug text-[color:var(--tt-text)]">
+            {room.name}
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-xs text-[color:var(--tt-text-muted)]">
+            {exploreRoomSecondaryMetaLine(room)}
           </p>
         </div>
       </div>
       {room.description ? (
-        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-snug text-[color:var(--tt-text-secondary)]">
+        <p className="mt-2 line-clamp-2 flex-1 text-xs leading-snug text-[color:var(--tt-text-secondary)]">
           {room.description}
         </p>
       ) : (
@@ -118,7 +117,7 @@ function DiscoverRoomCard({
           event.stopPropagation()
           onJoin(room)
         }}
-        className="tt-v2-btn-primary tt-explore-v2-action-btn mt-3 w-full px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+        className="tt-v2-btn-primary tt-explore-v2-action-btn mt-2.5 w-full px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
       >
         {joiningId === room.id ? "Joining…" : "Join"}
       </button>

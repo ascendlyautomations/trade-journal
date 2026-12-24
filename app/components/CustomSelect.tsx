@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from "react"
 import { createPortal } from "react-dom"
@@ -23,7 +24,7 @@ import {
 } from "@/lib/readableTextStyles"
 
 interface Option {
-  label: string
+  label: ReactNode
   value: string
   disabled?: boolean
 }

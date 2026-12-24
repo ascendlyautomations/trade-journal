@@ -6,6 +6,7 @@ import {
   TradeSocialProvider,
   TradeSocialEngagementBar,
 } from "@/app/components/TradeSocialLayer"
+import FeedPostCardEngagementRow from "@/app/components/feed/FeedPostCardEngagementRow"
 import TradeDetailMediaWithClipOverlay from "@/app/components/trade/TradeDetailMediaWithClipOverlay"
 import CopyTradedBadge from "@/app/components/trade/CopyTradedBadge"
 import CopyTradeAccountModeBreakdown from "@/app/components/trade/CopyTradeAccountModeBreakdown"
@@ -42,6 +43,9 @@ export type ProfileV2TradeGalleryCardProps = {
   screenshotPriority?: boolean
   /** Sibling rows for one copy action (accurate mode counts). */
   copyGroupMembers?: readonly CopyTradeWireRow[]
+  /** When trade was published to the home feed — engagement uses posts.id. */
+  feedPostId?: string | null
+  onShareFeedPost?: (post: Record<string, unknown>) => void
 }
 
 export default function ProfileV2TradeGalleryCard({
@@ -59,6 +63,8 @@ export default function ProfileV2TradeGalleryCard({
   onOpenReplay,
   screenshotPriority = false,
   copyGroupMembers,
+  feedPostId = null,
+  onShareFeedPost,
 }: ProfileV2TradeGalleryCardProps) {
   const imageSrc = postImageSrc(trade.image_url)
   const pnlRaw = Number(trade.pnl)
@@ -256,19 +262,32 @@ export default function ProfileV2TradeGalleryCard({
           className="tt-profile-v2-trade-engagement"
           onClick={(e) => e.stopPropagation()}
         >
-          <TradeSocialEngagementBar
-            engagementSurface="profile-v2"
-            onCommentsFocus={() => onOpenComments?.()}
-            vaultContentRef={vaultRef}
-            shareTrade={trade}
-            shareProfile={shareProfile ?? null}
-          />
+          {feedPostId ? (
+            <FeedPostCardEngagementRow
+              postId={feedPostId}
+              tradeId={trade.id}
+              postUserId={profile.id}
+              currentUserId={currentUserId}
+              surface="profile-v2"
+              vaultContentRef={vaultRef}
+              onOpenComments={() => onOpenComments?.()}
+              onSharePost={(post) => onShareFeedPost?.(post)}
+            />
+          ) : (
+            <TradeSocialEngagementBar
+              engagementSurface="profile-v2"
+              onCommentsFocus={() => onOpenComments?.()}
+              vaultContentRef={vaultRef}
+              shareTrade={trade}
+              shareProfile={shareProfile ?? null}
+            />
+          )}
         </div>
       ) : null}
     </article>
   )
 
-  if (!showInteractions) return cardInner
+  if (!showInteractions || feedPostId) return cardInner
 
   return (
     <TradeSocialProvider

@@ -28,6 +28,7 @@ import {
   postPublicDescription,
   postTradeJoin,
 } from "./feedPostHelpers"
+import { mergePublicSocialTradeFromFeedPost } from "@/lib/publicSocialTradeFromFeedPost"
 import type { ReelRow } from "@/lib/reels"
 import {
   detailModalEngagementInPanel,
@@ -42,6 +43,8 @@ import type { FeedLikeMeta } from "./FeedPostCard"
 
 type FeedPostDetailModalProps = {
   post: any
+  /** Richer trade row when viewer already has it (profile trade detail). */
+  tradeOverlay?: Record<string, unknown> | null
   user: any
   comments: any[]
   commentCount: number
@@ -66,6 +69,7 @@ type FeedPostDetailModalProps = {
 
 export default function FeedPostDetailModal({
   post,
+  tradeOverlay = null,
   user,
   comments,
   commentCount,
@@ -112,9 +116,14 @@ export default function FeedPostDetailModal({
     }
   }, [openCommentsRef, pid, scrollCommentsIntoView])
 
+  const publicSocialTrade = useMemo(
+    () => mergePublicSocialTradeFromFeedPost(post, tradeOverlay),
+    [post, tradeOverlay]
+  )
+
   const modalPostDetails = useMemo(() => {
-    const tradeJoin = postTradeJoin(post)
-    const pnl = Number(post.pnl)
+    const tradeJoin = publicSocialTrade ?? postTradeJoin(post)
+    const pnl = Number(tradeJoin?.pnl ?? post.pnl)
     const rawAvatar = post.profiles?.avatar_url
     const avatarUrl =
       rawAvatar != null && String(rawAvatar).trim() !== ""
@@ -133,7 +142,7 @@ export default function FeedPostDetailModal({
       avatarUrl,
       username: post.profiles?.username || "User",
     }
-  }, [post])
+  }, [post, publicSocialTrade])
 
   const attachedReel = useMemo(() => postAttachedReel(post), [post])
 
@@ -214,21 +223,23 @@ export default function FeedPostDetailModal({
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-            <span className="text-base font-semibold text-white md:text-lg">
+            <span className="text-base font-semibold text-[color:var(--tt-text)] md:text-lg">
               {modalPostDetails.ticker}
             </span>
             {!modalPostDetails.showCopyBadge &&
             modalPostDetails.timingTrade &&
             publicSocialHeaderAccountBadge(modalPostDetails.timingTrade) ? (
               <>
-                <span className="text-sm font-medium text-gray-500">|</span>
-                <span className="text-sm font-medium text-gray-400">
+                <span className="text-sm font-medium text-[color:var(--tt-text-muted)]">
+                  |
+                </span>
+                <span className="text-sm font-medium text-[color:var(--tt-text-secondary)]">
                   {publicSocialHeaderAccountBadge(modalPostDetails.timingTrade)}
                 </span>
               </>
             ) : null}
           </div>
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-300">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--tt-text-secondary)]">
             {modalPostDetails.dir}
           </span>
           {modalPostDetails.showCopyBadge ? (
@@ -244,23 +255,24 @@ export default function FeedPostDetailModal({
             format={(amount) => formatSignedPnlDisplay(amount)}
             className="text-base font-semibold tabular-nums md:text-lg"
           />
-          {post.rr != null && post.rr !== "" ? (
-            <p className="text-xs font-semibold tabular-nums text-gray-400 md:text-sm">
-              {formatRR(post.rr)} R:R
+          {modalPostDetails.timingTrade?.rr != null &&
+          modalPostDetails.timingTrade?.rr !== "" ? (
+            <p className="text-xs font-semibold tabular-nums text-[color:var(--tt-text-muted)] md:text-sm">
+              {formatRR(modalPostDetails.timingTrade.rr)} R:R
             </p>
           ) : null}
         </div>
       </div>
 
       {modalPostDetails.publicDesc ? (
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-white">
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[color:var(--tt-text)]">
           {modalPostDetails.publicDesc}
         </p>
       ) : null}
 
-      {modalPostDetails.timingTrade ? (
+      {publicSocialTrade ? (
         <PublicSocialTradeStatsPanel
-          trade={modalPostDetails.timingTrade}
+          trade={publicSocialTrade}
           compact={metaOnLeft}
         />
       ) : null}
@@ -343,7 +355,7 @@ export default function FeedPostDetailModal({
         headerVariant="none"
         layout="split"
         onClose={onClose}
-        splitMedia={splitMedia}
+        splitMedia={hasMedia ? splitMedia : null}
         splitMediaDetails={metaOnLeft ? tradeDetailMeta : undefined}
         splitMediaActions={!showEngagementInPanel ? engagementRow : undefined}
         splitPanel={splitPanel}

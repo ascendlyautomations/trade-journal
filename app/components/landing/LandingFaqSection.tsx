@@ -3,14 +3,6 @@
 import { useState } from "react"
 import Link from "next/link"
 import { LANDING_FAQ_ITEMS } from "@/lib/landingFaq"
-import {
-  LANDING_CARD_FULL,
-  LANDING_HEADLINE_SM,
-  LANDING_SECTION_BORDER,
-  LANDING_SECTION_CONTENT_GAP,
-  LANDING_SECTION_SHELL,
-  LANDING_SECTION_SPACING,
-} from "@/lib/landingPageUi"
 
 export default function LandingFaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
@@ -18,50 +10,48 @@ export default function LandingFaqSection() {
   return (
     <section
       id="faq"
-      className={`relative z-10 ${LANDING_SECTION_BORDER} ${LANDING_SECTION_SPACING}`}
+      className="tt-section tt-section--faq scroll-mt-24"
       aria-labelledby="faq-heading"
     >
-      <div className={LANDING_SECTION_SHELL}>
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 id="faq-heading" className={LANDING_HEADLINE_SM}>
+      <div className="tt-section-inner">
+        <div className="tt-section-head tt-section-head--center">
+          <h2 id="faq-heading" className="tt-section-title">
             Platform questions, answered
           </h2>
-          <p className="mt-4 text-base text-gray-400 md:mt-5 md:text-lg">
+          <p className="tt-section-lede tt-section-lede--center">
             How TradeTraxs differs from a traditional journal, what Free includes, and how your
             data stays private until you share.
           </p>
         </div>
 
-        <div className={`mx-auto max-w-2xl ${LANDING_SECTION_CONTENT_GAP} space-y-2 md:space-y-3`}>
+        <div className="tt-faq-list">
           {LANDING_FAQ_ITEMS.map((item, i) => {
             const isOpen = openIndex === i
             return (
-              <div key={item.q} className={`overflow-hidden ${LANDING_CARD_FULL}`}>
+              <div key={item.q} className="tt-mkt-card tt-faq-item">
                 <button
                   type="button"
-                  onClick={() => setOpenIndex(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-medium text-white transition hover:bg-white/[0.03] md:gap-4 md:px-6 md:py-5 md:text-base"
+                  className="tt-faq-trigger"
                   aria-expanded={isOpen}
+                  onClick={() => setOpenIndex(isOpen ? null : i)}
                 >
                   <span>{item.q}</span>
-                  <span className="shrink-0 text-gray-400" aria-hidden>
+                  <span className="tt-faq-trigger-icon" aria-hidden>
                     {isOpen ? "−" : "+"}
                   </span>
                 </button>
-                {isOpen ? (
-                  <div className="border-t border-white/10 px-4 py-3.5 text-sm leading-relaxed text-gray-400 md:px-6 md:py-5">
-                    {item.a}
-                  </div>
-                ) : null}
+                {isOpen ? <p className="tt-faq-answer">{item.a}</p> : null}
               </div>
             )
           })}
         </div>
 
-        <p className="mt-6 text-center text-sm text-gray-400 md:mt-8">
-          <Link href="/faq" className="text-emerald-400 transition hover:text-emerald-300">
-            View full FAQ →
+        <p className="tt-faq-more">
+          More detail on{" "}
+          <Link href="/faq" className="tt-inline-link">
+            the full FAQ page
           </Link>
+          .
         </p>
       </div>
     </section>

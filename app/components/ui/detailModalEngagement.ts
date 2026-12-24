@@ -1,3 +1,6 @@
+import type { FeedEngagementSurface } from "@/lib/feedEngagementPresentation"
+import { feedEngagementSurfaceForWeb } from "@/lib/feedEngagementPresentation"
+
 /** Bounded media slot in split detail modals (image / clip). */
 export const DETAIL_MODAL_MEDIA_SLOT_CLASS = "tt-social-detail-modal-media"
 
@@ -11,19 +14,26 @@ export const DETAIL_MODAL_MEDIA_DETAILS_CLASS =
 
 /** Wrapper under media in left column / mobile media stack. */
 export const DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS =
-  "tt-social-detail-modal-engagement shrink-0 border-b border-[color:var(--tt-border)] px-4 py-1"
+  "tt-social-detail-modal-engagement tt-feed-v2-detail-engagement-wrap shrink-0 border-b border-[color:var(--tt-border)] px-4 py-1"
 
 /** Engagement row in the right panel when media sits in the left column. */
 export const DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS =
-  "shrink-0 border-b border-white/10 px-4 py-0.5"
+  "tt-feed-v2-detail-engagement-wrap tt-social-detail-modal-engagement shrink-0 border-b border-[color:var(--tt-border)] px-4 py-0.5"
+
+/** Feed-style engagement chrome for all social detail popups (incl. profile / explore). */
+export function socialDetailEngagementSurface(
+  isNativeIos: boolean
+): FeedEngagementSurface {
+  return feedEngagementSurfaceForWeb(isNativeIos)
+}
 
 /** Meta / stats block directly under the engagement row in detail popups. */
 export const DETAIL_MODAL_COLLAPSIBLE_META_CLASS =
-  "border-b border-white/10 px-4 py-1 text-sm"
+  "border-b border-[color:var(--tt-border)] px-4 py-1 text-sm"
 
 /** Main feed card: like / comment / share / vault under media. */
 export const FEED_CARD_ENGAGEMENT_ROW_CLASS =
-  "border-t border-white/10 px-4 py-1"
+  "border-t border-[color:var(--tt-border)] px-4 py-1"
 
 /** @deprecated Use DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS */
 export const DETAIL_MODAL_MEDIA_ACTIONS_CLASS =
@@ -40,10 +50,10 @@ export function detailModalEngagementInPanel(
   return commentsFocused
 }
 
-/** Desktop: meta/caption under media in left column; mobile or no media: keep in right scroll/focus stack. */
+/** Desktop: details + engagement in left column; mobile: collapsible stack in right panel. */
 export function detailModalMetaInLeftColumn(
-  hasMedia: boolean,
+  _hasMedia: boolean,
   isMobile: boolean
 ): boolean {
-  return hasMedia && !isMobile
+  return !isMobile
 }

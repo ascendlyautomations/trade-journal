@@ -16,6 +16,7 @@ import {
 } from "@/lib/adminCsvSupport"
 import { supabase } from "@/lib/supabaseClient"
 import CustomSelect from "@/app/components/CustomSelect"
+import { useToast } from "@/app/components/ui"
 import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type StatusFilter = "all" | CsvSupportRequestStatus
@@ -42,6 +43,7 @@ function statusBadgeClass(status: string) {
 }
 
 export default function AdminCsvSupportPage() {
+  const toast = useToast()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -164,7 +166,7 @@ export default function AdminCsvSupportPage() {
   async function handleDownload(row: CsvSupportRequestRow) {
     const path = row.csv_file_url?.trim()
     if (!path) {
-      alert("No CSV file path on this request.")
+      toast.error({ message: "No CSV file path on this request." })
       return
     }
 
@@ -173,7 +175,7 @@ export default function AdminCsvSupportPage() {
     setDownloadingId(null)
 
     if ("error" in result) {
-      alert(result.error)
+      toast.error({ message: result.error })
       return
     }
 
@@ -191,7 +193,7 @@ export default function AdminCsvSupportPage() {
 
     if (error) {
       console.error("[admin-csv-support] save failed", error)
-      alert("Failed to update CSV support request.")
+      toast.error({ message: "Failed to update CSV support request." })
       setSavingDetail(false)
       return
     }

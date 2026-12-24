@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import FeedRoomShareCard from "@/app/components/feed/FeedRoomShareCard"
 import ImageCropModal from "@/app/components/ImageCropModal"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import { FeedbackModal, useAppFeedback } from "@/app/components/ui"
 import { CONTENT_IMAGE_V2_PRESET } from "@/lib/contentImageV2"
 import { CONTENT_IMAGE_DISPLAY_PRESET } from "@/lib/contentImagePipeline"
 import TradeScreenshotImage from "@/app/components/trade/TradeScreenshotImage"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
-import { feedbackPresets } from "@/lib/feedbackPresets"
+import { feedbackToast } from "@/lib/feedbackPresets"
 import { notifyGettingStartedChecklistMaybeCompleted } from "@/lib/gettingStartedProgressSync"
 import { invalidateUserStreaksCache } from "@/lib/userStreaksCache"
 import { useImageCropUpload } from "@/lib/useImageCropUpload"
@@ -82,7 +82,7 @@ export default function CreatePostComposer({
   const { user, profile } = useUserProfile()
   const userId = user?.id ?? null
   const { fromError } = useProGate(profile)
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const { runUpload } = useUploadProgress()
   const phoneWeb = useSyncExternalStore(
     subscribePhoneWeb,
@@ -102,7 +102,7 @@ export default function CreatePostComposer({
   const postImageCrop = useImageCropUpload({
     preset: CONTENT_IMAGE_V2_PRESET,
     onCropped: setPostImage,
-    onValidationError: (message) => showPopup({ type: "error", message }),
+    onValidationError: (message) => toast.error({ message }),
   })
 
   const [postImagePreviewUrl, setPostImagePreviewUrl] = useState<string | null>(
@@ -185,14 +185,18 @@ export default function CreatePostComposer({
 
           if (!result.ok) {
             if (result.message.includes("Add some text")) {
-              showPopup({ type: "warning", message: result.message })
+              showBlockingFeedback({
+                type: "warning",
+                message: result.message,
+                persist: true,
+              })
             }
             throw new Error(result.message)
           }
 
           publishCheckpointRef.current = null
           invalidateUserStreaksCache(userId)
-          showPopup(feedbackPresets.postPublished())
+          toast.success(feedbackToast.postPublished())
           notifyGettingStartedChecklistMaybeCompleted()
           onPublished?.(result.post)
           resetCompose()
@@ -205,7 +209,7 @@ export default function CreatePostComposer({
         err,
         "Post Failed"
       )
-      if (feedback) showPopup(feedback)
+      if (feedback) showBlockingFeedback(feedback)
     } finally {
       creatingPostRef.current = false
       setCreatingPost(false)
@@ -221,7 +225,8 @@ export default function CreatePostComposer({
     resetCompose,
     onClose,
     onPublished,
-    showPopup,
+    showBlockingFeedback,
+    toast,
     fromError,
   ])
 

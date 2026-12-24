@@ -15,6 +15,7 @@ import { supabase } from "@/lib/supabaseClient"
 import type { TableUpdate } from "@/lib/supabaseTypes"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import CustomSelect from "@/app/components/CustomSelect"
+import { useToast } from "@/app/components/ui"
 import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type StatusFilter = "all" | BugReportStatus
@@ -40,6 +41,7 @@ function severityBadgeClass(severity: BugReportSeverity) {
 }
 
 export default function AdminBugReportsPage() {
+  const toast = useToast()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -140,7 +142,7 @@ export default function AdminBugReportsPage() {
 
     if (error) {
       console.error("[admin-bug-reports] save failed", error)
-      alert("Failed to update bug report.")
+      toast.error({ message: "Failed to update bug report." })
       setSavingDetail(false)
       return
     }
@@ -165,7 +167,7 @@ export default function AdminBugReportsPage() {
 
     if (error) {
       console.error("[admin-bug-reports] resolve failed", error)
-      alert("Failed to mark report resolved.")
+      toast.error({ message: "Failed to mark report resolved." })
       setSavingDetail(false)
       return
     }

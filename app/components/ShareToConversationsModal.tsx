@@ -24,7 +24,11 @@ import {
 } from "@/lib/feedDeepLink"
 import { dmSendFeedback } from "@/lib/dmSendFeedback"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
-import { FeedbackModal, ShareModalSendButton, useFeedbackPopup } from "@/app/components/ui"
+import {
+  FeedbackModal,
+  ShareModalSendButton,
+  useAppFeedback,
+} from "@/app/components/ui"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import { useShareSuccessDismiss } from "@/lib/shareSuccessDismiss"
 import ShareCopyLinkButton from "@/app/components/ShareCopyLinkButton"
@@ -70,7 +74,7 @@ export default function ShareToConversationsModal({
   captionPlaceholder = "Add a message…",
   showCancel = true,
 }: ShareToConversationsModalProps) {
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const { user } = useUserProfile()
   const [shareMessage, setShareMessage] = useState("")
   const [shareConversations, setShareConversations] = useState<
@@ -252,7 +256,7 @@ export default function ShareToConversationsModal({
         )
 
       if (resolveError) {
-        showPopup({ type: "error", message: handleSupabaseError(resolveError) })
+        toast.error({ message: handleSupabaseError(resolveError) })
         reset()
         return
       }
@@ -266,7 +270,7 @@ export default function ShareToConversationsModal({
           content: shareMessage.trim() || undefined,
         })
         if (error) {
-          showPopup(dmSendFeedback(error, "Share Failed"))
+          showBlockingFeedback(dmSendFeedback(error, "Share Failed"))
           reset()
           return
         }
@@ -278,14 +282,14 @@ export default function ShareToConversationsModal({
           content: shareMessage.trim() || undefined,
         })
         if (error) {
-          showPopup(dmSendFeedback(error, "Share Failed"))
+          showBlockingFeedback(dmSendFeedback(error, "Share Failed"))
           reset()
           return
         }
       } else if (imageDataUrlPromise) {
         const dataUrl = await imageDataUrlPromise()
         if (!dataUrl) {
-          showPopup({ type: "error", message: "Could not capture image." })
+          toast.error({ message: "Could not capture image." })
           reset()
           return
         }
@@ -296,7 +300,7 @@ export default function ShareToConversationsModal({
           content: shareMessage.trim() || "",
         })
         if (error) {
-          showPopup(dmSendFeedback(error, "Share Failed"))
+          showBlockingFeedback(dmSendFeedback(error, "Share Failed"))
           reset()
           return
         }
@@ -328,7 +332,8 @@ export default function ShareToConversationsModal({
     selectedConversations,
     selectedUserIds,
     shareMessage,
-    showPopup,
+    toast,
+    showBlockingFeedback,
     tradeId,
     user?.id,
   ])
@@ -377,7 +382,7 @@ export default function ShareToConversationsModal({
               className="mb-3"
               onCopy={handleCopyLink}
               onCopyError={() =>
-                showPopup({ type: "error", message: "Could not copy link." })
+                toast.error({ message: "Could not copy link." })
               }
             />
           ) : null}

@@ -5,6 +5,7 @@ import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import { useRouter } from "next/navigation"
 import IntentPrefetchLink from "@/lib/IntentPrefetchLink"
 import NativeDateInput from "@/app/components/ui/NativeDateInput"
+import { ChevronRight } from "lucide-react"
 import {
   createAccountPayoutEntry,
   fetchManualPayoutEntriesForAccount,
@@ -24,7 +25,6 @@ import {
   subscribeAppDataCache,
 } from "@/lib/appDataCache"
 import { propFirmDetailsHref } from "@/lib/dashboardPropFirmContext"
-import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { parseAccountSizeToNumber } from "@/lib/propfirmMetrics"
 import { supabase } from "@/lib/supabaseClient"
@@ -78,6 +78,45 @@ function formatWithdrawalBalanceUsd(n: number): string {
   })}`
 }
 
+function WithdrawalAccountRow({
+  account,
+  fundedPropPayout,
+  onSelect,
+}: {
+  account: AccountRowForDisplay
+  fundedPropPayout: boolean
+  onSelect: (account: AccountRowForDisplay) => void
+}) {
+  const label = formatTradingAccountSelectorLabel(account)
+  const modeLabel = formatTradingAccountModeLabel(account.mode)
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(account)}
+        className="tt-create-withdrawal-account-row"
+      >
+        <span className="min-w-0">
+          <span className={`block truncate text-sm font-medium ${READABLE_PRIMARY_CLASS}`}>
+            {label}
+          </span>
+          <span className={`mt-0.5 block text-xs ${READABLE_HELPER_CLASS}`}>
+            {modeLabel}
+            {fundedPropPayout
+              ? " · Opens Prop Firm Mode payout"
+              : " · Manual ledger withdrawal"}
+          </span>
+        </span>
+        <ChevronRight
+          className="h-4 w-4 shrink-0 text-[color:var(--tt-text-muted)]"
+          aria-hidden
+        />
+      </button>
+    </li>
+  )
+}
+
 export default function CreateWithdrawalFlow({
   userId,
   registerPrimary,
@@ -114,6 +153,16 @@ export default function CreateWithdrawalFlow({
       supportsWithdrawal(account)
     )
   }, [accounts])
+
+  const { propPayoutAccounts, liveLedgerAccounts } = useMemo(() => {
+    const prop: AccountRowForDisplay[] = []
+    const live: AccountRowForDisplay[] = []
+    for (const account of withdrawalAccounts) {
+      if (supportsRecordPayout(account)) prop.push(account)
+      else live.push(account)
+    }
+    return { propPayoutAccounts: prop, liveLedgerAccounts: live }
+  }, [withdrawalAccounts])
 
   const selectedAccount = useMemo(() => {
     if (!selectedAccountId) return null
@@ -331,7 +380,7 @@ export default function CreateWithdrawalFlow({
     const modeLabel = formatTradingAccountModeLabel(selectedAccount.mode)
 
     return (
-      <div className="space-y-5">
+      <div className="flex flex-col gap-[var(--tt-create-v2-stack-gap,0.5rem)]">
         <LiveWithdrawalDrawdownPrompt
           open={drawdownPromptOpen}
           busy={saving}
@@ -341,9 +390,9 @@ export default function CreateWithdrawalFlow({
         <button
           type="button"
           onClick={handleBackToPicker}
-          className="text-sm text-blue-300 hover:underline"
+          className="tt-v2-btn-secondary h-[var(--tt-control-height)] w-fit px-3 text-sm font-medium"
         >
-          ← Choose a different account
+          Change account
         </button>
 
         <dl className={CREATE_V2_SUMMARY_CARD_CLASS}>
@@ -354,12 +403,14 @@ export default function CreateWithdrawalFlow({
             </dd>
           </div>
           <div>
-            <dt className={READABLE_FIELD_LABEL_CLASS}>Mode</dt>
-            <dd className={`mt-0.5 ${READABLE_SECONDARY_CLASS}`}>{modeLabel}</dd>
+            <dt className={READABLE_FIELD_LABEL_CLASS}>Workflow</dt>
+            <dd className={`mt-0.5 ${READABLE_SECONDARY_CLASS}`}>
+              {modeLabel} · manual ledger withdrawal
+            </dd>
           </div>
         </dl>
 
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3">
           <label className="block">
             <span className={READABLE_FIELD_LABEL_CLASS}>Withdrawal amount</span>
             <span className={`ml-2 ${READABLE_HELPER_CLASS}`}>USD</span>
@@ -426,69 +477,78 @@ export default function CreateWithdrawalFlow({
     )
   }
 
-  return (
-    <div className="space-y-4">
-      <p className={`text-sm leading-relaxed ${READABLE_SECONDARY_CLASS}`}>
-        Record money taken out of a Live account or a funded prop-firm payout.
-        Funded prop-firm accounts open Prop Firm Mode to use the existing Record
-        Payout workflow.
-      </p>
+  const renderAccountSection = (
+    title: string,
+    subtitle: string,
+    rows: AccountRowForDisplay[],
+    fundedPropPayout: boolean
+  ) => {
+    if (rows.length === 0) return null
+    return (
+      <section className="space-y-2">
+        <div>
+          <h2 className="tt-create-withdrawal-section-title">{title}</h2>
+          <p className={`mt-1 text-xs ${READABLE_HELPER_CLASS}`}>{subtitle}</p>
+        </div>
+        <ul className={CREATE_V2_LIST_PANEL_CLASS}>
+          {rows.map((account) => (
+            <WithdrawalAccountRow
+              key={String(account.id)}
+              account={account}
+              fundedPropPayout={fundedPropPayout}
+              onSelect={handleSelectAccount}
+            />
+          ))}
+        </ul>
+      </section>
+    )
+  }
 
+  return (
+    <div className="flex flex-col gap-[var(--tt-create-v2-stack-gap,0.5rem)]">
       {loadingAccounts && withdrawalAccounts.length === 0 ? (
         <p className={`text-sm ${READABLE_HELPER_CLASS}`}>Loading accounts…</p>
       ) : null}
 
       {!loadingAccounts && withdrawalAccounts.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-black/20 px-4 py-3">
+        <div className="rounded-[var(--tt-radius-lg)] border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-4 py-3">
           <p className={`font-medium ${READABLE_PRIMARY_CLASS}`}>
             No eligible accounts
           </p>
           <p className={`mt-1 text-sm ${READABLE_SECONDARY_CLASS}`}>
-            Add a Live or Funded prop-firm account under Settings → Trading
+            Add a Live or funded prop-firm account under Settings → Trading
             Accounts.
           </p>
         </div>
       ) : null}
 
-      {withdrawalAccounts.length > 0 ? (
-        <ul className={CREATE_V2_LIST_PANEL_CLASS}>
-          {withdrawalAccounts.map((account) => {
-            const id = String(account.id ?? "")
-            const label = formatTradingAccountSelectorLabel(account)
-            const funded = supportsRecordPayout(account)
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => handleSelectAccount(account)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/5"
-                >
-                  <span className={`min-w-0 text-sm font-medium ${READABLE_PRIMARY_CLASS}`}>
-                    {label}
-                  </span>
-                  <span className={`shrink-0 text-xs ${READABLE_HELPER_CLASS}`}>
-                    {funded ? "Prop Firm payout →" : "Manual ledger"}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      ) : null}
+      {renderAccountSection(
+        "Live withdrawals",
+        "Record cash taken out of a personal live account.",
+        liveLedgerAccounts,
+        false
+      )}
 
-      <p className={`text-sm ${READABLE_SECONDARY_CLASS}`}>
+      {renderAccountSection(
+        "Funded prop-firm payouts",
+        "Uses Prop Firm Mode — same Record Payout workflow as the dashboard.",
+        propPayoutAccounts,
+        true
+      )}
+
+      <p className={`text-xs ${READABLE_HELPER_CLASS}`}>
         <IntentPrefetchLink
           href="/withdrawals"
-          className="text-blue-300 underline-offset-2 hover:underline"
+          className="text-[color:var(--tt-text-accent,var(--tt-accent))] underline-offset-2 hover:underline"
         >
           Withdrawal history
         </IntentPrefetchLink>
-        {" · Affiliate payouts: "}
+        {" · "}
         <IntentPrefetchLink
           href="/payouts"
-          className="text-blue-300 underline-offset-2 hover:underline"
+          className="text-[color:var(--tt-text-accent,var(--tt-accent))] underline-offset-2 hover:underline"
         >
-          Affiliate Payouts
+          Affiliate payouts
         </IntentPrefetchLink>
       </p>
     </div>

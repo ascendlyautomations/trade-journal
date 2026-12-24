@@ -1,4 +1,5 @@
 import type { FeedbackPopupInput } from "@/app/components/ui/feedback-popup-types"
+import type { ToastInput } from "@/app/components/ui/toast-types"
 import { GETTING_STARTED_INTRO_POPUP_TITLE } from "@/lib/gettingStartedIntro"
 import { ONBOARDING_COMPLETE_POPUP_TITLE } from "@/lib/gettingStartedOnboardingComplete"
 import { csvImportLimitMessage } from "@/lib/csvImportGate"
@@ -162,4 +163,53 @@ export const feedbackPresets = {
 
   subscriptionCheckoutFailed: (detail: string): FeedbackPopupInput =>
     persistentError("Checkout Failed", detail),
+}
+
+/** Non-blocking toast payloads for routine mutations (prefer over success popups). */
+export const feedbackToast = {
+  roomLinkCopied: (): ToastInput => ({
+    title: "Link copied",
+    message: "Room invite link copied to clipboard.",
+    type: "success",
+  }),
+  contentLinkCopied: (): ToastInput => ({
+    title: "Link copied",
+    message: "Link copied to clipboard.",
+    type: "success",
+  }),
+  channelSaved: (): ToastInput => ({
+    title: "Channel saved",
+    message: "Your channel settings were updated.",
+    type: "success",
+  }),
+  profileSaved: (): ToastInput => ({
+    title: "Profile updated",
+    message: "Your profile was saved successfully.",
+    type: "success",
+  }),
+  tradeSaved: (): ToastInput => ({
+    title: "Trade saved",
+    message: "Your trade was saved successfully.",
+    type: "success",
+  }),
+  postPublished: (): ToastInput => ({
+    title: "Post published",
+    message: "Your post is now visible on your profile and in the community feed.",
+    type: "success",
+  }),
+  reelPublished: (): ToastInput => ({
+    title: "Clip published",
+    message: "Your clip is now visible on your profile.",
+    type: "success",
+  }),
+  storyUploaded: (): ToastInput => ({
+    title: "Story posted",
+    message: "Your story is now live.",
+    type: "success",
+  }),
+  copied: (): ToastInput => ({
+    title: "Copied",
+    message: "Copied to your clipboard.",
+    type: "success",
+  }),
 }

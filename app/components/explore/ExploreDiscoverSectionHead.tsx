@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import {
   EXPLORE_V2_SECTION_SUB_CLASS,
   EXPLORE_V2_SECTION_TITLE_CLASS,
@@ -11,6 +12,7 @@ type Props = {
   titleId?: string
   viewAllLabel?: string
   onViewAll?: () => void
+  viewAllHref?: string
 }
 
 export default function ExploreDiscoverSectionHead({
@@ -19,9 +21,10 @@ export default function ExploreDiscoverSectionHead({
   titleId,
   viewAllLabel = "View all",
   onViewAll,
+  viewAllHref,
 }: Props) {
   return (
-    <div className="tt-explore-v2-section-head mb-3 flex min-w-0 items-start justify-between gap-3">
+    <div className="tt-explore-v2-section-head flex min-w-0 items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 id={titleId} className={EXPLORE_V2_SECTION_TITLE_CLASS}>
           {title}
@@ -30,7 +33,11 @@ export default function ExploreDiscoverSectionHead({
           <p className={EXPLORE_V2_SECTION_SUB_CLASS}>{subtitle}</p>
         ) : null}
       </div>
-      {onViewAll ? (
+      {viewAllHref ? (
+        <Link href={viewAllHref} className="tt-explore-v2-link-btn shrink-0">
+          {viewAllLabel}
+        </Link>
+      ) : onViewAll ? (
         <button
           type="button"
           onClick={onViewAll}

@@ -53,7 +53,13 @@ export default function TradeRoomBroadcastHostStreamTitleEditor({
   }
 
   return (
-    <div className={compact ? "space-y-2" : "mt-3 space-y-2 rounded-lg border border-white/10 bg-black/20 p-3"}>
+    <div
+      className={
+        compact
+          ? "space-y-2"
+          : "tt-broadcast-obs-setup-card space-y-2 p-3"
+      }
+    >
       <TradeRoomBroadcastStreamTitleField
         value={draft}
         onChange={setDraft}
@@ -65,7 +71,7 @@ export default function TradeRoomBroadcastHostStreamTitleEditor({
             type="button"
             disabled={!canSave || saving}
             onClick={() => void onSave()}
-            className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
+            className="tt-v2-btn-primary px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save title"}
           </button>
@@ -73,7 +79,7 @@ export default function TradeRoomBroadcastHostStreamTitleEditor({
             type="button"
             disabled={saving}
             onClick={() => setDraft(serverTitle)}
-            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-gray-300 hover:bg-white/5"
+            className="tt-v2-btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
           >
             Reset
           </button>

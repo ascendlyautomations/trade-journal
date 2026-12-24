@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabaseClient"
 import type { TableUpdate } from "@/lib/supabaseTypes"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import CustomSelect from "@/app/components/CustomSelect"
+import { useToast } from "@/app/components/ui"
 import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type SupportListTab = "unviewed" | "viewed" | "open" | "in_progress" | "resolved"
@@ -34,6 +35,7 @@ function previewMessage(text: string | null | undefined, max = 120) {
 }
 
 export default function AdminSupportPage() {
+  const toast = useToast()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -136,7 +138,7 @@ export default function AdminSupportPage() {
 
     if (error) {
       console.error("[admin-support] save failed", error)
-      alert("Failed to save support ticket.")
+      toast.error({ message: "Failed to save support ticket." })
       setSavingDetail(false)
       return
     }

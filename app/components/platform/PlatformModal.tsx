@@ -93,13 +93,19 @@ function buildDetailBody({
   | "comments"
 >) {
   if (layout === "split" && splitPanel != null) {
+    const hasDesktopLeftColumn = Boolean(
+      splitMedia || splitMediaDetails || splitMediaActions
+    )
+
     return (
       <div className="tt-social-detail-modal-body flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row md:items-stretch">
-        {splitMedia ? (
+        {hasDesktopLeftColumn ? (
           <div className="tt-social-detail-modal-left hidden min-h-0 md:flex md:min-h-0 md:min-w-0 md:flex-1 md:flex-col md:overflow-hidden md:border-r md:border-[color:var(--tt-border)]">
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className={DETAIL_MODAL_MEDIA_COLUMN_STACK_CLASS}>
-                <div className={DETAIL_MODAL_MEDIA_SLOT_CLASS}>{splitMedia}</div>
+                {splitMedia ? (
+                  <div className={DETAIL_MODAL_MEDIA_SLOT_CLASS}>{splitMedia}</div>
+                ) : null}
                 {splitMediaDetails}
               </div>
             </div>
@@ -120,24 +126,6 @@ function buildDetailBody({
                   {splitMediaActions}
                 </div>
               ) : null}
-            </div>
-          ) : null}
-          {!splitMedia && splitMediaDetails ? (
-            <div className="shrink-0 border-b border-[color:var(--tt-border)] md:hidden">
-              {splitMediaDetails}
-            </div>
-          ) : null}
-          {!splitMedia && splitMediaActions ? (
-            <div className={`md:hidden ${DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}`}>
-              {splitMediaActions}
-            </div>
-          ) : null}
-          {!splitMedia && splitMediaDetails ? (
-            <div className="hidden shrink-0 md:block">{splitMediaDetails}</div>
-          ) : null}
-          {!splitMedia && splitMediaActions ? (
-            <div className={`hidden md:block ${DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS}`}>
-              {splitMediaActions}
             </div>
           ) : null}
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

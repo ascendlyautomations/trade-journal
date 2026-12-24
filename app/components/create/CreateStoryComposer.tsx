@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react"
 import StoryEditorPanel from "@/app/components/create/StoryEditorPanel"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import { FeedbackModal, useAppFeedback } from "@/app/components/ui"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
 import { prepareStoryForPublish } from "@/lib/storyEditor/prepareStoryForPublish"
@@ -29,9 +29,10 @@ import { useUserProfile } from "@/lib/UserProfileProvider"
 import { useRegisterCreatePagePrimary } from "@/app/components/create/registerCreatePagePrimary"
 import type { CreatePagePrimaryRegistration } from "@/app/components/create/useCreatePagePrimaryAction"
 import { isPhoneWebTouchTarget } from "@/lib/mobileWebTouch"
+import { feedbackToast } from "@/lib/feedbackPresets"
 import {
   CREATE_V2_ATTACHMENT_BUTTON_CLASS,
-  CREATE_V2_MEDIA_PICKER_TALL_CLASS,
+  CREATE_V2_MEDIA_PICKER_CARD_CLASS,
 } from "@/lib/createFormUi"
 
 function subscribePhoneWeb(onChange: () => void) {
@@ -65,7 +66,7 @@ export default function CreateStoryComposer({
     isPhoneWebTouchTarget,
     () => false
   )
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const { runUpload } = useUploadProgress()
   const storyEditor = useStoryEditorState()
   const {
@@ -106,7 +107,7 @@ export default function CreateStoryComposer({
       void (async () => {
         const validationError = validateStorySourceFile(file)
         if (validationError) {
-          showPopup({ type: "error", message: validationError })
+          toast.error({ message: validationError })
           return
         }
         const preview = createStoryPreviewUrl(file)
@@ -116,7 +117,7 @@ export default function CreateStoryComposer({
         )
         if (durationError) {
           revokeStoryPreviewUrl(preview)
-          showPopup({ type: "error", message: durationError })
+          toast.error({ message: durationError })
           return
         }
         revokeStoryPreviewUrl(pendingStoryPreviewUrl)
@@ -126,7 +127,7 @@ export default function CreateStoryComposer({
         setShowEditorIntro(true)
       })()
     },
-    [pendingStoryPreviewUrl, resetStoryCanvas, showPopup]
+    [pendingStoryPreviewUrl, resetStoryCanvas, toast]
   )
 
   const handleFileSelect = useCallback(
@@ -182,15 +183,14 @@ export default function CreateStoryComposer({
             throw new Error(result.message)
           }
 
-          showPopup({ type: "success", message: "Story uploaded!" })
+          toast.success(feedbackToast.storyUploaded())
           reset()
           onPosted?.()
           onClose?.()
         },
       })
     } catch (error) {
-      showPopup({
-        type: "error",
+      toast.error({
         message:
           error instanceof Error ? error.message : "Couldn't post story",
       })
@@ -207,7 +207,7 @@ export default function CreateStoryComposer({
     reset,
     onClose,
     onPosted,
-    showPopup,
+    toast,
     storyCanvas,
     storyCanvasSize,
   ])
@@ -243,7 +243,7 @@ export default function CreateStoryComposer({
           onClick={() => fileInputRef.current?.click()}
           className={
             layout === "page"
-              ? CREATE_V2_MEDIA_PICKER_TALL_CLASS
+              ? CREATE_V2_MEDIA_PICKER_CARD_CLASS
               : "tt-create-media-picker flex w-full flex-col items-center justify-center gap-2 border border-dashed px-4 py-10 text-center transition border-white/20 bg-white/5 hover:border-emerald-400/40 hover:bg-emerald-500/10"
           }
         >
@@ -261,27 +261,40 @@ export default function CreateStoryComposer({
         </button>
       ) : layout === "page" ? (
         <StoryCreateWorkspace
+          sidePanel={
+            <div className="space-y-3">
+              <button
+                type="button"
+                disabled={postingStory}
+                onClick={() => fileInputRef.current?.click()}
+                className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} w-full`}
+              >
+                Change media
+              </button>
+              <StoryEditorPanel
+                storyFile={pendingStoryFile}
+                imageUrl={pendingStoryPreviewUrl}
+                editor={storyEditor}
+                profile={storyProfile}
+                showFeedPreview
+                layout="page"
+                surface="controls"
+                showEditorIntro={showEditorIntro}
+                onDismissEditorIntro={() => setShowEditorIntro(false)}
+              />
+            </div>
+          }
           editor={
             <StoryEditorPanel
               storyFile={pendingStoryFile}
               imageUrl={pendingStoryPreviewUrl}
               editor={storyEditor}
               profile={storyProfile}
-              showFeedPreview
               layout="page"
+              surface="canvas"
               showEditorIntro={showEditorIntro}
               onDismissEditorIntro={() => setShowEditorIntro(false)}
             />
-          }
-          sidePanel={
-            <button
-              type="button"
-              disabled={postingStory}
-              onClick={() => fileInputRef.current?.click()}
-              className={`${CREATE_V2_ATTACHMENT_BUTTON_CLASS} w-full`}
-            >
-              Change media
-            </button>
           }
         />
       ) : (

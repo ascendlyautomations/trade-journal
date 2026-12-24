@@ -52,8 +52,8 @@ import {
 import { syncAffiliateConnectStatus } from "@/lib/affiliateConnectSyncClient"
 import { type AffiliateConnectRow } from "@/lib/affiliateStripeConnect"
 import { createUserRoom } from "@/lib/createUserRoom"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
-import { feedbackPresets, persistentError } from "@/lib/feedbackPresets"
+import { FeedbackModal, useAppFeedback } from "@/app/components/ui"
+import { feedbackPresets, feedbackToast, persistentError } from "@/lib/feedbackPresets"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
 import {
   toUserFacingErrorMessage,
@@ -289,7 +289,8 @@ export default function SettingsPage() {
   const [checkoutLoading, setCheckoutLoading] = useState(false)
   const [upgradeBillingInterval, setUpgradeBillingInterval] =
     useState<TraxProBillingIntervalId>(TRAXPRO_DEFAULT_BILLING_INTERVAL)
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showPopup, showBlockingFeedback, feedbackModalProps } =
+    useAppFeedback()
   const { runUpload } = useUploadProgress()
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -828,7 +829,7 @@ export default function SettingsPage() {
     if (!profileSaveGuardRef.current.isCurrent(saveGen)) return
 
     setAvatarFile(null)
-    showPopup(feedbackPresets.profileSaveSuccess())
+    toast.success(feedbackToast.profileSaved())
     reconcileSettingsProfileMutation({
       userId: user.id,
       usernameChanged,
@@ -890,7 +891,10 @@ export default function SettingsPage() {
 
     setNewPassword("")
     setConfirmPassword("")
-    showPopup({ type: "success", message: "Password updated successfully" })
+    toast.success({
+      title: "Password updated",
+      message: "Your new password is now active.",
+    })
   }
 
   async function handleDeleteAccount() {
@@ -917,7 +921,7 @@ export default function SettingsPage() {
         } catch {
           /* keep default */
         }
-        showPopup(persistentError("Delete Failed", message))
+        showBlockingFeedback(persistentError("Delete Failed", message))
         return
       }
 
@@ -1005,7 +1009,10 @@ export default function SettingsPage() {
           : ""
 
       if (!slug) {
-        showPopup({ type: "success", message: "Trade Room created!" })
+        toast.success({
+          title: "Trade Room created",
+          message: "Your room is ready to customize.",
+        })
         return
       }
 
@@ -1138,7 +1145,7 @@ export default function SettingsPage() {
     if (!referralLink) return
     try {
       await navigator.clipboard.writeText(referralLink)
-      showPopup({ type: "success", message: "Copied!" })
+      toast.success(feedbackToast.copied())
     } catch (err) {
       console.error("Copy failed", err)
       showPopup({ type: "error", message: "Something went wrong" })
@@ -1149,7 +1156,7 @@ export default function SettingsPage() {
     if (!referralCode) return
     try {
       await navigator.clipboard.writeText(referralCode)
-      showPopup({ type: "success", message: "Copied!" })
+      toast.success(feedbackToast.copied())
     } catch (err) {
       console.error("Copy failed", err)
       showPopup({ type: "error", message: "Something went wrong" })

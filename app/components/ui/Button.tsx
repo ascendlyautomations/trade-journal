@@ -2,13 +2,14 @@
 
 import type { ButtonHTMLAttributes } from "react"
 import {
+  UI_BUTTON_ACCENT_SOFT,
   UI_BUTTON_GHOST,
   UI_BUTTON_PRIMARY,
   UI_BUTTON_SECONDARY,
 } from "@/lib/uiPrimitiveStyles"
 import { cn } from "./cn"
 
-export type ButtonVariant = "primary" | "secondary" | "accent" | "ghost"
+export type ButtonVariant = "primary" | "secondary" | "accent" | "accentSoft" | "ghost"
 
 export type ButtonSize = "sm" | "md" | "lg"
 
@@ -19,6 +20,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary: UI_BUTTON_PRIMARY,
   secondary: UI_BUTTON_SECONDARY,
   accent: UI_BUTTON_PRIMARY,
+  accentSoft: UI_BUTTON_ACCENT_SOFT,
   ghost: UI_BUTTON_GHOST,
 }
 

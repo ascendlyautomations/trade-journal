@@ -4,7 +4,9 @@ import { useCallback, useState } from "react"
 import DetailModalShell from "@/app/components/ui/DetailModalShell"
 import DetailModalImage from "@/app/components/ui/DetailModalImage"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
-import EngagementShareButton from "@/app/components/EngagementShareButton"
+import EngagementShareButton, {
+  FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
+} from "@/app/components/EngagementShareButton"
 import FeedAchievementDetailMeta from "@/app/components/feed/FeedAchievementDetailMeta"
 import VaultEngagementButton from "@/app/components/vault/VaultEngagementButton"
 import {
@@ -50,7 +52,11 @@ export default function AchievementsPageDetailModal({
 
   const mediaActions = (
     <div className="flex w-full items-center gap-3 text-sm">
-      <EngagementShareButton ariaLabel="Share achievement" onClick={() => void handleShare()} />
+      <EngagementShareButton
+        ariaLabel="Share achievement"
+        className={FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS}
+        onClick={() => void handleShare()}
+      />
       <VaultEngagementButton
         contentRef={{
           contentType: "achievement",

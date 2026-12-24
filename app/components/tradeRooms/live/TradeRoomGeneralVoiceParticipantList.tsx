@@ -4,9 +4,9 @@ import {
   ProfileAvatarLink,
   ProfileUsernameLink,
 } from "@/app/components/ProfileLink"
+import { cn } from "@/app/components/ui/cn"
 import TradeRoomLiveModerationErrorNote from "./TradeRoomLiveModerationErrorNote.tsx"
 import TradeRoomLiveParticipantModerationMenu from "./TradeRoomLiveParticipantModerationMenu.tsx"
-import TradeRoomGeneralVoiceParticipantAvatar from "./TradeRoomGeneralVoiceParticipantAvatar.tsx"
 import type { LiveVoiceParticipantView } from "@/lib/livekit/client/tradeRoomLiveVoiceStore.ts"
 import {
   getTradeRoomLiveModerationUiContextSnapshot,
@@ -95,7 +95,7 @@ export default function TradeRoomGeneralVoiceParticipantList({
   }
 
   const rowPad = compact ? "py-1" : "py-1.5"
-  const avatarSize = compact ? "h-8 w-8 text-[10px]" : "h-9 w-9 text-[11px]"
+  const avatarSize = "h-8 w-8 text-[10px]"
 
   return (
     <div className={maxListHeightClass + " overflow-y-auto overscroll-contain"}>
@@ -118,38 +118,30 @@ export default function TradeRoomGeneralVoiceParticipantList({
               key={p.identity}
               className={`tt-general-voice-participant-row flex items-center gap-2 rounded-md px-1 ${rowPad}`}
             >
-              {compact ? (
-                <TradeRoomGeneralVoiceParticipantAvatar
-                  participant={p}
-                  avatarUrl={avatarByUserId[p.identity]}
-                  sizeClass={avatarSize}
-                  speaking={p.isSpeaking}
-                />
-              ) : (
-                <ProfileAvatarLink
-                  userId={p.identity}
-                  username={p.name}
-                  src={avatarByUserId[p.identity]}
-                  imgClassName={`${avatarSize} shrink-0 rounded-full object-cover`}
-                />
-              )}
+              <ProfileAvatarLink
+                userId={p.identity}
+                username={p.name}
+                className="shrink-0"
+                imgClassName={cn(
+                  avatarSize,
+                  "rounded-full object-cover ring-2 ring-[color:var(--tt-border)]",
+                  p.isSpeaking && "tt-general-voice-participant--speaking"
+                )}
+                src={avatarByUserId[p.identity]}
+              />
               <div className="min-w-0 flex-1">
                 <ProfileUsernameLink
                   userId={p.identity}
                   username={p.name}
-                  className="block truncate text-sm font-medium"
+                  className="block truncate text-sm font-medium leading-tight"
                 />
-                <p className="truncate text-[11px] text-[color:var(--tt-text-secondary)]">
-                  {p.isLocal
-                    ? "You"
-                    : p.isMuted
-                      ? "Muted"
-                      : p.isSpeaking
-                        ? "Speaking"
-                        : "In voice"}
-                </p>
+                {p.isLocal ? (
+                  <p className="truncate text-[10px] font-medium text-[color:var(--tt-accent)]">
+                    You
+                  </p>
+                ) : null}
               </div>
-              <span className="flex w-8 shrink-0 items-center justify-end gap-1">
+              <span className="flex w-9 shrink-0 items-center justify-end gap-0.5">
                 {p.isSpeaking ? (
                   <AudioLines
                     className="h-3.5 w-3.5 text-[color:var(--tt-accent)]"

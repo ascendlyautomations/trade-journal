@@ -3,6 +3,7 @@
 import Image from "next/image"
 import type { RefObject } from "react"
 import LandingExploreLink from "./LandingExploreLink"
+import MarketingFeedPreviewScope from "@/app/components/landing/v2/MarketingFeedPreviewScope"
 import {
   LANDING_REVEAL_FROM,
   LANDING_REVEAL_TO,
@@ -10,86 +11,111 @@ import {
   useLandingReveal,
 } from "@/lib/landingPageUi"
 import type { MarketingAppDestinationId } from "@/lib/marketingAppExplore"
-import { InsightsDualShowcase } from "./product/LandingCompactPreviews"
+import {
+  CompactFeedPost,
+  CompactLeaderboard,
+  CompactPropFirm,
+  CompactTradeRoomPeek,
+  InsightsDualShowcase,
+} from "./product/LandingCompactPreviews"
 
-const PLATFORM_TILES: {
+const PLATFORM_FEATURES: {
   title: string
   detail: string
-  image: string
-  alt: string
   explore: MarketingAppDestinationId
+  image?: string
+  alt?: string
+  preview?: "propfirm" | "feed" | "rooms" | "leaderboard"
 }[] = [
   {
     title: "Prop Firm Mode",
     detail: "Rules & funded progress",
-    image: "/images/Prop_Firm_Mode_Showcase.png",
-    alt: "TradeTraxs Prop Firm Mode with requirements, payout status, and equity curve",
     explore: "propfirm",
+    preview: "propfirm",
   },
   {
     title: "Trade Rooms",
     detail: "Groups for markets",
-    image: "/images/Trade_Rooms.webp",
-    alt: "Trade Rooms with channels and group chat",
     explore: "rooms",
-  },
-  {
-    title: "Profiles",
-    detail: "Your public progress",
-    image: "/images/Trader_Profiles_Showcase.png",
-    alt: "TradeTraxs trader profile with stats, payouts, and achievements",
-    explore: "profiles",
-  },
-  {
-    title: "Leaderboards",
-    detail: "Community rankings",
-    image: "/images/Leaderboard_Dark_Showcase.png",
-    alt: "TradeTraxs community leaderboard in dark mode with rankings and P&L chart",
-    explore: "leaderboard",
-  },
-  {
-    title: "Achievements",
-    detail: "Milestones that stick",
-    image: "/images/Achievements_Showcase.png",
-    alt: "TradeTraxs profile achievements including milestones and prop firm payouts",
-    explore: "achievements",
+    preview: "rooms",
   },
   {
     title: "Social Feed",
     detail: "Trades, clips & posts",
-    image: "/images/Social_Feed_Showcase.png",
-    alt: "TradeTraxs social feed with shared trades, chart posts, and suggested traders",
     explore: "feed",
+    preview: "feed",
+  },
+  {
+    title: "Profiles",
+    detail: "Your public progress",
+    explore: "profiles",
+    image: "/images/Trader_Profiles_Showcase.png",
+    alt: "TradeTraxs trader profile with stats, payouts, and achievements",
+  },
+  {
+    title: "Leaderboards",
+    detail: "Community rankings",
+    explore: "leaderboard",
+    preview: "leaderboard",
+  },
+  {
+    title: "Achievements",
+    detail: "Milestones that stick",
+    explore: "achievements",
+    image: "/images/Achievements_Showcase.png",
+    alt: "TradeTraxs profile achievements including milestones and prop firm payouts",
   },
 ]
 
-function PlatformTile({
-  title,
-  detail,
+function FeaturePreview({
+  preview,
   image,
   alt,
-  explore,
-}: (typeof PLATFORM_TILES)[number]) {
-  return (
-    <article className="tt-platform-tile">
-      <div className="tt-platform-tile-visual">
-        <Image
-          src={image}
-          alt={alt}
-          width={640}
-          height={400}
-          className="tt-platform-tile-img"
-          sizes="(max-width: 640px) 45vw, 200px"
-          quality={86}
-        />
+  title,
+}: {
+  preview?: (typeof PLATFORM_FEATURES)[number]["preview"]
+  image?: string
+  alt?: string
+  title: string
+}) {
+  if (preview === "propfirm") {
+    return (
+      <div className="tt-feature-mosaic-preview">
+        <CompactPropFirm variant="clean" />
       </div>
-      <div className="tt-platform-tile-copy">
-        <h4>{title}</h4>
-        <p>{detail}</p>
-        <LandingExploreLink destination={explore} className="tt-explore-link--tile" />
+    )
+  }
+  if (preview === "feed") {
+    return (
+      <div className="tt-feature-mosaic-preview">
+        <MarketingFeedPreviewScope applyAppearance={false}>
+          <CompactFeedPost bare />
+        </MarketingFeedPreviewScope>
       </div>
-    </article>
-  )
+    )
+  }
+  if (preview === "rooms") {
+    return (
+      <div className="tt-feature-mosaic-preview">
+        <CompactTradeRoomPeek bare />
+      </div>
+    )
+  }
+  if (preview === "leaderboard") {
+    return (
+      <div className="tt-feature-mosaic-preview tt-feature-mosaic-preview--leaderboard">
+        <CompactLeaderboard variant="clean" />
+      </div>
+    )
+  }
+  if (image && alt) {
+    return (
+      <div className="tt-feature-mosaic-preview tt-feature-mosaic-preview--image">
+        <Image src={image} alt={alt} width={640} height={400} className="tt-feature-mosaic-img" sizes="(max-width: 768px) 100vw, 420px" quality={86} />
+      </div>
+    )
+  }
+  return null
 }
 
 export default function LandingFeaturesSection() {
@@ -103,47 +129,60 @@ export default function LandingFeaturesSection() {
     >
       <div
         ref={ref as RefObject<HTMLDivElement>}
-        className="tt-section-inner tt-platform-inner"
+        className="tt-section-inner"
       >
+        <p id="features-heading" className="tt-section-eyebrow">
+          Inside the platform
+        </p>
+
         <div
-          className={`tt-platform-intro tt-platform-intro--features-only ${LANDING_REVEAL_TRANSITION} transition-all duration-500 ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
+          className={`tt-features-insights-block ${LANDING_REVEAL_TRANSITION} transition-all duration-500 ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
         >
-          <p id="features-heading" className="tt-section-eyebrow">
-            Inside the platform
-          </p>
+          <div className="tt-section-head tt-section-head--split">
+            <h2 className="tt-section-title">
+              Understand the numbers — and what&apos;s behind them.
+            </h2>
+            <p className="tt-section-lede">
+              Performance analytics, psychology check-ins, and scorecard rules all read from the
+              same journaled trades. TraxPro adds deeper review; Free includes the essentials.
+            </p>
+          </div>
+          <InsightsDualShowcase />
         </div>
 
         <div
-          className={`tt-platform-showcases ${LANDING_REVEAL_TRANSITION} transition-all duration-500 delay-75 ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
+          className={`tt-features-platform-block ${LANDING_REVEAL_TRANSITION} transition-all duration-500 delay-75 ${visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM}`}
         >
-          <article className="tt-platform-showcase tt-platform-showcase--insights" aria-labelledby="showcase-insights">
-            <header className="tt-platform-showcase-header tt-platform-showcase-header--center tt-platform-showcase-header--insights">
-              <h3 id="showcase-insights" className="tt-platform-showcase-title">
-                Understand the Numbers. And What&apos;s Behind Them.
-              </h3>
-              <p className="tt-platform-showcase-lede">
-                Go beyond your P&amp;L. Explore your performance, recognize trading patterns, and
-                discover how sleep, mood, stress, and focus relate to your results.
-              </p>
-            </header>
-            <InsightsDualShowcase />
-          </article>
+          <div className="tt-section-head tt-section-head--split tt-section-head--platform">
+            <h3 className="tt-section-title tt-section-title--sm">
+              Everything else connects to your journal.
+            </h3>
+            <p className="tt-section-lede">
+              Prop firm tracking, social feed, rooms, profiles, and leaderboards — built for traders,
+              not generic social noise.
+            </p>
+          </div>
 
-          <article className="tt-platform-showcase tt-platform-showcase--compass" aria-labelledby="showcase-compass">
-            <header className="tt-platform-showcase-header tt-platform-showcase-header--center">
-              <h3 id="showcase-compass" className="tt-platform-showcase-title tt-platform-showcase-title--sm">
-                Custom Built Around Your Entire Trading Journey.
-              </h3>
-              <p className="tt-platform-showcase-lede">
-                Choose between light, dark, or TradeTraxs appearance
-              </p>
-            </header>
-            <div className="tt-platform-compass-grid">
-              {PLATFORM_TILES.map((tile) => (
-                <PlatformTile key={tile.title} {...tile} />
-              ))}
-            </div>
-          </article>
+          <ul className="tt-feature-mosaic">
+            {PLATFORM_FEATURES.map((feature, index) => (
+              <li
+                key={feature.title}
+                className={`tt-feature-mosaic-item${index === 0 || index === 2 ? " tt-feature-mosaic-item--wide" : ""}`}
+              >
+                <div className="tt-feature-mosaic-copy">
+                  <h4>{feature.title}</h4>
+                  <p>{feature.detail}</p>
+                  <LandingExploreLink destination={feature.explore} className="tt-explore-link--tile" />
+                </div>
+                <FeaturePreview
+                  preview={feature.preview}
+                  image={feature.image}
+                  alt={feature.alt}
+                  title={feature.title}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

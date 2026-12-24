@@ -56,9 +56,7 @@ export default function CreatePostPage() {
 
   return (
     <CreatePageLayout
-      title="Create Post"
-      subtitle="Share trades and updates with the community."
-      backHref="/feed"
+      panel
       primaryLabel="Publish Post"
       primaryBusy={primaryBusy}
       primaryDisabled={primaryDisabled}

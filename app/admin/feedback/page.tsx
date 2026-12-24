@@ -8,11 +8,13 @@ import { supabase } from "@/lib/supabaseClient"
 import type { TableUpdate } from "@/lib/supabaseTypes"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import CustomSelect from "@/app/components/CustomSelect"
+import { useToast } from "@/app/components/ui"
 import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type FeedbackTab = "unviewed" | "viewed"
 
 export default function AdminFeedbackPage() {
+  const toast = useToast()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -118,7 +120,7 @@ export default function AdminFeedbackPage() {
 
     if (error) {
       console.error("[admin-feedback] save failed", error)
-      alert("Failed to save feedback review state.")
+      toast.error({ message: "Failed to save feedback review state." })
       setSavingDetail(false)
       return
     }

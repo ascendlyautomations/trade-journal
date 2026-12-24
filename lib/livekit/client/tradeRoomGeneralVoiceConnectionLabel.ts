@@ -10,11 +10,9 @@ export function tradeRoomGeneralVoiceConnectionLabel(options: {
   if (options.isBusy) return "Updating…"
   switch (options.connectionState) {
     case ConnectionState.Connected: {
-      if (!options.canPublish) return "Connected · Listen only"
-      if (options.micPublishRestricted) return "Connected · Muted by moderator"
-      return options.isMicrophoneEnabled
-        ? "Connected · Mic on"
-        : "Connected · Mic off"
+      if (!options.canPublish) return "Listen only"
+      if (options.micPublishRestricted) return "Muted by moderator"
+      return "Connected"
     }
     case ConnectionState.Connecting:
       return "Connecting…"

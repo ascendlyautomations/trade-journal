@@ -81,6 +81,7 @@ export default function TradeRoomObsPrivateSetupContent({
           roomId={roomId}
           accessToken={accessToken}
           sessionId={hostSessionId}
+          compact
         />
       ) : null}
 

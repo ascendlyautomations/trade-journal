@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import AccountPayoutEntryEditorModal from "@/app/components/withdrawals/AccountPayoutEntryEditorModal"
 import PropFirmPayoutAssignmentSection from "@/app/components/withdrawals/PropFirmPayoutAssignmentSection"
 import Modal from "@/app/components/ui/Modal"
+import { ConfirmModal, usePromptConfirm } from "@/app/components/ui"
 import {
   deleteAccountPayoutEntry,
   type AccountPayoutEntryDraft,
@@ -78,6 +79,7 @@ export default function WithdrawalDetailClient({
   const [drawdownChoiceOpen, setDrawdownChoiceOpen] = useState(false)
   const [drawdownBehavior, setDrawdownBehavior] =
     useState<PayoutDrawdownBehavior>("reset_to_account")
+  const { ask, confirmModalProps } = usePromptConfirm()
 
   const dateIso =
     item?.source === "fundedCycle"
@@ -150,29 +152,30 @@ export default function WithdrawalDetailClient({
     await refresh()
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!user?.id || !item?.ledgerEntryId) return
-    if (
-      !window.confirm(
-        `Delete this withdrawal? ${formatCurrency(item.amount)} goes back on the account balance. This cannot be undone.`
-      )
-    ) {
-      return
-    }
-    setDeleteBusy(true)
-    setActionError(null)
-    const result = await deleteAccountPayoutEntry(
-      supabase,
-      user.id,
-      item.ledgerEntryId
-    )
-    setDeleteBusy(false)
-    if (!result.ok) {
-      setActionError(result.message)
-      return
-    }
-    router.push("/withdrawals")
-    router.refresh()
+    ask({
+      title: "Delete this withdrawal?",
+      description: `${formatCurrency(item.amount)} goes back on the account balance. This cannot be undone.`,
+      confirmLabel: "Delete withdrawal",
+      destructive: true,
+      onConfirm: async () => {
+        setDeleteBusy(true)
+        setActionError(null)
+        const result = await deleteAccountPayoutEntry(
+          supabase,
+          user.id!,
+          item.ledgerEntryId!
+        )
+        setDeleteBusy(false)
+        if (!result.ok) {
+          setActionError(result.message)
+          throw new Error(result.message)
+        }
+        router.push("/withdrawals")
+        router.refresh()
+      },
+    })
   }
 
   async function handleDeletePropPayout() {
@@ -196,30 +199,32 @@ export default function WithdrawalDetailClient({
     router.refresh()
   }
 
-  async function handleDeleteAchievementPayout() {
+  function handleDeleteAchievementPayout() {
     if (!user?.id || !item?.id.startsWith("achievement:")) return
-    if (
-      !window.confirm(
-        "Delete this payout from Withdrawals? The profile post for it is removed too."
-      )
-    ) {
-      return
-    }
-    const achievementId = item.id.slice("achievement:".length)
-    setDeleteBusy(true)
-    setActionError(null)
-    const { error } = await supabase
-      .from("achievements")
-      .delete()
-      .eq("id", achievementId)
-      .eq("user_id", user.id)
-    setDeleteBusy(false)
-    if (error) {
-      setActionError(error.message)
-      return
-    }
-    router.push("/withdrawals")
-    router.refresh()
+    ask({
+      title: "Delete this payout?",
+      description:
+        "This removes it from Withdrawals and deletes the related profile post.",
+      confirmLabel: "Delete payout",
+      destructive: true,
+      onConfirm: async () => {
+        const achievementId = item.id.slice("achievement:".length)
+        setDeleteBusy(true)
+        setActionError(null)
+        const { error } = await supabase
+          .from("achievements")
+          .delete()
+          .eq("id", achievementId)
+          .eq("user_id", user.id)
+        setDeleteBusy(false)
+        if (error) {
+          setActionError(error.message)
+          throw error
+        }
+        router.push("/withdrawals")
+        router.refresh()
+      },
+    })
   }
 
   const canDeleteProp = item.source === "fundedCycle"
@@ -473,6 +478,8 @@ export default function WithdrawalDetailClient({
           onSave={(draft) => void handleSaveEdit(draft)}
         />
       ) : null}
+
+      <ConfirmModal {...confirmModalProps} loading={deleteBusy} />
     </div>
   )
 }

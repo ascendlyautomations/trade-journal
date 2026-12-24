@@ -31,7 +31,11 @@ import { useUserProfile } from "@/lib/UserProfileProvider"
 import { isProActive, isProActiveForTradeSlots } from "@/lib/subscription"
 import { knownTraxProActiveForPreflight } from "@/lib/billingEntitlement"
 import { insertCsvTradesWithAccount } from "@/lib/insertCsvTradesWithAccount"
-import { feedbackPresets, persistentError } from "@/lib/feedbackPresets"
+import {
+  feedbackPresets,
+  feedbackToast,
+  persistentError,
+} from "@/lib/feedbackPresets"
 import { assertRequiredAccountValue } from "@/lib/createAccountForm"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
 import { supabaseMutationFeedback } from "@/lib/supabaseMutationFeedback"
@@ -145,7 +149,7 @@ import {
 import type { UploadProgressReporter } from "@/lib/uploadProgress/types"
 import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import { postImageSrc } from "@/app/components/feed/feedPostHelpers"
-import { ConfirmModal, FeedbackModal, Modal, useDeleteReelConfirmation, useFeedbackPopup } from "@/app/components/ui"
+import { ConfirmModal, FeedbackModal, Modal, useAppFeedback, useDeleteReelConfirmation } from "@/app/components/ui"
 import ScrollableModalShell from "@/app/components/ui/ScrollableModalShell"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
 import {
@@ -282,7 +286,7 @@ export default function InputTradeForm({
 
   function showMutationLimitOrError(error: unknown, title: string) {
     if (fromError(error)) return
-    showPopup(supabaseMutationFeedback(error, title))
+    showBlockingFeedback(supabaseMutationFeedback(error, title))
   }
   const isEditMode = Boolean(existingTrade?.id)
   const showAsModal = Boolean(onClose) && (isEditMode || openAsModal)
@@ -324,7 +328,7 @@ export default function InputTradeForm({
   const [showAllAccounts, setShowAllAccounts] = useState(false)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [editingAccount, setEditingAccount] = useState<any | null>(null)
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const uploadReportRef = useRef<UploadProgressReporter | null>(null)
   const { runUpload } = useUploadProgress()
 
@@ -387,7 +391,7 @@ export default function InputTradeForm({
       setImage(cropped)
     },
     onValidationError: (message) =>
-      showPopup(persistentError("Invalid Image", message)),
+      showBlockingFeedback(persistentError("Invalid Image", message)),
   })
   const [pendingReelFile, setPendingReelFile] = useState<File | null>(null)
   const pendingReelFileRef = useRef<File | null>(null)
@@ -960,12 +964,12 @@ export default function InputTradeForm({
     resetCreateForm()
     onSave?.()
     if (pendingReflectionIsPublicRef.current) {
-      showPopup(feedbackPresets.postPublished())
+      toast.success(feedbackToast.postPublished())
     } else {
-      showPopup(feedbackPresets.tradeSaveSuccess())
+      toast.success(feedbackToast.tradeSaved())
     }
     notifyGettingStartedChecklistMaybeCompleted()
-  }, [onSave, refreshPlanAndAccountLock, showPopup])
+  }, [onSave, refreshPlanAndAccountLock, toast])
 
   const dismissPostTradeReflection = useCallback(() => {
     setPendingReflectionTradeId(null)
@@ -993,7 +997,7 @@ export default function InputTradeForm({
       setReelDeleteBusy(false)
 
       if ("error" in result) {
-        showPopup(
+        showBlockingFeedback(
           persistentError("Delete Failed", handleSupabaseError(result.error))
         )
         return
@@ -1002,7 +1006,7 @@ export default function InputTradeForm({
       setAttachedReel(null)
       setPendingReelFile(null)
     },
-    [showPopup, userId]
+    [showBlockingFeedback, userId]
   )
 
   const {
@@ -1076,7 +1080,7 @@ export default function InputTradeForm({
     if (submittingRef.current || submitting) return
 
     if (viewOnlyEditBlocked) {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "View Only",
           "Trades on view-only accounts cannot be edited on the Free plan. Upgrade to TraxPro or choose this account as active."
@@ -1086,7 +1090,7 @@ export default function InputTradeForm({
     }
 
     if (accountPickerScope === "backtest_only" && selectedCopyGroupId) {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Backtest Account Required",
           "Choose a Backtest account for Backtest Lab trades."
@@ -1105,7 +1109,7 @@ export default function InputTradeForm({
       exitTime &&
       isExitBeforeEntry(entryDate, entryTime, exitDate, exitTime)
     ) {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Invalid Trade Times",
           "Exit date and time must be after entry date and time."
@@ -1115,7 +1119,7 @@ export default function InputTradeForm({
     }
 
     if (tradeFormHasFutureDate({ entryDate, exitDate })) {
-      showPopup(feedbackPresets.invalidTradeDate())
+      showBlockingFeedback(feedbackPresets.invalidTradeDate())
       return
     }
 
@@ -1145,7 +1149,7 @@ export default function InputTradeForm({
           setSubmitting(true)
 
     if (!userId) {
-      showPopup(
+      showBlockingFeedback(
         persistentError("Sign In Required", "Please log in to save your trade.")
       )
       throw new Error("Please log in to save your trade.")
@@ -1167,7 +1171,7 @@ export default function InputTradeForm({
           uploaded.error,
           "We couldn't upload your trade image."
         )
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             safeMessage.toLowerCase().includes("image")
               ? "Invalid Image"
@@ -1186,7 +1190,7 @@ export default function InputTradeForm({
     const parsedPlannedDollarRisk = parseOptionalPlannedDollarRisk(plannedDollarRisk)
     if (parsedPlannedDollarRisk === "invalid") {
       const message = "Enter a dollar amount above 0 for planned risk, or leave it blank."
-      showPopup(persistentError("Save Failed", message))
+      showBlockingFeedback(persistentError("Save Failed", message))
       throw new Error(message)
     }
     const entryValForRisk =
@@ -1213,7 +1217,7 @@ export default function InputTradeForm({
         riskValidation.exitRr ??
         riskValidation.realizedRr ??
         "Complete required risk fields."
-      showPopup(persistentError("Required Fields", message))
+      showBlockingFeedback(persistentError("Required Fields", message))
       throw new Error(message)
     }
 
@@ -1289,7 +1293,7 @@ export default function InputTradeForm({
         .filter((id) => id && id !== sourceId)
 
       if (!sourceId) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Source Account Required",
             "Select the account where this trade originated."
@@ -1298,7 +1302,7 @@ export default function InputTradeForm({
         throw new Error("Copy traded source required")
       }
       if (destIds.length === 0) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Copied Accounts Required",
             "Select at least one destination account for Copy Traded."
@@ -1312,7 +1316,7 @@ export default function InputTradeForm({
       )
       const sourceAccount = byId.get(sourceId)
       if (!sourceAccount) {
-        showPopup(
+        showBlockingFeedback(
           persistentError("Source Account Required", "Source account not found.")
         )
         throw new Error("Copy traded source missing")
@@ -1322,7 +1326,7 @@ export default function InputTradeForm({
         .filter((account): account is (typeof accounts)[number] => Boolean(account))
 
       if (destAccounts.length === 0) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Copied Accounts Required",
             "Select at least one valid destination account."
@@ -1384,7 +1388,7 @@ export default function InputTradeForm({
       })
 
       if (!copyResult.ok) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Save Failed",
             handleSupabaseError(copyResult.message)
@@ -1401,7 +1405,7 @@ export default function InputTradeForm({
           report
         )
         if (replayError) {
-          showPopup(
+          showBlockingFeedback(
             persistentError(
               "Clip Upload Failed",
               `Trades saved, but replay could not be uploaded for every account: ${replayError}`
@@ -1420,10 +1424,10 @@ export default function InputTradeForm({
       setCommunityPreviewOpen(false)
       resetCreateForm()
       onSave?.()
-      showPopup(
+      toast.success(
         isPublic
-          ? feedbackPresets.postPublished()
-          : feedbackPresets.tradeSaveSuccess()
+          ? feedbackToast.postPublished()
+          : feedbackToast.tradeSaved()
       )
       notifyGettingStartedChecklistMaybeCompleted()
       releaseSubmit()
@@ -1433,7 +1437,7 @@ export default function InputTradeForm({
     if (selectedCopyGroup && !isEditMode) {
       const groupAccounts = resolveCopyGroupAccounts(selectedCopyGroup, accounts)
       if (groupAccounts.length === 0) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Copy Group Empty",
             "This copy trading group has no linked accounts."
@@ -1502,7 +1506,7 @@ export default function InputTradeForm({
       })
 
       if (!copyResult.ok) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Save Failed",
             handleSupabaseError(copyResult.message)
@@ -1519,7 +1523,7 @@ export default function InputTradeForm({
           report
         )
         if (replayError) {
-          showPopup(
+          showBlockingFeedback(
             persistentError(
               "Clip Upload Failed",
               `Trades saved, but replay could not be uploaded for every account: ${replayError}`
@@ -1538,10 +1542,10 @@ export default function InputTradeForm({
       setCommunityPreviewOpen(false)
       resetCreateForm()
       onSave?.()
-      showPopup(
+      toast.success(
         isPublic
-          ? feedbackPresets.postPublished()
-          : feedbackPresets.tradeSaveSuccess()
+          ? feedbackToast.postPublished()
+          : feedbackToast.tradeSaved()
       )
       notifyGettingStartedChecklistMaybeCompleted()
       releaseSubmit()
@@ -1550,7 +1554,7 @@ export default function InputTradeForm({
 
     const acct = selectedAccount
     if (!acct) {
-      showPopup(
+      showBlockingFeedback(
         persistentError("Select an Account", "Choose a trading account before saving.")
       )
       throw new Error("No account selected")
@@ -1560,7 +1564,7 @@ export default function InputTradeForm({
       accountPickerScope === "backtest_only" &&
       !isAuthoritativeBacktestAccount(acct)
     ) {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Backtest Account Required",
           "Select a Backtest account to save this trade in Backtest Lab."
@@ -1595,10 +1599,10 @@ export default function InputTradeForm({
 
     if (!ensured.ok) {
       if (ensured.reason === "limit") {
-        showPopup(feedbackPresets.accountLimit())
+        showBlockingFeedback(feedbackPresets.accountLimit())
         throw new Error("Account limit reached.")
       }
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Save Failed",
           "Could not complete save. Please try again."
@@ -1778,7 +1782,7 @@ export default function InputTradeForm({
         report
       )
       if (replayError) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Clip Upload Failed",
             `Trade saved, but replay could not be updated: ${replayError}`
@@ -1790,7 +1794,7 @@ export default function InputTradeForm({
       setCommunityPreviewOpen(false)
       onSave?.()
       onClose?.()
-      showPopup(feedbackPresets.tradeSaveSuccess())
+      toast.success(feedbackToast.tradeSaved())
       notifyGettingStartedChecklistMaybeCompleted()
       if (redirectToProfileAfterFirstPublic) {
         const { data: navProfile } = await supabase
@@ -1942,7 +1946,7 @@ export default function InputTradeForm({
         report
       )
       if (replayError) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Clip Upload Failed",
             `Trade posted, but replay could not be uploaded: ${replayError}`
@@ -1962,7 +1966,7 @@ export default function InputTradeForm({
         report
       )
       if (replayErrorPrivate) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Clip Upload Failed",
             `Trade saved, but replay could not be uploaded: ${replayErrorPrivate}`
@@ -1980,7 +1984,7 @@ export default function InputTradeForm({
     setCommunityPreviewOpen(false)
     resetCreateForm()
     onSave?.()
-    showPopup(feedbackPresets.tradeSaveSuccess())
+    toast.success(feedbackToast.tradeSaved())
     notifyGettingStartedChecklistMaybeCompleted()
     releaseSubmit()
         },
@@ -2051,7 +2055,7 @@ export default function InputTradeForm({
     try {
       const source = await ensureScreenshotSourceFile()
       if (!source) {
-        showPopup(
+        showBlockingFeedback(
           persistentError(
             "Screenshot Unavailable",
             "Could not load the current screenshot."
@@ -2061,7 +2065,7 @@ export default function InputTradeForm({
       }
       imageCrop.handleFileSelected(source)
     } catch {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Adjust Failed",
           "Could not open the screenshot editor."
@@ -2084,7 +2088,7 @@ export default function InputTradeForm({
     if (!onUploadCsvClick) return
     if (csvImportBlocked) {
       if (!presentLimit("csv_import_cooldown")) {
-        showPopup(
+        showBlockingFeedback(
           feedbackPresets.csvSubscriptionLimit(csvDaysUntilNextImport ?? undefined)
         )
       }
@@ -2097,7 +2101,7 @@ export default function InputTradeForm({
   async function handleCsvManualImport() {
     if (csvImportingRef.current || csvImporting) return
     if (!selectedAccount) {
-      showPopup(
+      showBlockingFeedback(
         feedbackPresets.importFailed(
           "Please create or select an account before importing trades."
         )
@@ -2110,18 +2114,18 @@ export default function InputTradeForm({
 
     try {
       if (!userId) {
-        showPopup(feedbackPresets.importFailed("Please log in first."))
+        showBlockingFeedback(feedbackPresets.importFailed("Please log in first."))
         return
       }
 
       const rateLimit = await consumeAppRateLimit("csv_import")
       if (!rateLimit.ok) {
-        showPopup(feedbackPresets.importFailed(rateLimit.message))
+        showBlockingFeedback(feedbackPresets.importFailed(rateLimit.message))
         return
       }
 
       if (csvTradesHaveFutureDate(parsedTrades)) {
-        showPopup(feedbackPresets.csvImportFutureTradeDate())
+        showBlockingFeedback(feedbackPresets.csvImportFutureTradeDate())
         return
       }
 
@@ -2136,12 +2140,12 @@ export default function InputTradeForm({
       if (error) {
         console.error(error)
         if (!fromError(error)) {
-          showPopup(feedbackPresets.importFailed(handleSupabaseError(error)))
+          showBlockingFeedback(feedbackPresets.importFailed(handleSupabaseError(error)))
         }
         return
       }
 
-      showPopup(feedbackPresets.importSuccess(parsedTrades.length))
+      showBlockingFeedback(feedbackPresets.importSuccess(parsedTrades.length))
       notifyGettingStartedChecklistMaybeCompleted()
 
       const { error: flagErr } = await markProfileCsvImportUsed(supabase, userId)
@@ -2215,13 +2219,13 @@ export default function InputTradeForm({
       knownTraxProActiveForPreflight(access)
     )
     if (!gate.ok) {
-      showPopup(feedbackPresets.accountLimit())
+      showBlockingFeedback(feedbackPresets.accountLimit())
       return
     }
 
     const sizeGate = assertRequiredAccountValue(newAccount.size)
     if (!sizeGate.ok) {
-      showPopup(persistentError("Account Value Required", sizeGate.message))
+      showBlockingFeedback(persistentError("Account Value Required", sizeGate.message))
       return
     }
 
@@ -2270,7 +2274,7 @@ export default function InputTradeForm({
       }
     )
     if (!purchaseExpense.ok) {
-      showPopup(
+      showBlockingFeedback(
         persistentError(
           "Purchase Cost Not Saved",
           "Account saved, but the purchase cost was not recorded. Edit the account and save again."
@@ -2327,7 +2331,7 @@ export default function InputTradeForm({
 
   function handleEntryDateChange(nextEntryDate: string) {
     if (isDateAfterToday(nextEntryDate)) {
-      showPopup(feedbackPresets.invalidTradeDate())
+      showBlockingFeedback(feedbackPresets.invalidTradeDate())
     }
     setEntryDate((prevEntry) => {
       setExitDate((prevExit) => (prevExit === prevEntry ? nextEntryDate : prevExit))
@@ -2337,7 +2341,7 @@ export default function InputTradeForm({
 
   function handleExitDateChange(nextExitDate: string) {
     if (isDateAfterToday(nextExitDate)) {
-      showPopup(feedbackPresets.invalidTradeDate())
+      showBlockingFeedback(feedbackPresets.invalidTradeDate())
     }
     setExitDate(nextExitDate)
   }
@@ -2590,8 +2594,9 @@ export default function InputTradeForm({
 
         <div className="tt-trade-entry-v2-toolbar hidden md:flex">
           <div className="tt-trade-entry-v2-toolbar-group">
+            <div className="tt-trade-entry-v2-toolbar-cluster">
             <TradeAccountPicker
-              className="shrink-0"
+              className="tt-trade-entry-v2-toolbar-account shrink-0"
               triggerClassName={tradeEntryAccountTriggerClass}
               portalMenuClassName={TRADE_ENTRY_V2_PORTAL_MENU_CLASS}
               accounts={pickerAccounts}
@@ -2660,9 +2665,19 @@ export default function InputTradeForm({
                 </button>
               </>
             ) : null}
+            </div>
           </div>
 
-          <div className="tt-trade-entry-v2-toolbar-actions-end">
+          <div className="tt-trade-entry-v2-toolbar-actions-end flex items-center gap-[var(--tt-trade-entry-v2-stack-gap,0.5rem)]">
+            <button
+              type="button"
+              tabIndex={27}
+              disabled={saveTradeDisabled}
+              onClick={handleSaveTradeClick}
+              className={essentialsSaveButtonClass}
+            >
+              {saveTradeLabel}
+            </button>
             <button
               type="button"
               onClick={() => setShowSettings(true)}
@@ -2902,76 +2917,126 @@ export default function InputTradeForm({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-            <div>
-              <label className={fieldLabelClass}>
-                Targeted Risk/Reward<span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
-              </label>
-              <input
-                placeholder="e.g. 2.5"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                tabIndex={6}
-                value={rr}
-                onChange={(e) =>
-                  handleTradeNumericInput(e.target.value, setRR, {
-                    allowDecimal: true,
-                    onDecimalError: setDecimalError,
-                  })
-                }
-                className={TRADE_FIELD_CONTROL_CLASS}
-              />
-              <div className="mt-2 space-y-1.5">
-                <label className={TRADE_FIELD_CHECKBOX_LABEL_CLASS}>
-                  <input
-                    type="checkbox"
-                    checked={fullTp}
-                    onChange={(e) => {
-                      const on = e.target.checked
-                      setFullTp(on)
-                      if (on) setEarlyExit(false)
-                    }}
-                    className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
-                  />
-                  Full TP?
-                </label>
-                <label className={TRADE_FIELD_CHECKBOX_LABEL_CLASS}>
-                  <input
-                    type="checkbox"
-                    checked={earlyExit}
-                    onChange={(e) => {
-                      const on = e.target.checked
-                      setEarlyExit(on)
-                      if (on) setFullTp(false)
-                    }}
-                    className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
-                  />
-                  Early Exit?
-                </label>
-              </div>
-              {(() => {
-                const parsedPnlPreview =
-                  parseFloat(String(pnl).replace(/,/g, "")) || 0
-                const showMaxRr =
-                  earlyExit || parsedPnlPreview <= 0
-                const entryPreview =
-                  entryPrice.trim() === "" ? null : Number(entryPrice)
-                const exitPreview =
-                  exitPrice.trim() === "" ? null : Number(exitPrice)
-                const needsExitRr =
-                  earlyExit &&
-                  parsedPnlPreview > 0 &&
-                  !canComputeRealizedRrFromPricesAndPlan({
-                    points,
-                    rr: parseOptionalRr(rr),
-                    direction,
-                    entry_price: entryPreview,
-                    exit_price: exitPreview,
-                  })
-                if (!showMaxRr && !needsExitRr) return null
-                return (
-                  <div className="mt-2 space-y-2">
+          {(() => {
+            const parsedPnlPreview =
+              parseFloat(String(pnl).replace(/,/g, "")) || 0
+            const showMaxRr = earlyExit || parsedPnlPreview <= 0
+            const entryPreview =
+              entryPrice.trim() === "" ? null : Number(entryPrice)
+            const exitPreview =
+              exitPrice.trim() === "" ? null : Number(exitPrice)
+            const needsExitRr =
+              earlyExit &&
+              parsedPnlPreview > 0 &&
+              !canComputeRealizedRrFromPricesAndPlan({
+                points,
+                rr: parseOptionalRr(rr),
+                direction,
+                entry_price: entryPreview,
+                exit_price: exitPreview,
+              })
+
+            return (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  <div className="min-w-0">
+                    <label className={fieldLabelClass}>
+                      Targeted Risk/Reward
+                      <span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
+                    </label>
+                    <input
+                      placeholder="e.g. 2.5"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      tabIndex={6}
+                      value={rr}
+                      onChange={(e) =>
+                        handleTradeNumericInput(e.target.value, setRR, {
+                          allowDecimal: true,
+                          onDecimalError: setDecimalError,
+                        })
+                      }
+                      className={TRADE_FIELD_CONTROL_CLASS}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className={fieldLabelClass}>
+                      Points Targeted
+                      <span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
+                    </label>
+                    <input
+                      placeholder="e.g. 15.5"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      tabIndex={7}
+                      value={getTradeFormCurrencyInputDisplayValue(points)}
+                      onChange={(e) =>
+                        handleTradeNumericInput(e.target.value, setPoints, {
+                          allowDecimal: true,
+                          allowNegative: false,
+                          onDecimalError: setDecimalError,
+                        })
+                      }
+                      className={TRADE_FIELD_CONTROL_CLASS}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 items-start gap-x-3 gap-y-2">
+                  <div className="min-w-0 space-y-1.5">
+                    <label className={TRADE_FIELD_CHECKBOX_LABEL_CLASS}>
+                      <input
+                        type="checkbox"
+                        checked={fullTp}
+                        onChange={(e) => {
+                          const on = e.target.checked
+                          setFullTp(on)
+                          if (on) setEarlyExit(false)
+                        }}
+                        className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
+                      />
+                      Full TP?
+                    </label>
+                    <label className={TRADE_FIELD_CHECKBOX_LABEL_CLASS}>
+                      <input
+                        type="checkbox"
+                        checked={earlyExit}
+                        onChange={(e) => {
+                          const on = e.target.checked
+                          setEarlyExit(on)
+                          if (on) setFullTp(false)
+                        }}
+                        className={TRADE_FIELD_CHECKBOX_INPUT_CLASS}
+                      />
+                      Early Exit?
+                    </label>
+                    {needsExitRr ? (
+                      <div className="pt-1">
+                        <label className={fieldLabelClass}>
+                          Exit R:R
+                          <span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
+                        </label>
+                        <input
+                          placeholder="e.g. 1.0"
+                          type="text"
+                          value={exitRr}
+                          onChange={(e) =>
+                            handleTradeNumericInput(e.target.value, setExitRr, {
+                              allowDecimal: true,
+                              onDecimalError: setDecimalError,
+                            })
+                          }
+                          className={TRADE_FIELD_CONTROL_CLASS}
+                        />
+                        <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
+                          Realized R:R at exit when prices cannot derive it.
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="min-w-0">
                     {showMaxRr ? (
                       <div>
                         <label className={fieldLabelClass}>
@@ -2994,60 +3059,16 @@ export default function InputTradeForm({
                           }
                           className={TRADE_FIELD_CONTROL_CLASS}
                         />
-                        <p className="mt-1 text-xs text-gray-500">
-                          Highest R:R reached during the trade (not necessarily
-                          at exit).
-                        </p>
-                      </div>
-                    ) : null}
-                    {needsExitRr ? (
-                      <div>
-                        <label className={fieldLabelClass}>
-                          Exit R:R<span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
-                        </label>
-                        <input
-                          placeholder="e.g. 1.0"
-                          type="text"
-                          value={exitRr}
-                          onChange={(e) =>
-                            handleTradeNumericInput(e.target.value, setExitRr, {
-                              allowDecimal: true,
-                              onDecimalError: setDecimalError,
-                            })
-                          }
-                          className={TRADE_FIELD_CONTROL_CLASS}
-                        />
-                        <p className="mt-1 text-xs text-gray-500">
-                          Realized R:R at exit when prices cannot derive it.
+                        <p className="mt-1 text-xs text-[color:var(--tt-text-muted)]">
+                          Highest R:R reached during the trade.
                         </p>
                       </div>
                     ) : null}
                   </div>
-                )
-              })()}
-            </div>
-            <div>
-              <label className={fieldLabelClass}>
-                Points Targeted<span className={TRADE_ENTRY_REQUIRED_MARK_CLASS}> *</span>
-              </label>
-              <input
-                placeholder="e.g. 15.5"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                tabIndex={7}
-                value={getTradeFormCurrencyInputDisplayValue(points)}
-                onChange={(e) =>
-                  handleTradeNumericInput(e.target.value, setPoints, {
-                    allowDecimal: true,
-                    allowNegative: false,
-                    onDecimalError: setDecimalError,
-                  })
-                }
-                className={TRADE_FIELD_CONTROL_CLASS}
-              />
-            </div>
-          </div>
+                </div>
+              </div>
+            )
+          })()}
 
           <div>
             <label className={fieldLabelClass}>Contracts</label>

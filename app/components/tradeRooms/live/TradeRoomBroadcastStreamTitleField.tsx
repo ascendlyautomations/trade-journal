@@ -36,7 +36,7 @@ export default function TradeRoomBroadcastStreamTitleField({
         maxLength={TRADE_ROOM_BROADCAST_STREAM_TITLE_MAX}
         onChange={(e) => onChange(e.target.value)}
         placeholder="e.g. Trading NY Session — NQ Futures"
-        className="tt-v2-input text-sm disabled:opacity-50"
+        className="tt-v2-input w-full text-sm disabled:opacity-50"
         autoComplete="off"
       />
       <p className="text-[11px] text-[color:var(--tt-text-muted)]">

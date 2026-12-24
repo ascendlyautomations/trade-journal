@@ -13,7 +13,9 @@ import {
   type CommentReplyTarget,
 } from "@/lib/commentReplyUx"
 import EngagementCountButton from "@/app/components/EngagementCountButton"
-import EngagementShareButton from "@/app/components/EngagementShareButton"
+import EngagementShareButton, {
+  PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
+} from "@/app/components/EngagementShareButton"
 import { PostInteractionsEngagement } from "@/app/components/PostInteractions"
 import { Pin } from "lucide-react"
 import {
@@ -481,6 +483,7 @@ export default function ProfilePostCard({
         {onSharePost ? (
           <EngagementShareButton
             ariaLabel="Share post"
+            className={PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS}
             onClick={(e) => {
               e.stopPropagation()
               onSharePost(post)

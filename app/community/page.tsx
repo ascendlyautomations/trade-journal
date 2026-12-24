@@ -49,7 +49,11 @@ import { useUploadProgress } from "@/lib/uploadProgress/UploadProgressProvider"
 import ImageCropModal from "../components/ImageCropModal"
 import { useImageCropUpload } from "@/lib/useImageCropUpload"
 import { formatRelativeTime } from "@/lib/formatRelativeTime"
-import { feedbackPresets, persistentError } from "@/lib/feedbackPresets"
+import {
+  feedbackPresets,
+  feedbackToast,
+  persistentError,
+} from "@/lib/feedbackPresets"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { requestDemoSignup } from "@/lib/demo/requestDemoSignup"
@@ -96,7 +100,7 @@ import {
 } from "@/lib/roomSessionCache"
 import { formatMoneyUnknown, formatRR } from "@/lib/formatDisplay"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import { FeedbackModal, useAppFeedback } from "@/app/components/ui"
 import ModalCloseButton from "@/app/components/ui/ModalCloseButton"
 import ImageLightbox from "@/app/components/ui/ImageLightbox"
 import { createRoomJoinNotification } from "@/lib/createRoomJoinNotification"
@@ -118,7 +122,6 @@ import {
   handleRoomLiveBroadcastRealtimeChange,
   presentTradeRoomBroadcastStreamEndedNotice,
 } from "@/lib/livekit/client/tradeRoomBroadcastStore.ts"
-import TradeRoomBroadcastViewerRemovalOverlay from "@/app/components/tradeRooms/live/TradeRoomBroadcastViewerRemovalOverlay.tsx"
 import { useTradeRoomLiveVoiceStableConnection } from "@/app/components/tradeRooms/live/useTradeRoomLiveVoice"
 import { useTradeRoomBroadcast } from "@/app/components/tradeRooms/live/useTradeRoomBroadcast.ts"
 import { isVoiceLiveSection } from "@/lib/livekit/client/liveVoiceSection.ts"
@@ -264,6 +267,8 @@ import {
   TRADE_ROOM_V2_TAG_CHIP_INACTIVE_CLASS,
 } from "@/lib/tradeRoomsV2MemberChrome"
 import TradeRoomMemberRowMenu from "@/app/components/tradeRooms/TradeRoomMemberRowMenu"
+import TradeRoomManageMembersPanel from "@/app/components/tradeRooms/TradeRoomManageMembersPanel"
+import type { ManageTradeRoomTabId } from "@/app/components/tradeRooms/ManageTradeRoomModal"
 import { sortMemberRoomsWithFavorites } from "@/lib/tradeRoomFavoriteOrdering"
 import { setTradeRoomFavorited } from "@/lib/tradeRoomFavorites"
 import TradeRoomsSidebar from "@/app/components/tradeRooms/TradeRoomsSidebar"
@@ -440,7 +445,7 @@ function roomMessageMatchesSectionFilter(
 }
 
 function CommunityContent() {
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const router = useRouter()
   const nativeIos = useIsNativeIos()
   const mobileWebShell = useMobileWebShellViewport()
@@ -464,7 +469,6 @@ function CommunityContent() {
   const { user, profile, loading: profileLoading } = useUserProfile()
   const liveVoice = useTradeRoomLiveVoiceStableConnection()
   const tradeRoomBroadcast = useTradeRoomBroadcast()
-  const handledStreamRemovalKeyRef = useRef<string | null>(null)
   const { runUpload } = useUploadProgress()
   const username = profile?.username?.trim() || "User"
   const roomParam = searchParams.get("room")
@@ -515,15 +519,6 @@ function CommunityContent() {
   const [mobileSectionsOpen, setMobileSectionsOpen] = useState(false)
   const consumedLiveDeepLinkRef = useRef<string | null>(null)
 
-  useEffect(() => {
-    const notice = tradeRoomBroadcast.viewerStreamRemovalNotice
-    if (!notice) return
-    const key = `${notice.sessionId}:${notice.kind}`
-    if (handledStreamRemovalKeyRef.current === key) return
-    handledStreamRemovalKeyRef.current = key
-    setSelectedRoomId(null)
-    router.replace("/community")
-  }, [tradeRoomBroadcast.viewerStreamRemovalNotice, router])
   const liveKitAccessToken = useSupabaseApiAccessToken()
   const [sections, setSections] = useState<any[]>([])
   const [roomLiveVoiceKind, setRoomLiveVoiceKind] = useState<string>("voice_open")
@@ -611,6 +606,14 @@ function CommunityContent() {
   const [editingSection, setEditingSection] = useState<any>(null)
   const [editSectionName, setEditSectionName] = useState("")
   const [editAllowChat, setEditAllowChat] = useState(true)
+  const channelEditFromManageRoomRef = useRef(false)
+  const [channelEditAboveManageRoom, setChannelEditAboveManageRoom] =
+    useState(false)
+  const [manageRoomFocusChannelsNonce, setManageRoomFocusChannelsNonce] =
+    useState(0)
+  const [manageRoomTab, setManageRoomTab] = useState<ManageTradeRoomTabId>(
+    "details"
+  )
   const typingChannelRef = useRef<any>(null)
   const messagesScrollRef = useRef<HTMLDivElement | null>(null)
   const [selectedComposerImage, setSelectedComposerImage] = useState<File | null>(
@@ -628,7 +631,7 @@ function CommunityContent() {
     onCropped: (file) => {
       void roomImageUploadRef.current(file)
     },
-    onValidationError: (message) => showPopup({ type: "error", message }),
+    onValidationError: (message) => toast.error({ message }),
   })
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null)
   const sectionFilterRef = useRef<{ len: number; id: string | null }>({
@@ -1607,7 +1610,7 @@ function CommunityContent() {
     if (error) {
       console.error("handleToggleRoomNotificationLevel:", error)
       setRoomNotificationsEnabled(prev)
-      showPopup({ type: "error", message: "Failed to update notification setting" })
+      toast.error({ message: "Failed to update notification setting" })
     }
   }
 
@@ -1635,7 +1638,7 @@ function CommunityContent() {
     setSavingChannelNotificationId(null)
 
     if (!result.ok) {
-      showPopup({ type: "error", message: "Failed to update channel notifications" })
+      toast.error({ message: "Failed to update channel notifications" })
       return
     }
 
@@ -1711,9 +1714,18 @@ function CommunityContent() {
   }, [selectedRoomId, needsJoin])
 
   useEffect(() => {
-    if (!showManageMembers || !selectedRoomId || !canModerateRoom) return
+    const membersUiActive =
+      (showManageMembers && !showManageRoom) ||
+      (showManageRoom && manageRoomTab === "members")
+    if (!membersUiActive || !selectedRoomId || !canModerateRoom) return
     void loadManageMembers(selectedRoomId)
-  }, [showManageMembers, selectedRoomId, canModerateRoom])
+  }, [
+    showManageMembers,
+    showManageRoom,
+    manageRoomTab,
+    selectedRoomId,
+    canModerateRoom,
+  ])
 
   useEffect(() => {
     if (!showRoomInfoDrawer || !selectedRoomId || needsJoin) {
@@ -2435,10 +2447,10 @@ function CommunityContent() {
         findViewerReactions,
         patch: patchMessageReaction,
         busyKeys: reactionBusyRef.current,
-        onError: (message) => showPopup({ type: "error", message }),
+        onError: (message) => toast.error({ message }),
       })
     },
-    [messages, pinnedMessages, patchMessageReaction, showPopup]
+    [messages, pinnedMessages, patchMessageReaction, toast]
   )
 
   async function loadSections(
@@ -2556,8 +2568,8 @@ function CommunityContent() {
 
   async function handleAddSection() {
     if (sections.length >= TRADE_ROOM_VALIDATION.maxChannels) {
-      showPopup({
-        type: "warning",
+      toast.warning({
+        title: "Channel limit",
         message: `Max ${TRADE_ROOM_VALIDATION.maxChannels} pages allowed`,
       })
       return
@@ -2586,7 +2598,11 @@ function CommunityContent() {
 
   async function executeDeleteSection(sectionId: string) {
     if (!selectedRoomId || sections.length <= 1) {
-      showPopup({ type: "warning", message: "You must have at least 1 page" })
+      showBlockingFeedback({
+        type: "warning",
+        message: "You must have at least 1 page",
+        persist: true,
+      })
       return
     }
 
@@ -2604,7 +2620,7 @@ function CommunityContent() {
     if (messagesError) {
       setDeletingSectionId(null)
       console.error("executeDeleteSection messages:", messagesError)
-      showPopup(persistentError("Delete Failed", "Failed to delete channel messages"))
+      showBlockingFeedback(persistentError("Delete Failed", "Failed to delete channel messages"))
       return
     }
 
@@ -2617,11 +2633,15 @@ function CommunityContent() {
 
     if (sectionError) {
       console.error("executeDeleteSection section:", sectionError)
-      showPopup(persistentError("Delete Failed", "Failed to delete channel"))
+      showBlockingFeedback(persistentError("Delete Failed", "Failed to delete channel"))
       return
     }
 
-    showPopup({ type: "success", message: "Channel deleted" })
+    toast.success({
+      title: "Channel deleted",
+      message: "The channel and its messages were removed.",
+      type: "success",
+    })
     if (editingSection?.id === sectionId) {
       setEditingSection(null)
     }
@@ -2638,16 +2658,34 @@ function CommunityContent() {
     setEditAllowChat(section.allow_members_chat !== false)
   }
 
+  function completeManageRoomChannelEdit() {
+    if (!channelEditFromManageRoomRef.current) return
+    channelEditFromManageRoomRef.current = false
+    setChannelEditAboveManageRoom(false)
+    setManageRoomFocusChannelsNonce((n) => n + 1)
+    void refetchSections()
+  }
+
+  function closeChannelSettings() {
+    setEditingSection(null)
+    completeManageRoomChannelEdit()
+  }
+
   function requestDeleteFromChannelSettings() {
     if (!editingSection || deletingSectionId) return
     const sectionId = editingSection.id
     setEditingSection(null)
+    completeManageRoomChannelEdit()
     void promptDeleteSection(sectionId)
   }
 
   async function promptDeleteSection(sectionId: string) {
     if (sections.length <= 1) {
-      showPopup({ type: "warning", message: "You must have at least 1 page" })
+      showBlockingFeedback({
+        type: "warning",
+        message: "You must have at least 1 page",
+        persist: true,
+      })
       return
     }
     if (!selectedRoomId) return
@@ -2662,7 +2700,7 @@ function CommunityContent() {
     )
 
     if (error) {
-      showPopup({ type: "error", message: "Failed to check channel messages" })
+      toast.error({ message: "Failed to check channel messages" })
       return
     }
 
@@ -2690,8 +2728,8 @@ function CommunityContent() {
     if (!trimmed || !selectedRoomId) return
 
     if (sections.length >= TRADE_ROOM_VALIDATION.maxChannels) {
-      showPopup({
-        type: "warning",
+      toast.warning({
+        title: "Channel limit",
         message: `Max ${TRADE_ROOM_VALIDATION.maxChannels} pages allowed`,
       })
       return
@@ -2719,7 +2757,7 @@ function CommunityContent() {
       setShowCreateSectionModal(false)
     } catch (err) {
       console.error(err)
-      showPopup({ type: "error", message: "Failed to create channel" })
+      toast.error({ message: "Failed to create channel" })
     }
   }
 
@@ -2728,7 +2766,7 @@ function CommunityContent() {
 
     const trimmed = editSectionName.trim()
     if (!trimmed) {
-      showPopup({ type: "error", message: "Channel name cannot be empty" })
+      toast.error({ message: "Channel name cannot be empty" })
       return
     }
 
@@ -2756,10 +2794,11 @@ function CommunityContent() {
       )
 
       setEditingSection(null)
-      showPopup({ type: "success", message: "Channel saved" })
+      completeManageRoomChannelEdit()
+      toast.success(feedbackToast.channelSaved())
     } catch (err) {
       console.error(err)
-      showPopup({ type: "error", message: "Failed to update channel" })
+      toast.error({ message: "Failed to update channel" })
     }
   }
 
@@ -2918,7 +2957,7 @@ function CommunityContent() {
 
     if (membersResult.error) {
       console.error("loadManageMembers:", membersResult.error)
-      showPopup({ type: "error", message: "Failed to load members" })
+      toast.error({ message: "Failed to load members" })
       setManageMembers([])
     } else {
       const sorted = [...(membersResult.data ?? [])].sort((a, b) => {
@@ -2995,7 +3034,7 @@ function CommunityContent() {
           tag.id
         )
     if (result.error) {
-      showPopup({ type: "error", message: result.error })
+      toast.error({ message: result.error })
       return
     }
     await loadManageMembers(selectedRoomId)
@@ -3014,7 +3053,7 @@ function CommunityContent() {
 
     if (error) {
       console.error("handleRemoveMember:", error)
-      showPopup(persistentError("Remove Failed", "Failed to remove member"))
+      showBlockingFeedback(persistentError("Remove Failed", "Failed to remove member"))
       return
     }
 
@@ -3031,7 +3070,10 @@ function CommunityContent() {
       })
     }
 
-    showPopup({ type: "success", message: "Member removed" })
+    toast.success({
+      title: "Member removed",
+      message: "They no longer have access to this room.",
+    })
     await loadManageMembers(selectedRoomId)
     await loadMemberStats(selectedRoomId)
   }
@@ -3054,7 +3096,7 @@ function CommunityContent() {
 
     if (!banned.ok) {
       console.error("handleBanMember:", banned.error)
-      showPopup(persistentError("Ban Failed", banned.error))
+      showBlockingFeedback(persistentError("Ban Failed", banned.error))
       return
     }
 
@@ -3071,7 +3113,10 @@ function CommunityContent() {
       })
     }
 
-    showPopup({ type: "success", message: "Member banned" })
+    toast.success({
+      title: "Member banned",
+      message: "They can no longer access this room.",
+    })
 
     await loadManageMembers(selectedRoomId)
     await loadMemberStats(selectedRoomId)
@@ -3094,11 +3139,11 @@ function CommunityContent() {
 
     if (error) {
       console.error("handleUnbanMember:", error)
-      showPopup({ type: "error", message: "Failed to unban user" })
+      toast.error({ message: "Failed to unban user" })
       return
     }
 
-    showPopup({ type: "success", message: "User unbanned" })
+    toast.success({ title: "User unbanned", message: "Access has been restored." })
     await loadManageMembers(selectedRoomId)
   }
 
@@ -3128,13 +3173,15 @@ function CommunityContent() {
     setSettingModeratorUserId(null)
 
     if (result.error) {
-      showPopup({ type: "error", message: result.error })
+      toast.error({ message: result.error })
       return
     }
 
-    showPopup({
-      type: "success",
-      message: promoted ? "Moderator added" : "Moderator removed",
+    toast.success({
+      title: promoted ? "Moderator added" : "Moderator removed",
+      message: promoted
+        ? "They can help moderate this room."
+        : "Moderator permissions were removed.",
     })
     await loadManageMembers(selectedRoomId)
   }
@@ -3188,6 +3235,45 @@ function CommunityContent() {
     return `Allow ${bannedLabel} to join the room again?`
   }
 
+  function renderTradeRoomMembersPanel(
+    variant: "embedded" | "modal",
+    onClose?: () => void
+  ) {
+    return (
+      <TradeRoomManageMembersPanel
+        variant={variant}
+        memberSearchQuery={memberSearchQuery}
+        onMemberSearchQueryChange={setMemberSearchQuery}
+        loadingManageMembers={loadingManageMembers}
+        filteredManageMembers={filteredManageMembers}
+        manageMembers={manageMembers}
+        filteredBannedUsers={filteredBannedUsers}
+        bannedUsers={bannedUsers}
+        currentUserId={user?.id}
+        roomOwnerUserId={selectedRoom?.owner_user_id ?? undefined}
+        canManageRoom={canManageRoom}
+        canModerateRoom={canModerateRoom}
+        canActOnMember={canActOnMember}
+        tagIdsForMember={tagIdsForMember}
+        roomMemberTags={roomMemberTags}
+        roomModeratorPresetTag={roomModeratorPresetTag}
+        memberActionBusy={memberActionBusy}
+        memberActionConfirm={memberActionConfirm}
+        onMemberActionConfirmChange={setMemberActionConfirm}
+        onConfirmMemberAction={() => void handleMemberActionConfirm()}
+        memberActionConfirmCopy={memberActionConfirmCopy}
+        removingMemberId={removingMemberId}
+        banningMemberId={banningMemberId}
+        unbanningBanId={unbanningBanId}
+        settingModeratorUserId={settingModeratorUserId}
+        onToggleMemberTag={(userId, tag) =>
+          void toggleMemberTagAssignment(userId, tag)
+        }
+        onClose={onClose}
+      />
+    )
+  }
+
   async function joinRoom(roomId: string) {
     if (joiningRoomId) return
     if (isExploreWriteBlocked()) {
@@ -3216,7 +3302,7 @@ function CommunityContent() {
           : rooms.find((r) => r.id === roomId)
 
       if (!target) {
-        showPopup({ type: "error", message: "Failed to join room" })
+        toast.error({ message: "Failed to join room" })
         return
       }
 
@@ -3227,23 +3313,24 @@ function CommunityContent() {
       )
 
       if (result.kind === "banned") {
-        showPopup({
+        showBlockingFeedback({
           type: "error",
           message: "You cannot join this room.",
+          persist: true,
         })
         return
       }
 
       if (result.kind === "error") {
-        showPopup({ type: "error", message: result.message })
+        toast.error({ message: result.message })
         return
       }
 
       if (result.kind === "requested" || result.kind === "pending") {
         setViewerJoinStatus("pending")
-        showPopup({
-          type: "success",
-          message: "Join request sent. The owner will review it.",
+        toast.success({
+          title: "Request sent",
+          message: "The owner will review your join request.",
         })
         return
       }
@@ -3259,9 +3346,9 @@ function CommunityContent() {
       setViewerJoinStatus(null)
 
       if (alreadyActive) {
-        showPopup({
-          type: "warning",
-          message: "You're already in this room",
+        toast.warning({
+          title: "Already a member",
+          message: "You're already in this room.",
         })
       } else {
         void import("@/lib/nativeHaptics").then(({ hapticMedium }) => {
@@ -3455,8 +3542,7 @@ function CommunityContent() {
       )
       setRooms(restored)
       writeRoomSession(authUser.id, { rooms: restored })
-      showPopup({
-        type: "error",
+      toast.error({
         message: result.error ?? "Could not update favorite.",
       })
     }
@@ -4116,7 +4202,7 @@ function CommunityContent() {
     if (!file) return
     const validationError = validateImageUpload(file)
     if (validationError) {
-      showPopup({ type: "error", message: validationError })
+      toast.error({ message: validationError })
       return
     }
     setComposerPreviewUrl((prev) => {
@@ -4400,15 +4486,13 @@ function CommunityContent() {
     if (sendingMessageRef.current || sendingMessage) return
     if (!user?.id || !selectedRoomId || !canPostInRoom) return
     if (!canShareMediaInRoom) {
-      showPopup({
-        type: "error",
+      toast.error({
         message: "This room does not allow members to share voice messages.",
       })
       return
     }
     if (!payload.blob?.size) {
-      showPopup({
-        type: "error",
+      toast.error({
         message: "Recording was empty. Please try again.",
       })
       return
@@ -4545,8 +4629,7 @@ function CommunityContent() {
           )
         )
         setReplyTarget(prevReply)
-        showPopup({
-          type: "error",
+        toast.error({
           message: "Could not send this voice message. Please try again.",
         })
         return
@@ -4571,8 +4654,7 @@ function CommunityContent() {
         )
       )
       setReplyTarget(prevReply)
-      showPopup({
-        type: "error",
+      toast.error({
         message: "Could not send this voice message. Please try again.",
       })
     } finally {
@@ -4816,7 +4898,7 @@ function CommunityContent() {
     if (error) {
       pendingSend.fail()
       console.error("room trade message insert:", error)
-      showPopup({ type: "error", message: handleSupabaseError(error) })
+      toast.error({ message: handleSupabaseError(error) })
       return
     }
 
@@ -4908,7 +4990,7 @@ function CommunityContent() {
             user={
               user?.id ? { id: user.id, username: profile?.username } : null
             }
-            onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+            onCopyLink={() => toast.success(feedbackToast.roomLinkCopied())}
             onLeaveRoom={() => void handleLeaveRoom()}
             favoriteRoomIds={favoriteRoomIds}
           />
@@ -5006,7 +5088,7 @@ function CommunityContent() {
                       ? { id: user.id, username: profile?.username }
                       : null
                   }
-                  onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+                  onCopyLink={() => toast.success(feedbackToast.roomLinkCopied())}
                 />
               </div>
             ) : (
@@ -5092,7 +5174,7 @@ function CommunityContent() {
                     isOwner={isOwner}
                     canModerateRoom={canModerateRoom}
                     onCopyLink={() =>
-                      showPopup(feedbackPresets.roomLinkCopied())
+                      toast.success(feedbackToast.roomLinkCopied())
                     }
                     onOpenNotifications={() => void openRoomNotificationSettings()}
                     onOpenManageRoom={() => void openManageRoomPanel()}
@@ -5143,7 +5225,7 @@ function CommunityContent() {
               user={
                 user?.id ? { id: user.id, username: profile?.username } : null
               }
-              onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+              onCopyLink={() => toast.success(feedbackToast.roomLinkCopied())}
               activeMembers={activeMembers}
               leftMembers={leftMembers}
               isRoomFavorited={
@@ -5188,7 +5270,7 @@ function CommunityContent() {
                 void handleLeaveRoom()
               }}
               inviteLink={inviteLink}
-              onCopyLink={() => showPopup(feedbackPresets.roomLinkCopied())}
+              onCopyLink={() => toast.success(feedbackToast.roomLinkCopied())}
               user={
                 user?.id ? { id: user.id, username: profile?.username } : null
               }
@@ -5442,7 +5524,7 @@ function CommunityContent() {
                             needsJoin={needsJoin}
                             isOwner={isOwner}
                             isRoomModerator={isRoomModerator}
-                            roomOwnerUserId={selectedRoom?.owner_user_id}
+                            roomOwnerUserId={selectedRoom?.owner_user_id ?? undefined}
                             showPinnedBadge
                             parentMessage={parentMessage}
                             parentTargetId={parentTargetId}
@@ -5472,8 +5554,7 @@ function CommunityContent() {
                             }
                             scrollToRoomMessage={scrollToRoomMessage}
                             onReplyUnavailable={() =>
-                              showPopup({
-                                type: "info",
+                              toast.info({
                                 message: "Original message unavailable",
                               })
                             }
@@ -5499,7 +5580,7 @@ function CommunityContent() {
                         needsJoin={needsJoin}
                         isOwner={isOwner}
                         isRoomModerator={isRoomModerator}
-                        roomOwnerUserId={selectedRoom?.owner_user_id}
+                        roomOwnerUserId={selectedRoom?.owner_user_id ?? undefined}
                         parentMessage={parentMessage}
                         parentTargetId={parentTargetId}
                         tagIdsForMember={tagIdsForMember}
@@ -5528,8 +5609,7 @@ function CommunityContent() {
                         }
                         scrollToRoomMessage={scrollToRoomMessage}
                         onReplyUnavailable={() =>
-                          showPopup({
-                            type: "info",
+                          toast.info({
                             message: "Original message unavailable",
                           })
                         }
@@ -5708,7 +5788,8 @@ function CommunityContent() {
       <TradeRoomV2ModalShell
         open={editingSection != null}
         closeDisabled={deletingSectionId != null}
-        onClose={() => setEditingSection(null)}
+        onClose={closeChannelSettings}
+        className={channelEditAboveManageRoom ? "z-[10065]" : undefined}
         ariaLabel="Channel settings"
       >
         <h2 className="tt-trade-rooms-v2-modal-title mb-3">Channel Settings</h2>
@@ -5793,7 +5874,7 @@ function CommunityContent() {
         </TradeRoomV2ModalShell>
       ) : null}
 
-      {showManageMembers && canModerateRoom && selectedRoomId ? (
+      {showManageMembers && !showManageRoom && canModerateRoom && selectedRoomId ? (
         <TradeRoomV2ModalShell
           open
           closeDisabled={memberActionBusy || memberActionConfirm != null}
@@ -5804,335 +5885,10 @@ function CommunityContent() {
           ariaLabel="Manage members"
           panelClassName="relative"
         >
-            <h2 className="tt-trade-rooms-v2-modal-title mb-3 shrink-0">Manage Members</h2>
-
-            <input
-              type="text"
-              value={memberSearchQuery}
-              onChange={(e) => setMemberSearchQuery(e.target.value)}
-              className="tt-trade-rooms-v2-modal-field mb-3 shrink-0"
-              placeholder="Search members"
-            />
-
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {loadingManageMembers ? (
-                <div className="space-y-2">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <SkeletonLeaderboardRow
-                      key={i}
-                      className="rounded-lg bg-[color:var(--tt-surface-nested)] px-2"
-                    />
-                  ))}
-                </div>
-              ) : (
-                <>
-                  {filteredManageMembers.length === 0 ? (
-                    manageMembers.length === 0 ? (
-                      <EmptyState
-                        title="No Members Yet"
-                        className="py-6"
-                      />
-                    ) : (
-                      <EmptyState
-                        title="No Members Found"
-                        description="Try adjusting your search."
-                        className="py-6"
-                      />
-                    )
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredManageMembers.map((member) => {
-                        const isSelf = member.user_id === user?.id
-                        const displayName = member.profiles?.name?.trim()
-                        const username = member.profiles?.username?.trim()
-                        const avatarSrc = member.profiles?.avatar_url
-                        const isRemoving = removingMemberId === member.user_id
-                        const isBanning = banningMemberId === member.user_id
-                        const memberTagIds = tagIdsForMember(member.user_id)
-                        const targetIsModerator = memberHasModeratorTag({
-                          tagIds: memberTagIds,
-                          tags: roomMemberTags,
-                        })
-                        const showsModerationActions =
-                          !isSelf && canActOnMember(member.user_id)
-                        const canManageModeratorStatus =
-                          canManageRoom &&
-                          !isSelf &&
-                          member.user_id !== selectedRoom?.owner_user_id
-                        const isSettingModerator =
-                          settingModeratorUserId === member.user_id
-                        const assignableTags = roomMemberTags.filter((tag) =>
-                          canAssignRoomMemberTag({
-                            tagName: tag.name,
-                            canManageRoom,
-                            canModerateRoom,
-                          })
-                        )
-
-                        return (
-                          <div
-                            key={member.user_id}
-                            className="tt-trade-rooms-v2-room-info-member-row rounded-xl border border-[color:var(--tt-border)] p-2"
-                          >
-                            <div className="flex items-center gap-3">
-                              <ProfileAvatarLink
-                                userId={member.user_id}
-                                username={username}
-                                src={avatarSrc}
-                                imgClassName="h-9 w-9 shrink-0 rounded-full object-cover"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <ProfileUsernameLink
-                                  userId={member.user_id}
-                                  username={username}
-                                  className="block truncate text-sm font-medium"
-                                />
-                                {displayName ? (
-                                  <p className="truncate text-xs text-[color:var(--tt-text-secondary)]">
-                                    {displayName}
-                                  </p>
-                                ) : null}
-                                {targetIsModerator ? (
-                                  <span
-                                    className={`mt-0.5 inline-flex text-[10px] ${TRADE_ROOM_V2_TAG_CHIP_ACTIVE_CLASS}`}
-                                  >
-                                    Moderator
-                                  </span>
-                                ) : null}
-                              </div>
-                              {isSelf ? (
-                                <span className="shrink-0 text-xs text-gray-400">
-                                  You
-                                </span>
-                              ) : showsModerationActions || canManageModeratorStatus ? (
-                                <TradeRoomMemberRowMenu
-                                  disabled={memberActionBusy}
-                                  ariaLabel={`Member actions for ${username ?? "member"}`}
-                                  items={[
-                                    ...(canManageModeratorStatus &&
-                                    roomModeratorPresetTag
-                                      ? [
-                                          {
-                                            id: "moderator",
-                                            label: targetIsModerator
-                                              ? "Remove Moderator"
-                                              : "Make Moderator",
-                                            disabled: isSettingModerator,
-                                            onSelect: () =>
-                                              setMemberActionConfirm({
-                                                kind: targetIsModerator
-                                                  ? "demoteModerator"
-                                                  : "promoteModerator",
-                                                userId: member.user_id,
-                                              }),
-                                          },
-                                        ]
-                                      : []),
-                                    ...(showsModerationActions
-                                      ? [
-                                          {
-                                            id: "ban",
-                                            label: "Ban Member",
-                                            variant: "danger" as const,
-                                            disabled: isBanning,
-                                            onSelect: () =>
-                                              setMemberActionConfirm({
-                                                kind: "ban",
-                                                userId: member.user_id,
-                                              }),
-                                          },
-                                          {
-                                            id: "remove",
-                                            label: "Remove Member",
-                                            variant: "danger" as const,
-                                            disabled: isRemoving,
-                                            onSelect: () =>
-                                              setMemberActionConfirm({
-                                                kind: "remove",
-                                                userId: member.user_id,
-                                              }),
-                                          },
-                                        ]
-                                      : []),
-                                  ]}
-                                />
-                              ) : null}
-                            </div>
-                            {canModerateRoom && assignableTags.length > 0 ? (
-                              <div className="mt-2 flex flex-wrap gap-1.5 pl-12">
-                                {assignableTags.map((tag) => {
-                                  const active = memberTagIds.includes(tag.id)
-                                  return (
-                                    <button
-                                      key={tag.id}
-                                      type="button"
-                                      disabled={memberActionBusy || isSelf}
-                                      onClick={() =>
-                                        void toggleMemberTagAssignment(
-                                          member.user_id,
-                                          tag
-                                        )
-                                      }
-                                      className={
-                                        active
-                                          ? TRADE_ROOM_V2_TAG_CHIP_ACTIVE_CLASS
-                                          : TRADE_ROOM_V2_TAG_CHIP_INACTIVE_CLASS
-                                      }
-                                    >
-                                      {tag.name}
-                                    </button>
-                                  )
-                                })}
-                              </div>
-                            ) : null}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-
-                  <div className="mt-4 border-t border-[color:var(--tt-border)] pt-4">
-                    <p className="mb-2 text-sm font-medium text-gray-300">
-                      Banned Users
-                    </p>
-                    {filteredBannedUsers.length === 0 ? (
-                      <p className="py-2 text-sm text-gray-400">
-                        {bannedUsers.length === 0
-                          ? "No banned users."
-                          : "No banned users match your search."}
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {filteredBannedUsers.map((ban) => {
-                          const displayName = ban.profiles?.name?.trim()
-                          const username = ban.profiles?.username?.trim()
-                          const avatarSrc = ban.profiles?.avatar_url
-                          const isUnbanning = unbanningBanId === ban.id
-                          const canUnban = canActOnMember(ban.user_id)
-
-                          return (
-                            <div
-                              key={ban.id}
-                              className={TRADE_ROOM_V2_MEMBER_ROW_CLASS}
-                            >
-                              <ProfileAvatarLink
-                                userId={ban.user_id}
-                                username={username}
-                                src={avatarSrc}
-                                imgClassName="h-9 w-9 shrink-0 rounded-full object-cover"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <ProfileUsernameLink
-                                  userId={ban.user_id}
-                                  username={username}
-                                  className="block truncate text-sm font-medium text-[color:var(--tt-text)]"
-                                />
-                                {displayName ? (
-                                  <p className="truncate text-xs text-[color:var(--tt-text-muted)]">
-                                    {displayName}
-                                  </p>
-                                ) : null}
-                              </div>
-                              {canUnban ? (
-                                <button
-                                  type="button"
-                                  disabled={memberActionBusy}
-                                  onClick={() =>
-                                    setMemberActionConfirm({
-                                      kind: "unban",
-                                      banId: ban.id,
-                                    })
-                                  }
-                                  className="tt-v2-btn-secondary inline-flex shrink-0 items-center gap-1 px-2 py-1 text-xs disabled:opacity-50"
-                                >
-                                  {isUnbanning ? (
-                                    <>
-                                      <ActionSpinner className="border-green-400" />
-                                      Unbanning...
-                                    </>
-                                  ) : (
-                                    "Unban"
-                                  )}
-                                </button>
-                              ) : null}
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="mt-4 flex shrink-0 justify-end">
-              <button
-                type="button"
-                disabled={memberActionBusy || memberActionConfirm != null}
-                onClick={() => {
-                  setMemberActionConfirm(null)
-                  setShowManageMembers(false)
-                }}
-                className="text-sm text-[color:var(--tt-text-secondary)] disabled:opacity-50"
-              >
-                Close
-              </button>
-            </div>
-
-            {memberActionConfirm ? (
-              <div
-                className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-black/60 p-4 backdrop-blur-sm"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="tt-trade-rooms-v2-modal-panel w-full max-w-[320px] p-5 shadow-xl">
-                  <p className="mb-4 text-sm text-[color:var(--tt-text-secondary)]">
-                    {memberActionConfirmCopy(memberActionConfirm)}
-                  </p>
-                  <div className="flex justify-end gap-3">
-                    <button
-                      type="button"
-                      disabled={memberActionBusy}
-                      onClick={() => setMemberActionConfirm(null)}
-                      className="text-sm text-[color:var(--tt-text-muted)] hover:text-[color:var(--tt-text)] disabled:opacity-50"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={memberActionBusy}
-                      onClick={() => void handleMemberActionConfirm()}
-                      className={
-                        memberActionConfirm.kind === "unban" ||
-                        memberActionConfirm.kind === "promoteModerator"
-                          ? "tt-v2-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm disabled:opacity-50"
-                          : memberActionConfirm.kind === "demoteModerator"
-                            ? "tt-v2-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-sm disabled:opacity-50"
-                          : memberActionConfirm.kind === "ban"
-                            ? "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-[color:var(--tt-warning)] hover:bg-[color:color-mix(in_srgb,var(--tt-warning)_12%,transparent)] disabled:opacity-50"
-                            : "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-[color:var(--tt-negative)] hover:bg-[color:color-mix(in_srgb,var(--tt-negative)_12%,transparent)] disabled:opacity-50"
-                      }
-                    >
-                      {memberActionBusy ? (
-                        <>
-                          <ActionSpinner />
-                          Confirming...
-                        </>
-                      ) : memberActionConfirm.kind === "unban" ? (
-                        "Unban"
-                      ) : memberActionConfirm.kind === "ban" ? (
-                        "Ban"
-                      ) : memberActionConfirm.kind === "promoteModerator" ? (
-                        "Make Moderator"
-                      ) : memberActionConfirm.kind === "demoteModerator" ? (
-                        "Remove Moderator"
-                      ) : (
-                        "Remove"
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : null}
+          {renderTradeRoomMembersPanel("modal", () => {
+            setMemberActionConfirm(null)
+            setShowManageMembers(false)
+          })}
         </TradeRoomV2ModalShell>
       ) : null}
 
@@ -6365,14 +6121,21 @@ function CommunityContent() {
             setRoomName(updated.name ?? "")
             setShowOnProfile(updated.show_on_profile !== false)
           }}
-          onOpenManageMembers={() => {
-            setMemberSearchQuery("")
-            setShowManageMembers(true)
-          }}
+          showMembersTab={canModerateRoom}
+          membersTabContent={
+            canModerateRoom
+              ? renderTradeRoomMembersPanel("embedded")
+              : null
+          }
+          onTabChange={setManageRoomTab}
+          focusChannelsTabNonce={manageRoomFocusChannelsNonce}
           onOpenChannelSettings={(section) => {
             const full = sections.find((s) => s.id === section.id)
-            if (full) openChannelSettings(full)
-            setShowManageRoom(false)
+            if (full) {
+              channelEditFromManageRoomRef.current = true
+              setChannelEditAboveManageRoom(true)
+              openChannelSettings(full)
+            }
           }}
           onAddChannel={() => {
             void handleAddSection()
@@ -6458,7 +6221,6 @@ function CommunityContent() {
           )
         })()
       ) : null}
-      <TradeRoomBroadcastViewerRemovalOverlay />
     </>
   )
 }

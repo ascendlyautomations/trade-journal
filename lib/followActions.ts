@@ -221,3 +221,43 @@ export async function unfollowOrCancelRequest(
 
   return { ok: true, state: "none" }
 }
+
+/**
+ * Profile owner removes an incoming follower (delete followers row follower→owner).
+ * Matches iOS `removeFollower` — RLS: `following_id = auth.uid()`.
+ */
+export async function removeIncomingFollower(
+  supabase: SupabaseClient,
+  profileOwnerId: string,
+  followerId: string
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!profileOwnerId || !followerId || profileOwnerId === followerId) {
+    return { ok: false, message: "Invalid remove target" }
+  }
+
+  if (isExploreWriteBlocked()) {
+    requestDemoSignup("follow")
+    return { ok: false, message: "Sign up to manage followers" }
+  }
+
+  const { data, error } = await supabase
+    .from("followers")
+    .delete()
+    .eq("follower_id", followerId)
+    .eq("following_id", profileOwnerId)
+    .select("follower_id")
+
+  if (error) {
+    console.error("[follow] remove follower failed", error)
+    return { ok: false, message: toUserFacingErrorMessage(error) }
+  }
+
+  if (!data?.length) {
+    return { ok: false, message: "Couldn't remove follower" }
+  }
+
+  await removeFollowNotification(supabase, followerId, profileOwnerId)
+  applySocialRelationshipCacheInvalidation(profileOwnerId)
+  hapticLight("unfollow")
+  return { ok: true }
+}

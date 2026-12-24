@@ -14,6 +14,11 @@ import MobileWebTradeJournalCard from "@/app/components/mobile/trades/MobileWebT
 import { getMarketingDashboardData } from "@/app/components/marketing-ads/marketingDemoData"
 import { DEMO_USER_ID } from "@/lib/demo/constants"
 import {
+  fetchDemoRoomMessages,
+  fetchDemoRoomSections,
+} from "@/lib/demo/demoRooms"
+import { DEMO_TRADE_ROOMS } from "@/lib/demo/fixtures"
+import {
   DEMO_FEED_COMMENTS,
   DEMO_FEED_LIKES,
   fetchDemoFeedBatch,
@@ -204,13 +209,16 @@ export function ShowcaseAnalytics() {
 
 export function CompactAnalytics({
   density = "default",
+  bare = false,
 }: {
-  density?: "hero" | "thumb" | "default" | "mobile" | "showcase"
+  density?: "hero" | "thumb" | "default" | "mobile" | "showcase" | "composition"
+  bare?: boolean
 }) {
   const { stats } = getMarketingDashboardData()
-  const isHero = density === "hero"
+  const isHero = density === "hero" || density === "composition"
   const isThumb = density === "thumb"
   const isMobile = density === "mobile"
+  const isComposition = density === "composition"
   const embedClass = [
     "tt-embed-dashboard",
     isHero || isThumb ? "tt-embed-dashboard--hero" : "",
@@ -223,8 +231,8 @@ export function CompactAnalytics({
     <>
       <div
         data-tt-dashboard-canvas
-        className={`tt-phase3-dark space-y-3 rounded-xl border border-white/10 bg-[#0d1117] ${
-          isThumb ? "p-2" : "p-3 md:p-4"
+        className={`tt-phase3-dark space-y-3 rounded-xl border border-[color:var(--tt-border,theme(colors.white/10))] bg-[color:var(--tt-page,#0d1117)] ${
+          isThumb ? "p-2" : isComposition ? "p-3 md:p-5" : "p-3 md:p-4"
         }`}
       >
         {isHero || isThumb ? (
@@ -275,7 +283,7 @@ export function CompactAnalytics({
     </>
   )
 
-  if (isThumb) {
+  if (isThumb || bare) {
     return (
       <div className={`tt-marketing-authentic ${embedClass}`.trim()}>
         {frame}
@@ -290,6 +298,67 @@ export function CompactAnalytics({
     >
       {frame}
     </MarketingFrame>
+  )
+}
+
+function CompactTradeRoomPeekInner() {
+  const roomId = "room-1"
+  const sectionId = fetchDemoRoomSections(roomId)[0]?.id ?? null
+  const { pinned, main } = fetchDemoRoomMessages(roomId, sectionId)
+  const roomMeta = DEMO_TRADE_ROOMS[0]
+  const rows = [...pinned, ...main].slice(0, 4)
+
+  return (
+    <div className="tt-marketing-room-peek">
+      <header className="tt-marketing-room-peek-head">
+        <span className="tt-marketing-room-peek-hash" aria-hidden>
+          #
+        </span>
+        <div className="tt-marketing-room-peek-head-text">
+          <p className="tt-marketing-room-peek-section">General</p>
+          <p className="tt-marketing-room-peek-room">{roomMeta?.name ?? "Trade Room"}</p>
+        </div>
+      </header>
+      <ul className="tt-marketing-room-peek-thread">
+        {rows.map((msg) => (
+          <li key={msg.id} className="tt-marketing-room-peek-msg">
+            <span className="tt-marketing-room-peek-user">
+              @{msg.profiles?.username ?? "trader"}
+            </span>
+            <p className="tt-marketing-room-peek-content">{msg.content}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export function CompactTradeRoomPeek({ bare = false }: { bare?: boolean }) {
+  const inner = <CompactTradeRoomPeekInner />
+  if (bare) {
+    return <div className="tt-marketing-authentic tt-embed-room">{inner}</div>
+  }
+  return (
+    <MarketingFrame label="Trade Room" embed="tt-embed-room" variant="clean">
+      {inner}
+    </MarketingFrame>
+  )
+}
+
+export function HeroProductComposition() {
+  return (
+    <div className="tt-hero-composition" aria-label="TradeTraxs product preview">
+      <div className="tt-hero-composition-dashboard">
+        <CompactAnalytics density="composition" bare />
+      </div>
+      <div className="tt-hero-composition-feed">
+        <CompactFeedPost bare />
+      </div>
+      <div className="tt-hero-composition-room">
+        <CompactTradeRoomPeek bare />
+      </div>
+      <div className="tt-hero-composition-connector" aria-hidden />
+    </div>
   )
 }
 
@@ -585,9 +654,37 @@ export function JournalFeedFlowShowcase() {
 }
 
 /** Performance metrics + daily check-in — paired panels for marketing. */
+function ScorecardRulesMarketingPreview() {
+  const rows = [
+    { rule: "Max daily loss", status: "Within limit", ok: true },
+    { rule: "Profit target", status: "82% to goal", ok: true },
+    { rule: "Minimum trading days", status: "4 of 5 days", ok: true },
+    { rule: "Consistency rule", status: "Review suggested", ok: false },
+  ] as const
+
+  return (
+    <ul className="tt-marketing-scorecard-list">
+      {rows.map((row) => (
+        <li key={row.rule} className="tt-marketing-scorecard-row">
+          <span className="tt-marketing-scorecard-rule">{row.rule}</span>
+          <span
+            className={
+              row.ok
+                ? "tt-marketing-scorecard-status tt-marketing-scorecard-status--ok"
+                : "tt-marketing-scorecard-status tt-marketing-scorecard-status--warn"
+            }
+          >
+            {row.status}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function InsightsDualShowcase() {
   return (
-    <div className="tt-insights-dual">
+    <div className="tt-insights-showcase">
       <section className="tt-insights-panel tt-insights-panel--metrics" aria-label="Performance analytics">
         <p className="tt-insights-panel-label">
           <span className="tt-insights-panel-tag">Performance analytics</span>
@@ -607,6 +704,19 @@ export function InsightsDualShowcase() {
           />
         </p>
         {psychologyCheckInBody()}
+      </section>
+      <section
+        className="tt-insights-panel tt-insights-panel--scorecard"
+        aria-label="Scorecard and trading rules"
+      >
+        <p className="tt-insights-panel-label">
+          <span className="tt-insights-panel-tag">Scorecard &amp; Rules</span>
+          <LandingExploreLink destination="analytics" className="tt-explore-link--pane" />
+        </p>
+        <ScorecardRulesMarketingPreview />
+        <p className="tt-marketing-scorecard-foot">
+          Prop firm requirements and your own trading rules read from the same journaled trades.
+        </p>
       </section>
     </div>
   )

@@ -35,7 +35,12 @@ import {
 import TraxProFeaturePreviewCard from "@/app/components/monetization/TraxProFeaturePreviewCard"
 import CustomSelect from "@/app/components/CustomSelect"
 import EmptyState from "@/app/components/ui/EmptyState"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import {
+  ConfirmModal,
+  FeedbackModal,
+  useAppFeedback,
+  usePromptConfirm,
+} from "@/app/components/ui"
 import { SkeletonAnalyticsPage } from "@/app/components/ui/skeletons"
 import {
   dashboardInsightBodyClass,
@@ -246,7 +251,8 @@ export default function PropFirmPage() {
     refreshEntitlement,
   } = useProGate(profile)
   const canUsePropFirm = verifiedTraxPro
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
+  const { ask, confirmModalProps } = usePromptConfirm()
   const withdrawals = useWithdrawalsHistory(user?.id)
   const [portfolioExpenses, setPortfolioExpenses] = useState<PropFirmExpenseRecord[]>([])
   const [portfolioExpenseLoading, setPortfolioExpenseLoading] = useState(false)
@@ -884,23 +890,26 @@ export default function PropFirmPage() {
       return
     }
     if (!selectedAccount) return
-    if (
-      isEvalAccountSelected &&
-      cycleProgress.isFailed &&
-      typeof window !== "undefined" &&
-      !window.confirm(
-        "This evaluation is marked failed based on drawdown rules. Pass evaluation anyway?"
+    const proceed = () => {
+      setPendingPropFirmPayout(null)
+      setEvalContinuanceAccount(selectedAccount)
+      setActiveMilestoneKind("passed_eval")
+      setAchievementUploadInitial(
+        buildPropFirmMilestoneAchievementInitials("passed_eval", selectedAccount)
       )
-    ) {
+      setAchievementUploadOpen(true)
+    }
+    if (isEvalAccountSelected && cycleProgress.isFailed) {
+      ask({
+        title: "Pass failed evaluation?",
+        description:
+          "This evaluation is marked failed based on drawdown rules. Pass evaluation anyway?",
+        confirmLabel: "Pass anyway",
+        onConfirm: proceed,
+      })
       return
     }
-    setPendingPropFirmPayout(null)
-    setEvalContinuanceAccount(selectedAccount)
-    setActiveMilestoneKind("passed_eval")
-    setAchievementUploadInitial(
-      buildPropFirmMilestoneAchievementInitials("passed_eval", selectedAccount)
-    )
-    setAchievementUploadOpen(true)
+    proceed()
   }
 
   function handleAchievementUploadClose() {
@@ -976,7 +985,10 @@ export default function PropFirmPage() {
       setAccountAchievements(rows)
     }
 
-    showPopup({ type: "success", message: "Payout recorded" })
+    toast.success({
+      title: "Payout recorded",
+      message: "Your payout history was updated.",
+    })
   }
 
   async function handleAchievementSaved() {
@@ -1034,8 +1046,7 @@ export default function PropFirmPage() {
       )
       if (error || !funded) {
         console.error(error ?? "Failed to graduate account")
-        showPopup({
-          type: "error",
+        toast.error({
           message: "Couldn't set up funded account. Please try again.",
         })
         return
@@ -1067,10 +1078,18 @@ export default function PropFirmPage() {
       ])
       propFirmBootstrapRef.current = null
       closeEvalMilestoneFlow()
-      showPopup({
-        type: purchaseExpenseWarning ? "error" : "success",
-        message: purchaseExpenseWarning ?? "Funded account created",
-      })
+      if (purchaseExpenseWarning) {
+        showBlockingFeedback({
+          type: "error",
+          message: purchaseExpenseWarning,
+          persist: true,
+        })
+      } else {
+        toast.success({
+          title: "Funded account created",
+          message: "Your funded account is ready to use.",
+        })
+      }
     } finally {
       setEvalContinuanceBusy(false)
     }
@@ -1433,6 +1452,7 @@ export default function PropFirmPage() {
   return (
     <PropfirmPageShell>
       <FeedbackModal {...feedbackModalProps} />
+      <ConfirmModal {...confirmModalProps} />
 
         <PropFirmPayoutHistoryModal
           open={payoutHistoryOpen}

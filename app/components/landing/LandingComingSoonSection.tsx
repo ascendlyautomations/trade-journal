@@ -1,19 +1,9 @@
 "use client"
 
 import {
-  LANDING_BODY,
-  LANDING_CARD_FULL,
-  LANDING_CARD_PADDING,
-  LANDING_HEADLINE_SM,
-  LANDING_LEAD,
-  LANDING_LEAD_GAP,
   LANDING_REVEAL_FROM,
   LANDING_REVEAL_TO,
   LANDING_REVEAL_TRANSITION,
-  LANDING_SECTION_BORDER,
-  LANDING_SECTION_CONTENT_GAP,
-  LANDING_SECTION_SHELL,
-  LANDING_SECTION_SPACING,
   useLandingReveal,
 } from "@/lib/landingPageUi"
 import { useEffect } from "react"
@@ -27,7 +17,6 @@ type ComingSoonStatus =
   | "Always Improving"
 
 type ComingSoonCard = {
-  icon: string
   title: string
   description: string
   bullets: readonly string[]
@@ -36,14 +25,6 @@ type ComingSoonCard = {
 
 const COMING_SOON_CARDS: readonly ComingSoonCard[] = [
   {
-    icon: "🎙️",
-    title: "Voice Chat",
-    description: "Talk live with your trading group directly inside Trade Rooms.",
-    bullets: ["Live voice channels", "Push-to-talk", "Community discussions"],
-    status: "Coming Soon",
-  },
-  {
-    icon: "🤖",
     title: "ChatGPT Integration",
     description:
       "Connect your ChatGPT account to analyze trades, journal entries, and psychology patterns with your existing TradeTraxs data.",
@@ -55,28 +36,24 @@ const COMING_SOON_CARDS: readonly ComingSoonCard[] = [
     status: "Planned",
   },
   {
-    icon: "🔗",
     title: "More Broker Platforms",
-    description: "Tradovate connections are available today in Settings.",
+    description: "Tradovate and Rithmic connections are available today in Settings.",
     bullets: ["NinjaTrader", "Additional prop firm imports", "Expanded auto-sync"],
     status: "Coming Soon",
   },
   {
-    icon: "📅",
     title: "Economic Calendar",
     description: "Stay ahead of market-moving events.",
     bullets: ["High-impact news", "Event filtering", "Built directly into TradeTraxs"],
     status: "Planned",
   },
   {
-    icon: "📱",
     title: "Android App",
     description: "Native Android is next. iOS is available today on the App Store.",
     bullets: ["Android", "Push notifications", "Parity with core iOS flows"],
     status: "In Development",
   },
   {
-    icon: "⚡",
     title: "More Integrations",
     description: "TradeTraxs is expanding.",
     bullets: [
@@ -91,14 +68,14 @@ const COMING_SOON_CARDS: readonly ComingSoonCard[] = [
 function statusBadgeClass(status: ComingSoonStatus): string {
   switch (status) {
     case "In Development":
-      return "border-blue-400/30 bg-blue-500/10 text-blue-300"
+      return "tt-mkt-badge tt-mkt-badge--info"
     case "Planned":
-      return "border-white/15 bg-white/5 text-gray-300"
+      return "tt-mkt-badge tt-mkt-badge--muted"
     case "Always Improving":
-      return "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+      return "tt-mkt-badge tt-mkt-badge--accent"
     case "Coming Soon":
     default:
-      return "border-amber-400/30 bg-amber-500/10 text-amber-200"
+      return "tt-mkt-badge tt-mkt-badge--warm"
   }
 }
 
@@ -141,81 +118,44 @@ export default function LandingComingSoonSection() {
     <section
       ref={ref}
       id={COMING_SOON_SECTION_ID}
-      className={`relative z-10 scroll-mt-20 ${LANDING_SECTION_BORDER} ${LANDING_SECTION_SPACING}`}
+      className={`tt-section tt-section--roadmap scroll-mt-20 ${LANDING_REVEAL_TRANSITION} transition-all duration-500 ${
+        visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM
+      }`}
       aria-labelledby="coming-soon-heading"
     >
-      <div className={LANDING_SECTION_SHELL}>
-        <div
-          className={`mx-auto max-w-3xl text-center ${LANDING_REVEAL_TRANSITION} transition-all duration-500 ${
-            visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM
-          }`}
-        >
-          <h2 id="coming-soon-heading" className={LANDING_HEADLINE_SM}>
-            Our Roadmap
+      <div className="tt-section-inner">
+        <div className="tt-section-head tt-section-head--center tt-section-head--roadmap">
+          <h2 id="coming-soon-heading" className="tt-section-title">
+            Our roadmap
           </h2>
-          <p className={`${LANDING_LEAD} mx-auto ${LANDING_LEAD_GAP}`}>
-            Core platform pieces, journal, analytics, community, iOS, and TraxPro tools, are live
+          <p className="tt-section-lede tt-section-lede--center">
+            Core platform pieces — journal, analytics, community, iOS, and TraxPro tools — are live
             above. Here&apos;s what we&apos;re building next.
           </p>
         </div>
 
-        <ul
-          className={`grid gap-3 sm:grid-cols-2 sm:gap-4 md:gap-5 ${LANDING_SECTION_CONTENT_GAP} ${LANDING_REVEAL_TRANSITION} transition-all duration-500 delay-75 ${
-            visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM
-          }`}
-        >
+        <ul className="tt-roadmap-grid">
           {COMING_SOON_CARDS.map((card) => (
-            <li key={card.title} className={`${LANDING_CARD_FULL} ${LANDING_CARD_PADDING}`}>
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 text-xl md:text-2xl" aria-hidden>
-                  {card.icon}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-semibold text-white md:text-lg">
-                      {card.title}
-                    </h3>
-                    <span
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide md:text-xs ${statusBadgeClass(card.status)}`}
-                    >
-                      {card.status}
-                    </span>
-                  </div>
-                  <p className={`mt-1.5 ${LANDING_BODY}`}>{card.description}</p>
-                </div>
+            <li key={card.title} className="tt-mkt-card tt-roadmap-card">
+              <div className="tt-roadmap-card-head">
+                <h3 className="tt-roadmap-card-title">{card.title}</h3>
+                <span className={statusBadgeClass(card.status)}>{card.status}</span>
               </div>
-
-              <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-4">
+              <p className="tt-roadmap-card-desc">{card.description}</p>
+              <ul className="tt-roadmap-bullets">
                 {card.bullets.map((bullet) => (
-                  <li
-                    key={bullet}
-                    className="flex items-start gap-2 text-sm text-gray-300 md:text-[15px]"
-                  >
-                    <span
-                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gradient-to-r from-blue-400 to-emerald-400"
-                      aria-hidden
-                    />
-                    <span>{bullet}</span>
-                  </li>
+                  <li key={bullet}>{bullet}</li>
                 ))}
               </ul>
             </li>
           ))}
         </ul>
 
-        <div
-          className={`mx-auto mt-10 max-w-2xl text-center md:mt-14 ${LANDING_REVEAL_TRANSITION} transition-all duration-500 delay-150 ${
-            visible ? LANDING_REVEAL_TO : LANDING_REVEAL_FROM
-          }`}
-        >
-          <p className="text-base leading-relaxed text-gray-300 md:text-lg">
-            TradeTraxs is constantly evolving. Every update is built from feedback from real
-            traders.
-          </p>
-          <p className="mt-3 bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-lg font-semibold text-transparent md:mt-4 md:text-xl">
-            A lot more is on the way.
-          </p>
-        </div>
+        <p className="tt-roadmap-foot">
+          TradeTraxs evolves from feedback from real traders — voice in Trade Rooms and live
+          broadcast tools already ship today; we&apos;re hardening streaming reliability before we
+          market OBS-style workflows broadly.
+        </p>
       </div>
     </section>
   )

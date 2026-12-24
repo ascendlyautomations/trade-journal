@@ -15,13 +15,6 @@ import { setCheckoutBillingInterval } from "@/lib/signupFlow"
 import TradeTraxsProFeatureGroupsList from "@/app/components/pricing/TradeTraxsProFeatureGroupsList"
 import TraxProSelectedPlanPrice from "@/app/components/TraxProSelectedPlanPrice"
 import {
-  LANDING_HEADLINE_SM,
-  LANDING_SECTION_BORDER,
-  LANDING_SECTION_SHELL,
-  LANDING_SECTION_SPACING,
-  LANDING_TITLE_GRADIENT,
-} from "@/lib/landingPageUi"
-import {
   PRICING_CARD_FEATURE_ITEM,
   PRICING_CARD_FEATURE_LIST,
   PRICING_CARD_FEATURE_TEXT,
@@ -59,36 +52,33 @@ export default function LandingPricingSection({
   return (
     <section
       id="pricing"
-      className={`relative z-10 ${LANDING_SECTION_BORDER} ${LANDING_SECTION_SPACING}`}
+      className="tt-section tt-section--pricing relative z-10"
       aria-labelledby="pricing-heading"
     >
-      <div className={LANDING_SECTION_SHELL}>
-        <header className="mx-auto mb-8 max-w-3xl text-center md:mb-16">
-          <h2
-            id="pricing-heading"
-            className={`${LANDING_HEADLINE_SM} md:whitespace-nowrap`}
-          >
-            Start Free.{" "}
-            <span className={LANDING_TITLE_GRADIENT}>Upgrade When You&apos;re Ready.</span>
+      <div className="tt-section-inner">
+        <header className="tt-section-head tt-section-head--center tt-pricing-head">
+          <h2 id="pricing-heading" className="tt-section-title">
+            Start free.{" "}
+            <span className="tt-title-accent">Upgrade when you&apos;re ready.</span>
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-gray-400 md:mt-5 md:text-lg">
+          <p className="tt-section-lede tt-section-lede--center">
             Free is a real starting point, journal, core stats, psychology check-ins, and community.
             TraxPro adds the advanced analytics and tools serious traders reach for next, on the
             same account and trade history.
           </p>
         </header>
 
-        <div className="mx-auto grid max-w-5xl gap-5 md:gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
-          <div className="flex w-full flex-col self-start rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-lg shadow-black/25 backdrop-blur-md md:p-9">
-            <h3 className="text-lg font-semibold text-gray-100 md:text-xl">{TRADETRAXS_FREE_PLAN.name}</h3>
-            <p className="mt-1.5 text-3xl font-bold tracking-tight text-white md:mt-2 md:text-4xl">$0</p>
+        <div className="tt-pricing-grid">
+          <div className="tt-mkt-card tt-pricing-card">
+            <h3 className="tt-pricing-plan-name">{TRADETRAXS_FREE_PLAN.name}</h3>
+            <p className="tt-pricing-price">$0</p>
             <p className={PRICING_CARD_PLAN_DESCRIPTION}>
               {TRADETRAXS_FREE_PLAN.description}
             </p>
             <ul className={`${PRICING_CARD_FEATURE_LIST} grow-0`}>
               {TRADETRAXS_FREE_PLAN.features.map((line) => (
                 <li key={line} className={PRICING_CARD_FEATURE_ITEM}>
-                  <span className="mt-0.5 shrink-0 text-emerald-400/90" aria-hidden>
+                  <span className="tt-pricing-check" aria-hidden>
                     ✓
                   </span>
                   <span className={PRICING_CARD_FEATURE_TEXT}>{line}</span>
@@ -96,28 +86,20 @@ export default function LandingPricingSection({
               ))}
             </ul>
             {showMarketingCTAs ? (
-              <button
-                type="button"
-                onClick={onStartFree}
-                className="mt-3 w-full rounded-xl border border-white/15 bg-white/[0.06] px-6 py-3 font-semibold text-white transition-[transform,box-shadow] duration-200 hover:scale-[1.02] hover:border-emerald-400/25 hover:bg-white/[0.10] hover:shadow-[0_0_24px_rgba(52,211,153,0.12)] motion-reduce:hover:scale-100 md:py-3.5"
-              >
+              <button type="button" onClick={onStartFree} className="tt-btn tt-btn-secondary tt-pricing-cta">
                 Start Free
               </button>
             ) : null}
           </div>
 
-          <div className="relative flex h-full flex-col lg:-translate-y-1 lg:justify-center">
-            <div className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 lg:-top-1">
-              <span className="inline-flex rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white shadow-lg shadow-emerald-500/30">
-                Most Popular
-              </span>
-            </div>
-            <div className="flex h-full flex-col rounded-2xl border border-emerald-400/45 bg-gradient-to-b from-white/[0.1] to-emerald-950/30 p-5 pb-7 pt-10 shadow-[0_8px_48px_rgba(0,0,0,0.35),0_0_52px_rgba(52,211,153,0.2)] backdrop-blur-md transition-[transform,box-shadow] duration-300 ease-out hover:z-[1] hover:scale-[1.02] hover:border-emerald-400/60 hover:shadow-[0_12px_56px_rgba(0,0,0,0.4),0_0_64px_rgba(52,211,153,0.32)] motion-reduce:transition-none motion-reduce:hover:scale-100 md:p-10 md:pb-10 md:pt-14">
-              <h3 className="text-lg font-semibold text-emerald-200 md:text-xl">{TRADETRAXS_PRO_PLAN.name}</h3>
+          <div className="tt-pricing-pro-wrap">
+            <span className="tt-pricing-popular-badge">Most popular</span>
+            <div className="tt-mkt-card tt-pricing-card tt-pricing-card--pro">
+              <h3 className="tt-pricing-plan-name tt-pricing-plan-name--pro">
+                {TRADETRAXS_PRO_PLAN.name}
+              </h3>
               {purchase.headline ? (
-                <p className="mt-1.5 text-sm font-semibold uppercase tracking-wide text-emerald-300/90 md:mt-2">
-                  {purchase.headline}
-                </p>
+                <p className="tt-pricing-pro-kicker">{purchase.headline}</p>
               ) : null}
               <TraxProSelectedPlanPrice
                 interval={billingInterval}
@@ -135,7 +117,7 @@ export default function LandingPricingSection({
                 listClassName={PRICING_CARD_PRO_FEATURE_LIST}
                 itemClassName={PRICING_CARD_FEATURE_ITEM}
                 renderCheck={() => (
-                  <span className="mt-0.5 shrink-0 text-emerald-400" aria-hidden>
+                  <span className="tt-pricing-check" aria-hidden>
                     ✓
                   </span>
                 )}
@@ -153,14 +135,12 @@ export default function LandingPricingSection({
                     type="button"
                     disabled={checkoutLoading || purchase.purchaseDisabled}
                     onClick={() => onStartTrial(billingInterval)}
-                    className="mt-4 w-full rounded-xl bg-blue-500 px-6 py-3 font-semibold text-white shadow-lg shadow-blue-500/20 transition-[transform,box-shadow] duration-200 hover:bg-blue-600 hover:scale-[1.02] hover:shadow-[0_0_28px_rgba(59,130,246,0.35)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-blue-500 disabled:hover:scale-100 motion-reduce:hover:scale-100 md:mt-6 md:py-3.5"
+                    className="tt-btn tt-btn-primary tt-pricing-cta"
                   >
                     {checkoutLoading ? "Starting checkout…" : purchase.buttonTitle}
                   </button>
                   {purchase.finePrint ? (
-                    <p className="mt-3 text-center text-xs leading-relaxed text-gray-400 md:mt-4">
-                      {purchase.finePrint}
-                    </p>
+                    <p className="tt-pricing-fine-print">{purchase.finePrint}</p>
                   ) : null}
                 </>
               ) : null}

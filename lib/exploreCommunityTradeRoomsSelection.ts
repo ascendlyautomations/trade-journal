@@ -1,4 +1,5 @@
 import { BETA_ROOM_SLUG } from "./betaHub.ts"
+import { countNoun } from "./countNoun.ts"
 import type { PopularTradeRoom } from "./popularTradeRooms.ts"
 
 export type DiscoveryRoomRow = {
@@ -13,6 +14,7 @@ export type DiscoveryRoomRow = {
   is_member?: boolean | null
   owner?: {
     avatar_url?: string | null
+    username?: string | null
   } | null
 }
 
@@ -44,6 +46,8 @@ export function mapExploreSuggestedDiscoveryRoom(
         ? ownerAvatar
         : row.avatar_url ?? null
 
+  const ownerUsername = String(row.owner?.username ?? "").trim() || null
+
   return {
     id,
     name,
@@ -52,7 +56,15 @@ export function mapExploreSuggestedDiscoveryRoom(
     memberCount: Number(row.member_count) || 0,
     imageUrl,
     avatarUrl: row.avatar_url ?? null,
+    ownerUsername,
   }
+}
+
+export function exploreRoomSecondaryMetaLine(room: PopularTradeRoom): string {
+  const members = countNoun(room.memberCount, "member")
+  const owner = room.ownerUsername?.trim()
+  if (owner) return `@${owner} · ${members}`
+  return members
 }
 
 export function parseExploreSuggestedDiscoveryRooms(

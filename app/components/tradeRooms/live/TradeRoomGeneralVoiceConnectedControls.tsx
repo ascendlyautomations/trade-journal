@@ -1,19 +1,15 @@
 "use client"
 
 import { ConnectionState } from "livekit-client"
-import {
-  TRADE_ROOMS_V2_HEADER_ICON_ACTION_CLASS,
-  TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS,
-} from "@/app/components/tradeRooms/tradeRoomsV2Chrome"
 import { shouldShowLiveVoicePlaybackUnlock } from "@/lib/livekit/mobileWebLivePolicy.ts"
 import { Mic, MicOff, PhoneOff, Volume2 } from "lucide-react"
-import { tradeRoomGeneralVoiceConnectionLabel } from "@/lib/livekit/client/tradeRoomGeneralVoiceConnectionLabel.ts"
 import type { LiveVoiceStableSnapshot } from "@/lib/livekit/client/tradeRoomLiveVoiceStore.ts"
 import {
   leaveTradeRoomLiveVoice,
   resumeTradeRoomLiveVoicePlayback,
   setTradeRoomLiveVoiceMuted,
 } from "@/lib/livekit/client/tradeRoomLiveVoiceStore.ts"
+import TradeRoomGeneralVoiceConnectionStatus from "./TradeRoomGeneralVoiceConnectionStatus.tsx"
 import { cn } from "@/app/components/ui/cn"
 
 type VoiceActions = {
@@ -31,7 +27,6 @@ type Props = {
 export default function TradeRoomGeneralVoiceConnectedControls({
   voice,
   className,
-  layout = "sidebar",
 }: Props) {
   if (!voice.session) return null
 
@@ -44,65 +39,59 @@ export default function TradeRoomGeneralVoiceConnectedControls({
     voice.micPublishRestricted ||
     (voice.session.canPublish && !voice.isMicrophoneEnabled)
 
-  const status = tradeRoomGeneralVoiceConnectionLabel({
-    connectionState: voice.connectionState,
-    canPublish: voice.session.canPublish,
-    isBusy: voice.isBusy,
-    micPublishRestricted: voice.micPublishRestricted,
-    isMicrophoneEnabled: voice.isMicrophoneEnabled,
-  })
-
   const showPlaybackUnlock = shouldShowLiveVoicePlaybackUnlock({
     hasSession: true,
     canPlaybackAudio: voice.canPlaybackAudio,
   })
 
-  const iconBtn =
-    layout === "sidebar"
-      ? TRADE_ROOMS_V2_HEADER_ICON_ACTION_CLASS
-      : "tt-general-voice-bar-icon-btn"
-  const iconGlyph = TRADE_ROOMS_V2_HEADER_ICON_GLYPH_CLASS
+  const micLabel = voice.micPublishRestricted
+    ? "Muted by moderator"
+    : muted
+      ? "Unmute"
+      : "Mute"
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <p className="text-[11px] leading-snug text-[color:var(--tt-text-secondary)]">
-        {status}
-      </p>
+      <TradeRoomGeneralVoiceConnectionStatus
+        connectionState={voice.connectionState}
+        canPublish={voice.session.canPublish}
+        isBusy={voice.isBusy}
+        micPublishRestricted={voice.micPublishRestricted}
+        isMicrophoneEnabled={voice.isMicrophoneEnabled}
+      />
       {voice.error ? (
-        <p className="text-[11px] leading-snug text-[color:var(--tt-danger)]">
+        <p className="text-[11px] leading-snug text-[color:var(--tt-negative)]">
           {voice.error}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {showPlaybackUnlock ? (
-          <button
-            type="button"
-            className="tt-v2-btn-secondary inline-flex items-center gap-1 px-2 py-1 text-xs"
-            onClick={() => void voice.resumePlayback()}
-          >
-            <Volume2 className="h-3.5 w-3.5" aria-hidden />
-            Enable audio
-          </button>
-        ) : null}
+      {showPlaybackUnlock ? (
+        <button
+          type="button"
+          className="tt-v2-btn-secondary inline-flex w-full items-center justify-center gap-1.5 tt-general-voice-footer-btn"
+          onClick={() => void voice.resumePlayback()}
+        >
+          <Volume2 className="h-3.5 w-3.5" aria-hidden />
+          Enable audio
+        </button>
+      ) : null}
+      <div className="flex gap-2">
         {voice.session.canPublish ? (
           <button
             type="button"
-            aria-label={
-              voice.micPublishRestricted
-                ? "Microphone muted by a moderator"
-                : muted
-                  ? "Unmute microphone"
-                  : "Mute microphone"
-            }
+            aria-label={micLabel}
             disabled={voice.isBusy || connecting || voice.micPublishRestricted}
             onClick={() => void voice.setMuted(!muted)}
-            className={cn(iconBtn, muted && "text-[color:var(--tt-text-muted)]")}
+            className={cn(
+              "tt-v2-btn-secondary tt-general-voice-footer-btn inline-flex flex-1 items-center justify-center gap-1.5 font-semibold",
+              muted && "text-[color:var(--tt-text-muted)]"
+            )}
           >
             {muted ? (
-              <MicOff className={iconGlyph} aria-hidden />
+              <MicOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
             ) : (
-              <Mic className={iconGlyph} aria-hidden />
+              <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden />
             )}
+            <span>{micLabel}</span>
           </button>
         ) : null}
         <button
@@ -110,9 +99,9 @@ export default function TradeRoomGeneralVoiceConnectedControls({
           aria-label="Leave General Voice"
           disabled={voice.isBusy}
           onClick={() => void voice.leave()}
-          className="tt-general-voice-leave-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+          className="tt-v2-btn-destructive tt-general-voice-footer-btn inline-flex flex-1 items-center justify-center gap-1.5 font-semibold"
         >
-          <PhoneOff className="h-4 w-4" aria-hidden />
+          <PhoneOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Leave
         </button>
       </div>

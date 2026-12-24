@@ -22,6 +22,7 @@ import {
   CREATE_V2_ATTACHMENT_BUTTON_CLASS,
   CREATE_V2_FIELD_TEXTAREA_CLASS,
   CREATE_V2_LABEL_CLASS,
+  CREATE_V2_MEDIA_PICKER_CARD_CLASS,
   CREATE_V2_MEDIA_PICKER_TALL_CLASS,
 } from "@/lib/createFormUi"
 
@@ -250,10 +251,12 @@ export default function ReelComposerModal({
         </div>
       ) : (
         <>
-          <p className="mb-4 text-sm text-[color:var(--tt-text-muted)]">
-            Upload a vertical video up to {REEL_MAX_DURATION_SECONDS} seconds
-            (MP4 or MOV, max 100 MB).
-          </p>
+          {layout !== "page" ? (
+            <p className="mb-4 text-sm text-[color:var(--tt-text-muted)]">
+              Upload a vertical video up to {REEL_MAX_DURATION_SECONDS} seconds
+              (MP4 or MOV, max 100 MB).
+            </p>
+          ) : null}
 
           <input
             ref={fileInputRef}
@@ -272,9 +275,11 @@ export default function ReelComposerModal({
               type="button"
               disabled={validating}
               onClick={() => fileInputRef.current?.click()}
-              className={`${CREATE_V2_MEDIA_PICKER_TALL_CLASS} transition disabled:opacity-60 ${
-                layout === "page" ? "" : "px-4 py-10"
-              }`}
+              className={`${
+                layout === "page"
+                  ? CREATE_V2_MEDIA_PICKER_CARD_CLASS
+                  : `${CREATE_V2_MEDIA_PICKER_TALL_CLASS} px-4 py-10`
+              } transition disabled:opacity-60`}
             >
               <span className="text-2xl" aria-hidden>
                 🎥
@@ -290,13 +295,11 @@ export default function ReelComposerModal({
             <div
               className={
                 layout === "page"
-                  ? "grid gap-6 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:items-start"
+                  ? "tt-create-clip-workspace"
                   : "space-y-4"
               }
             >
-              <ReelVideoFilePreview file={videoFile} />
-
-              <div className="space-y-4">
+              <div className="space-y-3 min-w-0">
                 <button
                   type="button"
                   disabled={publishing}
@@ -322,6 +325,16 @@ export default function ReelComposerModal({
                   />
                 </div>
               </div>
+
+              {layout === "page" ? (
+                <aside
+                  className="tt-create-clip-preview-rail w-full max-lg:mx-auto max-lg:max-w-[220px]"
+                >
+                  <ReelVideoFilePreview file={videoFile} />
+                </aside>
+              ) : (
+                <ReelVideoFilePreview file={videoFile} />
+              )}
             </div>
           )}
         </>

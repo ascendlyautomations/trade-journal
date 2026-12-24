@@ -12,6 +12,7 @@ import {
 } from "@/lib/featureRequests"
 import { supabase } from "@/lib/supabaseClient"
 import CustomSelect from "@/app/components/CustomSelect"
+import { useToast } from "@/app/components/ui"
 
 type StatusFilter = "all" | FeatureRequestStatus
 
@@ -33,6 +34,7 @@ function statusBadgeClass(status: FeatureRequestStatus) {
 }
 
 export default function AdminFeatureRequestsPage() {
+  const toast = useToast()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -131,7 +133,7 @@ export default function AdminFeatureRequestsPage() {
 
     if (error) {
       console.error("[admin-feature-requests] save failed", error)
-      alert("Failed to update feature request.")
+      toast.error({ message: "Failed to update feature request." })
       setSavingDetail(false)
       return
     }

@@ -81,15 +81,13 @@ export default function FeedLiveNow({
       {items == null ? (
         <div className="space-y-3" aria-hidden="true">
           {Array.from({ length: 2 }, (_, index) => (
-            <div key={index} className="space-y-2">
-              <Skeleton className="h-3 w-16" />
-              <div className="flex items-center gap-2.5">
-                <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <Skeleton className="h-3 w-32" />
-                  <Skeleton className="h-2.5 w-24" />
-                </div>
+            <div key={index} className="flex items-center gap-2.5">
+              <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3 w-32" />
+                <Skeleton className="h-2.5 w-24" />
               </div>
+              <Skeleton className="h-7 w-16 shrink-0 rounded-md" />
             </div>
           ))}
         </div>
@@ -112,42 +110,48 @@ export default function FeedLiveNow({
             const host = feedLiveHostLabel(item)
             const username = item.broadcasterUsername?.trim()
             const viewers = formatFeedLiveViewerCount(item.viewerCount)
+            const metaParts = [
+              host,
+              username ? `@${username}` : null,
+              item.streamTitle?.trim() && item.roomName?.trim()
+                ? item.roomName.trim()
+                : null,
+              viewers,
+            ].filter(Boolean)
             return (
               <li key={item.broadcastSessionId}>
-                <Link
-                  href={href}
-                  prefetch={false}
-                  className="tt-feed-v2-rail-row block min-w-0"
-                >
-                  <span className="tt-feed-v2-rail-live-badge mb-1.5 inline-flex">
-                    Live
-                  </span>
-                  <div className="flex min-w-0 items-start gap-2.5">
+                <div className="tt-feed-v2-rail-row">
+                  <Link href={href} prefetch={false} className="shrink-0">
                     <ProfileAvatarImg
                       src={item.broadcasterAvatarUrl}
-                      className="tt-feed-v2-rail-avatar h-9 w-9 shrink-0"
+                      className="tt-feed-v2-rail-avatar h-9 w-9"
                     />
-                    <span className="min-w-0 flex-1">
-                      <span className="tt-feed-v2-rail-primary block truncate">
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="tt-feed-v2-rail-live-badge shrink-0">Live</span>
+                      <Link
+                        href={href}
+                        prefetch={false}
+                        className="tt-feed-v2-rail-primary min-w-0 truncate"
+                      >
                         {title}
-                      </span>
-                      <span className="tt-feed-v2-rail-secondary block truncate">
-                        {host}
-                        {username ? ` @${username}` : ""}
-                      </span>
-                      {item.streamTitle?.trim() ? (
-                        <span className="tt-feed-v2-rail-tertiary block truncate">
-                          {item.roomName}
-                        </span>
-                      ) : null}
-                      {viewers ? (
-                        <span className="tt-feed-v2-rail-tertiary block truncate">
-                          {viewers}
-                        </span>
-                      ) : null}
-                    </span>
+                      </Link>
+                    </div>
+                    {metaParts.length > 0 ? (
+                      <p className="tt-feed-v2-rail-secondary truncate">
+                        {metaParts.join(" · ")}
+                      </p>
+                    ) : null}
                   </div>
-                </Link>
+                  <Link
+                    href={href}
+                    prefetch={false}
+                    className="tt-feed-v2-rail-follow shrink-0"
+                  >
+                    Watch
+                  </Link>
+                </div>
               </li>
             )
           })}

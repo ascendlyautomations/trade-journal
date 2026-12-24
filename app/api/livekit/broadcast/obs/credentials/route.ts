@@ -16,6 +16,9 @@ import { resolveTradeRoomBroadcastControlAccess } from "@/lib/livekit/tradeRoomB
 import {
   attachObsRtmpIngressToActiveSession,
   getActiveTradeRoomBroadcast,
+  isObsPrivatePreparationSession,
+  releaseStaleObsPreparingIngress,
+  type ActiveTradeRoomBroadcast,
 } from "@/lib/livekit/tradeRoomBroadcastSession.ts"
 import { primaryMediaPublisherIdentityForBroadcastSession } from "@/lib/livekit/tradeRoomBroadcastObsIdentity.ts"
 import {
@@ -26,6 +29,46 @@ import { parseObsSessionBody } from "../_shared.ts"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+const OBS_INGRESS_CONFLICT_ERROR =
+  "This session already has OBS ingress. Revoke it before creating new credentials."
+
+function obsIngressConflictResponse() {
+  return Response.json(
+    {
+      error: OBS_INGRESS_CONFLICT_ERROR,
+      code: "obs_ingress_already_attached",
+    },
+    { status: 409 }
+  )
+}
+
+async function reloadActiveObsSession(
+  roomId: string,
+  sessionId: string
+): Promise<ActiveTradeRoomBroadcast | null> {
+  const row = await getActiveTradeRoomBroadcast(supabaseServiceRole, roomId, {
+    skipRecoverStale: true,
+    activeScope: "any",
+  })
+  if (!row || row.id !== sessionId) return null
+  return row
+}
+
+async function releaseStalePreparingIngressSlot(
+  active: ActiveTradeRoomBroadcast,
+  broadcasterUserId: string
+): Promise<ActiveTradeRoomBroadcast> {
+  if (!isObsPrivatePreparationSession(active)) {
+    return active
+  }
+  await releaseStaleObsPreparingIngress(supabaseServiceRole, {
+    roomId: active.roomId,
+    sessionId: active.id,
+    broadcasterUserId,
+  })
+  return (await reloadActiveObsSession(active.roomId, active.id)) ?? active
+}
 
 export async function POST(req: Request) {
   const { user, authError } = await getRouteUserAuth(req)
@@ -75,7 +118,7 @@ export async function POST(req: Request) {
     return Response.json({ error: access.error }, { status: access.status })
   }
 
-  const active = await getActiveTradeRoomBroadcast(
+  let active = await getActiveTradeRoomBroadcast(
     supabaseServiceRole,
     parsed.roomId,
     { skipRecoverStale: true, activeScope: "any" }
@@ -95,14 +138,14 @@ export async function POST(req: Request) {
     )
   }
 
+  if (
+    active.livekitIngressId?.trim() &&
+    isObsPrivatePreparationSession(active)
+  ) {
+    active = await releaseStalePreparingIngressSlot(active, user.id)
+  }
   if (active.livekitIngressId?.trim()) {
-    return Response.json(
-      {
-        error:
-          "This session already has OBS ingress. Revoke it before creating new credentials.",
-      },
-      { status: 409 }
-    )
+    return obsIngressConflictResponse()
   }
 
   let leaseClaim = await claimObsIngressCreationLease(supabaseServiceRole, {
@@ -115,42 +158,74 @@ export async function POST(req: Request) {
     // Pre-migration fallback: attach without distributed lease (single-instance dev only).
     leaseClaim = { kind: "claimed", leaseToken: "legacy" }
   } else if (leaseClaim.kind === "already_attached") {
-    return Response.json(
-      {
-        error:
-          "This session already has OBS ingress. Revoke it before creating new credentials.",
-      },
-      { status: 409 }
-    )
-  } else if (leaseClaim.kind === "in_progress") {
+    active = await releaseStalePreparingIngressSlot(active, user.id)
+    if (active.livekitIngressId?.trim()) {
+      return obsIngressConflictResponse()
+    }
+    leaseClaim = await claimObsIngressCreationLease(supabaseServiceRole, {
+      roomId: parsed.roomId,
+      sessionId: active.id,
+      broadcasterUserId: user.id,
+    })
+    if (leaseClaim.kind === "unavailable") {
+      leaseClaim = { kind: "claimed", leaseToken: "legacy" }
+    } else if (leaseClaim.kind === "already_attached") {
+      return obsIngressConflictResponse()
+    }
+  }
+
+  if (leaseClaim.kind === "in_progress") {
     const wait = await waitForSessionIngressAttachment(supabaseServiceRole, {
       roomId: parsed.roomId,
       sessionId: active.id,
+      maxWaitMs: 12_000,
     })
     if (wait.attached) {
+      if (isObsPrivatePreparationSession(active)) {
+        active = await releaseStalePreparingIngressSlot(active, user.id)
+        if (!active.livekitIngressId?.trim()) {
+          leaseClaim = await claimObsIngressCreationLease(supabaseServiceRole, {
+            roomId: parsed.roomId,
+            sessionId: active.id,
+            broadcasterUserId: user.id,
+          })
+          if (leaseClaim.kind === "unavailable") {
+            leaseClaim = { kind: "claimed", leaseToken: "legacy" }
+          } else if (
+            leaseClaim.kind === "already_attached" ||
+            leaseClaim.kind === "in_progress"
+          ) {
+            return obsIngressConflictResponse()
+          }
+        } else {
+          return obsIngressConflictResponse()
+        }
+      } else {
+        return obsIngressConflictResponse()
+      }
+    } else {
       return Response.json(
         {
           error:
-            "This session already has OBS ingress. Revoke it before creating new credentials.",
+            "OBS credentials are being created in another window. Wait a moment and try again.",
+          code: "ingress_creation_in_progress",
         },
-        { status: 409 }
+        { status: 423 }
       )
     }
-    return Response.json(
-      {
-        error:
-          "OBS credentials are being created in another window. Wait a moment and try again.",
-        code: "ingress_creation_in_progress",
-      },
-      { status: 423 }
-    )
-  } else if (
-    leaseClaim.kind === "not_found" ||
-    leaseClaim.kind === "forbidden"
-  ) {
+  }
+
+  if (leaseClaim.kind === "not_found" || leaseClaim.kind === "forbidden") {
     return Response.json(
       { error: "No active broadcast session found for this room." },
       { status: 404 }
+    )
+  }
+
+  if (leaseClaim.kind !== "claimed") {
+    return Response.json(
+      { error: "Could not claim OBS ingress creation lease." },
+      { status: 500 }
     )
   }
 

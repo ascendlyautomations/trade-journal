@@ -11,7 +11,7 @@ import {
   ConfirmModal,
   FeedbackModal,
   useDeleteAchievementConfirmation,
-  useFeedbackPopup,
+  useAppFeedback,
 } from "@/app/components/ui"
 import { supabase } from "@/lib/supabaseClient"
 import {
@@ -50,7 +50,7 @@ export default function AchievementsPageContent() {
     error,
     refresh: refreshAchievements,
   } = useUserAchievements(userId)
-  const { showPopup, feedbackModalProps } = useFeedbackPopup({ autoDismissMs: 2500 })
+  const { toast, feedbackModalProps } = useAppFeedback()
   const [filter, setFilter] = useState<AchievementPageFilter>("all")
   const [showForm, setShowForm] = useState(false)
   const [editingAchievement, setEditingAchievement] = useState<Achievement | null>(
@@ -103,7 +103,10 @@ export default function AchievementsPageContent() {
 
   async function handleSaved() {
     if (userId) await refreshAchievements()
-    showPopup({ type: "success", message: "Achievement saved" })
+    toast.success({
+      title: "Achievement saved",
+      message: "Your achievement was updated.",
+    })
   }
 
   const handleDeleteAchievement = useCallback(

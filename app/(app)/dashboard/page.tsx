@@ -123,7 +123,7 @@ import {
   ensureTradesLoaded,
   getCachedTrades,
 } from "@/lib/appDataCache"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import { FeedbackModal, useAppFeedback } from "@/app/components/ui"
 import { useDashboardModals } from "./useDashboardModals"
 import { useDashboardAnalyticsSource } from "./useDashboardAnalyticsSource"
 import {
@@ -249,7 +249,7 @@ function isDashboardDemoExperience(userId: string | null | undefined): boolean {
 }
 
 export default function Dashboard() {
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const {
     signals: checklistSignals,
     signalsReady: checklistSignalsReady,
@@ -672,7 +672,7 @@ export default function Dashboard() {
     const params = new URLSearchParams(window.location.search)
     if (params.get("creator") !== "activated") return
 
-    showPopup({
+    showBlockingFeedback({
       type: "success",
       message: CREATOR_ACCESS_SUCCESS_MESSAGE,
       persist: true,
@@ -681,7 +681,7 @@ export default function Dashboard() {
     const url = new URL(window.location.href)
     url.searchParams.delete("creator")
     window.history.replaceState({}, "", `${url.pathname}${url.search}`)
-  }, [showPopup])
+  }, [showBlockingFeedback])
 
   useEffect(() => {
     return subscribeStripeReconciliationComplete(() => {
@@ -1233,9 +1233,11 @@ export default function Dashboard() {
       rawLimit !== "." &&
       (n === null || !Number.isFinite(n) || n < 0)
     ) {
-      alert(
-        "Enter a valid non-negative dollar amount for drawdown limit, or leave blank to clear."
-      )
+      toast.error({
+        title: "Invalid amount",
+        message:
+          "Enter a valid non-negative dollar amount for drawdown limit, or leave blank to clear.",
+      })
       return
     }
 
@@ -1256,9 +1258,11 @@ export default function Dashboard() {
     if (perAccountDrawdownSave) {
       if (!gearLiveAccountId) {
         setSavingGearSettings(false)
-        alert(
-          "Could not save drawdown settings: select a single Live account (not Prop Firm or All Accounts)."
-        )
+        toast.error({
+          title: "Could not save",
+          message:
+            "Select a single Live account (not Prop Firm or All Accounts).",
+        })
         return
       }
       const liveConfig: LivePersonalDrawdownConfig | null =
@@ -1276,7 +1280,7 @@ export default function Dashboard() {
       )
       setSavingGearSettings(false)
       if (!liveResult.ok) {
-        alert(liveResult.message)
+        toast.error({ title: "Could not save", message: liveResult.message })
         return
       }
       upsertAccountInCache(user.id, {
@@ -1293,7 +1297,10 @@ export default function Dashboard() {
       setSavingGearSettings(false)
 
       if (error) {
-        alert(toUserFacingErrorMessage(error))
+        toast.error({
+          title: "Could not save",
+          message: toUserFacingErrorMessage(error),
+        })
         return
       }
 

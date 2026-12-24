@@ -16,6 +16,8 @@ export type PopularTradeRoom = {
   memberCount: number
   imageUrl: string | null
   avatarUrl: string | null
+  /** From discovery RPC `owner.username` when available. */
+  ownerUsername?: string | null
 }
 
 const DEFAULT_LIMIT = 12

@@ -14,7 +14,10 @@ import {
 import { supabase } from "../../lib/supabaseClient"
 import FeedCommentList from "@/app/components/feed/FeedCommentList"
 import EngagementCountButton from "@/app/components/EngagementCountButton"
-import { PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS } from "@/app/components/EngagementShareButton"
+import {
+  FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
+  PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS,
+} from "@/app/components/EngagementShareButton"
 import ShareTradeButton from "@/app/components/ShareTradeButton"
 import { Heart, MessageCircle } from "lucide-react"
 import {
@@ -846,7 +849,11 @@ export function TradeSocialEngagementBar({
             profile={shareProfile}
             mode={shareMode}
             className={
-              tokenSurface ? PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS : undefined
+              tokenSurface
+                ? engagementSurface === "profile-v2"
+                  ? PROFILE_V2_ENGAGEMENT_SHARE_BUTTON_CLASS
+                  : FEED_V2_ENGAGEMENT_SHARE_BUTTON_CLASS
+                : undefined
             }
           />
         </div>
@@ -1122,8 +1129,6 @@ export function TradeSocialCommentsSection({
   ) : null
 
   if (scrollContainerRef) {
-  const hasComments = comments.length > 0
-
     return (
       <div
         id={`trade-comments-${tradeId}`}
@@ -1134,19 +1139,17 @@ export function TradeSocialCommentsSection({
       >
         <div
           ref={scrollContainerRef}
-          className={
-            hasComments
-              ? "tt-social-detail-comments-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
-              : "shrink-0"
-          }
+          className="tt-social-detail-comments-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          {hasComments ? (
+          {comments.length > 0 ? (
             commentList
           ) : (
             <p className="tt-feed-v2-comments-empty text-sm">No comments yet.</p>
           )}
         </div>
-        {composer ? <div className="shrink-0 pt-2">{composer}</div> : null}
+        {composer ? (
+          <div className="tt-social-detail-composer shrink-0 pt-2">{composer}</div>
+        ) : null}
         {deleteModal}
         {tradePickerModal}
       </div>

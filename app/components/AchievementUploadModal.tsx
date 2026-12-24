@@ -88,6 +88,7 @@ import {
   CREATE_V2_SELECT_TRIGGER_CLASS,
   CREATE_V2_VISIBILITY_ROW_CLASS,
 } from "@/lib/createFormUi"
+import { TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS } from "@/lib/tradeFormUi"
 import { AUTH_MODAL_FIELD_INPUT_CLASS } from "@/lib/authenticatedModalPanel"
 import {
   OVERLAY_DROPDOWN_MENU_CLASS,
@@ -899,9 +900,85 @@ export default function AchievementUploadModal({
   const chooseImageBtnClass = onCreatePage
     ? CREATE_V2_ATTACHMENT_BUTTON_CLASS
     : `${UI_BUTTON_SECONDARY} h-9 px-3 text-sm font-medium`
-  const formGridClass = onCreatePage
-    ? "grid gap-3 sm:grid-cols-2"
-    : "grid gap-2 sm:grid-cols-2 sm:gap-3"
+  const formGridClass = "grid gap-2 sm:grid-cols-2 sm:gap-3"
+  const achievementPageShellClass =
+    "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(240px,320px)] lg:items-start"
+  const achievementFieldStackClass = "flex flex-col gap-3 min-w-0"
+
+  const achievementImageControls = (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const selected = e.target.files?.[0] ?? null
+          if (!selected) return
+          imageCrop.handleFileSelected(selected)
+        }}
+        className="hidden"
+      />
+      <button
+        type="button"
+        onClick={() => fileInputRef.current?.click()}
+        className={
+          onCreatePage
+            ? TRADE_FULL_INPUT_MEDIA_UPLOAD_CLASS
+            : chooseImageBtnClass
+        }
+      >
+        {file ? "Change image" : "Choose image"}
+      </button>
+      {!onCreatePage ? (
+        <input
+          type="text"
+          readOnly
+          value={file?.name || ""}
+          placeholder="No image selected"
+          className={`mt-2 ${AUTH_MODAL_FIELD_INPUT_CLASS} h-9 text-xs`}
+        />
+      ) : null}
+      {previewUrl ? (
+        <TradeScreenshotImage
+          src={previewUrl}
+          preset={CONTENT_IMAGE_DISPLAY_PRESET}
+          alt="Selected preview"
+          className="mt-2 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)]"
+          logContext="achievement-upload-preview"
+        />
+      ) : form.image_url && !removeImage ? (
+        <div className="mt-2 space-y-2">
+          <TradeScreenshotImage
+            src={form.image_url}
+            preset={CONTENT_IMAGE_DISPLAY_PRESET}
+            alt="Current achievement image"
+            className="rounded-md border border-[color:var(--tt-border)]"
+            logContext="achievement-upload-existing"
+          />
+          <button
+            type="button"
+            onClick={() => setRemoveImage(true)}
+            className="rounded border border-red-400/40 px-2 py-0.5 text-[11px] text-red-300 hover:bg-red-500/10"
+          >
+            Delete image
+          </button>
+        </div>
+      ) : removeImage ? (
+        <p className="mt-2 text-xs text-amber-300">
+          Image will be removed when you save.
+        </p>
+      ) : null}
+    </>
+  )
+
+  const achievementImageUpload = (
+    <div className="min-w-0">
+      <span className={formLabelClass}>Achievement image</span>
+      <div className={`${formImageShellClass} mt-1.5`}>
+        {achievementImageControls}
+      </div>
+    </div>
+  )
 
   const formBody = (
     <>
@@ -911,7 +988,9 @@ export default function AchievementUploadModal({
           </div>
         ) : null}
 
-        <div className={formGridClass}>
+        {onCreatePage ? (
+          <div className={achievementPageShellClass}>
+            <div className={achievementFieldStackClass}>
           <label className={formLabelClass}>
             Achievement Type
             <CustomSelect
@@ -927,6 +1006,114 @@ export default function AchievementUploadModal({
                   ? `fixed z-[10070] max-h-60 overflow-y-auto rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] shadow-lg ${CREATE_V2_PORTAL_MENU_CLASS}`
                   : OVERLAY_DROPDOWN_MENU_CLASS
               }
+              options={ACHIEVEMENT_TYPE_OPTIONS.map((option) => ({
+                label: option.label,
+                value: option.value,
+              }))}
+            />
+          </label>
+          <label className={formLabelClass}>
+            Title
+            <input
+              type="text"
+              value={form.title}
+              onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
+              placeholder="e.g. First payout from Apex"
+              className={formFieldClass}
+            />
+          </label>
+          <label className={formLabelClass}>
+            Trading Account
+            <TradeAccountPicker
+              className="mt-1.5"
+              triggerId="achievement-account-trigger"
+              accounts={accounts}
+              isPro={isPro}
+              selectedAccount={selectedAccount}
+              onSelect={syncSelectedAccountToForm}
+              onOpenCreate={() => setShowCreateAccountModal(true)}
+              showExternalCreateButton={false}
+            />
+          </label>
+          {isPayoutAchievementType(form.achievement_type) ? (
+            <label className={formLabelClass}>
+              Payout Amount (USD)
+              <input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={form.payout_amount}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    payout_amount: e.target.value
+                      .replace(/[^\d.]/g, "")
+                      .replace(/(\..*)\./g, "$1"),
+                  }))
+                }
+                placeholder="3500"
+                className={formFieldClass}
+              />
+            </label>
+          ) : null}
+          <label className={formLabelClass}>
+            Achieved Date
+            <NativeDateInput
+              className={
+                onCreatePage
+                  ? "mt-1.5 h-[var(--tt-control-height)] rounded-[var(--tt-radius-md)] border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)]"
+                  : `mt-1.5 ${OVERLAY_DATE_FIELD_CLASS}`
+              }
+              value={form.achieved_at}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, achieved_at: e.target.value }))
+              }
+            />
+          </label>
+
+          <label className={formLabelClass}>
+            Description
+            <textarea
+              rows={4}
+              value={form.description}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, description: e.target.value }))
+              }
+              placeholder="What happened and why it matters..."
+              className={formTextareaClass}
+            />
+          </label>
+
+          <div className={CREATE_V2_VISIBILITY_ROW_CLASS}>
+            <p className="text-sm text-[color:var(--tt-text)]">Visibility</p>
+            <label className="inline-flex items-center gap-2 text-sm text-[color:var(--tt-text)]">
+              <input
+                type="checkbox"
+                checked={form.is_public}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, is_public: e.target.checked }))
+                }
+                className="h-4 w-4 rounded border-[color:var(--tt-border-strong)] accent-[color:var(--tt-accent)]"
+              />
+              Public
+            </label>
+          </div>
+            </div>
+            {achievementImageUpload}
+          </div>
+        ) : (
+        <div className={formGridClass}>
+          <label className={formLabelClass}>
+            Achievement Type
+            <CustomSelect
+              value={form.achievement_type}
+              disabled={lockAchievementType}
+              onChange={(val) =>
+                setForm((prev) => ({ ...prev, achievement_type: val }))
+              }
+              className="mt-1.5"
+              triggerClassName={formSelectTriggerClass}
+              menuClassName={OVERLAY_DROPDOWN_MENU_CLASS}
               options={ACHIEVEMENT_TYPE_OPTIONS.map((option) => ({
                 label: option.label,
                 value: option.value,
@@ -980,11 +1167,7 @@ export default function AchievementUploadModal({
           <label className={formLabelClass}>
             Achieved Date
             <NativeDateInput
-              className={
-                onCreatePage
-                  ? "mt-1.5 h-[var(--tt-control-height)] rounded-[var(--tt-radius-md)] border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)]"
-                  : `mt-1.5 ${OVERLAY_DATE_FIELD_CLASS}`
-              }
+              className={`mt-1.5 ${OVERLAY_DATE_FIELD_CLASS}`}
               value={form.achieved_at}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, achieved_at: e.target.value }))
@@ -993,73 +1176,8 @@ export default function AchievementUploadModal({
           </label>
           <label className={formLabelClass}>
             Upload Image
-            <div className={formImageShellClass}>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const selected = e.target.files?.[0] ?? null
-                  if (!selected) return
-                  imageCrop.handleFileSelected(selected)
-                }}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className={chooseImageBtnClass}
-              >
-                {file ? "Change image" : "Choose image"}
-              </button>
-              <input
-                type="text"
-                readOnly
-                value={file?.name || ""}
-                placeholder="No image selected"
-                className={
-                  onCreatePage
-                    ? `${CREATE_V2_FIELD_CONTROL_CLASS} mt-2 h-9 text-xs`
-                    : `mt-2 ${AUTH_MODAL_FIELD_INPUT_CLASS} h-9 text-xs`
-                }
-              />
-              {previewUrl ? (
-                <TradeScreenshotImage
-                  src={previewUrl}
-                  preset={CONTENT_IMAGE_DISPLAY_PRESET}
-                  alt="Selected preview"
-                  className={
-                    onCreatePage
-                      ? "mt-2 rounded-[var(--tt-radius-md)] border border-[color:var(--tt-border)]"
-                      : "mt-2 rounded-md border border-[color:var(--tt-border)]"
-                  }
-                  logContext="achievement-upload-preview"
-                />
-              ) : form.image_url && !removeImage ? (
-                <div className="mt-2 space-y-2">
-                  <TradeScreenshotImage
-                    src={form.image_url}
-                    preset={CONTENT_IMAGE_DISPLAY_PRESET}
-                    alt="Current achievement image"
-                    className="rounded-md border border-[color:var(--tt-border)]"
-                    logContext="achievement-upload-existing"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setRemoveImage(true)}
-                    className="rounded border border-red-400/40 px-2 py-0.5 text-[11px] text-red-300 hover:bg-red-500/10"
-                  >
-                    Delete image
-                  </button>
-                </div>
-              ) : removeImage ? (
-                <p className="mt-2 text-xs text-amber-300">
-                  Image will be removed when you save.
-                </p>
-              ) : null}
-            </div>
+            <div className={formImageShellClass}>{achievementImageControls}</div>
           </label>
-
           <label className={`${formLabelClass} sm:col-span-2`}>
             Description
             <textarea
@@ -1072,11 +1190,8 @@ export default function AchievementUploadModal({
               className={formTextareaClass}
             />
           </label>
-
           <div className={formVisibilityClass}>
-            <p className={`text-sm ${onCreatePage ? "text-[color:var(--tt-text)]" : "text-slate-200"}`}>
-              Visibility
-            </p>
+            <p className="text-sm text-slate-200">Visibility</p>
             <label className="inline-flex items-center gap-2 text-sm text-gray-100">
               <input
                 type="checkbox"
@@ -1090,6 +1205,7 @@ export default function AchievementUploadModal({
             </label>
           </div>
         </div>
+        )}
     </>
   )
 

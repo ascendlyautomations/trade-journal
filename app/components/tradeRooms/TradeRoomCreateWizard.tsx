@@ -224,20 +224,24 @@ export default function TradeRoomCreateWizard({
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
-              <section className="tt-create-v2-form-section mb-3">
-                <h3 className={`${SECTION_TITLE} mb-2`}>Basic info</h3>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+              <section className="tt-create-v2-form-section">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-3">
                   <div className="flex shrink-0 flex-col items-center gap-1 sm:w-[4.5rem]">
+                    <h3
+                      className={`${SECTION_TITLE} mb-0 w-full self-start text-left`}
+                    >
+                      Basic info
+                    </h3>
                     {imagePreview ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={imagePreview}
                         alt=""
-                        className="h-[4.5rem] w-[4.5rem] rounded-lg border border-[color:var(--tt-border)] object-cover"
+                        className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-lg border border-[color:var(--tt-border)] object-cover"
                       />
                     ) : (
                       <div
-                        className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-lg border border-dashed border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-xs text-[color:var(--tt-text-muted)]"
+                        className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-lg border border-dashed border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-xs text-[color:var(--tt-text-muted)]"
                         aria-hidden
                       >
                         Photo
@@ -270,8 +274,8 @@ export default function TradeRoomCreateWizard({
                       </button>
                     ) : null}
                   </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="min-w-0">
                       <label className={LABEL}>Room name *</label>
                       <input
                         className={FIELD}
@@ -283,10 +287,10 @@ export default function TradeRoomCreateWizard({
                         maxLength={TRADE_ROOM_VALIDATION.nameMaxLength}
                       />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <label className={LABEL}>Description</label>
                       <textarea
-                        className={`${FIELD_TEXTAREA} min-h-[2.75rem] resize-y py-2`}
+                        className={`${FIELD_TEXTAREA} min-h-[2.75rem] resize-y`}
                         rows={2}
                         value={config.description}
                         onChange={(e) =>
@@ -303,8 +307,10 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-3">
-                <h3 className={`${SECTION_TITLE} mb-2`}>Discovery</h3>
+              <section className="tt-create-v2-form-section">
+                <h3 className={`${SECTION_TITLE} tt-trade-room-create-section-title`}>
+                  Discovery
+                </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="min-w-0">
                     <label className={LABEL}>Category</label>
@@ -341,8 +347,10 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-3">
-                <h3 className={`${SECTION_TITLE} mb-2`}>Access</h3>
+              <section className="tt-create-v2-form-section">
+                <h3 className={`${SECTION_TITLE} tt-trade-room-create-section-title`}>
+                  Access
+                </h3>
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     {TRADE_ROOM_ACCESS_OPTIONS.map((opt) => {
@@ -388,9 +396,9 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-3">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className={SECTION_TITLE}>Sub-rooms</h3>
+              <section className="tt-create-v2-form-section">
+                <div className="tt-trade-room-create-section-header flex items-center justify-between gap-2">
+                  <h3 className={`${SECTION_TITLE} mb-0`}>Sub-rooms</h3>
                   {config.channels.length < TRADE_ROOM_VALIDATION.maxChannels ? (
                     <button
                       type="button"
@@ -466,8 +474,10 @@ export default function TradeRoomCreateWizard({
                 </div>
               </section>
 
-              <section className="tt-create-v2-form-section mb-3">
-                <h3 className={`${SECTION_TITLE} mb-2`}>Room rules</h3>
+              <section className="tt-create-v2-form-section">
+                <h3 className={`${SECTION_TITLE} tt-trade-room-create-section-title`}>
+                  Room rules
+                </h3>
                 <textarea
                   className={`${FIELD_TEXTAREA} min-h-[3.5rem] resize-y`}
                   value={config.rules}

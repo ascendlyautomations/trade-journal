@@ -161,7 +161,7 @@ export default function ExploreTopPerformersSection({
       aria-labelledby="explore-weekly-top-heading"
       id="explore-panel-discover-top"
     >
-      <div className="tt-explore-v2-section-head mb-3 flex flex-wrap items-start justify-between gap-3">
+      <div className="tt-explore-v2-section-head flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="explore-weekly-top-heading" className={EXPLORE_V2_SECTION_TITLE_CLASS}>
             {periodTitle}

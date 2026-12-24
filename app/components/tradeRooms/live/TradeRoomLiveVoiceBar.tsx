@@ -1,19 +1,18 @@
 "use client"
 
-import { ConnectionState } from "livekit-client"
 import { useRouter } from "next/navigation"
 import {
   ChevronDown,
   ChevronUp,
   Headphones,
-  Users,
 } from "lucide-react"
 import { useMemo, useState } from "react"
+import { TRADE_ROOM_GENERAL_VOICE_LABEL } from "@/lib/livekit/tradeRoomSharedLiveVoice.ts"
 import TradeRoomGeneralVoiceParticipantList from "./TradeRoomGeneralVoiceParticipantList.tsx"
 import TradeRoomGeneralVoiceConnectedControls from "./TradeRoomGeneralVoiceConnectedControls.tsx"
 import TradeRoomGeneralVoiceParticipantAvatar from "./TradeRoomGeneralVoiceParticipantAvatar.tsx"
-import { tradeRoomGeneralVoiceConnectionLabel } from "@/lib/livekit/client/tradeRoomGeneralVoiceConnectionLabel.ts"
 import { useTradeRoomLiveVoice } from "./useTradeRoomLiveVoice.ts"
+import { cn } from "@/app/components/ui/cn"
 
 type TradeRoomLiveVoiceBarProps = {
   placement?: "fixed" | "embedded" | "shell"
@@ -38,19 +37,20 @@ export default function TradeRoomLiveVoiceBar({
 
   if (!voice.session) return null
 
-  const status = tradeRoomGeneralVoiceConnectionLabel({
-    connectionState: voice.connectionState,
-    canPublish: voice.session.canPublish,
-    isBusy: voice.isBusy,
-    micPublishRestricted: voice.micPublishRestricted,
-    isMicrophoneEnabled: voice.isMicrophoneEnabled,
-  })
-
   const participantCount = voice.participants.length
   const inFlow = placement === "embedded" || placement === "shell"
   const panelPositionClasses = inFlow
     ? "relative z-auto w-full pointer-events-auto"
-    : "fixed right-[max(0.5rem,env(safe-area-inset-right))] z-[9990] pointer-events-auto max-lg:bottom-[calc(var(--app-tab-bar-offset,0px)+0.5rem)] lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))]"
+    : cn(
+        "fixed right-[max(0.5rem,env(safe-area-inset-right))] z-[9990] pointer-events-auto",
+        "max-lg:w-[min(calc(100vw-1rem),280px)]",
+        "lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
+        "max-lg:bottom-[calc(var(--app-tab-bar-offset,0px)+max(0.5rem,env(safe-area-inset-bottom)))]"
+      )
+
+  const panelWidthClasses = inFlow
+    ? "w-full max-w-full"
+    : "w-[min(280px,calc(100vw-1rem))] min-w-[min(240px,calc(100vw-1rem))]"
 
   const openVoiceRoom = () => {
     const roomId = voice.session?.roomId
@@ -60,18 +60,15 @@ export default function TradeRoomLiveVoiceBar({
 
   if (minimized && !inFlow) {
     return (
-      <div
-        className={panelPositionClasses}
-        style={inFlow ? { maxWidth: "100%" } : undefined}
-      >
+      <div className={panelPositionClasses}>
         <button
           type="button"
           onClick={() => setMinimized(false)}
-          className="tt-general-voice-bar-minimized flex items-center gap-2.5 rounded-full py-2 pl-3 pr-2.5 text-left shadow-lg"
+          className="tt-general-voice-bar-minimized flex max-w-[min(280px,calc(100vw-1rem))] items-center gap-2 rounded-full py-2 pl-3 pr-2.5 text-left shadow-lg"
           aria-label="Expand General Voice panel"
         >
           <Headphones className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="max-w-[10rem] truncate text-sm font-medium">
+          <span className="max-w-[7rem] truncate text-sm font-medium">
             {voice.session.roomLabel}
           </span>
           <span className="flex -space-x-2">
@@ -84,10 +81,10 @@ export default function TradeRoomLiveVoiceBar({
               />
             ))}
             {stackPreview.overflow > 0 ? (
-              <VoiceStackOverflow count={stackPreview.overflow} />
+              <VoiceStackOverflow count={stackPreview.overflow} size="sm" />
             ) : null}
           </span>
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums">
+          <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[color:var(--tt-text-secondary)]">
             {participantCount}
           </span>
           <ChevronUp className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
@@ -97,53 +94,33 @@ export default function TradeRoomLiveVoiceBar({
   }
 
   return (
-    <div
-      className={panelPositionClasses}
-      style={{
-        maxWidth: inFlow ? "100%" : "min(calc(100vw - 1rem), 22rem)",
-      }}
-    >
+    <div className={panelPositionClasses}>
       <div
-        className="tt-general-voice-bar flex w-full flex-col rounded-xl border shadow-xl"
+        className={cn(
+          "tt-general-voice-bar flex flex-col rounded-xl border shadow-xl",
+          panelWidthClasses
+        )}
         role="region"
         aria-label="General Voice"
       >
-        {membersOpen ? (
-          <div className="border-b border-[color:var(--tt-border)] px-3 py-2">
-            <TradeRoomGeneralVoiceParticipantList
-              voiceSessionRoomId={voice.session.roomId}
-              participants={voice.participants}
-            />
-          </div>
-        ) : null}
-
-        <div className="flex items-start gap-2.5 border-b border-[color:var(--tt-border)] px-3.5 py-2.5">
-          <Headphones className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--tt-positive)]" aria-hidden />
+        <div className="flex items-start gap-2 border-b border-[color:var(--tt-border)] px-3 py-2.5">
+          <Headphones
+            className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--tt-text-secondary)]"
+            aria-hidden
+          />
           <div className="min-w-0 flex-1">
-            {inFlow ? (
-              <button
-                type="button"
-                onClick={openVoiceRoom}
-                className="truncate text-left text-sm font-semibold text-[color:var(--tt-text)]"
-              >
-                {voice.session.roomLabel}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={openVoiceRoom}
-                className="truncate text-left text-sm font-semibold text-[color:var(--tt-text)] hover:underline"
-              >
-                {voice.session.roomLabel}
-              </button>
-            )}
-            <p className="mt-0.5 truncate text-xs leading-tight text-[color:var(--tt-text-secondary)]">
-              {status}
-            </p>
-            <p className="mt-0.5 text-xs text-[color:var(--tt-text-secondary)]">
-              {participantCount === 1
-                ? "1 in voice"
-                : `${participantCount} in voice`}
+            <button
+              type="button"
+              onClick={openVoiceRoom}
+              className={cn(
+                "block w-full truncate text-left text-sm font-semibold text-[color:var(--tt-text)]",
+                !inFlow && "hover:underline"
+              )}
+            >
+              {voice.session.roomLabel}
+            </button>
+            <p className="mt-0.5 truncate text-[11px] text-[color:var(--tt-text-secondary)]">
+              {TRADE_ROOM_GENERAL_VOICE_LABEL}
             </p>
           </div>
           {inFlow ? null : (
@@ -161,35 +138,49 @@ export default function TradeRoomLiveVoiceBar({
         <button
           type="button"
           onClick={() => setMembersOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-2 border-b border-[color:var(--tt-border)] px-3.5 py-2.5 text-left transition hover:bg-[color:var(--tt-surface-nested)]"
+          className="flex w-full items-center gap-2 border-b border-[color:var(--tt-border)] px-3 py-2 text-left transition hover:bg-[color:var(--tt-surface-nested)]"
           aria-expanded={membersOpen}
-          aria-label={membersOpen ? "Hide who is in voice" : "Show who is in voice"}
+          aria-label={
+            membersOpen ? "Hide participants" : "Show all participants"
+          }
         >
-          <span className="flex min-w-0 items-center gap-2">
-            <Users className="h-4 w-4 shrink-0" aria-hidden />
-            <span className="text-xs font-medium">Who&apos;s here</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="flex -space-x-2">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="flex -space-x-2 shrink-0">
               {stackPreview.shown.map((p) => (
                 <TradeRoomGeneralVoiceParticipantAvatar
                   key={p.identity}
                   participant={p}
-                  sizeClass="h-8 w-8 text-[10px]"
+                  sizeClass="h-7 w-7 text-[9px]"
                   speaking={p.isSpeaking}
                 />
               ))}
               {stackPreview.overflow > 0 ? (
-                <VoiceStackOverflow count={stackPreview.overflow} />
+                <VoiceStackOverflow count={stackPreview.overflow} size="sm" />
               ) : null}
             </span>
-            {membersOpen ? (
-              <ChevronUp className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
-            ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
-            )}
+            <span className="truncate text-xs font-medium text-[color:var(--tt-text-secondary)]">
+              {participantCount === 1
+                ? "1 in voice"
+                : `${participantCount} in voice`}
+            </span>
           </span>
+          {membersOpen ? (
+            <ChevronUp className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
+          ) : (
+            <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
+          )}
         </button>
+
+        {membersOpen ? (
+          <div className="border-b border-[color:var(--tt-border)] px-2 py-1.5">
+            <TradeRoomGeneralVoiceParticipantList
+              voiceSessionRoomId={voice.session.roomId}
+              participants={voice.participants}
+              compact
+              maxListHeightClass="max-h-40"
+            />
+          </div>
+        ) : null}
 
         <div className="px-3 py-2.5">
           <TradeRoomGeneralVoiceConnectedControls voice={voice} layout="bar" />
@@ -199,9 +190,21 @@ export default function TradeRoomLiveVoiceBar({
   )
 }
 
-function VoiceStackOverflow({ count }: { count: number }) {
+function VoiceStackOverflow({
+  count,
+  size = "md",
+}: {
+  count: number
+  size?: "sm" | "md"
+}) {
+  const dim = size === "sm" ? "h-7 w-7 text-[9px]" : "h-8 w-8 text-[10px]"
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] text-[10px] font-bold">
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] font-bold text-[color:var(--tt-text-secondary)]",
+        dim
+      )}
+    >
       +{count}
     </div>
   )

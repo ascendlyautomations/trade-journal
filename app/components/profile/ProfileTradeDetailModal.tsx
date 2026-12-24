@@ -1,6 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { supabase } from "@/lib/supabaseClient"
+import { fetchTradeFeedPostByTradeId } from "@/lib/feedContent"
+import PublishedTradeFeedPostDetail from "@/app/components/social/PublishedTradeFeedPostDetail"
 import DetailModalShell, {
   scrollModalCommentsPane,
 } from "@/app/components/ui/DetailModalShell"
@@ -27,10 +30,11 @@ import {
   detailModalMetaInLeftColumn,
   DETAIL_MODAL_MEDIA_ACTIONS_WRAP_CLASS,
   DETAIL_MODAL_MEDIA_DETAILS_CLASS,
-  DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS,
+  socialDetailEngagementSurface,
 } from "@/app/components/ui/detailModalEngagement"
 import { profileEngagementVaultRef } from "@/lib/vault/refs"
 import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
+import { useIsNativeIos } from "@/lib/useIsNativeIos"
 import type { ReelRow } from "@/lib/reels"
 import type { ProfileCardIdentity, ProfileTradeRow } from "./profileTypes"
 
@@ -44,6 +48,7 @@ type ProfileTradeDetailModalProps = {
   scrollToCommentsOnMount?: boolean
   onClose: () => void
   menuTrailing?: React.ReactNode
+  onSharePost?: (post: Record<string, unknown>) => void
 }
 
 export default function ProfileTradeDetailModal({
@@ -56,11 +61,38 @@ export default function ProfileTradeDetailModal({
   scrollToCommentsOnMount = false,
   onClose,
   menuTrailing,
+  onSharePost,
 }: ProfileTradeDetailModalProps) {
   const commentsScrollRef = useRef<HTMLDivElement>(null)
   const [commentsFocused, setCommentsFocused] = useState(scrollToCommentsOnMount)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+  const [linkedFeedPost, setLinkedFeedPost] = useState<Record<
+    string,
+    unknown
+  > | null>(null)
+  const [feedPostResolved, setFeedPostResolved] = useState(false)
   const isMobile = useMobileWebShellViewport()
+  const isNativeIos = useIsNativeIos()
+  const engagementSurface = socialDetailEngagementSurface(isNativeIos)
+
+  useEffect(() => {
+    let cancelled = false
+    setFeedPostResolved(false)
+    setLinkedFeedPost(null)
+    void (async () => {
+      const item = await fetchTradeFeedPostByTradeId(supabase, String(trade.id))
+      if (cancelled) return
+      setLinkedFeedPost(
+        item && typeof item === "object"
+          ? (item as Record<string, unknown>)
+          : null
+      )
+      setFeedPostResolved(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [trade.id])
 
   const imageSrc = postImageSrc(trade.image_url)
   const hasTradeMedia = Boolean(imageSrc || (attachedReel && onOpenReplay))
@@ -173,7 +205,7 @@ export default function ProfileTradeDetailModal({
 
   const engagementBar = (
     <TradeSocialEngagementBar
-      engagementSurface="profile-v2"
+      engagementSurface={engagementSurface}
       onCommentsFocus={() => {
         setCommentsFocused(true)
         scrollCommentsIntoView()
@@ -236,16 +268,31 @@ export default function ProfileTradeDetailModal({
         />
       }
       engagement={showEngagementInPanel ? engagementBar : undefined}
-      engagementClassName={`${DETAIL_MODAL_PANEL_ENGAGEMENT_CLASS} md:px-4`}
       collapsibleContent={metaOnLeft ? undefined : tradeDetailMeta}
       comments={
         <TradeSocialCommentsSection
-          className="px-3 pb-3 md:px-4 md:pb-4"
+          className="min-h-0 flex-1"
           scrollContainerRef={commentsScrollRef}
         />
       }
     />
   )
+
+  if (feedPostResolved && linkedFeedPost) {
+    return (
+      <PublishedTradeFeedPostDetail
+        post={linkedFeedPost}
+        tradeOverlay={trade}
+        currentUserId={currentUserId}
+        scrollToCommentsOnMount={scrollToCommentsOnMount}
+        onClose={onClose}
+        onSharePost={onSharePost ?? (() => {})}
+        onOpenAttachedReel={
+          attachedReel && onOpenReplay ? () => onOpenReplay() : undefined
+        }
+      />
+    )
+  }
 
   return (
   <>

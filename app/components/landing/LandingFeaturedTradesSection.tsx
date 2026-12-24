@@ -10,16 +10,7 @@ import FeedPostCard, {
 import { queryFeedComments } from "@/app/components/feed/feedPostHelpers"
 import type { FeedItem } from "@/app/components/feed/feedPostHelpers"
 import type { FeaturedTradesWeekResponse } from "@/lib/featuredTradesWeek"
-import {
-  LANDING_CARD_FULL,
-  LANDING_HEADLINE_SM,
-  LANDING_LEAD,
-  LANDING_LEAD_GAP,
-  LANDING_SECTION_BORDER,
-  LANDING_SECTION_CONTENT_GAP,
-  LANDING_SECTION_SHELL,
-  LANDING_SECTION_SPACING,
-} from "@/lib/landingPageUi"
+import MarketingFeedPreviewScope from "@/app/components/landing/v2/MarketingFeedPreviewScope"
 import { TRADE_IMAGE_MEDIA_FRAME_CLASS } from "@/lib/tradeImageAspect"
 import { supabase } from "@/lib/supabaseClient"
 import LandingExploreLink from "@/app/components/landing/v2/LandingExploreLink"
@@ -50,26 +41,22 @@ function featuredSlotMeta(featured: FeaturedTradesWeekResponse): Omit<FeaturedSl
       label: "Best overall performance",
       description: `Top public trade by P&L${periodHint}, logged on TradeTraxs and shared to the Feed.`,
       badge: "Top P&L",
-      badgeClassName:
-        "border-amber-400/35 bg-amber-500/20 text-amber-100",
+      badgeClassName: "tt-mkt-badge tt-mkt-badge--warm",
     },
     {
       key: "highestRr",
       label: "Highest risk:reward",
       description: `Best R:R on a distinct public trade${periodHint}, separate from the top P&L pick.`,
       badge: "Top R:R",
-      badgeClassName:
-        "border-emerald-400/35 bg-emerald-500/20 text-emerald-100",
+      badgeClassName: "tt-mkt-badge tt-mkt-badge--accent",
     },
   ]
 }
 
 function FeaturedTradePlaceholder() {
   return (
-    <div
-      className={`${LANDING_CARD_FULL} flex min-h-[280px] flex-col items-center justify-center px-6 py-10 text-center md:min-h-[320px]`}
-    >
-      <p className="text-base font-medium text-gray-300">
+    <div className="tt-mkt-card tt-featured-trade-placeholder">
+      <p className="text-base font-medium text-gray-200">
         No featured trades yet.
       </p>
       <p className="mt-2 max-w-sm text-sm leading-relaxed text-gray-400">
@@ -240,11 +227,11 @@ export default function LandingFeaturedTradesSection({
       <section
         id="featured-trades"
         className={`tt-landing-featured-trades relative z-10 ${
-          inCommunity ? "tt-community-subsection" : LANDING_SECTION_SPACING
+          inCommunity ? "tt-community-subsection" : "tt-section"
         }`}
         aria-labelledby="featured-trades-heading"
       >
-        <div className={LANDING_SECTION_SHELL}>
+        <div className={inCommunity ? "mx-auto w-full max-w-7xl px-4 md:px-6" : "tt-section-inner"}>
           <div
             className={`mx-auto max-w-3xl text-center ${
               inCommunity ? "tt-community-subsection-head" : ""
@@ -258,13 +245,13 @@ export default function LandingFeaturedTradesSection({
                 <LandingExploreLink destination="feed" />
               </div>
             ) : (
-              <h2 id="featured-trades-heading" className={LANDING_HEADLINE_SM}>
+              <h2 id="featured-trades-heading" className="tt-section-title">
                 {featured.sectionTitle}
               </h2>
             )}
             <p
-              className={`${LANDING_LEAD} mx-auto ${
-                inCommunity ? "mt-2 md:mt-3" : LANDING_LEAD_GAP
+              className={`tt-section-lede tt-section-lede--center mx-auto ${
+                inCommunity ? "mt-2 md:mt-3" : ""
               }`}
             >
               {featured.sectionLead}
@@ -272,8 +259,8 @@ export default function LandingFeaturedTradesSection({
           </div>
 
           <div
-            className={`tt-featured-trades-grid grid gap-6 md:grid-cols-2 md:gap-8 ${
-              inCommunity ? "mt-6 md:mt-8" : LANDING_SECTION_CONTENT_GAP
+            className={`tt-featured-trades-grid ${
+              inCommunity ? "mt-6 md:mt-8" : "tt-featured-trades-grid--spaced"
             }`}
           >
             {hasAnyFeatured || !loaded ? (
@@ -286,28 +273,27 @@ export default function LandingFeaturedTradesSection({
                   badgeClassName={slot.badgeClassName}
                 >
                   {slot.post ? (
-                    <FeedPostCard
-                      post={slot.post}
-                      user={user}
-                      likeMeta={EMPTY_LIKE_META}
-                      comments={EMPTY_COMMENTS}
-                      commentSubmitting={false}
-                      onSelectPost={handleSelectPost}
-                      onOpenComments={handleSelectPost}
-                      onToggleLike={() => {}}
-                      onSubmitComment={async () => false}
-                      onSharePost={() => {}}
-                      screenshotFixedFrameClassName={
-                        TRADE_IMAGE_MEDIA_FRAME_CLASS
-                      }
-                    />
+                    <MarketingFeedPreviewScope>
+                      <FeedPostCard
+                        post={slot.post}
+                        user={user}
+                        likeMeta={EMPTY_LIKE_META}
+                        comments={EMPTY_COMMENTS}
+                        commentSubmitting={false}
+                        onSelectPost={handleSelectPost}
+                        onOpenComments={handleSelectPost}
+                        onToggleLike={() => {}}
+                        onSubmitComment={async () => false}
+                        onSharePost={() => {}}
+                        screenshotFixedFrameClassName={
+                          TRADE_IMAGE_MEDIA_FRAME_CLASS
+                        }
+                      />
+                    </MarketingFeedPreviewScope>
                   ) : loaded ? (
                     <FeaturedTradePlaceholder />
                   ) : (
-                    <div
-                      className={`${LANDING_CARD_FULL} overflow-hidden`}
-                      aria-hidden
-                    >
+                    <div className="tt-mkt-card overflow-hidden" aria-hidden>
                       <div className={TRADE_IMAGE_MEDIA_FRAME_CLASS} />
                       <div className="space-y-3 p-4">
                         <div className="h-4 w-1/3 rounded bg-white/10" />

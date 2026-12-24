@@ -17,8 +17,7 @@ const FOOTER_LINK_CLASS =
 const FOOTER_HEADING_CLASS =
   "text-[10px] font-medium uppercase tracking-[0.14em] text-gray-400"
 
-const FOOTER_SOCIAL_ICON_BUTTON =
-  "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-gray-400 transition duration-200 hover:scale-105 hover:border-emerald-400/30 hover:bg-white/[0.06] hover:text-emerald-300 motion-reduce:transition-none motion-reduce:hover:scale-100"
+const FOOTER_SOCIAL_ICON_BUTTON = "tt-footer-social-btn"
 
 function InstagramIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -130,14 +129,14 @@ function FooterSocialLinks({ className = "" }: { className?: string }) {
 
 export default function MarketingFooter() {
   return (
-    <footer className="border-t border-white/10 py-6 md:py-8">
+    <footer className="tt-marketing-footer-shell border-t border-white/10 py-6 md:py-8">
       <div className="mx-auto max-w-5xl px-4 md:max-w-6xl md:px-6 lg:max-w-7xl">
         {/* Mobile — unchanged from prior optimization */}
         <div className="md:hidden">
           <div className="text-center">
             <Link
               href="/"
-              className="mb-2 inline-block bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-lg font-bold text-transparent"
+              className="tt-footer-brand mb-2 inline-block"
             >
               TradeTraxs
             </Link>
@@ -224,7 +223,7 @@ export default function MarketingFooter() {
           <div className="text-left">
             <Link
               href="/"
-              className="inline-block bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-lg font-bold text-transparent"
+              className="tt-footer-brand inline-block"
             >
               TradeTraxs
             </Link>

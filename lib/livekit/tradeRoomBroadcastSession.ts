@@ -8,6 +8,7 @@ import {
 } from "./tradeRoomBroadcastVoiceMode.ts"
 import { isBroadcasterConnectedInBroadcastRoom } from "./liveKitRoomService.ts"
 import { deleteLiveKitIngress } from "./liveKitIngressService.ts"
+import { releaseObsIngressCreationLease } from "./tradeRoomBroadcastObsIngressLease.ts"
 import {
   computeBroadcastExpiresAt,
   isBroadcastPastExpiresAt,
@@ -310,6 +311,13 @@ export async function claimTradeRoomBroadcastSession(
       existing.videoSource === "obs" &&
       existing.visibility === "preparing"
     ) {
+      if (existing.livekitIngressId?.trim()) {
+        await releaseStaleObsPreparingIngress(admin, {
+          roomId,
+          sessionId: existing.id,
+          broadcasterUserId,
+        })
+      }
       type BroadcastPatch = Database["public"]["Tables"]["room_live_broadcasts"]["Update"]
       const patch: BroadcastPatch = {}
       if (existing.voiceMode !== options.voiceMode) {
@@ -574,6 +582,81 @@ export async function attachObsRtmpIngressToActiveSession(
 }
 
 /**
+ * Drops orphaned OBS ingress on a `preparing` session so a fresh credentials call can succeed.
+ * Used when the host restarts Go Live setup without revoking keys in the UI.
+ */
+/** Host-only OBS setup — safe to drop ingress + lease and mint fresh RTMP credentials. */
+export function isObsPrivatePreparationSession(
+  session: Pick<
+    ActiveTradeRoomBroadcast,
+    "visibility" | "videoSource" | "goLiveNotifiedAt"
+  >
+): boolean {
+  if (session.visibility === "preparing") return true
+  if (session.videoSource !== "obs") return false
+  return !session.goLiveNotifiedAt?.trim()
+}
+
+export async function releaseStaleObsPreparingIngress(
+  admin: SupabaseClient<Database>,
+  options: {
+    roomId: string
+    sessionId: string
+    broadcasterUserId: string
+  }
+): Promise<void> {
+  const active = await getActiveTradeRoomBroadcast(admin, options.roomId, {
+    skipRecoverStale: true,
+    activeScope: "any",
+  })
+  if (
+    !active ||
+    active.id !== options.sessionId ||
+    active.broadcasterUserId !== options.broadcasterUserId ||
+    !isObsPrivatePreparationSession(active)
+  ) {
+    return
+  }
+
+  const ingressId = active.livekitIngressId?.trim() || ""
+  if (ingressId) {
+    const del = await deleteLiveKitIngress(ingressId)
+    const { logObsIngressLifecycle } = await import(
+      "./tradeRoomBroadcastIngressTelemetry.ts"
+    )
+    if (del.ok) {
+      logObsIngressLifecycle("delete_ingress", {
+        roomId: options.roomId,
+        sessionId: options.sessionId,
+        ingressId,
+        extra: { context: "release_stale_preparing" },
+      })
+    } else {
+      logObsIngressLifecycle("delete_ingress_failed", {
+        roomId: options.roomId,
+        sessionId: options.sessionId,
+        ingressId,
+        error: del.error,
+        extra: { context: "release_stale_preparing" },
+      })
+    }
+  }
+
+  await releaseObsIngressCreationLease(admin, {
+    roomId: options.roomId,
+    sessionId: options.sessionId,
+    broadcasterUserId: options.broadcasterUserId,
+    leaseToken: null,
+  })
+
+  await clearObsIngressMetadata(admin, {
+    roomId: options.roomId,
+    sessionId: options.sessionId,
+    broadcasterUserId: options.broadcasterUserId,
+  })
+}
+
+/**
  * End an OBS `preparing` session (explicit cancel). Does not stop a public live stream.
  */
 export async function cancelObsBroadcastPreparation(
@@ -616,6 +699,8 @@ export async function cancelObsBroadcastPreparation(
     }
   }
 
+  await releaseStaleObsPreparingIngress(admin, options)
+
   const ended = await endTradeRoomBroadcastSession(admin, {
     roomId: options.roomId,
     sessionId: options.sessionId,
@@ -648,9 +733,24 @@ export async function clearObsIngressMetadata(
     broadcasterUserId: string
   }
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const { data: existing } = await broadcastsTable(admin)
+    .select("video_source, visibility")
+    .eq("id", options.sessionId)
+    .eq("room_id", options.roomId)
+    .eq("broadcaster_user_id", options.broadcasterUserId)
+    .is("ended_at", null)
+    .maybeSingle()
+
+  const keepObsSource =
+    existing != null &&
+    (normalizeTradeRoomBroadcastVideoSource(existing.video_source as string) ===
+      "obs" ||
+      (existing.visibility as string | null)?.trim().toLowerCase() ===
+        "preparing")
+
   const { data, error } = await broadcastsTable(admin)
     .update({
-      broadcast_source: "browser",
+      broadcast_source: keepObsSource ? "obs" : "browser",
       primary_media_publisher_identity: null,
       livekit_ingress_id: null,
       ingress_status_snapshot: null,

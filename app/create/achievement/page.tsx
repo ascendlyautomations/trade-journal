@@ -24,9 +24,6 @@ export default function CreateAchievementPage() {
 
   return (
     <CreatePageLayout
-      title="Create Achievement"
-      subtitle="Capture payouts, passed evals, and trading milestones."
-      backHref="/achievements"
       primaryLabel="Save Achievement"
       primaryBusy={primaryBusy}
       onPrimary={invokePrimary}

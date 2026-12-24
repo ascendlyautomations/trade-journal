@@ -17,6 +17,7 @@ import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
 import { supabase } from "@/lib/supabaseClient"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
 import CustomSelect from "@/app/components/CustomSelect"
+import { ConfirmModal, usePromptConfirm, useToast } from "@/app/components/ui"
 import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 const PAGE_SIZE = 20
@@ -74,6 +75,8 @@ function bulkUserLabel(row: Pick<AdminUserListRow, "id" | "username">) {
 }
 
 export default function AdminUsersPage() {
+  const toast = useToast()
+  const { ask, confirmModalProps } = usePromptConfirm()
   const router = useRouter()
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
@@ -398,22 +401,25 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function handleDeleteUser() {
+  function handleDeleteUser() {
     if (!selected || deleteConfirm !== "DELETE") return
-    if (!window.confirm(`Permanently delete @${selected.username || selected.id}? This cannot be undone.`)) {
-      return
-    }
-
+    const target = selected
+    ask({
+      title: `Delete @${target.username || target.id}?`,
+      description: "This is permanent and cannot be undone.",
+      confirmLabel: "Delete user",
+      destructive: true,
+      onConfirm: async () => {
     setDeleteBusy(true)
     setDeleteError(null)
     try {
-      const result = await postAdminUserDelete(selected.id)
+      const result = await postAdminUserDelete(target.id)
       if (!result.ok) {
         console.error("[admin-users] delete failed", result.error)
         setDeleteError({
           message: toUserFacingErrorMessage(result.error),
         })
-        return
+        throw new Error(result.error.message)
       }
       setSelected(null)
       setDeleteView(false)
@@ -424,9 +430,12 @@ export default function AdminUsersPage() {
       setDeleteError({
         message: toUserFacingErrorMessage(err, "Delete failed"),
       })
+      throw err
     } finally {
       setDeleteBusy(false)
     }
+      },
+    })
   }
 
   const deleteBlockedReason =
@@ -437,23 +446,39 @@ export default function AdminUsersPage() {
   async function handleBan() {
     if (!selected || !adminUserId) return
     if (!banReason.trim()) {
-      alert("Please enter a ban reason.")
+      toast.error({
+        title: "Ban reason required",
+        message: "Please enter a ban reason.",
+      })
       return
     }
-    if (!window.confirm(`Ban user @${selected.username || selected.id}?`)) return
-    setModerationBusy(true)
-    const { error } = await banUser(supabase, {
-      adminUserId,
-      targetUserId: selected.id,
-      reason: banReason,
+    const target = selected
+    ask({
+      title: `Ban @${target.username || target.id}?`,
+      description: "They will lose access per the platform ban system.",
+      confirmLabel: "Ban user",
+      destructive: true,
+      onConfirm: async () => {
+        setModerationBusy(true)
+        const { error } = await banUser(supabase, {
+          adminUserId,
+          targetUserId: target.id,
+          reason: banReason,
+        })
+        setModerationBusy(false)
+        if (error) {
+          toast.error({ message: toUserFacingErrorMessage(error) })
+          throw error
+        }
+        setSelected({
+          ...target,
+          is_banned: true,
+          banned_reason: banReason.trim(),
+          banned_at: new Date().toISOString(),
+        })
+        await loadDirectory()
+      },
     })
-    setModerationBusy(false)
-    if (error) {
-      alert(toUserFacingErrorMessage(error))
-      return
-    }
-    setSelected({ ...selected, is_banned: true, banned_reason: banReason.trim(), banned_at: new Date().toISOString() })
-    await loadDirectory()
   }
 
   async function handleCommunityVisibility(hidden: boolean) {
@@ -466,31 +491,41 @@ export default function AdminUsersPage() {
     })
     setModerationBusy(false)
     if (error) {
-      alert(toUserFacingErrorMessage(error))
+      toast.error({ message: toUserFacingErrorMessage(error) })
       return
     }
     setSelected({ ...selected, is_hidden_from_community: hidden })
     await loadDirectory()
   }
 
-  async function handleUnban() {
+  function handleUnban() {
     if (!selected || !adminUserId) return
-    if (!window.confirm(`Unban user @${selected.username || selected.id}?`)) return
-    setModerationBusy(true)
-    const { error } = await unbanUser(supabase, { adminUserId, targetUserId: selected.id })
-    setModerationBusy(false)
-    if (error) {
-      alert(toUserFacingErrorMessage(error))
-      return
-    }
-    setBanReason("")
-    setSelected({
-      ...selected,
-      is_banned: false,
-      banned_reason: null,
-      banned_at: null,
+    const target = selected
+    ask({
+      title: `Unban @${target.username || target.id}?`,
+      description: "They will be able to use the platform again.",
+      confirmLabel: "Unban",
+      onConfirm: async () => {
+        setModerationBusy(true)
+        const { error } = await unbanUser(supabase, {
+          adminUserId,
+          targetUserId: target.id,
+        })
+        setModerationBusy(false)
+        if (error) {
+          toast.error({ message: toUserFacingErrorMessage(error) })
+          throw error
+        }
+        setBanReason("")
+        setSelected({
+          ...target,
+          is_banned: false,
+          banned_reason: null,
+          banned_at: null,
+        })
+        await loadDirectory()
+      },
     })
-    await loadDirectory()
   }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -1230,6 +1265,7 @@ export default function AdminUsersPage() {
           </div>
         </div>
       ) : null}
+      <ConfirmModal {...confirmModalProps} loading={moderationBusy || deleteBusy} />
     </>
   )
 }

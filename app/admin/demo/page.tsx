@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { DemoEditor, type DemoLookups } from "@/app/admin/demo/editor"
 import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
 import { cleanupUnusedDemoMedia, demoAdminApi, releaseDemoMedia } from "@/lib/demo/demoAdminClient"
@@ -32,6 +32,7 @@ import {
   profileOptionLabel,
   tradeOptionLabel,
 } from "@/lib/demo/demoMedia"
+import { ConfirmModal, usePromptConfirm } from "@/app/components/ui"
 
 const SECTIONS = [
   ["overview", "Overview"],
@@ -77,6 +78,8 @@ export default function AdminDemoPage() {
   const [tradeSymbol, setTradeSymbol] = useState("")
   const [tradeResult, setTradeResult] = useState<"all" | "profit" | "loss">("all")
   const [tradeSort, setTradeSort] = useState<"date" | "pnl" | "symbol">("date")
+  const { ask, confirmModalProps } = usePromptConfirm()
+  const leaveDraftActionRef = useRef<(() => void) | null>(null)
 
   const load = useCallback(async () => {
     const next = await demoAdminApi.state()
@@ -111,14 +114,32 @@ export default function AdminDemoPage() {
     return () => window.removeEventListener("beforeunload", warn)
   }, [editorDirty])
 
+  function confirmLeaveDraft(action: () => void) {
+    if (!editorDirty) {
+      action()
+      return
+    }
+    leaveDraftActionRef.current = action
+    ask({
+      title: "Leave without saving?",
+      description: "This Demo edit has unsaved changes.",
+      confirmLabel: "Leave",
+      destructive: true,
+      onConfirm: () => {
+        leaveDraftActionRef.current?.()
+        leaveDraftActionRef.current = null
+      },
+    })
+  }
+
   function openEditor(next: Omit<EditorState, "baseline">) {
-    if (editorDirty && !window.confirm("This Demo edit has unsaved changes. Leave without saving?")) return
-    setEditor({ ...next, baseline: JSON.stringify(next.record) })
+    confirmLeaveDraft(() =>
+      setEditor({ ...next, baseline: JSON.stringify(next.record) })
+    )
   }
 
   function closeEditor() {
-    if (editorDirty && !window.confirm("This Demo edit has unsaved changes. Leave without saving?")) return
-    setEditor(null)
+    confirmLeaveDraft(() => setEditor(null))
   }
 
   function accept(next: DemoAdminState) {
@@ -320,9 +341,10 @@ export default function AdminDemoPage() {
               key={id}
               className={`shrink-0 rounded-full px-3 py-1 text-sm ${section === id ? "bg-white text-slate-900" : "bg-white/10"}`}
               onClick={() => {
-                if (editorDirty && !window.confirm("This Demo edit has unsaved changes. Leave without saving?")) return
-                setSection(id)
-                setEditor(null)
+                confirmLeaveDraft(() => {
+                  setSection(id)
+                  setEditor(null)
+                })
               }}
             >
               {label}
@@ -685,6 +707,7 @@ export default function AdminDemoPage() {
           </section>
         ) : null}
       </div>
+      <ConfirmModal {...confirmModalProps} />
     </div>
   )
 }

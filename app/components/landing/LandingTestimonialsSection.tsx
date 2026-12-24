@@ -8,16 +8,6 @@ import {
   selectFeaturedHomepageReviews,
   type PublicUserReview,
 } from "@/lib/userReviewDisplay"
-import {
-  LANDING_CARD_FULL,
-  LANDING_HEADLINE_SM,
-  LANDING_LEAD,
-  LANDING_LEAD_GAP,
-  LANDING_SECTION_BORDER,
-  LANDING_SECTION_CONTENT_GAP,
-  LANDING_SECTION_SHELL,
-  LANDING_SECTION_SPACING,
-} from "@/lib/landingPageUi"
 
 function formatReviewDate(iso: string): string {
   try {
@@ -37,12 +27,10 @@ function TestimonialCard({ testimonial }: { testimonial: PublicUserReview }) {
   const avatarSrc = resolvePublicReviewAvatar(testimonial)
 
   return (
-    <article className={`${LANDING_CARD_FULL} flex min-h-[220px] flex-col p-5 md:min-h-[280px] md:p-8`}>
+    <article className="tt-mkt-card tt-testimonial-card">
       <div className="flex items-start justify-between gap-2 md:gap-3">
         <StarRatingDisplay rating={testimonial.rating} className="text-sm md:text-lg" />
-        <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
-          Verified Beta Tester
-        </span>
+        <span className="tt-mkt-badge tt-mkt-badge--warm">Verified Beta Tester</span>
       </div>
 
       {testimonial.title?.trim() ? (
@@ -89,16 +77,16 @@ export default function LandingTestimonialsSection({
   return (
     <section
       id="testimonials"
-      className={`relative z-10 ${LANDING_SECTION_BORDER} ${LANDING_SECTION_SPACING}`}
+      className="tt-section tt-section--testimonials relative z-10"
       aria-labelledby="testimonials-heading"
     >
-      <div className={LANDING_SECTION_SHELL}>
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 id="testimonials-heading" className={LANDING_HEADLINE_SM}>
+      <div className="tt-section-inner">
+        <div className="tt-section-head tt-section-head--center">
+          <h2 id="testimonials-heading" className="tt-section-title">
             Traders who wanted more than a log
           </h2>
-          <p className={`${LANDING_LEAD} mx-auto ${LANDING_LEAD_GAP}`}>
-            Approved reviews from beta testers, what changed when journal, stats, and community
+          <p className="tt-section-lede tt-section-lede--center">
+            Approved reviews from beta testers — what changed when journal, stats, and community
             lived in one place.
           </p>
 
@@ -120,7 +108,7 @@ export default function LandingTestimonialsSection({
           ) : null}
         </div>
 
-        <div className={`${LANDING_SECTION_CONTENT_GAP} grid gap-4 md:grid-cols-3 md:gap-5`}>
+        <div className="tt-testimonials-grid">
           {featuredLive.map((testimonial) => (
             <TestimonialCard key={testimonial.id} testimonial={testimonial} />
           ))}

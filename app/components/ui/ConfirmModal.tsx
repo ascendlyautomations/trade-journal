@@ -2,10 +2,14 @@
 
 import { useEffect, useRef } from "react"
 import Modal from "./Modal"
-import { buttonVariants } from "./Button"
 import { cn } from "./cn"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import NativeIosPlatformDialog from "@/app/components/platform/native/NativeIosPlatformDialog"
+import {
+  FEEDBACK_DESTRUCTIVE_BUTTON_CLASS,
+  FEEDBACK_PRIMARY_BUTTON_CLASS,
+  FEEDBACK_SECONDARY_BUTTON_CLASS,
+} from "./feedbackChrome"
 
 export type ConfirmModalProps = {
   open: boolean
@@ -38,12 +42,15 @@ function ConfirmActions({
   onConfirm: () => void | Promise<void>
 }) {
   return (
-    <div className="flex justify-end gap-3">
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
       <button
         type="button"
         disabled={loading}
         onClick={onCancel}
-        className={buttonVariants({ variant: "secondary", size: "md" })}
+        className={cn(
+          FEEDBACK_SECONDARY_BUTTON_CLASS,
+          "inline-flex min-h-10 items-center justify-center rounded-[var(--tt-radius-md)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
+        )}
       >
         {cancelLabel}
       </button>
@@ -52,9 +59,10 @@ function ConfirmActions({
         disabled={loading}
         onClick={() => void onConfirm()}
         className={cn(
-          buttonVariants({ variant: "primary", size: "md" }),
-          destructive &&
-            "bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:hover:bg-destructive"
+          destructive
+            ? FEEDBACK_DESTRUCTIVE_BUTTON_CLASS
+            : FEEDBACK_PRIMARY_BUTTON_CLASS,
+          "inline-flex min-h-10 items-center justify-center rounded-[var(--tt-radius-md)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
         )}
       >
         {loading ? loadingLabel : confirmLabel}
@@ -63,7 +71,7 @@ function ConfirmActions({
   )
 }
 
-/** Dark-theme confirmation dialog (Cancel + primary/destructive action). */
+/** Confirmation dialog — cancel left, confirm right; destructive uses tt-v2-btn-destructive. */
 export default function ConfirmModal({
   open,
   title,
@@ -109,7 +117,7 @@ export default function ConfirmModal({
         showCloseButton={!loading}
         footer={actions}
       >
-        <p className="text-sm leading-relaxed text-foreground-secondary">
+        <p className="text-sm leading-relaxed text-[color:var(--tt-text-secondary)]">
           {description}
         </p>
       </NativeIosPlatformDialog>
@@ -123,9 +131,10 @@ export default function ConfirmModal({
       closeDisabled={loading}
       title={title}
       size="sm"
+      panelClassName="border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-raised)] text-[color:var(--tt-text)]"
       footer={actions}
     >
-      <p className="text-sm leading-relaxed text-foreground-secondary">
+      <p className="text-sm leading-relaxed text-[color:var(--tt-text-secondary)]">
         {description}
       </p>
     </Modal>

@@ -42,7 +42,7 @@ import { LOADING_COPY } from "@/lib/loadingCopy"
 import { logSupabaseError } from "@/lib/logSupabaseError"
 import { dmSendFeedback, isDmProLimitError } from "@/lib/dmSendFeedback"
 import { useProGate } from "@/lib/useProGate"
-import { FeedbackModal, useFeedbackPopup } from "@/app/components/ui"
+import { FeedbackModal, useAppFeedback } from "@/app/components/ui"
 import ImageCropModal from "@/app/components/ImageCropModal"
 import { useImageCropUpload } from "@/lib/useImageCropUpload"
 import EmptyState from "@/app/components/ui/EmptyState"
@@ -1272,7 +1272,7 @@ function buildTypingIndicatorText(
 
 export default function DMPage() {
   const messagePageSize = 50
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const { user: profileUser, profile: dmGateProfile } = useUserProfile()
   const { fromError, presentLimit } = useProGate(dmGateProfile)
 
@@ -1282,7 +1282,7 @@ export default function DMPage() {
     } else if (fromError(error)) {
       return
     }
-    showPopup(dmSendFeedback(error))
+    showBlockingFeedback(dmSendFeedback(error))
   }
   const nativeIos = useIsNativeIos()
   const params = useParams()
@@ -1422,7 +1422,7 @@ export default function DMPage() {
     onCropped: (file) => {
       void uploadGroupAvatar(file)
     },
-    onValidationError: (message) => showPopup({ type: "error", message }),
+    onValidationError: (message) => toast.error({ message }),
   })
   useEffect(() => {
     if (!previewUrl?.startsWith("blob:")) return
@@ -1774,10 +1774,10 @@ export default function DMPage() {
           ).filter((row: MessageReactionRow) => row.user_id === uid),
         patch: patchDmMessageReaction,
         busyKeys: reactionBusyRef.current,
-        onError: (message) => showPopup({ type: "error", message }),
+        onError: (message) => toast.error({ message }),
       })
     },
-    [patchDmMessageReaction, showPopup]
+    [patchDmMessageReaction, toast]
   )
 
   const handleMessagesScroll = useCallback(() => {
@@ -1830,10 +1830,7 @@ export default function DMPage() {
   }
 
   function notifyReplyUnavailable() {
-    showPopup({
-      type: "info",
-      message: "Original message unavailable",
-    })
+    toast.info({ message: "Original message unavailable" })
   }
 
   function viewSharedTrade(trade: { id?: string | null }) {
@@ -3097,7 +3094,7 @@ export default function DMPage() {
     if (!file) return
     const validationError = validateImageUpload(file)
     if (validationError) {
-      showPopup({ type: "error", message: validationError })
+      toast.error({ message: validationError })
       return
     }
     setSelectedImage(file)
@@ -3129,8 +3126,7 @@ export default function DMPage() {
     if (sendingMessageRef.current || sendingMessage) return
     if (!user || pageAccess !== "allowed" || !activeConversationId) return
     if (dmBlockStatus?.blockedByMe || dmBlockStatus?.blockedByOther) {
-      showPopup({
-        type: "error",
+      toast.error({
         message: "Direct messaging is unavailable while this user is blocked.",
       })
       return
@@ -3243,7 +3239,7 @@ export default function DMPage() {
             setPreviewUrl(prevPreview)
             setSelectedImage(prevSelectedImage)
           }
-          showPopup({ type: "error", message })
+          showBlockingFeedback({ type: "error", message })
           sendingMessageRef.current = false
           setSendingMessage(false)
           return
@@ -3266,7 +3262,7 @@ export default function DMPage() {
               setPreviewUrl(prevPreview)
               setSelectedImage(prevSelectedImage)
             }
-            showPopup({
+            showBlockingFeedback({
               type: "error",
               message: "Could not upload this image. Please try again.",
             })
@@ -3300,7 +3296,7 @@ export default function DMPage() {
               setPreviewUrl(prevPreview)
               setSelectedImage(prevSelectedImage)
             }
-            showPopup({
+            showBlockingFeedback({
               type: "error",
               message: "Could not upload this image. Please try again.",
             })
@@ -3390,15 +3386,13 @@ export default function DMPage() {
     if (sendingMessageRef.current || sendingMessage) return
     if (!user || pageAccess !== "allowed" || !activeConversationId) return
     if (dmBlockStatus?.blockedByMe || dmBlockStatus?.blockedByOther) {
-      showPopup({
-        type: "error",
+      toast.error({
         message: "Direct messaging is unavailable while this user is blocked.",
       })
       return
     }
     if (!payload.blob?.size) {
-      showPopup({
-        type: "error",
+      toast.error({
         message: "Recording was empty. Please try again.",
       })
       return
@@ -3554,7 +3548,7 @@ export default function DMPage() {
       )
       setMessagesWithCache((prev) => markOptimisticMessageFailed(prev, tempId))
       setReplyTarget(prevReply)
-      showPopup({
+      showBlockingFeedback({
         type: "error",
         message: "Could not send this voice message. Please try again.",
       })
@@ -3573,7 +3567,7 @@ export default function DMPage() {
     if (!user || pageAccess !== "allowed" || !activeConversationId) return
 
     if (!isTradeOwnedByUser(trade, user.id)) {
-      showPopup({
+      showBlockingFeedback({
         type: "error",
         message: "You can only share trades you own.",
       })
@@ -3610,7 +3604,7 @@ export default function DMPage() {
         payload: tradeSendPayload,
         userId: user.id,
       })
-      showPopup(dmSendFeedback(tradeSendErr, "Share Failed"))
+      showBlockingFeedback(dmSendFeedback(tradeSendErr, "Share Failed"))
       return
     }
 
@@ -3694,7 +3688,10 @@ export default function DMPage() {
     setSavingGroupSettings(false)
     setGroupImage(null)
     setGroupSettingsSuccess("Saved")
-    showPopup({ type: "success", message: "Group details saved." })
+    toast.success({
+      title: "Group updated",
+      message: "Group details saved.",
+    })
   }
 
   async function handleNotificationsToggle(enabled: boolean) {
@@ -3710,7 +3707,7 @@ export default function DMPage() {
     setNotificationsSaving(false)
     if (!result.ok) {
       setNotificationsEnabled(previous)
-      showPopup({ type: "error", message: result.message })
+      toast.error({ message: result.message })
       return
     }
     window.dispatchEvent(new CustomEvent("tj-unread-messages-refresh"))
@@ -3733,7 +3730,7 @@ export default function DMPage() {
       setConversation((prev: any) =>
         prev ? { ...prev, is_pinned: previous } : prev
       )
-      showPopup({
+      showBlockingFeedback({
         type: "error",
         message: result.message,
       })
@@ -3756,7 +3753,7 @@ export default function DMPage() {
     setBlockSaving(false)
 
     if (!result.ok) {
-      showPopup({
+      showBlockingFeedback({
         type: "error",
         message: shouldBlock
           ? "Could not block this user. Try again."
@@ -3772,12 +3769,18 @@ export default function DMPage() {
     window.dispatchEvent(new CustomEvent("tj-unread-messages-refresh"))
 
     if (shouldBlock) {
-      showPopup({ type: "success", message: "User blocked." })
+      toast.success({
+      title: "User blocked",
+      message: "They can no longer message you in this chat.",
+    })
       router.replace("/messages")
       return
     }
 
-    showPopup({ type: "success", message: "User unblocked." })
+    toast.success({
+      title: "User unblocked",
+      message: "They can message you again.",
+    })
   }
 
   async function handleLeaveConversation() {
@@ -3797,7 +3800,7 @@ export default function DMPage() {
           conversationId: conversation.id,
         })
         setLeaveBusy(false)
-        showPopup({
+        showBlockingFeedback({
           type: "error",
           message: "Could not leave the group. Try again.",
         })
@@ -4986,7 +4989,7 @@ export default function DMPage() {
           currentUserId={user?.id}
           onClose={() => setDmReferencedStoryId(null)}
           onUnavailable={(message) =>
-            showPopup({ type: "error", message })
+            showBlockingFeedback({ type: "error", message })
           }
         />
       ) : null}

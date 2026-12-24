@@ -19,9 +19,6 @@ export default function CreateWithdrawalPage() {
 
   return (
     <CreatePageLayout
-      title="Record Withdrawal"
-      subtitle="Record money taken out of a Live account or a funded prop-firm payout."
-      backHref="/app"
       primaryLabel="Save Withdrawal"
       primaryBusy={primaryBusy}
       primaryDisabled={primaryDisabled}

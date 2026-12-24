@@ -15,6 +15,7 @@ import {
   stableIdKey,
 } from "@/lib/realtimeFilters"
 import { handleSupabaseError } from "@/lib/handleSupabaseError"
+import { feedbackToast } from "@/lib/feedbackPresets"
 import {
   deleteFeedComment,
   deleteProfilePostComment,
@@ -132,7 +133,7 @@ import {
   patchFeedItemTradeVisibility,
 } from "@/lib/tradeDeleteSync"
 import { readExploreSession } from "@/lib/exploreSessionCache"
-import { useDeleteReelConfirmation, useFeedbackPopup } from "@/app/components/ui"
+import { useAppFeedback, useDeleteReelConfirmation } from "@/app/components/ui"
 import { useModalScrollLock } from "@/app/components/ui/modalLayout"
 import EmptyState from "@/app/components/ui/EmptyState"
 import MobileWebNetworkNotice from "@/app/components/mobile/MobileWebNetworkNotice"
@@ -265,7 +266,7 @@ function FeedPageContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
-  const { showPopup, feedbackModalProps } = useFeedbackPopup()
+  const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const { user, profile, loading: profileLoading } = useUserProfile()
   const { isNativeIos } = usePlatformPresentation()
   const authResolved = !profileLoading
@@ -483,6 +484,16 @@ function FeedPageContent() {
     defaultModeResolvedRef.current = true
     setMode(next)
   }, [])
+
+  useLayoutEffect(() => {
+    const scopeParam = searchParams.get("scope")?.trim().toLowerCase()
+    if (scopeParam === "global" || scopeParam === "following") {
+      userPickedModeRef.current = true
+      defaultModeResolvedRef.current = true
+      setMode(scopeParam)
+      setFeedDefaultModeReady(true)
+    }
+  }, [searchParams])
 
   useLayoutEffect(() => {
     if (!user?.id) {
@@ -791,7 +802,7 @@ function FeedPageContent() {
       void (async () => {
         const validationError = validateStorySourceFile(file)
         if (validationError) {
-          showPopup({ type: "error", message: validationError })
+          toast.error({ message: validationError })
           return
         }
         const preview = createStoryPreviewUrl(file)
@@ -804,7 +815,7 @@ function FeedPageContent() {
         )
         if (durationError) {
           revokeStoryPreviewUrl(preview)
-          showPopup({ type: "error", message: durationError })
+          toast.error({ message: durationError })
           return
         }
         revokeStoryPreviewUrl(pendingStoryPreviewUrl)
@@ -813,7 +824,7 @@ function FeedPageContent() {
         setStoryComposeOpen(true)
       })()
     },
-    [pendingStoryPreviewUrl, showPopup]
+    [pendingStoryPreviewUrl, toast]
   )
 
   const handleStoryFileSelect = useCallback(
@@ -869,7 +880,7 @@ function FeedPageContent() {
             throw new Error(result.message)
           }
 
-          showPopup({ type: "success", message: "Story uploaded!" })
+          toast.success(feedbackToast.storyUploaded())
           await reloadActiveStories()
         },
       })
@@ -883,7 +894,7 @@ function FeedPageContent() {
   }, [
     user?.id,
     postingStory,
-    showPopup,
+    toast,
     closeStoryCompose,
     reloadActiveStories,
     runUpload,
@@ -910,8 +921,7 @@ function FeedPageContent() {
 
       const { error } = await deleteStoryById(supabase, storyId)
       if (error) {
-        showPopup({
-          type: "error",
+        toast.error({
           message: "Couldn't delete story. Please try again.",
         })
         return false
@@ -930,7 +940,7 @@ function FeedPageContent() {
 
       return true
     },
-    [followingStoryUserIds, setStoriesByUser, showPopup, user?.id]
+    [followingStoryUserIds, setStoriesByUser, toast, user?.id]
   )
 
   const nextSlide = useCallback(() => {
@@ -2670,7 +2680,7 @@ function FeedPageContent() {
       })
 
       if ("error" in result) {
-        showPopup({ type: "error", message: handleSupabaseError(result.error) })
+        toast.error({ message: handleSupabaseError(result.error) })
         return
       }
 
@@ -2695,7 +2705,7 @@ function FeedPageContent() {
         clearFeedDeepLinkParams()
       }
     },
-    [user?.id, persistFeedSnapshot, selectedPostId, showPopup, clearFeedDeepLinkParams]
+    [user?.id, persistFeedSnapshot, selectedPostId, toast, clearFeedDeepLinkParams]
   )
 
   const {
@@ -2741,8 +2751,7 @@ function FeedPageContent() {
             onMetaChange: applyMeta,
           })
           if (!ok) {
-            showPopup({
-              type: "error",
+            toast.error({
               message: "Couldn't update like. Please try again.",
             })
           }
@@ -2770,8 +2779,7 @@ function FeedPageContent() {
           onMetaChange: applyMeta,
         })
         if (!ok) {
-          showPopup({
-            type: "error",
+          toast.error({
             message: "Couldn't update like. Please try again.",
           })
         }
@@ -2780,7 +2788,7 @@ function FeedPageContent() {
         setLikeBusyByPost((prev) => ({ ...prev, [pid]: false }))
       }
     },
-    [user, persistFeedSnapshot, showPopup]
+    [user, persistFeedSnapshot, toast]
   )
 
   const submitComment = useCallback(
@@ -3113,7 +3121,7 @@ function FeedPageContent() {
             error,
           })
           restoreComment(profilePostId, snapshot)
-          showPopup({ type: "error", message: handleSupabaseError(error) })
+          toast.error({ message: handleSupabaseError(error) })
           return false
         }
 
@@ -3140,7 +3148,7 @@ function FeedPageContent() {
             error,
           })
           restoreComment(achievementPostId, snapshot)
-          showPopup({ type: "error", message: handleSupabaseError(error) })
+          toast.error({ message: handleSupabaseError(error) })
           return false
         }
 
@@ -3166,7 +3174,7 @@ function FeedPageContent() {
             error,
           })
           restoreComment(reelId, snapshot)
-          showPopup({ type: "error", message: handleSupabaseError(error) })
+          toast.error({ message: handleSupabaseError(error) })
           return false
         }
 
@@ -3192,13 +3200,13 @@ function FeedPageContent() {
           error,
         })
         restoreComment(postId, snapshot)
-        showPopup({ type: "error", message: handleSupabaseError(error) })
+        toast.error({ message: handleSupabaseError(error) })
         return false
       }
 
       return true
     },
-    [user, showPopup, removeLoadedComment, persistFeedSnapshot]
+    [user, toast, removeLoadedComment, persistFeedSnapshot]
   )
 
   const postsVisibleToViewer = useMemo(() => {
@@ -3261,13 +3269,13 @@ function FeedPageContent() {
           ...prev,
           [target.stateKey]: previous,
         }))
-        showPopup({ type: "error", message: handleSupabaseError(error) })
+        toast.error({ message: handleSupabaseError(error) })
         return false
       }
 
       return true
     },
-    [feedModalPost, postsById, showPopup, user]
+    [feedModalPost, postsById, toast, user]
   )
 
   const selectedPost = useMemo(() => {
@@ -3484,7 +3492,7 @@ function FeedPageContent() {
           is_private: isPrivate,
         })
         if (!result.ok) {
-          showPopup({ type: "error", message: result.message })
+          toast.error({ message: result.message })
           return
         }
         if (result.state === "following") {
@@ -3494,7 +3502,7 @@ function FeedPageContent() {
         setClipFollowBusyUserId(null)
       }
     },
-    [clipFollowBusyUserId, handleSuggestedFollowingChange, showPopup, user?.id]
+    [clipFollowBusyUserId, handleSuggestedFollowingChange, toast, user?.id]
   )
 
   return (
@@ -3833,7 +3841,7 @@ function FeedPageContent() {
           onPrevUser={prevUser}
           onNextUser={nextUser}
           onStoryReplyError={(message) =>
-            showPopup({ type: "error", message })
+            toast.error({ message })
           }
           onDeleteStory={handleDeleteStory}
           onAutoAdvancePausedChange={setStoryAdvancePaused}

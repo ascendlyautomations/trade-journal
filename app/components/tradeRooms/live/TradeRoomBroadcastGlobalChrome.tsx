@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react"
 import { ConnectionState } from "livekit-client"
-import { Hand, Mic, MicOff, Minimize2, Radio } from "lucide-react"
+import { Hand, Minimize2, Radio } from "lucide-react"
 import { useTradeRoomBroadcast } from "./useTradeRoomBroadcast.ts"
 import {
   sendTradeRoomBroadcastChatMessage,
@@ -17,7 +17,6 @@ import {
   setTradeRoomBroadcastStudioPresentation,
   stopTradeRoomBroadcast,
   syncTradeRoomBroadcastLocalPreviewElement,
-  toggleTradeRoomBroadcastMicMuted,
   toggleTradeRoomBroadcastRaisedHand,
   retryTradeRoomBroadcasterCapture,
 } from "@/lib/livekit/client/tradeRoomBroadcastStore.ts"
@@ -26,8 +25,8 @@ import { tradeRoomBroadcastGlobalChromeVisible } from "@/lib/livekit/client/trad
 import TradeRoomBroadcastHostSidebar from "./TradeRoomBroadcastHostSidebar.tsx"
 import TradeRoomBroadcastStudioShell from "./TradeRoomBroadcastStudioShell.tsx"
 import TradeRoomBroadcastViewerStudioChrome from "./TradeRoomBroadcastViewerStudioChrome.tsx"
-import TradeRoomBroadcastScreenOverlayControls from "./TradeRoomBroadcastScreenOverlayControls.tsx"
-import TradeRoomBroadcastShareScreenControls from "./TradeRoomBroadcastShareScreenControls.tsx"
+import TradeRoomBroadcastHostToolbar from "./TradeRoomBroadcastHostToolbar.tsx"
+import TradeRoomBroadcastHostMiniPlayer from "./TradeRoomBroadcastHostMiniPlayer.tsx"
 import { useUserProfile } from "@/lib/UserProfileProvider"
 import {
   getTradeRoomLiveModerationUiContextSnapshot,
@@ -60,6 +59,23 @@ function connectionHeadline(state: ConnectionState): string {
     default:
       return String(state)
   }
+}
+
+function connectionStatusClass(state: ConnectionState): string {
+  if (state === ConnectionState.Connected) {
+    return "tt-broadcast-connection--ok"
+  }
+  if (
+    state === ConnectionState.Reconnecting ||
+    state === ConnectionState.SignalReconnecting ||
+    state === ConnectionState.Connecting
+  ) {
+    return "tt-broadcast-connection--warn"
+  }
+  if (state === ConnectionState.Disconnected) {
+    return "tt-broadcast-connection--bad"
+  }
+  return "tt-broadcast-connection--ok"
 }
 
 export default function TradeRoomBroadcastGlobalChrome({
@@ -237,60 +253,30 @@ export default function TradeRoomBroadcastGlobalChrome({
         ? "LiveKit disconnected. Retry capture or end the stream."
         : null)
 
-  const streamControls = (
-    <div className="mb-2 flex flex-col gap-2">
+  const videoColumnPrefix = broadcast.isPublishing ? (
+    <div className="mb-2 shrink-0">
       <TradeRoomBroadcastDurationChrome
         expiresAt={broadcast.status.expiresAt}
         visible={broadcast.isPublishing}
       />
-      <TradeRoomBroadcastShareScreenControls />
-      <TradeRoomBroadcastScreenOverlayControls />
+    </div>
+  ) : null
+
+  const videoColumnSuffix = (
+    <div className="flex flex-col gap-2">
+      <TradeRoomBroadcastHostToolbar
+        showRetry={showRetry}
+        onRetry={() => void retryTradeRoomBroadcasterCapture()}
+        onRequestEnd={() => setConfirmEnd(true)}
+      />
       {statusBanner ? (
         <p className="rounded-lg border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)] px-3 py-2 text-sm text-[color:var(--tt-accent)]">
           {statusBanner}
         </p>
       ) : null}
       {broadcast.status.videoSource === "obs" ? (
-        <TradeRoomObsPhaseStatus className="mb-1" />
+        <TradeRoomObsPhaseStatus />
       ) : null}
-      <div className="tt-broadcast-host-controls-bar flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs">
-          <span>{connLabel}</span>
-          <span className="inline-flex items-center gap-1 text-[color:var(--tt-accent)]">
-            <Hand size={14} />
-            {broadcast.raisedHandIdentities.length} raised
-          </span>
-        </div>
-        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {showRetry ? (
-            <button
-              type="button"
-              disabled={broadcast.isBusy}
-              className="tt-v2-btn-secondary px-3 py-2 text-sm disabled:opacity-50"
-              onClick={() => void retryTradeRoomBroadcasterCapture()}
-            >
-              Retry
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="tt-v2-btn-secondary inline-flex items-center gap-2 px-3 py-2 text-sm"
-            onClick={() => void toggleTradeRoomBroadcastMicMuted()}
-            title="Browser moderation microphone — does not mute OBS program audio"
-          >
-            {broadcast.broadcasterMicMuted ? <MicOff size={16} /> : <Mic size={16} />}
-            {broadcast.broadcasterMicMuted ? "Host mic off" : "Host mic on"}
-          </button>
-          <button
-            type="button"
-            disabled={broadcast.isBusy}
-            className="tt-v2-btn-destructive inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold disabled:opacity-50"
-            onClick={() => setConfirmEnd(true)}
-          >
-            End broadcast
-          </button>
-        </div>
-      </div>
     </div>
   )
 
@@ -302,108 +288,24 @@ export default function TradeRoomBroadcastGlobalChrome({
   if (broadcast.studioPresentation === "mini") {
     if (mobilePersistentBar) return null
     return (
-      <div
-        className={`tt-broadcast-host-mini ${miniPanelPosition} w-[min(320px,calc(100vw-24px))] overflow-hidden rounded-xl border shadow-2xl`}
-      >
-        <div className="relative aspect-video bg-black">
-          <video
-            ref={bindPreview}
-            data-tt-broadcast-media="true"
-            className="h-full w-full object-contain"
-            autoPlay
-            muted
-            playsInline
-          />
-          <span
-            className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-              obsHostPrivatePrep
-                ? "tt-broadcast-prep-pill"
-                : "bg-[color:var(--tt-danger)] text-white"
-            }`}
-          >
-            {!obsHostPrivatePrep ? (
-              <Radio className="h-3 w-3" aria-hidden />
-            ) : null}
-            {obsHostPrivatePrep ? "PREP" : "LIVE"}
-          </span>
-          <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white/90">
-            {broadcast.localViewerCount} watching
-          </span>
-          {statusBanner ? (
-            <div className="absolute inset-x-0 bottom-0 bg-black/85 px-2 py-1.5 text-[10px] leading-snug text-amber-100">
-              {statusBanner}
-            </div>
-          ) : null}
-        </div>
-        <div className="border-t border-[color:var(--tt-border)] px-2 py-2">
-          <TradeRoomBroadcastShareScreenControls compact className="mb-2 border-0 bg-transparent p-0" />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-[color:var(--tt-border)] px-2 py-2">
-          <p className="min-w-0 flex-1 truncate text-[11px] font-medium text-[color:var(--tt-text)]">
-            {streamTitle}
-          </p>
-          <span className="text-[10px] text-[color:var(--tt-text-muted)]">{connLabel}</span>
-          <span className="text-[10px] text-[color:var(--tt-text-muted)]">
-            {elapsedDisplay}
-          </span>
-          <button
-            type="button"
-            className="tt-v2-btn-primary px-2 py-1 text-xs font-semibold"
-            onClick={() => presentTradeRoomBroadcastStudio()}
-          >
-            Expand
-          </button>
-          {showRetry ? (
-            <button
-              type="button"
-              disabled={broadcast.isBusy}
-              className="tt-v2-btn-secondary px-2 py-1 text-xs disabled:opacity-50"
-              onClick={() => void retryTradeRoomBroadcasterCapture()}
-            >
-              Retry
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="tt-v2-btn-secondary p-1"
-            aria-label={broadcast.broadcasterMicMuted ? "Unmute host mic" : "Mute host mic"}
-            onClick={() => void toggleTradeRoomBroadcastMicMuted()}
-          >
-            {broadcast.broadcasterMicMuted ? <MicOff size={16} /> : <Mic size={16} />}
-          </button>
-          <button
-            type="button"
-            disabled={broadcast.isBusy}
-            className="tt-v2-btn-destructive ml-auto px-2 py-1 text-xs font-semibold disabled:opacity-50"
-            onClick={() => setConfirmEnd(true)}
-          >
-            End
-          </button>
-        </div>
-        {confirmEnd ? (
-          <div className="tt-broadcast-host-end-confirm border-t p-2 text-xs">
-            End broadcast for everyone? Stops the server session and revokes streaming
-            credentials.
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                disabled={broadcast.isBusy}
-                className="tt-v2-btn-destructive px-2 py-1 disabled:opacity-50"
-                onClick={() => void endStream()}
-              >
-                End broadcast
-              </button>
-              <button
-                type="button"
-                className="tt-v2-btn-secondary px-2 py-1"
-                onClick={() => setConfirmEnd(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <TradeRoomBroadcastHostMiniPlayer
+        className={`${miniPanelPosition} w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-xl border shadow-2xl`}
+        streamTitle={streamTitle}
+        connLabel={connLabel}
+        connectionClass={connectionStatusClass(broadcast.connectionState)}
+        elapsedDisplay={elapsedDisplay}
+        obsHostPrivatePrep={obsHostPrivatePrep}
+        statusBanner={statusBanner}
+        showRetry={showRetry}
+        onRetry={() => void retryTradeRoomBroadcasterCapture()}
+        onExpand={() => presentTradeRoomBroadcastStudio()}
+        onRequestEnd={() => setConfirmEnd(true)}
+        confirmEnd={confirmEnd}
+        onConfirmEnd={() => void endStream()}
+        onCancelEnd={() => setConfirmEnd(false)}
+        isBusy={broadcast.isBusy}
+        bindPreview={bindPreview}
+      />
     )
   }
 
@@ -428,7 +330,9 @@ export default function TradeRoomBroadcastGlobalChrome({
             {broadcast.localViewerCount} watching
             {obsHostPrivatePrep ? " (private)" : ""}
           </span>
-          <span className="text-[color:var(--tt-text-muted)]">{connLabel}</span>
+          <span className={connectionStatusClass(broadcast.connectionState)}>
+            {connLabel}
+          </span>
         </>
       }
       headerActions={
@@ -441,7 +345,8 @@ export default function TradeRoomBroadcastGlobalChrome({
           <Minimize2 size={18} />
         </button>
       }
-      videoColumnPrefix={streamControls}
+      videoColumnPrefix={videoColumnPrefix}
+      videoColumnSuffix={videoColumnSuffix}
       video={
         <video
           ref={bindPreview}
