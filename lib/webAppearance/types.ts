@@ -7,6 +7,7 @@ export const WEB_APPEARANCE_MODES = [...WEB_APPEARANCE_PRESETS, "custom"] as con
 export type WebAppearanceMode = (typeof WEB_APPEARANCE_MODES)[number]
 
 export type WebAppearanceCustomState = {
+  /** Legacy JSON field only — styling uses eight `tokens` + luminance, not this value. */
   basePreset: WebAppearancePreset
   tokens: CustomAppearancePalette
 }
@@ -15,6 +16,7 @@ export type WebAppearanceCustomState = {
 export type SavedCustomAppearancePreset = {
   id: string
   name: string
+  /** Legacy JSON field only; new saves use `"dark"`. Tokens drive appearance. */
   basePreset: WebAppearancePreset
   tokens: CustomAppearancePalette
   updatedAt: string

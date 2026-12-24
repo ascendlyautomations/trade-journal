@@ -8,7 +8,7 @@ import {
 import { parseWebAppearancePreferences, sanitizePresetName } from "./validate.ts"
 
 export type SavedPresetMutationResult =
-  | { ok: true; prefs: WebAppearancePreferencesV1 }
+  | { ok: true; prefs: WebAppearancePreferencesV1; presetId?: string }
   | { ok: false; code: "limit_reached" | "not_found" | "invalid_name"; message: string }
 
 export function listSavedCustomPresets(
@@ -21,7 +21,6 @@ export function customAppearanceStatesEqual(
   a: WebAppearanceCustomState,
   b: WebAppearanceCustomState,
 ): boolean {
-  if (a.basePreset !== b.basePreset) return false
   const keys = Object.keys(a.tokens) as (keyof CustomAppearancePalette)[]
   return keys.every((key) => a.tokens[key] === b.tokens[key])
 }
@@ -64,20 +63,6 @@ export function clearActiveSavedPresetId(
   })
 }
 
-function snapshotFromCustom(
-  custom: WebAppearanceCustomState,
-  name: string,
-  id: string,
-): SavedCustomAppearancePreset {
-  return {
-    id,
-    name,
-    basePreset: custom.basePreset,
-    tokens: { ...custom.tokens },
-    updatedAt: new Date().toISOString(),
-  }
-}
-
 export function applySavedCustomPreset(
   prefs: WebAppearancePreferencesV1,
   presetId: string,
@@ -100,6 +85,16 @@ export function saveCurrentCustomAsNewPreset(
   rawName: string,
   idFactory: () => string = () => crypto.randomUUID(),
 ): SavedPresetMutationResult {
+  return saveCustomPresetWithTokens(prefs, rawName, prefs.custom.tokens, idFactory)
+}
+
+/** Saves a named preset without changing the live custom palette or active preset. */
+export function saveCustomPresetWithTokens(
+  prefs: WebAppearancePreferencesV1,
+  rawName: string,
+  tokens: CustomAppearancePalette,
+  idFactory: () => string = () => crypto.randomUUID(),
+): SavedPresetMutationResult {
   const name = sanitizePresetName(rawName)
   if (!name) {
     return { ok: false, code: "invalid_name", message: "Enter a preset name." }
@@ -112,20 +107,43 @@ export function saveCurrentCustomAsNewPreset(
       message: "You can save up to 3 custom presets. Update or delete one to add another.",
     }
   }
-  const snapshot = snapshotFromCustom(prefs.custom, name, idFactory())
+  const snapshot: SavedCustomAppearancePreset = {
+    id: idFactory(),
+    name,
+    basePreset: prefs.custom.basePreset,
+    tokens: { ...tokens },
+    updatedAt: new Date().toISOString(),
+  }
   const next = parseWebAppearancePreferences({
     ...prefs,
-    mode: "custom",
     savedCustomPresets: [...existing, snapshot],
-    activeSavedPresetId: snapshot.id,
   })
-  return { ok: true, prefs: next }
+  return { ok: true, prefs: next, presetId: snapshot.id }
 }
 
 export function updateSavedCustomPresetFromDraft(
   prefs: WebAppearancePreferencesV1,
   presetId: string,
 ): SavedPresetMutationResult {
+  return updateSavedCustomPresetRecord(
+    prefs,
+    presetId,
+    listSavedCustomPresets(prefs).find((row) => row.id === presetId)?.name ?? "",
+    prefs.custom.tokens,
+  )
+}
+
+/** Updates a saved preset name and tokens only (does not apply colors site-wide). */
+export function updateSavedCustomPresetRecord(
+  prefs: WebAppearancePreferencesV1,
+  presetId: string,
+  rawName: string,
+  tokens: CustomAppearancePalette,
+): SavedPresetMutationResult {
+  const name = sanitizePresetName(rawName)
+  if (!name) {
+    return { ok: false, code: "invalid_name", message: "Enter a preset name." }
+  }
   const existing = listSavedCustomPresets(prefs)
   const index = existing.findIndex((row) => row.id === presetId)
   if (index < 0) {
@@ -134,19 +152,43 @@ export function updateSavedCustomPresetFromDraft(
   const current = existing[index]!
   const updated: SavedCustomAppearancePreset = {
     ...current,
-    basePreset: prefs.custom.basePreset,
-    tokens: { ...prefs.custom.tokens },
+    name,
+    tokens: { ...tokens },
     updatedAt: new Date().toISOString(),
   }
   const savedCustomPresets = [...existing]
   savedCustomPresets[index] = updated
   const next = parseWebAppearancePreferences({
     ...prefs,
-    mode: "custom",
     savedCustomPresets,
-    activeSavedPresetId: presetId,
   })
-  return { ok: true, prefs: next }
+  return { ok: true, prefs: next, presetId }
+}
+
+export function mergeSavedPresetLibrary(
+  applied: WebAppearancePreferencesV1,
+  libraryPrefs: WebAppearancePreferencesV1,
+): WebAppearancePreferencesV1 {
+  return parseWebAppearancePreferences({
+    ...applied,
+    savedCustomPresets: libraryPrefs.savedCustomPresets,
+  })
+}
+
+/** Loads a saved preset into the editor draft without applying it site-wide. */
+export function draftWithPresetColorsForEditing(
+  prefs: WebAppearancePreferencesV1,
+  presetId: string,
+): SavedPresetMutationResult & { preset?: SavedCustomAppearancePreset } {
+  const preset = listSavedCustomPresets(prefs).find((row) => row.id === presetId)
+  if (!preset) {
+    return { ok: false, code: "not_found", message: "Preset not found." }
+  }
+  const next = parseWebAppearancePreferences({
+    ...prefs,
+    custom: { ...prefs.custom, tokens: { ...preset.tokens } },
+  })
+  return { ok: true, prefs: next, preset }
 }
 
 export function renameSavedCustomPreset(

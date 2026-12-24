@@ -9,13 +9,14 @@ import {
   isStandaloneFlowRoute,
 } from "./authRoutes.ts"
 import { applyCssVarsToElement } from "./webAppearance/deriveTokens.ts"
-import { clearCustomAppearanceInlineTokens } from "./webAppearance/customInlineCleanup.ts"
+import { clearAppearanceInlineTokens } from "./webAppearance/customInlineCleanup.ts"
+import { PRESET_DERIVED_APPEARANCE_VARS } from "./webAppearance/presetDerivedSnapshots.ts"
 import {
-  ensureDerivedCustomVars,
+  ensureDerivedAppearanceVars,
   readWebAppearancePreferences,
   writeWebAppearancePreferencesLocal,
 } from "./webAppearance/preferences.ts"
-import { parseWebAppearanceMode } from "./webAppearance/validate.ts"
+import { parseWebAppearanceMode, parseWebAppearancePreferences } from "./webAppearance/validate.ts"
 import type { WebAppearanceMode } from "./webAppearance/types.ts"
 
 /** Authenticated web appearance. Independent of html[data-theme]. */
@@ -111,16 +112,14 @@ function syncThemeColor(appearance: WebAppearance | null, pageOverride?: string)
   meta.setAttribute("content", themeColorFor(appearance, pageOverride))
 }
 
-function clearCustomInlineTokens(root: HTMLElement) {
-  clearCustomAppearanceInlineTokens(root, readWebAppearancePreferences())
+function clearInlineAppearanceTokens(root: HTMLElement) {
+  clearAppearanceInlineTokens(root, readWebAppearancePreferences())
 }
 
-function applyCustomInlineTokens(root: HTMLElement) {
-  const vars = ensureDerivedCustomVars(undefined, { persist: true })
-  if (!vars) return
+function applyInlineAppearanceTokens(root: HTMLElement, appearance: WebAppearance) {
+  const vars = ensureDerivedAppearanceVars(undefined, { persist: true })
   applyCssVarsToElement(root, vars)
-  const page = vars["--tt-page"]
-  syncThemeColor("custom", page)
+  syncThemeColor(appearance, vars["--tt-page"])
 }
 
 export function applyWebAppearanceForPath(pathname: string | null | undefined) {
@@ -130,32 +129,32 @@ export function applyWebAppearanceForPath(pathname: string | null | undefined) {
     root.classList.contains("tt-native") || root.classList.contains("tt-native-ios")
   if (native) {
     root.removeAttribute("data-tt-appearance")
-    clearCustomInlineTokens(root)
+    clearInlineAppearanceTokens(root)
     syncThemeColor(null)
     return
   }
   if (!pathname) return
   const next = appearanceForPath(pathname, readWebAppearance())
-  clearCustomInlineTokens(root)
+  clearInlineAppearanceTokens(root)
   if (next == null) {
     root.removeAttribute("data-tt-appearance")
     syncThemeColor(null)
     return
   }
   root.setAttribute("data-tt-appearance", next)
-  if (next === "custom") {
-    applyCustomInlineTokens(root)
-    return
-  }
-  syncThemeColor(next)
+  applyInlineAppearanceTokens(root, next)
 }
 
 export function writeWebAppearance(value: WebAppearance) {
   if (typeof window === "undefined") return
   const prefs = readWebAppearancePreferences()
-  writeWebAppearancePreferencesLocal({ ...prefs, mode: value })
+  const next = parseWebAppearancePreferences({ ...prefs, mode: value })
+  writeWebAppearancePreferencesLocal(next, { userInitiated: true })
   applyWebAppearanceForPath(window.location.pathname)
   window.dispatchEvent(new Event(WEB_APPEARANCE_CHANGE_EVENT))
+  void import("./webAppearance/cloudPersist.ts").then((mod) =>
+    mod.queueWebAppearancePreferencesCloudSync(next),
+  )
 }
 
 export {
@@ -173,7 +172,9 @@ export function webAppearanceBootScript(): string {
   const prefixes = JSON.stringify(APPEARANCE_OPT_OUT_PREFIXES)
   const flowExact = JSON.stringify(AUTHENTICATED_APPEARANCE_FLOW_EXACT)
   const key = JSON.stringify(WEB_APPEARANCE_STORAGE_KEY)
-  const derivedKey = JSON.stringify("tt-web-appearance-custom-derived")
+  const derivedKey = JSON.stringify("tt-web-appearance-derived")
+  const legacyDerivedKey = JSON.stringify("tt-web-appearance-custom-derived")
   const prefsKey = JSON.stringify("tt-web-appearance-prefs")
-  return `(function(){try{var root=document.documentElement;if(root.classList.contains("tt-native")||root.classList.contains("tt-native-ios"))return;var path=location.pathname||"/";var exact=${exact};var prefixes=${prefixes};var flowExact=${flowExact};function optedOut(p){if(flowExact.indexOf(p)!==-1)return false;if(exact.indexOf(p)!==-1)return true;for(var i=0;i<prefixes.length;i++){var pre=prefixes[i];if(p===pre||p.indexOf(pre+"/")===0)return true;}return false;}function applyCustomVars(vars){var ok=vars&&vars["--tt-page"]&&vars["--tt-text"];if(!ok)return false;for(var k in vars){if(!Object.prototype.hasOwnProperty.call(vars,k))continue;if(k==="colorScheme")root.style.colorScheme=vars[k]==="light"?"light":"dark";else root.style.setProperty(k,vars[k]);}if(meta&&vars["--tt-page"])meta.setAttribute("content",vars["--tt-page"]);return true;}var meta=document.querySelector('meta[name="theme-color"]');if(optedOut(path)){root.removeAttribute("data-tt-appearance");if(meta)meta.setAttribute("content","${PUBLIC_THEME_COLOR}");return;}var raw=null;try{raw=localStorage.getItem(${key});}catch(e){}var next=raw==="light"||raw==="og"||raw==="dark"||raw==="custom"?raw:"dark";root.setAttribute("data-tt-appearance",next);if(next==="custom"){try{var applied=false;var dj=localStorage.getItem(${derivedKey});if(dj){var vars=JSON.parse(dj);applied=applyCustomVars(vars);}if(!applied){var pr=localStorage.getItem(${prefsKey});if(pr){var p=JSON.parse(pr);if(p&&p.mode==="custom"&&p.custom&&p.custom.tokens){var t=p.custom.tokens;var bootstrap={"--tt-page":t.page,"--tt-surface":t.surface,"--tt-accent":t.accent,"--tt-text":t.text,"--tt-text-secondary":t.textSecondary,"--tt-border":t.border,"--tt-positive":t.positive,"--tt-negative":t.negative,"--foreground":t.text,"--background":t.page,"--card":t.surface,"colorScheme":"light"};applyCustomVars(bootstrap);}}}}catch(e){}}else if(meta)meta.setAttribute("content",next==="light"?"${APPEARANCE_THEME_COLOR.light}":next==="og"?"${APPEARANCE_THEME_COLOR.og}":"${APPEARANCE_THEME_COLOR.dark}");}catch(e){}})();`
+  const presetVars = JSON.stringify(PRESET_DERIVED_APPEARANCE_VARS)
+  return `(function(){try{var root=document.documentElement;if(root.classList.contains("tt-native")||root.classList.contains("tt-native-ios"))return;var path=location.pathname||"/";var exact=${exact};var prefixes=${prefixes};var flowExact=${flowExact};var PRESETS=${presetVars};function optedOut(p){if(flowExact.indexOf(p)!==-1)return false;if(exact.indexOf(p)!==-1)return true;for(var i=0;i<prefixes.length;i++){var pre=prefixes[i];if(p===pre||p.indexOf(pre+"/")===0)return true;}return false;}function applyAppearanceVars(vars){var ok=vars&&vars["--tt-page"]&&vars["--tt-text"];if(!ok)return false;for(var k in vars){if(!Object.prototype.hasOwnProperty.call(vars,k))continue;if(k==="colorScheme")root.style.colorScheme=vars[k]==="light"?"light":"dark";else root.style.setProperty(k,vars[k]);}if(meta&&vars["--tt-page"])meta.setAttribute("content",vars["--tt-page"]);return true;}var meta=document.querySelector('meta[name="theme-color"]');if(optedOut(path)){root.removeAttribute("data-tt-appearance");if(meta)meta.setAttribute("content","${PUBLIC_THEME_COLOR}");return;}var raw=null;try{raw=localStorage.getItem(${key});}catch(e){}var next=raw==="light"||raw==="og"||raw==="dark"||raw==="custom"?raw:"dark";root.setAttribute("data-tt-appearance",next);try{var applied=false;var dj=localStorage.getItem(${derivedKey})||localStorage.getItem(${legacyDerivedKey});if(dj){var cached=JSON.parse(dj);applied=applyAppearanceVars(cached);}if(!applied&&next!=="custom"&&PRESETS[next]){applied=applyAppearanceVars(PRESETS[next]);}if(!applied&&next==="custom"){var pr=localStorage.getItem(${prefsKey});if(pr){var p=JSON.parse(pr);if(p&&p.mode==="custom"&&p.custom&&p.custom.tokens){var t=p.custom.tokens;var bootstrap={"--tt-page":t.page,"--tt-surface":t.surface,"--tt-accent":t.accent,"--tt-text":t.text,"--tt-text-secondary":t.textSecondary,"--tt-border":t.border,"--tt-positive":t.positive,"--tt-negative":t.negative,"--foreground":t.text,"--background":t.page,"--card":t.surface,"colorScheme":"light"};applyAppearanceVars(bootstrap);}}}}catch(e){}if(!meta)return;if(!meta.getAttribute("content")||meta.getAttribute("content")==="${PUBLIC_THEME_COLOR}"){meta.setAttribute("content",next==="light"?"${APPEARANCE_THEME_COLOR.light}":next==="og"?"${APPEARANCE_THEME_COLOR.og}":"${APPEARANCE_THEME_COLOR.dark}");}}catch(e){}})();`
 }

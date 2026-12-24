@@ -10,7 +10,8 @@ import {
   rgbToHex,
 } from "./colorMath.ts"
 import type { CustomAppearancePalette } from "./customPalette.ts"
-import { inheritedTokensForPreset } from "./presetInheritedTokens.ts"
+import { PRESET_CUSTOM_PALETTES } from "./customPalette.ts"
+import { chartExtensionsFromPalette } from "./deriveChartExtensionsFromPalette.ts"
 import type { WebAppearancePreset } from "./types.ts"
 
 export type DerivedAppearanceCssVars = Record<string, string>
@@ -30,10 +31,12 @@ function mixHex(a: string, b: string, weightB: number): string {
   return rgbToHex(mixRgb(ra, rb, weightB))
 }
 
-/** Build full `--tt-*` values for custom mode from palette + base preset extensions. */
-export function deriveCustomAppearanceCssVars(
+/**
+ * Universal appearance engine — eight palette inputs, shared derivation for presets and Custom.
+ * Luminance branch from `page`, not preset name.
+ */
+export function deriveAppearanceTokens(
   palette: CustomAppearancePalette,
-  basePreset: WebAppearancePreset,
 ): DerivedAppearanceCssVars {
   const light = isLightAppearance(palette.page)
   const page = palette.page
@@ -43,6 +46,8 @@ export function deriveCustomAppearanceCssVars(
   const textTertiary = mixHex(textSecondary, page, light ? 0.35 : 0.25)
   const textMuted = mixHex(textSecondary, page, light ? 0.55 : 0.4)
   const textDisabled = mixHex(textMuted, page, 0.45)
+  const textLabel = light ? textTertiary : textSecondary
+  const textPlaceholder = textMuted
   const surfaceNested = mixHex(surface, page, light ? 0.55 : 0.65)
   const surfaceRaised = light ? surface : lighten(surface, 0.06)
   const surfaceHover = light ? darken(surface, 0.04) : lighten(surface, 0.1)
@@ -50,13 +55,18 @@ export function deriveCustomAppearanceCssVars(
   const borderStrong = light ? darken(palette.border, 0.12) : lighten(palette.border, 0.12)
   const accentHover = light ? darken(palette.accent, 0.08) : lighten(palette.accent, 0.12)
   const accentPressed = light ? darken(palette.accent, 0.16) : darken(palette.accent, 0.08)
+  const textAccent = light ? darken(palette.accent, 0.06) : lighten(palette.accent, 0.06)
   const accentRgb = parseHexColor(palette.accent)
   const onAccent = accentRgb ? pickOnColor(accentRgb) : "#041018"
   const selectedAlpha = light ? 0.1 : 0.12
   const positiveRgb = parseHexColor(palette.positive)
   const negativeRgb = parseHexColor(palette.negative)
-  const positiveSoft = positiveRgb ? rgbaFromRgb(positiveRgb, light ? 0.1 : 0.14) : palette.positive
-  const negativeSoft = negativeRgb ? rgbaFromRgb(negativeRgb, light ? 0.08 : 0.14) : palette.negative
+  const positiveSoft = positiveRgb
+    ? rgbaFromRgb(positiveRgb, light ? 0.1 : 0.14)
+    : palette.positive
+  const negativeSoft = negativeRgb
+    ? rgbaFromRgb(negativeRgb, light ? 0.08 : 0.14)
+    : palette.negative
   const warning = light ? "#b45309" : "#e3b341"
   const warningRgb = parseHexColor(warning)!
   const info = light ? "#0284c7" : lighten(palette.accent, 0.15)
@@ -68,19 +78,14 @@ export function deriveCustomAppearanceCssVars(
   const topbar = rgbaFromRgb(pageRgb, light ? 0.94 : 0.92)
   const shadowCard = light
     ? "0 1px 2px rgb(15 23 42 / 0.06), 0 2px 8px rgb(15 23 42 / 0.04)"
-    : basePreset === "og"
-      ? "0 4px 14px rgb(0 0 0 / 0.28)"
-      : "0 1px 2px rgb(0 0 0 / 0.35), 0 4px 12px rgb(0 0 0 / 0.25)"
+    : "0 1px 2px rgb(0 0 0 / 0.35), 0 4px 12px rgb(0 0 0 / 0.25)"
   const shadowElevated = light
     ? "0 8px 24px rgb(15 23 42 / 0.1)"
-    : basePreset === "og"
-      ? "0 16px 40px rgb(0 0 0 / 0.4)"
-      : "0 12px 32px rgb(0 0 0 / 0.45)"
+    : "0 12px 32px rgb(0 0 0 / 0.45)"
   const chartGrid = light ? borderSubtle : palette.border
   const chartTooltipBg = surfaceRaised
-  const inherited = inheritedTokensForPreset(basePreset)
-  const surfaceBlur = inherited["--tt-surface-blur-bridge"] ?? (light ? "0px" : "10px")
-  delete inherited["--tt-surface-blur-bridge"]
+  const surfaceBlur = light ? "0px" : "10px"
+  const extensions = chartExtensionsFromPalette(palette, light, textMuted)
 
   const core: DerivedAppearanceCssVars = {
     "--tt-page": page,
@@ -100,8 +105,10 @@ export function deriveCustomAppearanceCssVars(
     "--tt-text-muted": textMuted,
     "--tt-text-disabled": textDisabled,
     "--tt-text-inverse": light ? "#ffffff" : page,
-    "--tt-text-accent": palette.accent,
+    "--tt-text-accent": textAccent,
     "--tt-text-link": accentHover,
+    "--tt-text-label": textLabel,
+    "--tt-text-placeholder": textPlaceholder,
     "--tt-accent": palette.accent,
     "--tt-accent-fill": "var(--tt-accent)",
     "--tt-accent-hover": accentHover,
@@ -131,11 +138,30 @@ export function deriveCustomAppearanceCssVars(
     "--tt-chart-tooltip-text": text,
     "--tt-chart-tooltip-border": palette.border,
     "--tt-chart-reference": textDisabled,
+    "--tt-chart-tick": textMuted,
+    "--tt-cat-balanced-label": textSecondary,
+    "--tt-leaderboard-you-line": text,
     "--tt-navbar": sidebar,
-    ...inherited,
+    "--tt-tooltip-bg": chartTooltipBg,
+    "--tt-tooltip-text": text,
+    ...extensions,
   }
 
   return bridgeTailwindSemantics(core, surfaceBlur, light)
+}
+
+export function derivePresetAppearanceTokens(
+  preset: Exclude<WebAppearancePreset, never>,
+): DerivedAppearanceCssVars {
+  return deriveAppearanceTokens(PRESET_CUSTOM_PALETTES[preset])
+}
+
+export function deriveCustomAppearanceCssVars(
+  palette: CustomAppearancePalette,
+  /** @deprecated Ignored — extensions follow page luminance. Kept for call-site compatibility. */
+  _legacyBasePreset?: WebAppearancePreset,
+): DerivedAppearanceCssVars {
+  return deriveAppearanceTokens(palette)
 }
 
 function bridgeTailwindSemantics(
@@ -204,6 +230,16 @@ function bridgeTailwindSemantics(
   }
 }
 
+let derivedVarKeysCache: string[] | null = null
+
+/** Keys `applyCssVarsToElement` may set — used to clear inline appearance on switch. */
+export function allDerivedAppearanceVarKeys(): string[] {
+  if (derivedVarKeysCache) return derivedVarKeysCache
+  const sample = derivePresetAppearanceTokens("dark")
+  derivedVarKeysCache = Object.keys(sample)
+  return derivedVarKeysCache
+}
+
 export function cssVarsToInlineStyle(vars: DerivedAppearanceCssVars): Record<string, string> {
   const style: Record<string, string> = {}
   for (const [key, value] of Object.entries(vars)) {
@@ -225,6 +261,14 @@ export function applyCssVarsToElement(el: HTMLElement, vars: DerivedAppearanceCs
 
 export function clearAppliedCssVars(el: HTMLElement, vars: DerivedAppearanceCssVars) {
   for (const key of Object.keys(vars)) {
+    if (key === "colorScheme") el.style.removeProperty("color-scheme")
+    else el.style.removeProperty(key)
+  }
+}
+
+export function clearAllAppliedAppearanceVars(el: HTMLElement) {
+  const keys = allDerivedAppearanceVarKeys()
+  for (const key of keys) {
     if (key === "colorScheme") el.style.removeProperty("color-scheme")
     else el.style.removeProperty(key)
   }

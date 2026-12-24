@@ -1,3 +1,4 @@
+import { getCoalescedSupabaseUserId } from "@/lib/supabaseAuthCoalesce.ts"
 import { supabase } from "@/lib/supabaseClient"
 import { parseWebAppearancePreferences, preferencesForSupabase } from "./validate.ts"
 import type { WebAppearancePreferencesV1 } from "./types.ts"
@@ -7,8 +8,7 @@ const COLUMN = "web_appearance_preferences" as const
 export async function fetchWebAppearancePreferencesForUser(
   userId: string,
 ): Promise<WebAppearancePreferencesV1 | null> {
-  const { data: authData } = await supabase.auth.getUser()
-  const sessionUserId = authData.user?.id
+  const sessionUserId = await getCoalescedSupabaseUserId()
   if (!sessionUserId || sessionUserId !== userId) return null
 
   const rpc = supabase.rpc.bind(supabase) as (

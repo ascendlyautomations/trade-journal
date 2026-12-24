@@ -2,8 +2,11 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { deriveCustomAppearanceCssVars } from "./deriveTokens.ts"
-import { defaultCustomPalette } from "./customPalette.ts"
+import {
+  deriveCustomAppearanceCssVars,
+  derivePresetAppearanceTokens,
+} from "./deriveTokens.ts"
+import { defaultCustomPalette, PRESET_CUSTOM_PALETTES } from "./customPalette.ts"
 
 describe("primary accent contract", () => {
   it("custom derivation aliases accent-fill to accent", () => {
@@ -29,6 +32,13 @@ describe("primary accent contract", () => {
       css,
       /\.tt-v2-btn-primary\s*\{[\s\S]*background:\s*var\(--tt-accent\)/,
     )
+  })
+
+  it("preset light derivation keeps product accent #0891b2", () => {
+    const derived = derivePresetAppearanceTokens("light")
+    assert.equal(derived["--tt-accent"], PRESET_CUSTOM_PALETTES.light.accent)
+    assert.equal(derived["--tt-accent"], "#0891b2")
+    assert.equal(derived["--tt-accent-fill"], "var(--tt-accent)")
   })
 
   it("authenticatedAppearance does not redefine preset accent on light", () => {

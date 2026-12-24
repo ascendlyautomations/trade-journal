@@ -1,10 +1,22 @@
-import { deriveCustomAppearanceCssVars } from "./deriveTokens.ts"
+import {
+  deriveAppearanceTokens,
+  derivePresetAppearanceTokens,
+} from "./deriveTokens.ts"
 import { defaultCustomPalette } from "./customPalette.ts"
 import type { WebAppearanceMode, WebAppearancePreset, WebAppearancePreferencesV1 } from "./types.ts"
 import { parseWebAppearancePreferences } from "./validate.ts"
 
 export const WEB_APPEARANCE_PREFS_STORAGE_KEY = "tt-web-appearance-prefs"
-export const WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY = "tt-web-appearance-custom-derived"
+export const WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY = "tt-web-appearance-derived"
+
+/** @deprecated alias */
+export const WEB_APPEARANCE_CUSTOM_DERIVED_VARS_STORAGE_KEY =
+  WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY
+
+export type WriteWebAppearancePreferencesLocalOptions = {
+  /** Local apply from the signed-in user (cloud epoch bumps in cloudPersist). */
+  userInitiated?: boolean
+}
 
 /** Bumped on every local prefs write so async cloud sync cannot overwrite a newer selection. */
 let localWriteGeneration = 0
@@ -39,20 +51,26 @@ function migrateLegacyAppearanceOnly(): WebAppearancePreferencesV1 {
   }
 }
 
-export function writeWebAppearancePreferencesLocal(prefs: WebAppearancePreferencesV1) {
+function deriveAndCacheAppearanceVars(prefs: WebAppearancePreferencesV1): Record<string, string> {
+  const vars =
+    prefs.mode === "custom"
+      ? deriveAppearanceTokens(prefs.custom.tokens)
+      : derivePresetAppearanceTokens(prefs.mode)
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY, JSON.stringify(vars))
+  }
+  return vars
+}
+
+export function writeWebAppearancePreferencesLocal(
+  prefs: WebAppearancePreferencesV1,
+  options?: WriteWebAppearancePreferencesLocalOptions,
+) {
   localWriteGeneration += 1
   const sanitized = parseWebAppearancePreferences(prefs)
   window.localStorage.setItem(WEB_APPEARANCE_PREFS_STORAGE_KEY, JSON.stringify(sanitized))
   window.localStorage.setItem("tt-web-appearance", sanitized.mode)
-  if (sanitized.mode === "custom") {
-    const vars = deriveCustomAppearanceCssVars(
-      sanitized.custom.tokens,
-      sanitized.custom.basePreset,
-    )
-    window.localStorage.setItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY, JSON.stringify(vars))
-  } else {
-    window.localStorage.removeItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY)
-  }
+  deriveAndCacheAppearanceVars(sanitized)
 }
 
 function isValidDerivedVars(vars: Record<string, string> | null | undefined): vars is Record<string, string> {
@@ -62,7 +80,7 @@ function isValidDerivedVars(vars: Record<string, string> | null | undefined): va
   return typeof page === "string" && page.length > 0 && typeof text === "string" && text.length > 0
 }
 
-export function readDerivedCustomVars(): Record<string, string> | null {
+export function readDerivedAppearanceVars(): Record<string, string> | null {
   if (typeof window === "undefined") return null
   try {
     const raw = window.localStorage.getItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY)
@@ -74,23 +92,41 @@ export function readDerivedCustomVars(): Record<string, string> | null {
   }
 }
 
-/** Rebuild custom derived CSS vars from prefs when cache is missing or invalid. */
+/** @deprecated Use `readDerivedAppearanceVars` */
+export function readDerivedCustomVars(): Record<string, string> | null {
+  return readDerivedAppearanceVars()
+}
+
+export function appearanceVarsForPreferences(
+  prefs: WebAppearancePreferencesV1,
+): Record<string, string> {
+  if (prefs.mode === "custom") {
+    return deriveAppearanceTokens(prefs.custom.tokens)
+  }
+  return derivePresetAppearanceTokens(prefs.mode)
+}
+
+/** Rebuild derived CSS vars from prefs when cache is missing or invalid. */
+export function ensureDerivedAppearanceVars(
+  prefs?: WebAppearancePreferencesV1,
+  options?: { persist?: boolean },
+): Record<string, string> {
+  const resolved = prefs ?? readWebAppearancePreferences()
+  const fresh = appearanceVarsForPreferences(resolved)
+  if (options?.persist !== false && typeof window !== "undefined" && window.localStorage) {
+    window.localStorage.setItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY, JSON.stringify(fresh))
+  }
+  return fresh
+}
+
+/** @deprecated Use `ensureDerivedAppearanceVars` */
 export function ensureDerivedCustomVars(
   prefs?: WebAppearancePreferencesV1,
   options?: { persist?: boolean },
 ): Record<string, string> | null {
   const resolved = prefs ?? readWebAppearancePreferences()
   if (resolved.mode !== "custom") return null
-  const cached = readDerivedCustomVars()
-  if (cached) return cached
-  const vars = deriveCustomAppearanceCssVars(
-    resolved.custom.tokens,
-    resolved.custom.basePreset,
-  )
-  if (options?.persist !== false && typeof window !== "undefined" && window.localStorage) {
-    window.localStorage.setItem(WEB_APPEARANCE_DERIVED_VARS_STORAGE_KEY, JSON.stringify(vars))
-  }
-  return vars
+  return ensureDerivedAppearanceVars(resolved, options)
 }
 
 export function setAppearanceModePreservingCustom(
@@ -100,19 +136,31 @@ export function setAppearanceModePreservingCustom(
   return parseWebAppearancePreferences({ ...prefs, mode })
 }
 
+/** Copies eight starter colors from a built-in preset into the custom editor (no theme binding). */
+export function loadCustomPaletteFromStarterPreset(
+  prefs: WebAppearancePreferencesV1,
+  starter: WebAppearancePreset,
+): WebAppearancePreferencesV1 {
+  return parseWebAppearancePreferences({
+    ...prefs,
+    custom: { ...prefs.custom, tokens: defaultCustomPalette(starter) },
+    activeSavedPresetId: null,
+  })
+}
+
+/** @deprecated Use `loadCustomPaletteFromStarterPreset` */
 export function setCustomBasePreset(
   prefs: WebAppearancePreferencesV1,
   basePreset: WebAppearancePreset,
   resetTokens: boolean,
 ): WebAppearancePreferencesV1 {
-  const tokens = resetTokens
-    ? defaultCustomPalette(basePreset)
-    : prefs.custom.tokens
-  return parseWebAppearancePreferences({
-    ...prefs,
-    custom: { basePreset, tokens },
-    activeSavedPresetId: null,
-  })
+  if (!resetTokens) {
+    return parseWebAppearancePreferences({
+      ...prefs,
+      custom: { ...prefs.custom, basePreset },
+    })
+  }
+  return loadCustomPaletteFromStarterPreset(prefs, basePreset)
 }
 
 export function updateCustomTokens(
