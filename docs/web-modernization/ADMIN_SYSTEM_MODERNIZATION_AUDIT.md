@@ -1157,3 +1157,54 @@ Admin enforcement remains **defense in depth**: client gate for UX only; **RLS /
 ### 20.12 Final recommendation
 
 Ship to **manual QA** on staging with the checklist in §20.9. After QA sign-off on moderation, payouts, and publish flows, promote to **READY FOR RELEASE**. Do not mark **READY FOR RELEASE** until interactive QA completes — automated validation alone is insufficient for financial and deletion workflows.
+
+---
+
+## 21. Post–QA correction phase (2025-12-31)
+
+**Status:** **Complete (code-level)** — targeted fixes after manual review surfaced hydration/runtime issues and visual hierarchy problems. No route, API, or auth changes.
+
+### Confirmed issues & root causes
+
+| Issue | Root cause | Correction |
+|-------|------------|------------|
+| Hydration mismatch `aria-expanded` on nav categories | `useState(readStored)` read `sessionStorage` during first client render while SSR used an empty set | `useSyncExternalStore` with `getAdminNavExpansionServerSnapshot(pathname)` (pathname-only) and client snapshot that merges storage **after** hydration; persistence via `lib/adminNavCategoryExpansion.ts` |
+| React 19 “script tag while rendering” in `AppRootLayout` | Inline `<script dangerouslySetInnerHTML>` inside RSC `<head>` | `WebAppearanceBootScript` using `next/script` `strategy="beforeInteractive"` in `<body>` (`AppRootLayout`, `MinimalPublicRootLayout`) — same boot logic, Next-compatible injection |
+| Sidebar icon/label spacing & duplicate exit | `justify-content: space-between` on nav rows; exit link in brand + desktop topbar + mobile bar | Nav row `__main` group + badge `margin-left: auto`; single primary exit in sidebar brand (mobile topbar keeps compact exit) |
+| Narrow centered admin content | `.tt-admin-queue-page { max-width: 72rem; margin: 0 auto }` | Removed centered cap; full-width page shell; optional `.tt-admin-page--readable` for narrative pages |
+| Flat visual hierarchy | Surfaces all used `--tt-surface` / `--tt-surface-nested` interchangeably | Admin-scoped tokens (`--tt-admin-surface-sidebar`, `--tt-admin-surface-raised`, `--tt-admin-surface-inset`, `--tt-admin-surface-table-head`) on sidebar, panels, tables, inputs |
+| User Management bulk UI noise | Checkboxes + delete bar always visible | “Beta cleanup…” mode; contextual bulk bar only when mode active or selection non-empty |
+| Mobile drawer close on navigation | `useEffect` + `setDrawerOpen(false)` on pathname (lint + extra render) | Drawer open state keyed to `pathname` (`useAdminDrawerState`) — closes on route change without effect |
+
+### Regression tests added
+
+- `lib/adminNavCategoryExpansion.test.ts` — server snapshot vs client snapshot parity without storage; active category for legacy testimonials path.
+
+### Validation (correction phase)
+
+| Command | Result |
+|---------|--------|
+| `npm run test:admin-shell` | **22/22 pass** |
+| `npm run test:backend-v2` | **382/382 pass** |
+| `npx tsc --noEmit` | **Pass** |
+| `npm run build` | **Pass** |
+| `eslint` (admin paths) | **12 errors, 14 warnings** remain — mostly `react-hooks/set-state-in-effect` on queue pages that load data in `useEffect` via helpers calling `setListLoading` (pre-existing pattern; not layout/runtime regressions) |
+
+### Manual QA still required
+
+- Confirm hydration overlay gone on admin navigation (category expand/collapse, refresh, mobile drawer).
+- Confirm appearance boot (no flash, custom theme) on admin and non-admin routes.
+- Visual pass: sidebar alignment, full-width tables (users), contrast in light/dark/custom themes.
+- Sensitive workflows unchanged (delete confirms, payout execute, etc.).
+
+### Release readiness (post-correction)
+
+**READY FOR MANUAL QA** — re-verify after this correction commit before release promotion.
+
+### Snapshot infinite loop fix (2025-12-31)
+
+| Issue | Root cause | Correction |
+|-------|------------|------------|
+| `getServerSnapshot should be cached` / max update depth | Each snapshot call allocated a new `Set` | Per-pathname server cache; client cache keyed by pathname + persisted expansion key; `write` skips notify when unchanged |
+
+**Tests:** `lib/adminNavCategoryExpansion.test.ts` — referential stability, route change, persisted merge, toggle.

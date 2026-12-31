@@ -1,60 +1,37 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useSyncExternalStore } from "react"
 import {
-  ADMIN_NAV_CATEGORIES,
-  adminNavItemIsActive,
-} from "@/lib/adminNavConfig"
-
-const STORAGE_KEY = "tt-admin-nav-expanded-categories"
-
-function readStored(): Set<string> {
-  if (typeof window === "undefined") return new Set()
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return new Set()
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((v) => typeof v === "string"))
-  } catch {
-    return new Set()
-  }
-}
-
-function persist(ids: Set<string>) {
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]))
-  } catch {
-    /* ignore */
-  }
-}
+  getAdminNavExpansionClientSnapshot,
+  getAdminNavExpansionServerSnapshot,
+  isAdminNavCategoryOpen,
+  subscribeAdminNavCategoryExpansion,
+  syncAdminNavExpansionForPathname,
+  toggleAdminNavCategoryExpanded,
+} from "@/lib/adminNavCategoryExpansion"
 
 export function useAdminNavCategoryExpansion(pathname: string) {
-  const [expanded, setExpanded] = useState<Set<string>>(readStored)
+  const expanded = useSyncExternalStore(
+    subscribeAdminNavCategoryExpansion,
+    () => getAdminNavExpansionClientSnapshot(pathname),
+    () => getAdminNavExpansionServerSnapshot(pathname)
+  )
 
   useEffect(() => {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      for (const category of ADMIN_NAV_CATEGORIES) {
-        const active = category.items.some((item) => adminNavItemIsActive(pathname, item))
-        if (active) next.add(category.id)
-      }
-      persist(next)
-      return next
-    })
+    syncAdminNavExpansionForPathname(pathname)
   }, [pathname])
 
-  const isOpen = useCallback((categoryId: string) => expanded.has(categoryId), [expanded])
+  const isOpen = useCallback(
+    (categoryId: string) => isAdminNavCategoryOpen(pathname, categoryId, expanded),
+    [expanded, pathname]
+  )
 
-  const toggle = useCallback((categoryId: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(categoryId)) next.delete(categoryId)
-      else next.add(categoryId)
-      persist(next)
-      return next
-    })
-  }, [])
+  const toggle = useCallback(
+    (categoryId: string) => {
+      toggleAdminNavCategoryExpanded(pathname, categoryId)
+    },
+    [pathname]
+  )
 
   return { isOpen, toggle }
 }
