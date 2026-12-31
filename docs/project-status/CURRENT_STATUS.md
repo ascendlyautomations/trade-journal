@@ -11,7 +11,7 @@
 |-------|-----------------|
 | **Production web** | `d40b07ee` (tag `prod-baseline-2026-12-24`) — unchanged on `main` |
 | **GitHub `origin/main`** | `d40b07ee` (verified before push) |
-| **Development branch** | `work/web-modernization-reconciliation` @ **`3562cacd`** (pushed) |
+| **Development branch** | `work/web-modernization-reconciliation` @ **`77c81064`** (pushed) |
 
 ---
 
@@ -19,10 +19,10 @@
 
 | Field | Value |
 |-------|--------|
-| **Deployment** | [Vercel `dpl_Brdq2xBpHXxVpY8GjN2igscu9dVg`](https://vercel.com/ascendlyautomations-projects/tradetraxs/Brdq2xBpHXxVpY8GjN2igscu9dVg) |
-| **Preview URL** | **https://tradetraxs-8p32k66j3-ascendlyautomations-projects.vercel.app** |
-| **Branch alias** | https://tradetraxs-git-work-web-mod-c9ac93-ascendlyautomations-projects.vercel.app |
-| **GitHub commit** | `3562cacdf50af73c3f0ac1519aee16e6e9e333ca` — Vercel status **success** |
+| **Deployment** | [Vercel `dpl_GtR9ctQAqU9coNUPLRBw7dmddEwu`](https://vercel.com/ascendlyautomations-projects/tradetraxs/GtR9ctQAqU9coNUPLRBw7dmddEwu) |
+| **Preview URL** | **https://tradetraxs-q8d0cbh2e-ascendlyautomations-projects.vercel.app** |
+| **Branch alias** | https://tradetraxs-git-work-web-mod-c9ac93-ascendlyautomations-projects.vercel.app *(Vercel-truncated branch slug; always confirm commit in Vercel/GitHub)* |
+| **GitHub commit** | `77c81064ff325e30b2a6244b023270b4827749e8` — Vercel status **success** (app bytecode unchanged since `3562cacd`; doc-only delta) |
 | **Environment** | **Preview** (not production deploy) |
 | **Draft PR** | Create/open: https://github.com/ascendlyautomations/trade-journal/compare/main...work/web-modernization-reconciliation?expand=1 *(draft — do not merge)* |
 
@@ -47,7 +47,7 @@
 
 ---
 
-## Pre-deployment validation (@ `3562cacd`)
+## Pre-deployment validation (@ `3562cacd` app tip)
 
 | Check | Result |
 |-------|--------|
