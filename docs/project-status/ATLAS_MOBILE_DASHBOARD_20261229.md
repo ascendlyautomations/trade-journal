@@ -3,7 +3,7 @@
 **Archive:** `/Users/TradeTraxs/Downloads/TradeTraxs-Mobile-Dashboard-Fix-20261229.zip`  
 **Extracted for review:** `/tmp/tradetraxs-atlas-20261229` (not committed)  
 **Stated baseline:** `d40b07ee` (matches production / `main`)  
-**Integration status:** **`mobile-equity.patch` adapted** in `88b5e52f` (fixed-height frame + regression tests). **`dashboard-mobile-layout.patch` not applied.**
+**Integration status:** **`mobile-equity.patch` adapted** in `88b5e52f` (fixed-height frame + regression tests). **`dashboard-mobile-layout.patch` selectively adapted** in Stage C (viewport-owned dashboard surface + contract tests)—not blind-applied.
 
 ## Contents
 
@@ -35,7 +35,7 @@ Patches apply cleanly to current preserved branch **without** integrating Atlas 
 
 ## Layout patch — overlap with local work
 
-**Adds:** `useMobileWebShellViewport()` (not present on preserved branch yet), consolidates scorecard/rules/psychology portal ownership, avoids duplicate hidden desktop mounts.
+**Adds:** `useMobileWebShellViewport()` on dashboard, consolidates scorecard/rules/psychology portal ownership, avoids duplicate hidden desktop mounts — **ported in Stage C** (see `MOBILE_WEB_ARCHITECTURE.md`).
 
 **Overlap with local branch:** Dashboard `page.tsx` already removes `TradingPreferenceDiscovery` locally; layout patch refactors larger viewport split — **expect merge conflict** on `page.tsx` if applied naïvely.
 

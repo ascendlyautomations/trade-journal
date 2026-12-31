@@ -1,6 +1,6 @@
 # TradeTraxs — current status (living document)
 
-**Last updated:** 2026-12-31 (Stage B targeted fixes)  
+**Last updated:** 2026-12-31 (Stage C mobile web / dashboard consolidation)  
 **Maintainer:** Update this file after every meaningful development session.
 
 ---
@@ -15,19 +15,24 @@
 
 ---
 
-## Stage B (2026-12-31) — completed on development branch
+## Stage C (2026-12-31) — completed on development branch
+
+**Scope:** Mobile dashboard viewport ownership, Atlas layout ideas (selective), architecture audit doc, regression suite.
 
 | Commit | Work |
 |--------|------|
-| `88b5e52f` | Mobile web equity curve: fixed-height frame (adapted from Atlas `mobile-equity.patch`), single-point dots, `test:mobile-equity-curve` |
-| `bb71bb1b` | `roomMessageSelect` Node test import paths (`@/lib` → relative); Backend V2 suite green |
+| `f71e70a1` | Dashboard viewport ownership: `useMobileWebShellViewport`, single `DashboardCharts` + `mobileOnly`, unified scorecard/rules, psychology portal at 1024px shell, `test:mobile-dashboard-viewport` |
+| `3d38cd57` | [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), Atlas doc + this file |
 
-Prior Stage A commits remain: `459c2b9c` admin, `3046736b` dashboard polish, docs/screenshots through `9d25f953`.
+**Atlas layout patch:** Retained adapted pieces (see architecture doc); rejected blind `git apply` and any equity regression vs Stage B.
 
-### Validation (development branch, post–Stage B)
+**Uncommitted WIP on branch (not Stage C):** Admin shell nav/drawer tweaks, `WebAppearanceBootScript` extraction — review before next commit.
+
+### Validation (development branch, post–Stage C)
 
 | Check | Result |
 |-------|--------|
+| `npm run test:mobile-dashboard-viewport` | **9/9 pass** (viewport + equity contracts) |
 | `npm run test:mobile-equity-curve` | **9/9 pass** |
 | `npm run test:admin-shell` | **19/19 pass** |
 | `npm run test:backend-v2` | **382/382 pass** |
@@ -36,21 +41,30 @@ Prior Stage A commits remain: `459c2b9c` admin, `3046736b` dashboard polish, doc
 
 ### Outstanding — manual verification required
 
-- **Mobile equity on real devices/browsers** — source fix addresses `ChartWhenSized` zero-box gating; production bug not visually confirmed in this session.
-- **Atlas `dashboard-mobile-layout.patch`** — deferred; not integrated.
-- **Admin RTV + PR to `main`** — when push is approved.
+- Mobile dashboard RTV per checklist in [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md).
+- Page-level mobile parity (trades search scope, 768px stragglers outside dashboard) — prioritized in architecture doc.
+- Admin RTV + PR to `main` when push is approved.
 
 ### `.next` cleanup (recommendation only)
 
-Workspace `.next` was **~19 GiB** after repeated production builds (likely large cache + multiple compile artifacts). **Safe cleanup when not actively building:** stop dev server, then `rm -rf .next` from repo root (regenerated on next `npm run build`). Do not delete while a build or `next dev` is running. Does not affect app source or git history.
+Workspace `.next` regrows on `npm run build`. **Safe cleanup when not building:** stop dev server, `rm -rf .next` from repo root.
 
 ---
 
-## Next steps
+## Prior stages (still on branch)
 
-1. Manual mobile dashboard RTV (390px / 768px / rotate) with signed-in account and equity enabled in gear settings.
-2. Admin operational RTV on preserved modernization.
-3. Optional: integrate Atlas layout patch in a follow-up after equity RTV passes.
+| Stage | Highlights |
+|-------|------------|
+| **A** | Admin modernization, dashboard polish, reconciliation docs, `prod-baseline-2026-12-24` |
+| **B** | `88b5e52f` mobile equity curve; `83ce4683` `roomMessageSelect` import paths |
+
+---
+
+## Next steps (release readiness)
+
+1. Manual mobile + desktop dashboard RTV (390 / 1023 / 1024px).
+2. Commit or discard admin / appearance WIP separately from mobile work.
+3. P1: Align remaining 768px breakpoints with `MOBILE_WEB_SHELL_MEDIA` on high-traffic routes.
 4. PR `work/web-modernization-reconciliation` → `main` when approved (no push until then).
 
-Refs: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md), [`ATLAS_MOBILE_DASHBOARD_20261229.md`](./ATLAS_MOBILE_DASHBOARD_20261229.md).
+Refs: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md), [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), [`ATLAS_MOBILE_DASHBOARD_20261229.md`](./ATLAS_MOBILE_DASHBOARD_20261229.md).
