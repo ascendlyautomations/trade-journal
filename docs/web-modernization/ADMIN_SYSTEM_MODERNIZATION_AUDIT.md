@@ -1201,6 +1201,12 @@ Ship to **manual QA** on staging with the checklist in §20.9. After QA sign-off
 
 **READY FOR MANUAL QA** — re-verify after this correction commit before release promotion.
 
+### User management enrichment (2025-12-31)
+
+- Directory table: display name, username, email, copyable UUID, plan classification, account status, join date, referral code; beta column removed from standard UI (data retained for beta cleanup).
+- Detail panel: `loadTraxProEntitlementSnapshot` for billing source (Stripe/Apple/manual/creator/early access), referrals (`referral_code`, `referred_by`, `affiliates.code`), `last_product_active_at`.
+- **Backend gaps (not implemented):** `admin_list_users` has no `creator_access`, `trial_end`, Apple flags, or `last_sign_in_at` — subscription sub-filters refine the **current page** only; server-side pagination by subscription class needs RPC extension.
+
 ### Snapshot infinite loop fix (2025-12-31)
 
 | Issue | Root cause | Correction |

@@ -42,8 +42,16 @@
 | `aa49c119` | Admin nav `useSyncExternalStore` snapshot cache (hydration + infinite loop) |
 | `7ce3718f` | `WebAppearanceBootScript` (`beforeInteractive`) — React 19 root layout |
 | `3562cacd` | Admin shell/users/queue post-RTV + `test:admin-shell` includes nav expansion tests |
+| *(pending)* | **User management:** subscription classification, detail enrichment, referrals; beta column removed from table (cleanup unchanged) |
 
 **Not in this branch vs `main`:** no `supabase/migrations` changes; no native iOS changes.
+
+### User management (local commit pending push)
+
+- `lib/adminUserSubscriptionDisplay.ts` — plan labels without equating `is_pro` with paid billing.
+- Detail: entitlement snapshot, `referred_by`, affiliate code, `last_product_active_at`.
+- **Gap:** `admin_list_users` cannot server-filter trial/paid/manual; sub-filters refine current page only; auth `last_sign_in_at` only via delete-preview API.
+- **Tests:** `test:admin-shell` **30/30**; `tsc` + `build` pass.
 
 ---
 

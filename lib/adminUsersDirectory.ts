@@ -1,4 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import {
+  adminUserSubscriptionFilterNeedsClientRefine,
+  adminUserSubscriptionFilterToRpcPro,
+  adminUserSubscriptionMatchesFilter,
+  type AdminUserSubscriptionFilter,
+} from "@/lib/adminUserSubscriptionDisplay"
 
 export type AdminUserListRow = {
   id: string
@@ -34,7 +40,7 @@ export async function fetchAdminUserDirectory(
   input: {
     search: string
     banned: "all" | "banned" | "active"
-    pro: "all" | "pro" | "non_pro"
+    subscription: AdminUserSubscriptionFilter
     privacy: "all" | "private" | "public"
     limit?: number
     offset?: number
@@ -43,7 +49,8 @@ export async function fetchAdminUserDirectory(
   const searchTrim = input.search.trim()
   /** RPC expects boolean | null (null = no filter). */
   const pBanned = input.banned === "all" ? null : input.banned === "banned"
-  const pPro = input.pro === "all" ? null : input.pro === "pro"
+  const rpcPro = adminUserSubscriptionFilterToRpcPro(input.subscription)
+  const pPro = rpcPro === "all" ? null : rpcPro === "pro"
   const pPrivate = input.privacy === "all" ? null : input.privacy === "private"
 
   const rpcArgs = {
@@ -78,7 +85,7 @@ export async function fetchAdminUserDirectory(
     return { rows: [], total: 0, error: null }
   }
 
-  const rows: AdminUserListRow[] = rowsRaw.map((raw) => {
+  let rows: AdminUserListRow[] = rowsRaw.map((raw) => {
     const o = raw as Record<string, unknown>
     return {
       id: String(o.id ?? ""),
@@ -99,6 +106,10 @@ export async function fetchAdminUserDirectory(
       full_count: parseDirectoryCount(o),
     }
   })
+
+  if (adminUserSubscriptionFilterNeedsClientRefine(input.subscription)) {
+    rows = rows.filter((row) => adminUserSubscriptionMatchesFilter(row, input.subscription))
+  }
 
   const total = rows.length > 0 ? parseDirectoryCount(rowsRaw[0] as Record<string, unknown>) : 0
   return { rows, total, error: null }

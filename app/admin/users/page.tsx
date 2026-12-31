@@ -18,13 +18,19 @@ import {
   AdminStatusBadge,
 } from "@/app/components/admin/queue/AdminQueuePrimitives"
 import { postAdminUserDelete } from "@/lib/adminUserDeleteClient"
+import { adminUserBanBadgeTone } from "@/lib/adminUserUi"
 import {
-  adminUserBanBadgeTone,
-  adminUserBetaBadgeTone,
-  adminUserCommunityBadgeTone,
-  adminUserPrivacyBadgeTone,
-  adminUserProBadgeTone,
-} from "@/lib/adminUserUi"
+  fetchAdminUserDetailEnrichment,
+  type AdminUserDetailEnrichment,
+} from "@/lib/adminUserDetailEnrichment"
+import {
+  adminUserDisplayName,
+  adminUserShortId,
+  adminUserSubscriptionFilterNeedsClientRefine,
+  classifyAdminUserSubscriptionFromDirectory,
+  type AdminUserSubscriptionFilter,
+} from "@/lib/adminUserSubscriptionDisplay"
+import { AdminCopyableText } from "@/app/components/admin/users/AdminCopyableText"
 import { banUser, setUserHiddenFromCommunity, unbanUser } from "@/lib/adminModeration"
 import {
   type AdminUserActivityCounts,
@@ -54,7 +60,8 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [bannedFilter, setBannedFilter] = useState<"all" | "banned" | "active">("all")
-  const [proFilter, setProFilter] = useState<"all" | "pro" | "non_pro">("all")
+  const [subscriptionFilter, setSubscriptionFilter] =
+    useState<AdminUserSubscriptionFilter>("all")
   const [privacyFilter, setPrivacyFilter] = useState<"all" | "private" | "public">("all")
   const [offset, setOffset] = useState(0)
   const [rows, setRows] = useState<AdminUserListRow[]>([])
@@ -87,6 +94,8 @@ export default function AdminUsersPage() {
   const [bulkDeleteBusy, setBulkDeleteBusy] = useState(false)
   const [bulkDeleteOutcome, setBulkDeleteOutcome] = useState<BulkDeleteOutcome | null>(null)
   const [bulkCleanupMode, setBulkCleanupMode] = useState(false)
+  const [detailEnrichment, setDetailEnrichment] = useState<AdminUserDetailEnrichment | null>(null)
+  const [detailEnrichmentLoading, setDetailEnrichmentLoading] = useState(false)
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedSearch(search), 300)
@@ -95,7 +104,7 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     setOffset(0)
-  }, [debouncedSearch, bannedFilter, proFilter, privacyFilter])
+  }, [debouncedSearch, bannedFilter, subscriptionFilter, privacyFilter])
 
   useEffect(() => {
     if (!allowed) return
@@ -213,7 +222,7 @@ export default function AdminUsersPage() {
     const { rows: r, total: t, error } = await fetchAdminUserDirectory(supabase, {
       search: debouncedSearch,
       banned: bannedFilter,
-      pro: proFilter,
+      subscription: subscriptionFilter,
       privacy: privacyFilter,
       limit: PAGE_SIZE,
       offset,
@@ -227,7 +236,7 @@ export default function AdminUsersPage() {
       setTotal(t)
     }
     setListLoading(false)
-  }, [allowed, debouncedSearch, bannedFilter, proFilter, privacyFilter, offset])
+  }, [allowed, debouncedSearch, bannedFilter, subscriptionFilter, privacyFilter, offset])
 
   useEffect(() => {
     void loadDirectory()
@@ -313,6 +322,26 @@ export default function AdminUsersPage() {
       cancelled = true
     }
   }, [selected?.id])
+
+  useEffect(() => {
+    if (!selected?.id || !allowed) {
+      setDetailEnrichment(null)
+      setDetailEnrichmentLoading(false)
+      return
+    }
+    let cancelled = false
+    setDetailEnrichmentLoading(true)
+    void fetchAdminUserDetailEnrichment(supabase, selected.id, selected.referral_code ?? "").then(
+      (data) => {
+        if (cancelled) return
+        setDetailEnrichment(data)
+        setDetailEnrichmentLoading(false)
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [allowed, selected?.id, selected?.referral_code])
 
   function openRow(row: AdminUserListRow) {
     setSelected(row)
@@ -538,15 +567,19 @@ export default function AdminUsersPage() {
                 />
               </div>
               <div className="tt-admin-queue-toolbar-row__filter">
-                <label className="tt-admin-queue-field-label">Pro</label>
+                <label className="tt-admin-queue-field-label">Subscription</label>
                 <CustomSelect
-                  value={proFilter}
-                  onChange={(val) => setProFilter(val as typeof proFilter)}
+                  value={subscriptionFilter}
+                  onChange={(val) => setSubscriptionFilter(val as AdminUserSubscriptionFilter)}
                   triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
                   options={[
                     { label: "All", value: "all" },
-                    { label: "Pro", value: "pro" },
-                    { label: "Non‑Pro", value: "non_pro" },
+                    { label: "Free", value: "free" },
+                    { label: "Pro access", value: "pro_access" },
+                    { label: "Stripe trial", value: "trialing" },
+                    { label: "Stripe paid (active)", value: "paid_stripe" },
+                    { label: "Complimentary / manual", value: "complimentary" },
+                    { label: "Canceled / expired", value: "canceled_or_expired" },
                   ]}
                 />
               </div>
@@ -626,6 +659,9 @@ export default function AdminUsersPage() {
                 : total === 0
                   ? "No users match these filters."
                   : `Showing ${rangeStart}–${rangeEnd} of ${total.toLocaleString()} users`}
+              {adminUserSubscriptionFilterNeedsClientRefine(subscriptionFilter)
+                ? " · Subscription status filter refines the current page (directory RPC uses broad Pro/Free only)."
+                : null}
             </p>
             <div className="tt-admin-queue-meta-bar">
               <span />
@@ -666,12 +702,12 @@ export default function AdminUsersPage() {
                       />
                     </th>
                   ) : null}
-                  <th>User</th>
+                  <th>Member</th>
+                  <th>Email</th>
+                  <th>Plan</th>
+                  <th>Status</th>
                   <th>Joined</th>
-                  <th>Pro</th>
-                  <th>Account</th>
-                  <th>Community</th>
-                  <th>Beta</th>
+                  <th className="w-[5.5rem]">Ref</th>
                 </tr>
               </thead>
               <tbody>
@@ -679,6 +715,8 @@ export default function AdminUsersPage() {
                   const rowDeletable = isBulkDeletable(row)
                   const rowSelected = bulkSelectedIds.has(row.id)
                   const isAdminAccount = adminUserIds.has(row.id)
+                  const subscription = classifyAdminUserSubscriptionFromDirectory(row)
+                  const refCode = row.referral_code?.trim()
                   return (
                     <tr
                       key={row.id}
@@ -707,25 +745,34 @@ export default function AdminUsersPage() {
                           />
                         </td>
                       ) : null}
-                      <td className="min-w-[12rem] max-w-[18rem]">
-                        <div className="flex items-center gap-2.5">
-                          <ProfileAvatarImg src={row.avatar_url} className="h-9 w-9 shrink-0" />
+                      <td className="min-w-[10rem] max-w-[15rem]">
+                        <div className="flex items-center gap-2">
+                          <ProfileAvatarImg src={row.avatar_url} className="h-8 w-8 shrink-0" />
                           <div className="min-w-0">
                             <p className="tt-admin-data-table__user-primary truncate">
-                              @{row.username || "—"}
+                              {adminUserDisplayName(row)}
                             </p>
                             <p className="tt-admin-data-table__user-secondary truncate">
-                              {row.email || row.name || "—"}
+                              {row.username ? `@${row.username}` : "—"}
                             </p>
+                            <div className="mt-0.5" onClick={(e) => e.stopPropagation()}>
+                              <AdminCopyableText
+                                value={row.id}
+                                display={adminUserShortId(row.id)}
+                                label="user id"
+                              />
+                            </div>
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap tabular-nums text-[var(--tt-text-muted)]">
-                        {adminQueueFormatDate(row.created_at)}
+                      <td className="max-w-[11rem]">
+                        <span className="block truncate" title={row.email || undefined}>
+                          {row.email?.trim() || "—"}
+                        </span>
                       </td>
                       <td>
-                        <AdminStatusBadge tone={adminUserProBadgeTone(row)}>
-                          {adminUserProBadgeTone(row) === "success" ? "Pro" : "Free"}
+                        <AdminStatusBadge tone={subscription.tone}>
+                          {subscription.shortLabel}
                         </AdminStatusBadge>
                       </td>
                       <td>
@@ -736,20 +783,13 @@ export default function AdminUsersPage() {
                           <AdminStatusBadge tone={adminUserBanBadgeTone(row)}>
                             {row.is_banned ? "Banned" : "Active"}
                           </AdminStatusBadge>
-                          <AdminStatusBadge tone={adminUserPrivacyBadgeTone(row)}>
-                            {row.is_private ? "Private" : "Public"}
-                          </AdminStatusBadge>
                         </div>
                       </td>
-                      <td>
-                        <AdminStatusBadge tone={adminUserCommunityBadgeTone(row)}>
-                          {row.is_hidden_from_community ? "Hidden" : "Visible"}
-                        </AdminStatusBadge>
+                      <td className="whitespace-nowrap tabular-nums text-[var(--tt-text-muted)]">
+                        {adminQueueFormatDate(row.created_at)}
                       </td>
-                      <td>
-                        <AdminStatusBadge tone={adminUserBetaBadgeTone(row)}>
-                          {row.is_beta_tester ? "Beta" : "—"}
-                        </AdminStatusBadge>
+                      <td className="max-w-[5.5rem] truncate text-xs" title={refCode || undefined}>
+                        {refCode || "—"}
                       </td>
                     </tr>
                   )
@@ -783,6 +823,8 @@ export default function AdminUsersPage() {
               onOpenDeleteView={() => void openDeleteView()}
               onCloseDeleteView={closeDeleteSubflow}
               onPermanentlyDelete={() => void handleDeleteUser()}
+              enrichment={detailEnrichment}
+              enrichmentLoading={detailEnrichmentLoading}
             />
           ) : null
         }

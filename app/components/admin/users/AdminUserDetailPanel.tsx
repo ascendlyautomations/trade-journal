@@ -9,13 +9,17 @@ import {
 import { ADMIN_QUEUE_TEXTAREA_CLASS, adminQueueFormatDateTime } from "@/lib/adminQueueUi"
 import {
   adminUserBanBadgeTone,
-  adminUserBetaBadgeTone,
   adminUserCommunityBadgeTone,
-  adminUserIsPro,
   adminUserPrivacyBadgeTone,
-  adminUserProBadgeTone,
 } from "@/lib/adminUserUi"
+import type { AdminUserDetailEnrichment } from "@/lib/adminUserDetailEnrichment"
 import type { AdminUserActivityCounts, AdminUserListRow } from "@/lib/adminUsersDirectory"
+import {
+  adminUserDisplayName,
+  classifyAdminUserSubscriptionFromDirectory,
+  classifyAdminUserSubscriptionFromEntitlement,
+} from "@/lib/adminUserSubscriptionDisplay"
+import { AdminCopyableText } from "@/app/components/admin/users/AdminCopyableText"
 
 const DELETE_PREVIEW_FIELDS: Array<
   [string, (p: Record<string, unknown>) => string | number]
@@ -65,8 +69,12 @@ export function AdminUserDetailPanel({
   onOpenDeleteView,
   onCloseDeleteView,
   onPermanentlyDelete,
+  enrichment,
+  enrichmentLoading,
 }: {
   user: AdminUserListRow
+  enrichment: AdminUserDetailEnrichment | null
+  enrichmentLoading: boolean
   counts: AdminUserActivityCounts | null
   countsLoading: boolean
   countsError: string | null
@@ -89,24 +97,28 @@ export function AdminUserDetailPanel({
   onCloseDeleteView: () => void
   onPermanentlyDelete: () => void
 }) {
-  const pro = adminUserIsPro(user)
+  const directorySubscription = classifyAdminUserSubscriptionFromDirectory(user)
+  const entitlementSubscription =
+    enrichment?.entitlement != null
+      ? classifyAdminUserSubscriptionFromEntitlement(enrichment.entitlement)
+      : null
+  const subscriptionDisplay = entitlementSubscription ?? directorySubscription
 
   return (
     <AdminDetailPanel
-      title={`@${user.username || "—"}`}
-      meta={user.name || undefined}
+      title={adminUserDisplayName(user)}
+      meta={user.username?.trim() ? `@${user.username.trim()}` : user.email || undefined}
       onClose={onClose}
     >
       <div className="flex items-center gap-3">
         <ProfileAvatarImg src={user.avatar_url} className="h-11 w-11" />
         <div className="flex flex-wrap gap-1.5">
-          <AdminStatusBadge tone={adminUserProBadgeTone(user)}>{pro ? "Pro" : "Free"}</AdminStatusBadge>
+          <AdminStatusBadge tone={subscriptionDisplay.tone}>
+            {subscriptionDisplay.label}
+          </AdminStatusBadge>
           <AdminStatusBadge tone={adminUserBanBadgeTone(user)}>
             {user.is_banned ? "Banned" : "Active"}
           </AdminStatusBadge>
-          {user.is_beta_tester ? (
-            <AdminStatusBadge tone={adminUserBetaBadgeTone(user)}>Beta</AdminStatusBadge>
-          ) : null}
           {user.is_hidden_from_community ? (
             <AdminStatusBadge tone={adminUserCommunityBadgeTone(user)}>Hidden</AdminStatusBadge>
           ) : null}
@@ -120,7 +132,17 @@ export function AdminUserDetailPanel({
         <dl className="tt-admin-queue-dl">
           <div className="tt-admin-queue-dl__row">
             <dt className="tt-admin-queue-dl__dt">User id</dt>
-            <dd className="tt-admin-queue-dl__dd font-mono text-xs">{user.id}</dd>
+            <dd className="tt-admin-queue-dl__dd">
+              <AdminCopyableText value={user.id} label="user id" />
+            </dd>
+          </div>
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Username</dt>
+            <dd className="tt-admin-queue-dl__dd">{user.username ? `@${user.username}` : "—"}</dd>
+          </div>
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Display name</dt>
+            <dd className="tt-admin-queue-dl__dd">{user.name?.trim() || "—"}</dd>
           </div>
           <div className="tt-admin-queue-dl__row">
             <dt className="tt-admin-queue-dl__dt">Email</dt>
@@ -133,14 +155,117 @@ export function AdminUserDetailPanel({
             </dd>
           </div>
           <div className="tt-admin-queue-dl__row">
-            <dt className="tt-admin-queue-dl__dt">Subscription</dt>
-            <dd className="tt-admin-queue-dl__dd">{user.subscription_status || "—"}</dd>
-          </div>
-          <div className="tt-admin-queue-dl__row">
-            <dt className="tt-admin-queue-dl__dt">Referral</dt>
-            <dd className="tt-admin-queue-dl__dd truncate">{user.referral_code || "—"}</dd>
+            <dt className="tt-admin-queue-dl__dt">Last product activity</dt>
+            <dd className="tt-admin-queue-dl__dd tabular-nums">
+              {enrichmentLoading
+                ? "…"
+                : enrichment?.lastProductActiveAt
+                  ? adminQueueFormatDateTime(enrichment.lastProductActiveAt)
+                  : "—"}
+            </dd>
           </div>
         </dl>
+        <p className="mt-2 text-[0.6875rem] leading-relaxed text-[var(--tt-text-muted)]">
+          Last auth sign-in is not exposed on the directory RPC. Open deletion preview for{" "}
+          <span className="font-medium">Last login</span> from admin delete-preview (service role).
+        </p>
+      </AdminFieldBlock>
+
+      <AdminFieldBlock label="Subscription & billing">
+        {enrichmentLoading ? (
+          <p className="text-xs text-[var(--tt-text-muted)]">Loading entitlement…</p>
+        ) : enrichment?.entitlementLoadError ? (
+          <p className="text-xs text-[var(--tt-negative)]">{enrichment.entitlementLoadError}</p>
+        ) : null}
+        <dl className="tt-admin-queue-dl">
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Classification</dt>
+            <dd className="tt-admin-queue-dl__dd">{subscriptionDisplay.label}</dd>
+          </div>
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Stripe status</dt>
+            <dd className="tt-admin-queue-dl__dd">{user.subscription_status?.trim() || "—"}</dd>
+          </div>
+          {enrichment?.entitlement ? (
+            <>
+              <div className="tt-admin-queue-dl__row">
+                <dt className="tt-admin-queue-dl__dt">Billing source</dt>
+                <dd className="tt-admin-queue-dl__dd">{enrichment.entitlement.source}</dd>
+              </div>
+              {enrichment.entitlement.billingInterval ? (
+                <div className="tt-admin-queue-dl__row">
+                  <dt className="tt-admin-queue-dl__dt">Interval</dt>
+                  <dd className="tt-admin-queue-dl__dd">{enrichment.entitlement.billingInterval}</dd>
+                </div>
+              ) : null}
+              {enrichment.entitlement.trialEndsAt ? (
+                <div className="tt-admin-queue-dl__row">
+                  <dt className="tt-admin-queue-dl__dt">Trial ends</dt>
+                  <dd className="tt-admin-queue-dl__dd tabular-nums">
+                    {adminQueueFormatDateTime(enrichment.entitlement.trialEndsAt)}
+                  </dd>
+                </div>
+              ) : null}
+              {enrichment.entitlement.currentPeriodEndsAt ? (
+                <div className="tt-admin-queue-dl__row">
+                  <dt className="tt-admin-queue-dl__dt">Period ends</dt>
+                  <dd className="tt-admin-queue-dl__dd tabular-nums">
+                    {adminQueueFormatDateTime(enrichment.entitlement.currentPeriodEndsAt)}
+                  </dd>
+                </div>
+              ) : null}
+              {enrichment.entitlement.accessExpiresAt ? (
+                <div className="tt-admin-queue-dl__row">
+                  <dt className="tt-admin-queue-dl__dt">Access ends</dt>
+                  <dd className="tt-admin-queue-dl__dd tabular-nums">
+                    {adminQueueFormatDateTime(enrichment.entitlement.accessExpiresAt)}
+                  </dd>
+                </div>
+              ) : null}
+              {enrichment.entitlement.appleSubscriptionStatus ? (
+                <div className="tt-admin-queue-dl__row">
+                  <dt className="tt-admin-queue-dl__dt">Apple status</dt>
+                  <dd className="tt-admin-queue-dl__dd">
+                    {enrichment.entitlement.appleSubscriptionStatus}
+                  </dd>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </dl>
+        {!enrichment?.entitlement && directorySubscription.directoryLimitation ? (
+          <p className="mt-2 text-[0.6875rem] text-[var(--tt-text-muted)]">
+            {directorySubscription.directoryLimitation}
+          </p>
+        ) : null}
+      </AdminFieldBlock>
+
+      <AdminFieldBlock label="Referrals">
+        <dl className="tt-admin-queue-dl">
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Their referral code</dt>
+            <dd className="tt-admin-queue-dl__dd truncate">
+              {enrichment?.profileReferralCode || user.referral_code?.trim() || "—"}
+            </dd>
+          </div>
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Affiliate program code</dt>
+            <dd className="tt-admin-queue-dl__dd truncate">
+              {enrichmentLoading ? "…" : enrichment?.affiliateProgramCode || "—"}
+            </dd>
+          </div>
+          <div className="tt-admin-queue-dl__row">
+            <dt className="tt-admin-queue-dl__dt">Referred by (signup)</dt>
+            <dd className="tt-admin-queue-dl__dd truncate">
+              {enrichmentLoading ? "…" : enrichment?.referredByLabel || "—"}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-2 text-[0.6875rem] text-[var(--tt-text-muted)]">
+          Profile <span className="font-medium">referral_code</span> is the member&apos;s sharing
+          code. <span className="font-medium">referred_by</span> is the code or affiliate id used at
+          registration. Approved affiliate codes live in <span className="font-medium">affiliates</span>.
+        </p>
       </AdminFieldBlock>
 
       <AdminFieldBlock label="Trading & platform activity">
