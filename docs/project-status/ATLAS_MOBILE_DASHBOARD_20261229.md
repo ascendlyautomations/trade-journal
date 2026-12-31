@@ -3,7 +3,7 @@
 **Archive:** `/Users/TradeTraxs/Downloads/TradeTraxs-Mobile-Dashboard-Fix-20261229.zip`  
 **Extracted for review:** `/tmp/tradetraxs-atlas-20261229` (not committed)  
 **Stated baseline:** `d40b07ee` (matches production / `main`)  
-**Integration status:** **Not applied** — patches reviewed only.
+**Integration status:** **`mobile-equity.patch` adapted** in `88b5e52f` (fixed-height frame + regression tests). **`dashboard-mobile-layout.patch` not applied.**
 
 ## Contents
 

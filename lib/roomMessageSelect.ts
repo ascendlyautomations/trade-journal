@@ -12,7 +12,7 @@ import {
   privateMediaInsertFields,
   privateMediaSchemaProjectionEnabled,
   PRIVATE_MEDIA_SELECT_FRAGMENT,
-} from "@/lib/messaging/privateMediaSchemaCompat"
+} from "./messaging/privateMediaSchemaCompat.ts"
 
 export const ROOM_MESSAGE_REACTIONS_FKEY =
   "room_message_reactions_message_room_fkey"

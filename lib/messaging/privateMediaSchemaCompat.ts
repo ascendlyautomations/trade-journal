@@ -3,7 +3,7 @@
  * `NEXT_PUBLIC_TRADETRAXS_PRIVATE_DM_MEDIA=1`. Omit them from PostgREST payloads
  * and projections when the flag is off so production schemas keep working.
  */
-import { isPrivateDmMediaEnabledClient } from "@/lib/messaging/privateMediaFlags"
+import { isPrivateDmMediaEnabledClient } from "./privateMediaFlags.ts"
 
 export const PRIVATE_MEDIA_COLUMN_NAMES = [
   "private_media_bucket",
