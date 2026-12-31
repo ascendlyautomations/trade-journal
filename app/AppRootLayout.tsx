@@ -44,7 +44,7 @@ import { isNativeIosShellRequest } from "@/lib/nativeRequest"
 import JsonLd from "./components/JsonLd"
 import { organizationJsonLd, websiteJsonLd } from "@/lib/structuredData"
 import { DEFAULT_WEB_THEME } from "@/lib/webTheme"
-import { webAppearanceBootScript } from "@/lib/webAppearance"
+import WebAppearanceBootScript from "./components/WebAppearanceBootScript"
 import WebAppearanceController from "./components/WebAppearanceController"
 import WebAppearancePreferencesSync from "./components/WebAppearancePreferencesSync"
 import ContextualTourRoot from "./components/contextualTour/ContextualTourRoot"
@@ -66,10 +66,9 @@ export default async function AppRootLayout({
       data-theme={DEFAULT_WEB_THEME}
       suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: webAppearanceBootScript() }} />
-      </head>
+      <head />
       <body className={`${rootDocumentFonts.bodyClassName} flex flex-col`}>
+        <WebAppearanceBootScript />
         <WebAppearanceController />
         <WebAppearancePreferencesSync />
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />

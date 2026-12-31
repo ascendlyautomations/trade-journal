@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import "./globals.css"
 import { DEFAULT_WEB_THEME } from "@/lib/webTheme"
-import { webAppearanceBootScript } from "@/lib/webAppearance"
 import { rootDocumentFonts } from "./rootDocument"
+import WebAppearanceBootScript from "./components/WebAppearanceBootScript"
 
 /**
  * Minimal document shell for public routes that must SSR without the authenticated
@@ -20,10 +20,9 @@ export default function MinimalPublicRootLayout({
       data-theme={DEFAULT_WEB_THEME}
       suppressHydrationWarning
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: webAppearanceBootScript() }} />
-      </head>
+      <head />
       <body className={`${rootDocumentFonts.bodyClassName} min-h-full`}>
+        <WebAppearanceBootScript />
         {children}
       </body>
     </html>
