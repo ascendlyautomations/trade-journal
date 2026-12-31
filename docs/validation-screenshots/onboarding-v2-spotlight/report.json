@@ -1,0 +1,583 @@
+{
+  "base": "http://localhost:3000",
+  "userIdPrefix": "7f2fac57",
+  "shells": {
+    "desktop": [
+      {
+        "index": 0,
+        "title": "/welcome to tradetraxs/i",
+        "targetId": null,
+        "ok": true,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      },
+      {
+        "index": 1,
+        "title": "/your dashboard/i",
+        "targetId": "dashboardPerformance",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 301,
+            "y": 474.75,
+            "width": 635.59375,
+            "height": 304.59375
+          },
+          "target": {
+            "x": 307,
+            "y": 480.75,
+            "width": 623.59375,
+            "height": 243
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 2,
+        "title": "/filter your performance/i",
+        "targetId": "dashboardAccountAndDates",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 284,
+            "y": 61,
+            "width": 1120,
+            "height": 72
+          },
+          "target": {
+            "x": 290,
+            "y": 67,
+            "width": 1108,
+            "height": 60
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 3,
+        "title": "/getting started/i",
+        "targetId": "dashboardGettingStarted",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 1204.265625,
+            "y": 6.5,
+            "width": 133.734375,
+            "height": 42
+          },
+          "target": {
+            "x": 1210.265625,
+            "y": 12.5,
+            "width": 121.734375,
+            "height": 30
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 4,
+        "title": "/your trading journal/i",
+        "targetId": "desktopNavTrades",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 158.5,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 164.5,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 5,
+        "title": "/trading discipline/i",
+        "targetId": "desktopNavScorecard",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 226.5,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 232.5,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 6,
+        "title": "/trading psychology/i",
+        "targetId": "desktopNavPsychologyAnalytics",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 260.5,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 266.5,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 7,
+        "title": "/prop firm management/i",
+        "targetId": "desktopNavPropFirm",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 559.5,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 565.5,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 8,
+        "title": "/ai-powered trading/i",
+        "targetId": "desktopNavAnalyst",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 661.5,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 667.5,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 9,
+        "title": "/backtesting/i",
+        "targetId": "desktopNavBacktest",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 729.5,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 735.5,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 10,
+        "title": "/trading community/i",
+        "targetId": "desktopNavFeed",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 325,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 331,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 11,
+        "title": "/create anything/i",
+        "targetId": "desktopNavCreate",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 56,
+            "width": 243,
+            "height": 48
+          },
+          "target": {
+            "x": 8,
+            "y": 62,
+            "width": 231,
+            "height": 36
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 12,
+        "title": "/^messages$/i",
+        "targetId": "desktopNavMessages",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 2,
+            "y": 393,
+            "width": 243,
+            "height": 44
+          },
+          "target": {
+            "x": 8,
+            "y": 399,
+            "width": 231,
+            "height": 32
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 13,
+        "title": "/make it yours/i",
+        "targetId": "settingsAppearance",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 266,
+            "y": 516.875,
+            "width": 260,
+            "height": 73.65625
+          },
+          "target": {
+            "x": 272,
+            "y": 522.875,
+            "width": 248,
+            "height": 61.65625
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 14,
+        "title": "/you're ready to trade smarter/i",
+        "targetId": null,
+        "ok": true,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      },
+      {
+        "index": 15,
+        "title": "/trading rules/i",
+        "targetId": null,
+        "ok": true,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      }
+    ],
+    "mobile": [
+      {
+        "index": 0,
+        "title": "/welcome to tradetraxs/i",
+        "targetId": null,
+        "ok": true,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      },
+      {
+        "index": 1,
+        "title": "/your dashboard/i",
+        "targetId": "dashboardPerformance",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 17,
+            "y": 609,
+            "width": 356,
+            "height": 212
+          },
+          "target": {
+            "x": 23,
+            "y": 615,
+            "width": 344,
+            "height": 200
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 2,
+        "title": "/filter your performance/i",
+        "targetId": "dashboardAccountAndDates",
+        "ok": null,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      },
+      {
+        "index": 3,
+        "title": "/getting started/i",
+        "targetId": "dashboardGettingStarted",
+        "ok": null,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      },
+      {
+        "index": 4,
+        "title": "/your trading journal/i",
+        "targetId": "desktopNavTrades",
+        "ok": null,
+        "metrics": {
+          "ring": null,
+          "target": {
+            "x": 24,
+            "y": 145,
+            "width": 354,
+            "height": 44
+          }
+        }
+      },
+      {
+        "index": 5,
+        "title": "/trading discipline/i",
+        "targetId": "desktopNavScorecard",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 18,
+            "y": 231,
+            "width": 366,
+            "height": 56
+          },
+          "target": {
+            "x": 24,
+            "y": 237,
+            "width": 354,
+            "height": 44
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 6,
+        "title": "/trading psychology/i",
+        "targetId": "desktopNavPsychologyAnalytics",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 18,
+            "y": 277,
+            "width": 366,
+            "height": 56
+          },
+          "target": {
+            "x": 24,
+            "y": 283,
+            "width": 354,
+            "height": 44
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 7,
+        "title": "/prop firm management/i",
+        "targetId": "desktopNavPropFirm",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 18,
+            "y": 185,
+            "width": 366,
+            "height": 56
+          },
+          "target": {
+            "x": 24,
+            "y": 191,
+            "width": 354,
+            "height": 44
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 8,
+        "title": "/ai-powered trading/i",
+        "targetId": "desktopNavAnalyst",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 18,
+            "y": 323,
+            "width": 366,
+            "height": 56
+          },
+          "target": {
+            "x": 24,
+            "y": 329,
+            "width": 354,
+            "height": 44
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 9,
+        "title": "/backtesting/i",
+        "targetId": "desktopNavBacktest",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 18,
+            "y": 415,
+            "width": 366,
+            "height": 56
+          },
+          "target": {
+            "x": 24,
+            "y": 421,
+            "width": 354,
+            "height": 44
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 10,
+        "title": "/trading community/i",
+        "targetId": "mainTabFeed",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 73.1875,
+            "y": 789,
+            "width": 89.203125,
+            "height": 61
+          },
+          "target": {
+            "x": 79.1875,
+            "y": 795,
+            "width": 77.203125,
+            "height": 49
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 11,
+        "title": "/create anything/i",
+        "targetId": "mainTabCreate",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 150.390625,
+            "y": 789,
+            "width": 89.203125,
+            "height": 61
+          },
+          "target": {
+            "x": 156.390625,
+            "y": 795,
+            "width": 77.203125,
+            "height": 49
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 12,
+        "title": "/^messages$/i",
+        "targetId": "mainTabMessages",
+        "ok": true,
+        "metrics": {
+          "ring": {
+            "x": 227.59375,
+            "y": 789,
+            "width": 89.203125,
+            "height": 61
+          },
+          "target": {
+            "x": 233.59375,
+            "y": 795,
+            "width": 77.203125,
+            "height": 49
+          },
+          "cardCoversTarget": false
+        }
+      },
+      {
+        "index": 13,
+        "title": "/make it yours/i",
+        "targetId": "settingsAppearance",
+        "ok": null,
+        "metrics": {
+          "ring": null,
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          }
+        }
+      },
+      {
+        "index": 14,
+        "title": "/you're ready to trade smarter/i",
+        "targetId": null,
+        "ok": true,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      },
+      {
+        "index": 15,
+        "title": "/trading rules/i",
+        "targetId": null,
+        "ok": true,
+        "metrics": {
+          "ring": null,
+          "target": null
+        }
+      }
+    ]
+  },
+  "ok": true
+}
