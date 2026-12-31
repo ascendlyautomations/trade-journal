@@ -1,6 +1,6 @@
 # TradeTraxs — current status (living document)
 
-**Last updated:** 2026-12-31 (Admin post-QA correction + Stage C)  
+**Last updated:** 2026-12-31 (preview deployment — product QA)  
 **Maintainer:** Update this file after every meaningful development session.
 
 ---
@@ -9,82 +9,72 @@
 
 | Layer | SHA / reference |
 |-------|-----------------|
-| **Production web** | `d40b07ee` (tag `prod-baseline-2026-12-24`) — unchanged |
-| **GitHub `main`** | `d40b07ee` — unchanged, not pushed |
-| **Active development** | Branch `work/web-modernization-reconciliation` (see `git log main..HEAD`) |
+| **Production web** | `d40b07ee` (tag `prod-baseline-2026-12-24`) — unchanged on `main` |
+| **GitHub `origin/main`** | `d40b07ee` (verified before push) |
+| **Development branch** | `work/web-modernization-reconciliation` @ **`3562cacd`** (pushed) |
 
 ---
 
-## Admin correction phase (2026-12-31) — ready for separate commit
+## Vercel preview (manual product review)
 
-**Trigger:** Manual admin RTV — nav category hydration mismatch, React 19 root layout script error, sidebar/content visual issues.
-
-| Fix | Detail |
-|-----|--------|
-| Nav expansion | `useSyncExternalStore` + **cached** snapshots in `lib/adminNavCategoryExpansion.ts` (fixes hydration + infinite loop) |
-| Appearance boot | `app/components/WebAppearanceBootScript.tsx` (`next/script` `beforeInteractive`) |
-| Shell/UI | Sidebar layout, surface tokens, full-width admin main, users table + beta cleanup mode |
-
-**Docs:** `docs/web-modernization/ADMIN_SYSTEM_MODERNIZATION_AUDIT.md` §21.
-
-| Check | Result |
+| Field | Value |
 |-------|--------|
-| `npm run test:admin-shell` | **26/26 pass** (snapshot referential stability) |
-| `npm run test:backend-v2` | **382/382 pass** |
-| `npx tsc` / `npm run build` | **Pass** |
+| **Deployment** | [Vercel `dpl_Brdq2xBpHXxVpY8GjN2igscu9dVg`](https://vercel.com/ascendlyautomations-projects/tradetraxs/Brdq2xBpHXxVpY8GjN2igscu9dVg) |
+| **Preview URL** | **https://tradetraxs-8p32k66j3-ascendlyautomations-projects.vercel.app** |
+| **Branch alias** | https://tradetraxs-git-work-web-mod-c9ac93-ascendlyautomations-projects.vercel.app |
+| **GitHub commit** | `3562cacdf50af73c3f0ac1519aee16e6e9e333ca` — Vercel status **success** |
+| **Environment** | **Preview** (not production deploy) |
+| **Draft PR** | Create/open: https://github.com/ascendlyautomations/trade-journal/compare/main...work/web-modernization-reconciliation?expand=1 *(draft — do not merge)* |
 
-**Manual RTV:** Hydration overlay cleared, theme flash, sidebar/drawer, users width/bulk UI, light/dark/custom.
+### Preview access & backend caution
+
+- **Deployment protection** appears active (unauthenticated fetch returns **403** — use normal Vercel login / preview credentials).
+- **Staging isolation scripts** (`apply-web-modernization-vercel-env.sh`) are scoped to branch name **`web-modernization`**, not `work/web-modernization-reconciliation`. Unless Preview-wide env vars already lock Supabase to staging (`NEXT_PUBLIC_TRADETRAXS_RUNTIME_SUPABASE_PROJECT_REF` → `vasclfbyzwlhngbiwiaq`), this preview may use **production Supabase and integrations**.
+- **QA rule:** Avoid admin bulk actions, billing, grant/revoke, or destructive moderation until runtime is confirmed (Settings → network tab: Supabase host ref, or server-only staging guard behavior). Prefer read-only exploration first.
 
 ---
 
-## Stage C (2026-12-31) — completed on development branch
+## Branch contents (Stages A–C + admin correction)
 
-**Scope:** Mobile dashboard viewport ownership, Atlas layout ideas (selective), architecture audit doc, regression suite.
+| Commit | Summary |
+|--------|---------|
+| `459c2b9c` … `fd3f559c` | Stage A–C: admin modernization, dashboard/mobile consolidation, docs |
+| `aa49c119` | Admin nav `useSyncExternalStore` snapshot cache (hydration + infinite loop) |
+| `7ce3718f` | `WebAppearanceBootScript` (`beforeInteractive`) — React 19 root layout |
+| `3562cacd` | Admin shell/users/queue post-RTV + `test:admin-shell` includes nav expansion tests |
 
-| Commit | Work |
-|--------|------|
-| `f71e70a1` | Dashboard viewport ownership: `useMobileWebShellViewport`, single `DashboardCharts` + `mobileOnly`, unified scorecard/rules, psychology portal at 1024px shell, `test:mobile-dashboard-viewport` |
-| `3d38cd57` | [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), Atlas doc + this file |
+**Not in this branch vs `main`:** no `supabase/migrations` changes; no native iOS changes.
 
-**Atlas layout patch:** Retained adapted pieces (see architecture doc); rejected blind `git apply` and any equity regression vs Stage B.
+---
 
-### Validation (development branch, post–Stage C)
+## Pre-deployment validation (@ `3562cacd`)
 
 | Check | Result |
 |-------|--------|
-| `npm run test:mobile-dashboard-viewport` | **9/9 pass** (viewport + equity contracts) |
-| `npm run test:mobile-equity-curve` | **9/9 pass** |
-| `npm run test:admin-shell` | **22/22 pass** (includes nav expansion tests) |
+| `npm run test:admin-shell` | **26/26 pass** |
+| `npm run test:mobile-dashboard-viewport` | **9/9 pass** |
+| `npm run test:mobile-equity-curve` | *(subset of viewport script — 9/9 when run standalone)* |
 | `npm run test:backend-v2` | **382/382 pass** |
 | `npx tsc --noEmit` | **Pass** |
-| `npm run build` | **Pass** |
-
-### Outstanding — manual verification required
-
-- Mobile dashboard RTV per checklist in [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md).
-- Page-level mobile parity (trades search scope, 768px stragglers outside dashboard) — prioritized in architecture doc.
-- Admin correction RTV (see admin correction section) + PR to `main` when push is approved.
-
-### `.next` cleanup (recommendation only)
-
-Workspace `.next` regrows on `npm run build`. **Safe cleanup when not building:** stop dev server, `rm -rf .next` from repo root.
+| `npm run build` | **Pass** (local + Vercel preview build **Ready** ~4m) |
+| `npm run lint` (whole repo) | **1488** problems (920 errors, 568 warnings) — mostly `third_party/`, staging scripts, and legacy samples; **not a branch gate** |
 
 ---
 
-## Prior stages (still on branch)
+## Manual QA workflow (current sprint)
 
-| Stage | Highlights |
-|-------|------------|
-| **A** | Admin modernization, dashboard polish, reconciliation docs, `prod-baseline-2026-12-24` |
-| **B** | `88b5e52f` mobile equity curve; `83ce4683` `roomMessageSelect` import paths |
+1. Open preview URL with deployment protection auth.
+2. Confirm runtime backend (staging vs production) before writes.
+3. **Desktop (≥1024px):** dashboard, trades, admin shell, appearance/theme.
+4. **Mobile (≤1023px):** dashboard equity + single surface per [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md) checklist.
+5. Log issues as branch fixes or follow-ups — **no broad modernization** until review completes.
 
 ---
 
-## Next steps (release readiness)
+## Outstanding issues / follow-ups
 
-1. Manual mobile + desktop dashboard RTV (390 / 1023 / 1024px).
-2. Commit admin correction phase separately from Stage C mobile commits.
-3. P1: Align remaining 768px breakpoints with `MOBILE_WEB_SHELL_MEDIA` on high-traffic routes.
-4. PR `work/web-modernization-reconciliation` → `main` when approved (no push until then).
+- Confirm whether preview should be rewired to **staging** (would require PO-approved Vercel branch env — not changed this session).
+- Mobile parity backlog (768px stragglers, trades search scope) — see `MOBILE_WEB_ARCHITECTURE.md`.
+- Production merge + deploy **blocked** until PO signs off after preview QA.
 
-Refs: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md), [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), [`ATLAS_MOBILE_DASHBOARD_20261229.md`](./ATLAS_MOBILE_DASHBOARD_20261229.md), [`../web-modernization/ADMIN_SYSTEM_MODERNIZATION_AUDIT.md`](../web-modernization/ADMIN_SYSTEM_MODERNIZATION_AUDIT.md).
+Refs: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md), [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), [`../web-modernization/91-environment-and-integration-verification-matrix.md`](../web-modernization/91-environment-and-integration-verification-matrix.md).
