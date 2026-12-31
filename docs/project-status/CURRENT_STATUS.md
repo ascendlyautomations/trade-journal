@@ -1,75 +1,104 @@
 # TradeTraxs — current status (living document)
 
-**Last updated:** 2026-12-30 (comprehensive reconciliation audit)  
-**Maintainer:** Update this file whenever development work is completed, deployed, or intentionally paused.
+**Last updated:** 2026-12-31 (Stage A reconciliation complete)  
+**Maintainer:** Update this file after every meaningful development session.
 
 ---
 
 ## Baselines (source of truth)
 
-| Layer | SHA / reference | As of | Confidence |
-|-------|-----------------|-------|------------|
-| **Production web** | `d40b07ee` — *Production web: unified feedback, social trade parity, and live room polish.* | Vercel production deploy **2026-12-24 ~13:38 EST**; aliases include `tradetraxs.com` | **High** (deploy timestamp matches commit; `main` unchanged since) |
-| **GitHub `main`** | `d40b07ee` (same as production) | Fetched 2026-12-30 | **Confirmed** — in sync with local `main` |
-| **Local `main` HEAD** | `d40b07ee` | 2026-12-30 | **Confirmed** |
-| **Active development tree** | `main` + **uncommitted** working tree (34 tracked deltas + untracked admin/lib modules) | 2026-12-30 | **Confirmed** |
-| **Native iOS (source)** | `ios-app` branch tip `a6c3402c` (**414 commits behind** `main`); Xcode `MARKETING_VERSION` **1.1** in project files | Static inspection only | **Code version known**; App Store live binary **not verified** in this audit |
+| Layer | SHA / reference | As of |
+|-------|-----------------|-------|
+| **Production web** | `d40b07ee` — *Production web: unified feedback, social trade parity, and live room polish.* | Deploy 2026-12-24; **unchanged** |
+| **Git tag `prod-baseline-2026-12-24`** | `d40b07ee` | Created 2026-12-31 (Stage A) |
+| **GitHub `main`** | `d40b07ee` | In sync with local `main` (not pushed in Stage A) |
+| **Local `main` HEAD** | `d40b07ee` — **clean working tree** | Verified 2026-12-31 |
+| **Active development branch** | `work/web-modernization-reconciliation` @ **`efc00d6e`** | 4 commits above `main` |
+
+---
+
+## Stage A commits (local only — not pushed)
+
+| Commit | Summary |
+|--------|---------|
+| `459c2b9c` | Admin system modernization (shell, nav, queues, pages, `lib/admin*`) |
+| `3046736b` | Dashboard / appearance / settings chrome polish |
+| `1befdf09` | Project reconciliation docs + Atlas investigation doc |
+| `efc00d6e` | Validation screenshots, benchmark JSON fixture, `package.json` test scripts |
+
+**Preserved on branch:** All prior uncommitted work from the 2026-12-30 audit is committed; `main` was not modified.
 
 ---
 
 ## What is deployed vs not
 
-| Change bucket | On production? | On GitHub `main`? | Local only? |
-|---------------|----------------|-------------------|-------------|
-| Dec 18–24 web RC / appearance / mobile shell / walkthrough / affiliate / Release B messaging compat (`d40b07ee` stack) | **Yes** | **Yes** | No |
-| Post–Dec 24 work (Dec 25–30) | **No** | **No commits** on `origin/main` after `d40b07ee` | N/A |
-| Admin modernization Phases 1–6 (shell, nav, queues, dashboard) | **No** | **No** | **Yes** (uncommitted) |
-| Dashboard / appearance / settings polish in working tree | **No** | **No** | **Yes** (uncommitted) |
-| Atlas Dec 29 mobile dashboard zip / patches | **Unknown** | **Not found** | **Not found** on disk |
-| `hotfix/browser-broadcast-source-switch` (`70adea02`) | **No** | **No** (local branch only) | Branch exists |
+| Work | Production | GitHub `main` | `work/web-modernization-reconciliation` |
+|------|------------|---------------|----------------------------------------|
+| `d40b07ee` stack | Yes | Yes | Base |
+| Admin modernization | No | No | **`459c2b9c`** |
+| Dashboard/appearance polish | No | No | **`3046736b`** |
+| Reconciliation / Atlas docs | No | No | **`1befdf09`** |
+| Validation screenshots + fixtures | No | No | **`efc00d6e`** |
+| Atlas patches (zip) | No | No | **Not applied** — see below |
 
 ---
 
-## Active work (in progress, not integrated)
+## Atlas investigation (Dec 29 zip)
 
-1. **Admin system modernization** — `app/admin/*`, `app/components/admin/*`, `lib/admin*.ts` (untracked + large diffs). Goal: operational admin shell aligned with web V2 tokens.
-2. **Dashboard / appearance touch-ups** — equity chart extensions, session chart, symbol performance CSS, showcase preview (uncommitted).
-3. **Stale local branches** — many preservation/RC branches; none ahead of `main` except small WIP tips (see reconciliation doc).
+**Location:** `~/Downloads/TradeTraxs-Mobile-Dashboard-Fix-20261229.zip`  
+**Detail:** [`ATLAS_MOBILE_DASHBOARD_20261229.md`](./ATLAS_MOBILE_DASHBOARD_20261229.md)
 
-**Do not deploy or merge** until reconciliation plan is approved.
+| Patch | `git apply --check` on preserved branch | Recommendation |
+|-------|----------------------------------------|----------------|
+| `mobile-equity.patch` | Pass | **Adapt in Stage B** — fixes `ChartWhenSized` blank mobile frame; credible root cause |
+| `dashboard-mobile-layout.patch` | Pass | **Adapt carefully** — conflicts likely with `3046736b` dashboard `page.tsx` changes |
 
----
-
-## Completed since last production deploy (already on `main` / production)
-
-- Unified web release candidate integration (mobile shell ≤1023px, presentation layer Phases A–D).
-- Web appearance lifecycle (built-in presets, custom editor, semantic `--tt-*` tokens).
-- Onboarding walkthrough v3 (17-step sidebar-first).
-- Affiliate financial fixes + Stripe commission eligibility.
-- Release B **client** messaging schema compatibility (private media columns gated by env).
-- Production polish: feedback toasts, social trade parity, live room/broadcast UX.
+**Not integrated** in Stage A.
 
 ---
 
-## Outstanding issues (confirmed or strongly suspected)
+## Unique branch review (no merge/cherry-pick in Stage A)
 
-| Priority | Issue | Evidence |
-|----------|-------|----------|
-| P0 | **No single “dev HEAD”** — material uncommitted admin/dashboard work | `git status` 34 modified + untracked admin libs |
-| P0 | **Atlas Dec 29 mobile dashboard deliverable missing** from git and local filesystem | No `TradeTraxs-Mobile-Dashboard-Fix-20261229.zip`; no GitHub commits after Dec 24 |
-| P1 | **Mobile equity curve “blank”** — not reproduced in audit; likely runtime (gear `showEquity`, empty data, or `ChartWhenSized` zero box) | Static: `DashboardCharts` + `ChartWhenSized` + `showEquity` gate |
-| P1 | **`test:backend-v2` failure** — `lib/roomMessageSelect.test.ts` module resolution | 375/376 pass |
-| P2 | **`.next` artifact ~19 GiB** | Exceeds 3 GiB worktree warning threshold |
-| P2 | **Docs outdated** — e.g. `docs/audit/RELEASE_READINESS.md` still cites `8a680853` | Superseded by `d40b07ee` deploy |
-| P2 | **iOS repo drift** — `ios-app` branch far behind web `main` | 414 commits behind |
+| Branch | Unique commits | Assessment |
+|--------|----------------|------------|
+| `hotfix/browser-broadcast-source-switch` | `70adea02` | **Likely superseded** — `main` already has `6cf23ee7` (*preserve active screen share during source selection*). Hotfix tip not contained in `main`; diff shows divergent store imports. **Defer** unless broadcast swap bug reproduces on production. |
+| `preserve/rc-001-phase3` | 3 | Superseded by `main` |
+| `preserve/rc-001-web-primary` | 1 | Superseded |
+| `release/finalization-rc1` | 1 doc | Superseded |
 
 ---
 
-## Next steps (awaiting approval)
+## Test and build results (`work/web-modernization-reconciliation` @ `efc00d6e`)
 
-1. **Stage A reconciliation** — commit or stash admin WIP intentionally; tag `d40b07ee` as `prod-baseline-2026-12-24`; archive Atlas zip if user provides it.
-2. **Decide Atlas outcome** — integrate zip manually or re-do mobile dashboard fixes in Cursor against `main`.
-3. **Manual RTV** — mobile dashboard equity on production with real account; admin flows after admin merge.
-4. **Production promotion criteria** — one branch (`main`), one Vercel production target, changelog + `CURRENT_STATUS.md` update per release.
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | **Pass** |
+| `npm run test:admin-shell` | **19/19 pass** |
+| `npm run build` | **Pass** |
+| `npm run test:backend-v2` | **375/376 pass** — see outstanding |
 
-See **`TRADETRAXS_PROJECT_RECONCILIATION.md`** for full audit, architecture map, feature matrix, and roadmap.
+### Outstanding: `roomMessageSelect.test.ts` (not fixed in Stage A)
+
+- **Symptom:** `ERR_MODULE_NOT_FOUND` when run via `npm run test:backend-v2` (pre-existing on `main` baseline).
+- **Action:** Track in Stage B; do not block admin preservation.
+
+---
+
+## Workflow (going forward)
+
+1. **Production** = tagged `prod-baseline-2026-12-24` until next deploy; then tag new prod SHA.
+2. **`main`** = GitHub/production integration target only; merge via PR after RTV.
+3. **Day-to-day dev** = `work/web-modernization-reconciliation` (or new `work/*` from updated `main`).
+4. **External AI deliverables** = patches in repo or `docs/external-patches/` + apply-check; never overwrite uncommitted work.
+5. **Update this file** when committing, merging, or deploying.
+
+---
+
+## Next highest-priority task (Stage B)
+
+1. **Manual RTV:** Mobile dashboard equity on production `d40b07ee` (confirm blank chart).
+2. **Integrate Atlas `mobile-equity.patch`** on development branch if RTV confirms; then viewport layout patch in smaller steps.
+3. **RTV admin** on `work/web-modernization-reconciliation`; then open PR to `main` (when push approved).
+4. Fix `roomMessageSelect.test.ts` module resolution.
+
+Full audit: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md).
