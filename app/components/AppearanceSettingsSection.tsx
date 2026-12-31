@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useLayoutEffect, useMemo, useState } from "react"
 import { Check } from "lucide-react"
 import AppearanceLivePreview from "@/app/components/AppearanceLivePreview"
 import AppearanceThemeOptionPreview from "@/app/components/AppearanceThemeOptionPreview"
@@ -17,11 +17,7 @@ import {
   readWebAppearancePreferences,
   writeWebAppearance,
 } from "@/lib/webAppearance"
-import {
-  applyCssVarsToElement,
-  clearAppliedCssVars,
-  deriveCustomAppearanceCssVars,
-} from "@/lib/webAppearance/deriveTokens.ts"
+import { deriveCustomAppearanceCssVars } from "@/lib/webAppearance/deriveTokens.ts"
 import type { WebAppearancePreferencesV1 } from "@/lib/webAppearance/types.ts"
 import { consumeOpenCustomAppearanceEditorRequest } from "@/lib/webAppearance/openCustomEditor.ts"
 import { serverSafeAppearanceUiState } from "@/lib/webAppearance/appearanceHydration.ts"
@@ -35,8 +31,6 @@ export default function AppearanceSettingsSection() {
   const [customDraft, setCustomDraft] = useState<WebAppearancePreferencesV1>(
     serverSafe.customDraft,
   )
-  const customDraftScopeRef = useRef<HTMLDivElement>(null)
-
   useLayoutEffect(() => {
     const mode = readWebAppearance()
     setActive(mode)
@@ -64,14 +58,6 @@ export default function AppearanceSettingsSection() {
     if (!editingCustom) return null
     return deriveCustomAppearanceCssVars(customDraft.custom.tokens)
   }, [editingCustom, customDraft.custom.tokens])
-
-  useLayoutEffect(() => {
-    if (!editingCustom || !draftPreviewVars) return
-    const el = customDraftScopeRef.current
-    if (!el) return
-    applyCssVarsToElement(el, draftPreviewVars)
-    return () => clearAppliedCssVars(el, draftPreviewVars)
-  }, [editingCustom, draftPreviewVars])
 
   const openCustomEditor = () => {
     setCustomDraft(readWebAppearancePreferences())
@@ -141,10 +127,7 @@ export default function AppearanceSettingsSection() {
 
       <div className={SETTINGS_V2_PROFILE_PANEL_SECTION}>
         {editingCustom ? (
-          <div
-            ref={customDraftScopeRef}
-            className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start"
-          >
+          <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
             <CustomAppearanceEditor
               draft={customDraft}
               onDraftChange={setCustomDraft}
@@ -154,7 +137,11 @@ export default function AppearanceSettingsSection() {
                 setCustomDraft(readWebAppearancePreferences())
               }}
             />
-            <AppearanceLivePreview className="lg:sticky lg:top-4" compact />
+            <AppearanceLivePreview
+              className="lg:sticky lg:top-4"
+              compact
+              overrideVars={draftPreviewVars}
+            />
           </div>
         ) : (
           <AppearanceLivePreview className="w-full" compact />

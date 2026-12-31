@@ -21,6 +21,10 @@ import {
   SETTINGS_V2_INPUT,
   SETTINGS_V2_PROFILE_INPUT,
   SETTINGS_V2_LABEL,
+  SETTINGS_V2_APPEARANCE_COLOR_FIELD,
+  SETTINGS_V2_APPEARANCE_COLOR_SWATCH,
+  SETTINGS_V2_APPEARANCE_EDITOR,
+  SETTINGS_V2_BODY_MUTED,
   SETTINGS_V2_PROFILE_SECTION_HEADING,
   SETTINGS_V2_SELECT_TRIGGER,
 } from "@/app/components/settings/settingsV2Chrome"
@@ -175,7 +179,10 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
   )
 
   return (
-    <div className="min-w-0 space-y-4" data-testid="appearance.custom-editor">
+    <div
+      className={`min-w-0 space-y-4 ${SETTINGS_V2_APPEARANCE_EDITOR}`}
+      data-testid="appearance.custom-editor"
+    >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className={SETTINGS_V2_PROFILE_SECTION_HEADING}>Custom colors</h3>
@@ -271,7 +278,7 @@ export default function CustomAppearanceEditor({ draft, onDraftChange }: Props) 
         onStatus={setStatus}
       />
 
-      {status ? <p className="text-sm text-muted-foreground">{status}</p> : null}
+      {status ? <p className={`text-sm ${SETTINGS_V2_BODY_MUTED}`}>{status}</p> : null}
     </div>
   )
 }
@@ -287,21 +294,21 @@ function ColorField({
 }) {
   const picker = value.startsWith("#") && value.length >= 7 ? value.slice(0, 7) : "#000000"
   return (
-    <label className="flex items-center gap-3 rounded-lg border border-border bg-surface-secondary px-3 py-2.5">
+    <label className={SETTINGS_V2_APPEARANCE_COLOR_FIELD}>
       <input
         type="color"
         value={picker}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-9 shrink-0 cursor-pointer rounded border border-border bg-transparent"
+        className={SETTINGS_V2_APPEARANCE_COLOR_SWATCH}
         aria-label={`${label} color picker`}
       />
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-medium text-foreground">{label}</span>
+      <span className="tt-settings-v2-appearance-color-field__body min-w-0 flex-1">
+        <span className="tt-settings-v2-appearance-color-field__label">{label}</span>
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="mt-0.5 w-full bg-transparent font-mono text-xs text-muted-foreground outline-none"
+          className="tt-settings-v2-appearance-color-field__hex"
           spellCheck={false}
           aria-label={`${label} hex`}
         />

@@ -164,6 +164,22 @@ export default function AppearanceShowcasePreview() {
       data-tt-appearance-showcase=""
       data-tt-dashboard-v2=""
     >
+      <nav className="tt-showcase-subnav" aria-hidden>
+        {(["Dashboard", "Journal", "Trades"] as const).map((label) => (
+          <button
+            key={label}
+            type="button"
+            tabIndex={-1}
+            className={`tt-showcase-subnav-item${
+              label === "Dashboard" ? " tt-showcase-subnav-item--active" : ""
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="tt-showcase-accent-secondary-badge">Pro</span>
+      </nav>
+
       <div className="tt-showcase-toolbar" role="presentation" aria-hidden>
         <div className="tt-showcase-filter-row">
           {FILTER_CHIPS.map((chip) => (
@@ -180,13 +196,37 @@ export default function AppearanceShowcasePreview() {
           ))}
         </div>
         <div className="tt-showcase-toolbar-actions">
+          <input
+            type="search"
+            readOnly
+            tabIndex={-1}
+            value=""
+            placeholder="Search symbol…"
+            className="tt-showcase-preview-input"
+            aria-hidden
+          />
           <Button variant="secondary" size="sm" tabIndex={-1}>
             Import CSV
           </Button>
+          <button type="button" tabIndex={-1} className="tt-showcase-btn-accent-secondary">
+            Export
+          </button>
           <Button variant="primary" size="sm" tabIndex={-1}>
             Add Trade
           </Button>
         </div>
+      </div>
+
+      <div className="tt-showcase-status-row" aria-hidden>
+        <span className="tt-showcase-status-badge tt-showcase-status-badge--positive">
+          +2.4R win
+        </span>
+        <span className="tt-showcase-status-badge tt-showcase-status-badge--negative">
+          −1R loss
+        </span>
+        <span className="tt-showcase-status-badge tt-showcase-status-badge--neutral">
+          No trade
+        </span>
       </div>
 
       <div className="tt-dash-v2-hero-grid tt-showcase-hero-grid">
@@ -263,6 +303,8 @@ export default function AppearanceShowcasePreview() {
             <DashboardSessionV2MosaicBody
               sessionPieData={SAMPLE_SESSION_PIE}
               sessionBuckets={SAMPLE_SESSION_BUCKETS}
+              donutSize={128}
+              layout="stacked"
             />
           </div>
         </section>
@@ -272,6 +314,20 @@ export default function AppearanceShowcasePreview() {
           <ShowcaseWeekdayHeatmap />
         </section>
       </div>
+
+      <section className={`tt-showcase-recent-trade ${dashV2Card}`} aria-hidden>
+        <p className={dashV2Label}>Recent trade</p>
+        <div className="tt-showcase-recent-trade-row mt-1">
+          <span className="tt-showcase-recent-trade-symbol">NQ</span>
+          <span className="text-[length:var(--tt-font-caption)] text-[color:var(--tt-text-secondary)]">
+            Long · London
+          </span>
+          <SignedFinancialText
+            value={842}
+            className="tt-showcase-recent-trade-pnl text-[length:var(--tt-font-body)] font-[number:var(--tt-weight-semibold)]"
+          />
+        </div>
+      </section>
     </div>
   )
 }

@@ -4,9 +4,48 @@
   flex-direction: column;
   gap: var(--tt-showcase-gap);
   min-width: 0;
+  overflow: hidden;
   color: var(--tt-text);
+  background: var(--tt-page);
   pointer-events: none;
   user-select: none;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding-bottom: 0.125rem;
+  border-bottom: 1px solid var(--tt-border-subtle, var(--tt-border));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-subnav-item {
+  border: 0;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--tt-radius-sm, 0.375rem);
+  font-size: var(--tt-font-caption, 0.75rem);
+  font-weight: 600;
+  color: var(--tt-text-secondary);
+  background: transparent;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-subnav-item--active {
+  color: var(--tt-accent);
+  background: var(--tt-selected, color-mix(in srgb, var(--tt-accent) 12%, transparent));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-accent-secondary-badge {
+  margin-left: auto;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  color: var(--tt-text);
+  background: color-mix(in srgb, var(--tt-chart-series-secondary, var(--tt-accent-secondary)) 22%, var(--tt-surface));
+  border: 1px solid color-mix(in srgb, var(--tt-accent-secondary) 35%, var(--tt-border));
 }
 
 [data-tt-appearance-showcase] .tt-showcase-toolbar {
@@ -32,31 +71,103 @@
   margin-left: auto;
 }
 
+[data-tt-appearance-showcase] .tt-showcase-preview-input {
+  min-width: 0;
+  width: min(9rem, 42vw);
+  height: 2rem;
+  padding: 0 0.65rem;
+  border-radius: var(--tt-radius-sm, 0.375rem);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-nested);
+  font-size: var(--tt-font-caption, 0.75rem);
+  color: var(--tt-text);
+}
+
+[data-tt-appearance-showcase] .tt-showcase-preview-input::placeholder {
+  color: var(--tt-text-placeholder, var(--tt-text-muted));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-btn-accent-secondary {
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: var(--tt-radius-sm, 0.375rem);
+  border: 1px solid color-mix(in srgb, var(--tt-accent-secondary) 40%, var(--tt-border));
+  background: color-mix(in srgb, var(--tt-accent-secondary) 14%, var(--tt-surface));
+  font-size: var(--tt-font-caption, 0.75rem);
+  font-weight: 600;
+  color: var(--tt-text-accent, var(--tt-accent));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-status-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-status-badge--positive {
+  color: var(--tt-positive);
+  background: var(--tt-positive-soft, color-mix(in srgb, var(--tt-positive) 12%, transparent));
+  border-color: color-mix(in srgb, var(--tt-positive) 35%, var(--tt-border));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-status-badge--negative {
+  color: var(--tt-negative);
+  background: var(--tt-negative-soft, color-mix(in srgb, var(--tt-negative) 10%, transparent));
+  border-color: color-mix(in srgb, var(--tt-negative) 35%, var(--tt-border));
+}
+
+[data-tt-appearance-showcase] .tt-showcase-status-badge--neutral {
+  color: var(--tt-text-secondary);
+  background: var(--tt-surface-nested);
+}
+
 [data-tt-appearance-showcase] .tt-showcase-hero-grid.tt-dash-v2-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tt-showcase-gap);
   align-items: stretch;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-analytics-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tt-showcase-gap);
   align-items: stretch;
 }
 
+@media (min-width: 36rem) {
+  [data-tt-appearance-showcase] .tt-showcase-analytics-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 [data-tt-appearance-showcase] .tt-showcase-equity-card,
 [data-tt-appearance-showcase] .tt-showcase-perf-card,
-[data-tt-appearance-showcase] .tt-showcase-analytics-card {
+[data-tt-appearance-showcase] .tt-showcase-analytics-card,
+[data-tt-appearance-showcase] .tt-showcase-recent-trade {
   padding: 0.75rem !important;
   min-height: 0;
+  border-color: var(--tt-border);
+  background: var(--tt-surface);
 }
 
 [data-tt-appearance-showcase] .tt-showcase-analytics-card {
   display: flex;
   flex-direction: column;
-  min-height: 11.5rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-card {
+  min-height: 11rem;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-equity-plot.tt-dash-v2-equity-plot-wrap {
@@ -71,20 +182,31 @@
   line-height: var(--tt-leading-tight, 1.25);
 }
 
-[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-native {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 0.5rem;
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic {
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-native,
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-native--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-native-legend {
   min-width: 0;
   flex: 1 1 auto;
+  overflow: hidden;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-donut-wrap {
-  width: 8.5rem;
-  height: 8.5rem;
+  width: 100% !important;
+  max-width: 8rem !important;
+  height: auto !important;
+  max-height: 8rem !important;
+  margin-inline: auto;
   flex-shrink: 0;
   transform: none;
 }
@@ -92,34 +214,74 @@
 [data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-donut-wrap > div {
   height: 100% !important;
   min-height: 0 !important;
+  max-height: 100% !important;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-session-mosaic .recharts-responsive-container {
-  height: 100% !important;
+  max-height: 100% !important;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-legend-row {
-  padding: 0.1rem 0;
+  padding: 0.15rem 0;
+  gap: 0.5rem 0.75rem;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-legend-name {
   font-size: var(--tt-font-caption);
 }
 
+[data-tt-appearance-showcase] .tt-showcase-session-mosaic .tt-dash-v2-session-legend-row > p:last-child {
+  min-width: 3.25rem;
+  white-space: nowrap;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-recent-trade-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-recent-trade-symbol {
+  font-size: var(--tt-font-body);
+  font-weight: 700;
+  color: var(--tt-text);
+}
+
+[data-tt-appearance-showcase] .tt-showcase-recent-trade-pnl {
+  white-space: nowrap;
+}
+
 [data-tt-appearance-showcase] .tt-showcase-weekday-heatmap > div {
   gap: 0.375rem;
+  min-width: 0;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap .tt-dash-weekday-heatmap-plot {
+  gap: 0.25rem;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-weekday-heatmap .tt-dash-weekday-heatmap-cell {
-  max-height: 2.35rem !important;
-  min-height: 2rem;
+  max-height: 2.1rem !important;
+  min-height: 1.85rem;
   aspect-ratio: auto;
 }
 
-[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap > div > p:last-child {
-  display: none;
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap .tt-dash-weekday-heatmap-plot > button {
+  min-width: 0;
 }
 
 [data-tt-appearance-showcase] .tt-showcase-weekday-heatmap .hidden.lg\:block {
   display: block !important;
+  font-size: 0.625rem;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 0.05rem;
+}
+
+[data-tt-appearance-showcase] .tt-showcase-weekday-heatmap > div > p:last-child {
+  display: none;
 }

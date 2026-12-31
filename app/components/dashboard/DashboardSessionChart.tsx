@@ -176,14 +176,31 @@ function DesktopSessionPie({
 }
 
 const V2_SESSION_DONUT_SIZE = 192
-const V2_SESSION_OUTER_RADIUS = 82
-const V2_SESSION_INNER_RADIUS = 50
 
-function V2SessionDonut({ sessionPieData }: { sessionPieData: SessionPiePoint[] }) {
+function v2SessionDonutRadii(size: number) {
+  const clamped = Math.max(72, Math.min(size, 240))
+  return {
+    size: clamped,
+    outerRadius: Math.round(clamped * 0.427),
+    innerRadius: Math.round(clamped * 0.26),
+  }
+}
+
+function V2SessionDonut({
+  sessionPieData,
+  size = V2_SESSION_DONUT_SIZE,
+}: {
+  sessionPieData: SessionPiePoint[]
+  size?: number
+}) {
+  const { size: chartSize, outerRadius, innerRadius } = v2SessionDonutRadii(size)
   return (
-    <div className="tt-dash-v2-session-donut-wrap relative">
-      <ChartWhenSized height={V2_SESSION_DONUT_SIZE} className="h-full w-full">
-        <ResponsiveContainer width="100%" height={V2_SESSION_DONUT_SIZE}>
+    <div
+      className="tt-dash-v2-session-donut-wrap relative mx-auto aspect-square w-full max-w-full"
+      style={{ width: chartSize, height: chartSize, maxHeight: chartSize }}
+    >
+      <ChartWhenSized height={chartSize} className="h-full w-full">
+        <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={sessionPieData}
@@ -191,8 +208,9 @@ function V2SessionDonut({ sessionPieData }: { sessionPieData: SessionPiePoint[] 
               nameKey="name"
               cx="50%"
               cy="50%"
-              innerRadius={V2_SESSION_INNER_RADIUS}
-              outerRadius={V2_SESSION_OUTER_RADIUS}
+              innerRadius={innerRadius}
+              outerRadius={outerRadius}
+              paddingAngle={1.5}
               label={false}
               labelLine={false}
             >
@@ -635,9 +653,15 @@ function SessionV2LegendRow({
 export function DashboardSessionV2MosaicBody({
   sessionPieData,
   sessionBuckets,
+  donutSize,
+  layout = "default",
 }: {
   sessionPieData: SessionPiePoint[]
   sessionBuckets: SessionBuckets
+  /** Smaller donut for compact previews; defaults to dashboard V2 size. */
+  donutSize?: number
+  /** Stack donut above legend on narrow hosts (appearance preview). */
+  layout?: "default" | "stacked"
 }) {
   const activeSessions = orderedSessionsWithTrades(sessionBuckets)
   const pieSlices = pieDataForSessionsWithTrades(sessionBuckets, sessionPieData)
@@ -647,31 +671,52 @@ export function DashboardSessionV2MosaicBody({
     return <SessionPerformanceScopeEmpty />
   }
 
-  return (
-    <div className="tt-dash-v2-session-native flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-      <div className="tt-dash-v2-session-native-legend flex min-w-0 flex-1 flex-col justify-center">
-        <div className="space-y-0">
-          {activeSessions.map((name) => (
-            <SessionV2LegendRow
-              key={name}
-              name={name}
-              stats={sessionBuckets[name]}
-            />
-          ))}
-        </div>
+  const legend = (
+    <div className="tt-dash-v2-session-native-legend flex min-w-0 flex-1 flex-col justify-center">
+      <div className="space-y-0">
+        {activeSessions.map((name) => (
+          <SessionV2LegendRow
+            key={name}
+            name={name}
+            stats={sessionBuckets[name]}
+          />
+        ))}
       </div>
+    </div>
+  )
 
-      <div className="relative mx-auto shrink-0 self-center lg:mx-0">
-        <V2SessionDonut sessionPieData={pieSlices} />
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <p className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--tt-text-muted)]">
-            Trades
-          </p>
-          <p className="text-lg font-[number:var(--tt-weight-semibold)] tabular-nums text-[color:var(--tt-text)]">
-            {formatNumber(centerTrades)}
-          </p>
-        </div>
+  const donutBlock = (
+    <div className="relative mx-auto w-full max-w-[12rem] shrink-0 self-center lg:mx-0">
+      <V2SessionDonut sessionPieData={pieSlices} size={donutSize} />
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+        <p className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--tt-text-muted)]">
+          Trades
+        </p>
+        <p className="text-base font-[number:var(--tt-weight-semibold)] tabular-nums text-[color:var(--tt-text)] md:text-lg">
+          {formatNumber(centerTrades)}
+        </p>
       </div>
+    </div>
+  )
+
+  const layoutClass =
+    layout === "stacked"
+      ? "tt-dash-v2-session-native--stacked flex flex-col items-stretch gap-3"
+      : "tt-dash-v2-session-native flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4"
+
+  return (
+    <div className={layoutClass}>
+      {layout === "stacked" ? (
+        <>
+          {donutBlock}
+          {legend}
+        </>
+      ) : (
+        <>
+          {legend}
+          {donutBlock}
+        </>
+      )}
     </div>
   )
 }

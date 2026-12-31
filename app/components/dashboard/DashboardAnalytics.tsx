@@ -6,6 +6,9 @@ import DashboardWidgetEmptyState from "./DashboardWidgetEmptyState"
 import { dashboardInsightTitleClass } from "./dashboardInsightStyles"
 import { formatCurrency } from "@/lib/formatCurrency"
 import { formatRR } from "@/lib/formatDisplay"
+import "./dashboardSymbolPerformance.css"
+
+const SYMBOL_TABLE_VERTICAL_SCROLL_MIN_ROWS = 9
 
 const DashboardLongShort = dynamic(() => import("./DashboardLongShort"), {
   loading: () => <div className="h-44 animate-pulse rounded-xl bg-white/5" />,
@@ -48,6 +51,94 @@ function formatNumber(value: number) {
   return value.toLocaleString()
 }
 
+function SymbolPerformanceTable({
+  rows,
+}: {
+  rows: SymbolPerformanceRow[]
+}) {
+  const scrollable = rows.length >= SYMBOL_TABLE_VERTICAL_SCROLL_MIN_ROWS
+
+  return (
+    <div className="tt-dash-symbol-performance">
+      <div
+        className={`tt-dash-symbol-performance__scroll${
+          scrollable ? "" : " tt-dash-symbol-performance__scroll--short"
+        }`}
+      >
+        <table className="tt-dash-symbol-performance__table hidden md:table">
+          <colgroup>
+            <col style={{ width: "26%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "18%" }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="tt-dash-symbol-performance__th--ticker" scope="col">
+                Ticker
+              </th>
+              <th className="tt-dash-symbol-performance__th--num" scope="col">
+                Trades
+              </th>
+              <th className="tt-dash-symbol-performance__th--num" scope="col">
+                Win %
+              </th>
+              <th className="tt-dash-symbol-performance__th--num" scope="col">
+                Total P&amp;L
+              </th>
+              <th className="tt-dash-symbol-performance__th--num" scope="col">
+                Avg RR
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.ticker}>
+                <td>
+                  <span
+                    className="tt-dash-symbol-performance__cell tt-dash-symbol-performance__cell--ticker"
+                    title={row.ticker}
+                  >
+                    {row.ticker}
+                  </span>
+                </td>
+                <td>
+                  <span className="tt-dash-symbol-performance__cell tt-dash-symbol-performance__cell--num">
+                    {formatNumber(row.totalTrades)}
+                  </span>
+                </td>
+                <td>
+                  <span className="tt-dash-symbol-performance__cell tt-dash-symbol-performance__cell--num">
+                    {row.winRate.toFixed(1)}%
+                  </span>
+                </td>
+                <td>
+                  <span
+                    className={`tt-dash-symbol-performance__cell tt-dash-symbol-performance__cell--num ${
+                      row.totalPnL >= 0
+                        ? "text-[color:var(--tt-positive)]"
+                        : "text-[color:var(--tt-negative)]"
+                    }`}
+                    title={formatCurrency(row.totalPnL)}
+                  >
+                    {formatCurrency(row.totalPnL)}
+                  </span>
+                </td>
+                <td>
+                  <span className="tt-dash-symbol-performance__cell tt-dash-symbol-performance__cell--num">
+                    {formatRR(row.avgRR)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 function DashboardAnalytics({
   symbolPerformanceRows,
   hasAnyTrades,
@@ -74,8 +165,8 @@ function DashboardAnalytics({
         <div
           className={
             embedded
-              ? "w-full"
-              : "h-full overflow-x-auto rounded-xl border border-white/10 bg-white/10 p-2.5 max-lg:overflow-x-hidden max-lg:px-2 max-lg:pb-1.5 max-lg:pt-1.5 lg:p-4 lg:col-span-2"
+              ? "w-full min-w-0"
+              : "h-full min-w-0 overflow-x-hidden rounded-xl border border-white/10 bg-white/10 p-2.5 max-lg:px-2 max-lg:pb-1.5 max-lg:pt-1.5 lg:p-4 lg:col-span-2"
           }
         >
           {embedded ? null : (
@@ -90,14 +181,14 @@ function DashboardAnalytics({
             />
           ) : (
             <>
-              <ul className="space-y-1.5 lg:hidden">
+              <ul className="space-y-1.5 md:hidden">
                 {symbolPerformanceRows.map((row) => (
                   <li
                     key={row.ticker}
                     className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-2.5 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white">
+                      <p className="truncate text-sm font-semibold text-white">
                         {row.ticker}
                       </p>
                       <p className="text-[11px] text-gray-400">
@@ -120,43 +211,7 @@ function DashboardAnalytics({
                   </li>
                 ))}
               </ul>
-              <table className="hidden w-full min-w-[520px] text-sm lg:table">
-              <thead>
-                <tr className="border-b border-white/10 text-gray-200 lg:text-gray-400">
-                  <th className="py-1.5 text-center lg:py-2">Ticker</th>
-                  <th className="py-1.5 text-center lg:py-2">Trades</th>
-                  <th className="py-1.5 text-center lg:py-2">Win %</th>
-                  <th className="py-1.5 text-center lg:py-2">Total P&amp;L</th>
-                  <th className="py-1.5 text-center lg:py-2">Avg RR</th>
-                </tr>
-              </thead>
-              <tbody className="text-white">
-                {symbolPerformanceRows.map((row) => (
-                  <tr
-                    key={row.ticker}
-                    className="border-b border-white/10 hover:bg-white/10"
-                  >
-                    <td className="py-1.5 text-center lg:py-2">{row.ticker}</td>
-                    <td className="py-1.5 text-center lg:py-2">
-                      {formatNumber(row.totalTrades)}
-                    </td>
-                    <td className="py-1.5 text-center lg:py-2">
-                      {row.winRate.toFixed(1)}%
-                    </td>
-                    <td
-                      className={`py-1.5 text-center lg:py-2 ${
-                        row.totalPnL >= 0 ? "text-[color:var(--tt-positive)]" : "text-[color:var(--tt-negative)]"
-                      }`}
-                    >
-                      {formatCurrency(row.totalPnL)}
-                    </td>
-                    <td className="py-1.5 text-center lg:py-2">
-                      {formatRR(row.avgRR)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              <SymbolPerformanceTable rows={symbolPerformanceRows} />
             </>
           )}
         </div>

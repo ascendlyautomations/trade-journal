@@ -35,16 +35,17 @@ export function chartExtensionsFromPalette(
   textMuted: string,
 ): Record<string, string> {
   const resolved = withResolvedSecondaryAccent(palette)
-  const { accent, accentSecondary, positive } = resolved
-  const catLong = positive
+  const { accent, accentSecondary } = resolved
+  const catLong = resolved.positive
   const catShort = accent
   const catNeutral = textMuted
-  const sessionNyAm = positive
-  const sessionNyLunch = mixHex(accent, accentSecondary, 0.44)
-  const sessionNyPm = mixHex(positive, accentSecondary, light ? 0.28 : 0.22)
-  const sessionLondon = accent
+  // Session fills are categorical (trade distribution), not P/L semantics.
+  const sessionNyAm = mixHex(accent, accentSecondary, light ? 0.12 : 0.18)
+  const sessionNyLunch = mixHex(accent, accentSecondary, 0.46)
+  const sessionNyPm = mixHex(accentSecondary, accent, light ? 0.34 : 0.28)
+  const sessionLondon = mixHex(accent, textMuted, light ? 0.2 : 0.26)
   const sessionAsia = accentSecondary
-  const sessionAfter = mixHex(accentSecondary, textMuted, light ? 0.32 : 0.4)
+  const sessionAfter = mixHex(accentSecondary, textMuted, light ? 0.36 : 0.44)
   const chartSecondary = accentSecondary
 
   return {

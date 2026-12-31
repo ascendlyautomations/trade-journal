@@ -4,7 +4,6 @@ import DashboardFilters from "../../components/dashboard/DashboardFilters"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import DashboardHeader from "../../components/dashboard/DashboardHeader"
-import TradingPreferenceDiscovery from "../../components/analytics/TradingPreferenceDiscovery"
 import DashboardJournalEmptyState from "../../components/dashboard/DashboardJournalEmptyState"
 import TraxsProForLifeCard from "../../components/dashboard/TraxsProForLifeCard"
 import DashboardAnalytics from "../../components/dashboard/DashboardAnalytics"
@@ -1799,16 +1798,6 @@ export default function Dashboard() {
         onAwarded={refreshProfile}
       />
     </div>
-  ) : null}
-
-  {user?.id ? (
-    <TradingPreferenceDiscovery
-      userId={user.id}
-      hasTrade={tradesExcludingBacktest.length > 0}
-      tradesReady={!tradesLoading}
-      surface="dashboard"
-      blocked={showQuickTrade || editingTrade != null || showImportModal}
-    />
   ) : null}
 
       {totalTrades === 0 && !hasNoTrades ? (

@@ -1,0 +1,92 @@
+.tt-dash-symbol-performance {
+  width: 100%;
+  min-width: 0;
+}
+
+.tt-dash-symbol-performance__scroll {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: min(22rem, 52vh);
+  -webkit-overflow-scrolling: touch;
+}
+
+.tt-dash-symbol-performance__scroll--short {
+  max-height: none;
+  overflow-y: visible;
+}
+
+.tt-dash-symbol-performance__table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--tt-font-caption, 0.75rem);
+  line-height: 1.25;
+}
+
+@media (min-width: 1024px) {
+  .tt-dash-symbol-performance__table {
+    font-size: var(--tt-font-body-sm, 0.8125rem);
+  }
+}
+
+.tt-dash-symbol-performance__table th,
+.tt-dash-symbol-performance__table td {
+  padding: 0.35rem 0.25rem;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+  .tt-dash-symbol-performance__table th,
+  .tt-dash-symbol-performance__table td {
+    padding: 0.4rem 0.35rem;
+  }
+}
+
+.tt-dash-symbol-performance__table thead th {
+  font-weight: 600;
+  color: var(--tt-text-secondary, rgb(156 163 175));
+  border-bottom: 1px solid var(--tt-border-subtle, rgb(255 255 255 / 0.1));
+  white-space: nowrap;
+}
+
+.tt-dash-symbol-performance__table tbody tr {
+  border-bottom: 1px solid var(--tt-border-subtle, rgb(255 255 255 / 0.1));
+}
+
+.tt-dash-symbol-performance__table tbody tr:hover {
+  background: color-mix(in srgb, var(--tt-text, #fff) 6%, transparent);
+}
+
+.tt-dash-symbol-performance__table tbody td {
+  color: var(--tt-text, #fff);
+}
+
+.tt-dash-symbol-performance__cell {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tt-dash-symbol-performance__cell--ticker {
+  font-weight: 600;
+  text-align: left;
+}
+
+.tt-dash-symbol-performance__cell--num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-dash-symbol-performance__th--ticker {
+  text-align: left;
+}
+
+.tt-dash-symbol-performance__th--num {
+  text-align: right;
+}
