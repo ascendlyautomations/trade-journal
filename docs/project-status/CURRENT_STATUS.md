@@ -1,88 +1,72 @@
 # TradeTraxs — current status (living document)
 
-**Last updated:** 2026-12-31 (preview deployment — product QA)  
+**Last updated:** 2026-12-31 (production deployment — web modernization reconciliation)  
 **Maintainer:** Update this file after every meaningful development session.
 
 ---
 
-## Baselines
-
-| Layer | SHA / reference |
-|-------|-----------------|
-| **Production web** | `d40b07ee` (tag `prod-baseline-2026-12-24`) — unchanged on `main` |
-| **GitHub `origin/main`** | `d40b07ee` (verified before push) |
-| **Development branch** | `work/web-modernization-reconciliation` @ **`77c81064`** (pushed) |
-
----
-
-## Vercel preview (manual product review)
+## Production (live)
 
 | Field | Value |
 |-------|--------|
-| **Deployment** | [Vercel `dpl_GtR9ctQAqU9coNUPLRBw7dmddEwu`](https://vercel.com/ascendlyautomations-projects/tradetraxs/GtR9ctQAqU9coNUPLRBw7dmddEwu) |
-| **Preview URL** | **https://tradetraxs-q8d0cbh2e-ascendlyautomations-projects.vercel.app** |
-| **Branch alias** | https://tradetraxs-git-work-web-mod-c9ac93-ascendlyautomations-projects.vercel.app *(Vercel-truncated branch slug; always confirm commit in Vercel/GitHub)* |
-| **GitHub commit** | `77c81064ff325e30b2a6244b023270b4827749e8` — Vercel status **success** (app bytecode unchanged since `3562cacd`; doc-only delta) |
-| **Environment** | **Preview** (not production deploy) |
-| **Draft PR** | Create/open: https://github.com/ascendlyautomations/trade-journal/compare/main...work/web-modernization-reconciliation?expand=1 *(draft — do not merge)* |
+| **Site** | https://www.tradetraxs.com (apex redirects to www) |
+| **Git commit** | **`64ef3c5e`** — `feat(admin): enrich user directory subscription and referral display` |
+| **`origin/main`** | `64ef3c5e9bea74cf151d7a9adc0c65f26a0a5271` (fast-forward from `d40b07ee`, 2026-12-31) |
+| **Vercel** | [Deployment `4qJV8sRS4KNeBoyLMdidevhPaDuJ`](https://vercel.com/ascendlyautomations-projects/tradetraxs/4qJV8sRS4KNeBoyLMdidevhPaDuJ) — GitHub status **success** |
+| **GitHub deployment** | `8991690384` (environment **Production**, SHA `64ef3c5e`) |
+| **Scope** | Web admin modernization (Phases 1–6), mobile dashboard viewport consolidation (Stage C), appearance boot script, user management enrichment |
 
-### Preview access & backend caution
+### Rollback baseline (unchanged)
 
-- **Deployment protection** appears active (unauthenticated fetch returns **403** — use normal Vercel login / preview credentials).
-- **Staging isolation scripts** (`apply-web-modernization-vercel-env.sh`) are scoped to branch name **`web-modernization`**, not `work/web-modernization-reconciliation`. Unless Preview-wide env vars already lock Supabase to staging (`NEXT_PUBLIC_TRADETRAXS_RUNTIME_SUPABASE_PROJECT_REF` → `vasclfbyzwlhngbiwiaq`), this preview may use **production Supabase and integrations**.
-- **QA rule:** Avoid admin bulk actions, billing, grant/revoke, or destructive moderation until runtime is confirmed (Settings → network tab: Supabase host ref, or server-only staging guard behavior). Prefer read-only exploration first.
+| Reference | SHA | Notes |
+|-----------|-----|--------|
+| **Previous production** | **`d40b07ee`** | `Production web: unified feedback, social trade parity, and live room polish.` |
+| **Tag `prod-baseline-2026-12-24`** | `842d77d0` | Tag not moved; **`d40b07ee`** is the immediate pre-release `main` tip for git revert / compare |
+| **Prior GitHub Production deploy** | `8827721206` @ `d40b07ee` (2026-12-24) | |
 
----
-
-## Branch contents (Stages A–C + admin correction)
-
-| Commit | Summary |
-|--------|---------|
-| `459c2b9c` … `fd3f559c` | Stage A–C: admin modernization, dashboard/mobile consolidation, docs |
-| `aa49c119` | Admin nav `useSyncExternalStore` snapshot cache (hydration + infinite loop) |
-| `7ce3718f` | `WebAppearanceBootScript` (`beforeInteractive`) — React 19 root layout |
-| `3562cacd` | Admin shell/users/queue post-RTV + `test:admin-shell` includes nav expansion tests |
-| *(pending)* | **User management:** subscription classification, detail enrichment, referrals; beta column removed from table (cleanup unchanged) |
-
-**Not in this branch vs `main`:** no `supabase/migrations` changes; no native iOS changes.
-
-### User management (local commit pending push)
-
-- `lib/adminUserSubscriptionDisplay.ts` — plan labels without equating `is_pro` with paid billing.
-- Detail: entitlement snapshot, `referred_by`, affiliate code, `last_product_active_at`.
-- **Gap:** `admin_list_users` cannot server-filter trial/paid/manual; sub-filters refine current page only; auth `last_sign_in_at` only via delete-preview API.
-- **Tests:** `test:admin-shell` **30/30**; `tsc` + `build` pass.
+No database migrations, native iOS changes, or `.env` / credential files were included in this release.
 
 ---
 
-## Pre-deployment validation (@ `3562cacd` app tip)
+## Pre-deploy validation (@ `64ef3c5e`)
 
 | Check | Result |
 |-------|--------|
-| `npm run test:admin-shell` | **26/26 pass** |
+| Working tree | **Clean** |
+| `npm run test:admin-shell` | **30/30 pass** |
 | `npm run test:mobile-dashboard-viewport` | **9/9 pass** |
-| `npm run test:mobile-equity-curve` | *(subset of viewport script — 9/9 when run standalone)* |
 | `npm run test:backend-v2` | **382/382 pass** |
 | `npx tsc --noEmit` | **Pass** |
-| `npm run build` | **Pass** (local + Vercel preview build **Ready** ~4m) |
-| `npm run lint` (whole repo) | **1488** problems (920 errors, 568 warnings) — mostly `third_party/`, staging scripts, and legacy samples; **not a branch gate** |
+| `npm run build` | **Pass** |
+| Admin ESLint subset | **12** `react-hooks/set-state-in-effect` on queue data-fetch patterns — **not release-blocking** (no security/runtime regression identified) |
 
 ---
 
-## Manual QA workflow (current sprint)
+## Release contents (high level)
 
-1. Open preview URL with deployment protection auth.
-2. Confirm runtime backend (staging vs production) before writes.
-3. **Desktop (≥1024px):** dashboard, trades, admin shell, appearance/theme.
-4. **Mobile (≤1023px):** dashboard equity + single surface per [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md) checklist.
-5. Log issues as branch fixes or follow-ups — **no broad modernization** until review completes.
+- **`/admin/**`** — dedicated shell, six-category nav, queue UI, analytics, business pages, audit log, user management with subscription/referral detail enrichment.
+- **Dashboard** — mobile viewport ownership, unified chart surfaces (see `MOBILE_WEB_ARCHITECTURE.md`).
+- **Root layout** — `WebAppearanceBootScript` (`beforeInteractive`) for theme flash prevention (React 19–compatible).
+- **Docs** — `ADMIN_SYSTEM_MODERNIZATION_AUDIT.md`, reconciliation + mobile architecture notes.
+
+Development branch `work/web-modernization-reconciliation` is aligned with `main` at `64ef3c5e`.
 
 ---
 
-## Outstanding issues / follow-ups
+## Manual verification recommended post-deploy
 
-- Confirm whether preview should be rewired to **staging** (would require PO-approved Vercel branch env — not changed this session).
-- Mobile parity backlog (768px stragglers, trades search scope) — see `MOBILE_WEB_ARCHITECTURE.md`.
-- Production merge + deploy **blocked** until PO signs off after preview QA.
+- Admin: navigation hydration, sidebar/drawer, `/admin/users` subscription labels and detail entitlement load (read-only).
+- Mobile dashboard: 390px / 1023px / 1024px equity and single-surface ownership.
+- Themes: light / dark / custom appearance on dashboard and admin.
+- **Avoid** destructive admin actions, payout execution, and bulk deletes until spot-check complete.
+- **Known gap:** `admin_list_users` subscription sub-filters refine the current page only; `last_sign_in_at` only via delete-preview API.
 
-Refs: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md), [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), [`../web-modernization/91-environment-and-integration-verification-matrix.md`](../web-modernization/91-environment-and-integration-verification-matrix.md).
+---
+
+## Outstanding follow-ups (non-blocking)
+
+- Mobile parity backlog (768px stragglers outside dashboard) — `MOBILE_WEB_ARCHITECTURE.md`.
+- Optional RPC extension for server-side subscription class filtering on user directory.
+- Whole-repo `npm run lint` debt remains pre-existing; not used as deploy gate.
+
+Refs: [`TRADETRAXS_PROJECT_RECONCILIATION.md`](./TRADETRAXS_PROJECT_RECONCILIATION.md), [`MOBILE_WEB_ARCHITECTURE.md`](./MOBILE_WEB_ARCHITECTURE.md), [`../web-modernization/ADMIN_SYSTEM_MODERNIZATION_AUDIT.md`](../web-modernization/ADMIN_SYSTEM_MODERNIZATION_AUDIT.md).
