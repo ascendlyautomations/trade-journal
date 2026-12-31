@@ -1,6 +1,7 @@
 "use client"
 
 import { normalizeAIGeneratedText } from "@/lib/normalizeAIGeneratedText"
+import { MOBILE_WEB_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
 
 import Link from "next/link"
 import { dashV2LinkAction } from "@/app/components/dashboard/v2/dashboardV2Styles"
@@ -79,19 +80,15 @@ export function DashboardPsychologyInsightsPlacement({
   const [ready, setReady] = useState(false)
 
   const resolveSlot = useCallback((): HTMLElement | null => {
-    const desktop = window.matchMedia("(min-width: 768px)")
-    const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1199px)")
-    const id = desktop.matches
-      ? PSYCHOLOGY_INSIGHTS_SLOT_ID.desktop
-      : tablet.matches
-        ? PSYCHOLOGY_INSIGHTS_SLOT_ID.tablet
-        : PSYCHOLOGY_INSIGHTS_SLOT_ID.mobile
+    const mobile = window.matchMedia(MOBILE_WEB_SHELL_MEDIA)
+    const id = mobile.matches
+      ? PSYCHOLOGY_INSIGHTS_SLOT_ID.mobile
+      : PSYCHOLOGY_INSIGHTS_SLOT_ID.desktop
     return document.getElementById(id)
   }, [])
 
   useLayoutEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px)")
-    const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1199px)")
+    const mobile = window.matchMedia(MOBILE_WEB_SHELL_MEDIA)
 
     const pick = () => {
       setTarget(resolveSlot())
@@ -99,11 +96,9 @@ export function DashboardPsychologyInsightsPlacement({
     }
 
     pick()
-    desktop.addEventListener("change", pick)
-    tablet.addEventListener("change", pick)
+    mobile.addEventListener("change", pick)
     return () => {
-      desktop.removeEventListener("change", pick)
-      tablet.removeEventListener("change", pick)
+      mobile.removeEventListener("change", pick)
     }
   }, [placementKey, resolveSlot])
 

@@ -1,6 +1,7 @@
 "use client"
 
 import DashboardFilters from "../../components/dashboard/DashboardFilters"
+import { useMobileWebShellViewport } from "@/lib/mobileWebShellViewport"
 import { isExploreWriteBlocked } from "@/lib/exploreWriteGuard"
 import NativeIosPullToRefresh from "@/app/components/NativeIosPullToRefresh"
 import DashboardHeader from "../../components/dashboard/DashboardHeader"
@@ -174,18 +175,6 @@ const DashboardPremiumPreviewSection = dynamic(
   () => import("../../components/dashboard/DashboardPremiumPreviewSection"),
   { loading: () => <DashboardPremiumPreviewSkeleton /> }
 )
-function DashboardDeferredSectionsSkeleton() {
-  return (
-    <div className="space-y-3" aria-hidden>
-      <div className="h-72 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="h-48 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
-        <div className="h-48 animate-pulse rounded-xl border border-[color:var(--tt-border)] bg-[color:var(--tt-surface-nested)]" />
-      </div>
-    </div>
-  )
-}
-
 const DASHBOARD_GEAR_PREFS_KEY = "tradetrax_dashboard_prefs_v1"
 
 function loadDashboardGearPrefs(): Partial<DashboardGearPersistedPrefs> | null {
@@ -248,6 +237,7 @@ function isDashboardDemoExperience(userId: string | null | undefined): boolean {
 }
 
 export default function Dashboard() {
+  const isMobileDashboard = useMobileWebShellViewport()
   const { toast, showBlockingFeedback, feedbackModalProps } = useAppFeedback()
   const {
     signals: checklistSignals,
@@ -1496,6 +1486,20 @@ export default function Dashboard() {
 
   const tradingRulesEnabled = Boolean(user?.id && totalTrades > 0)
 
+  const tradingRulesSection =
+    user?.id && totalTrades > 0 && deferredSectionsReady ? (
+      <DashboardV2TradingRulesSection
+        userId={user.id}
+        trades={filteredTrades}
+        enabled={tradingRulesEnabled}
+        freeTierRulesOnly={dashboardRulesFreeTierOnly}
+        onOpenTrade={(id) => {
+          const trade = filteredTrades.find((row) => String(row.id) === id)
+          if (trade) handleSelectRecentTrade(trade)
+        }}
+      />
+    ) : null
+
   const tradingScorecardSection =
     user?.id && totalTrades > 0 && deferredSectionsReady ? (
       <div className="tt-dash-v2-discipline-grid">
@@ -1517,31 +1521,11 @@ export default function Dashboard() {
             showPublicOnly,
           }}
         />
-        <div className="hidden h-full min-h-0 lg:flex lg:flex-col">
-          <DashboardV2TradingRulesSection
-            userId={user.id}
-            trades={filteredTrades}
-            enabled={tradingRulesEnabled}
-            freeTierRulesOnly={dashboardRulesFreeTierOnly}
-            onOpenTrade={(id) => {
-              const trade = filteredTrades.find((row) => String(row.id) === id)
-              if (trade) handleSelectRecentTrade(trade)
-            }}
-          />
-        </div>
-      </div>
-    ) : null
-
-  const mobileTradingRulesSection =
-    user?.id && totalTrades > 0 && deferredSectionsReady ? (
-      <div className="lg:hidden">
-        <DashboardV2TradingRulesSection
-          userId={user.id}
-          trades={filteredTrades}
-          enabled={tradingRulesEnabled}
-          freeTierRulesOnly={dashboardRulesFreeTierOnly}
-          onOpenTrade={(id) => handleSelectRecentTrade({ id } as DashboardTradeRow)}
-        />
+        {!isMobileDashboard ? (
+          <div className="hidden h-full min-h-0 lg:flex lg:flex-col">
+            {tradingRulesSection}
+          </div>
+        ) : null}
       </div>
     ) : null
 
@@ -1826,131 +1810,37 @@ export default function Dashboard() {
       ) : null}
       {dashboardShowsPremiumLayout ? (
         <>
-      {dashboardPreviewActive ? (
-        <TraxProPreviewBanner
-          feature="premium_analytics"
-          className="tt-dash-v2-stack-adjunct--bottom"
-        />
+          {dashboardPreviewActive ? (
+            <TraxProPreviewBanner
+              feature="premium_analytics"
+              className="tt-dash-v2-stack-adjunct--bottom"
+            />
+          ) : null}
+          {user?.id && deferredSectionsReady ? (
+            <div className="contents">
+              <DashboardTradingReports
+                ref={tradingReportsRef}
+                userId={user.id}
+                trades={
+                  dashboardPreviewActive
+                    ? previewTradesExcludingBacktest
+                    : tradesExcludingBacktest
+                }
+                reportScope={dashboardTradingReportScope}
+                requiresFullReportJournal={requiresFullReportJournal}
+              />
+            </div>
+          ) : null}
+        </>
       ) : null}
-      {user?.id && deferredSectionsReady ? (
-        <div className="contents">
-        <DashboardTradingReports
-          ref={tradingReportsRef}
-          userId={user.id}
-          trades={
-            dashboardPreviewActive
-              ? previewTradesExcludingBacktest
-              : tradesExcludingBacktest
-          }
-          reportScope={dashboardTradingReportScope}
-          requiresFullReportJournal={requiresFullReportJournal}
-        />
-        </div>
-      ) : null}
-      <div className="tt-dash-v2-main hidden lg:flex">
-        {dashboardV2Hero}
-        {propFirmOverview}
-        {tradingScorecardSection}
-        {dashboardV2Charts}
-        {psychologyGuardrailsSection}
-        {dashboardV2LowerColumns}
-      </div>
-      <div className="lg:hidden">{tradingScorecardSection}</div>
-      {mobileTradingRulesSection}
-  <DashboardCharts
-    isPro
-    deferredSectionsReady={deferredSectionsReady}
-    equityData={equityChartData}
-    equityCurveUsesAccountBalance={equityCurveUsesAccountBalance}
-    weekdayData={weekdayData}
-    weekdayHeatmap={weekdayHeatmap}
-    onChartDrilldown={handleChartDrilldown}
-    sessionPieData={sessionPieData}
-    sessionBuckets={sessionBuckets}
-    maxDrawdown={maxDrawdown}
-    showDrawdown={showDrawdown}
-    currentStreak={currentStreak}
-    avgDay={avgDay}
-    consistency={consistency}
-    recentTrades={recentTradesSection}
-    totalTrades={totalTrades}
-    winRate={winRate}
-    avgRR={avgRR}
-    avgMaxRrReached={avgMaxRrReached}
-    totalPnL={totalPnL}
-    profitFactor={displayedProfitFactor}
-    avgWin={avgWin}
-    bestTrade={bestTrade}
-    avgLoss={avgLoss}
-    biggestLoss={biggestLoss}
-    bestDay={bestDay}
-    worstDay={worstDay}
-    periodTradingDayCount={periodTradingDayCount}
-    showEquity={showEquity}
-    expectancyData={expectancyData}
-    streakData={streakData}
-    hourData={hourData}
-    showSessions={showSessions}
-    bestWinStreak={bestWinStreak}
-    liveAccountValue={dashboardRiskMetricSlots.liveAccountValue}
-    drawdownLimitLineY={drawdownLimitLineY}
-    showPersonalDrawdownFloor={showPersonalDrawdownFloor}
-    showEquityDrawdownSettings={canConfigureEquityDrawdownSettings}
-    onOpenEquityDrawdownSettings={openEquityDrawdownSettings}
-    timeframeLabel={timeframeLabel}
-    winCount={winCount}
-    lossCount={lossCount}
-    rrTargetAnalysis={rrTargetAnalysis}
-    payoutsTotal={dashboardPayoutsDisplayTotal}
-    mobileProTabs={{
-      symbolPerformanceRows,
-      hasAnyTrades: tradesExcludingBacktest.length > 0,
-      longShortPerformance,
-      holdTimeStats,
-      insightsProps: {
-        showInsights,
-        showBestSetup,
-        showWorstSetup,
-        showWarnings,
-        totalTrades,
-        hasTradingDayTimeSource,
-        clientInsights,
-        insights,
-        combinedInsights,
-        worstInsight,
-        warnings,
-        insightBestSymbol,
-        insightBestSymbolAvg,
-        insightBestWeekday,
-        insightBestWeekdayAvg,
-        bestSetup,
-      },
-      psychologyGuardrailsSlot: psychologyGuardrailsSection,
-    }}
-  />
 
-  {!deferredSectionsReady ? (
-    <div className="tt-dash-hide-desktop-v1 hidden lg:block">
-      <DashboardDeferredSectionsSkeleton />
-    </div>
-  ) : (
-    <>
-      </>
-    )}
-      </>
-    ) : (
-      <>
-          <div className="tt-dash-v2-main hidden lg:flex">
-            {dashboardV2Hero}
-            {tradingScorecardSection}
-            {dashboardV2Charts}
-            {psychologyGuardrailsSection}
-            {dashboardV2LowerColumns}
-          </div>
-          <div className="lg:hidden">{tradingScorecardSection}</div>
-          {mobileTradingRulesSection}
+      {isMobileDashboard ? (
+        <div className="tt-dash-v2-mobile">
+          {tradingScorecardSection}
+          {tradingRulesSection}
           <DashboardCharts
-            isPro={false}
+            isPro={dashboardShowsPremiumLayout}
+            mobileOnly
             deferredSectionsReady={deferredSectionsReady}
             equityData={equityChartData}
             equityCurveUsesAccountBalance={equityCurveUsesAccountBalance}
@@ -1987,32 +1877,82 @@ export default function Dashboard() {
             liveAccountValue={dashboardRiskMetricSlots.liveAccountValue}
             drawdownLimitLineY={drawdownLimitLineY}
             showPersonalDrawdownFloor={showPersonalDrawdownFloor}
-            payoutsTotal={dashboardPayoutsDisplayTotal}
             showEquityDrawdownSettings={canConfigureEquityDrawdownSettings}
             onOpenEquityDrawdownSettings={openEquityDrawdownSettings}
+            timeframeLabel={
+              dashboardShowsPremiumLayout ? timeframeLabel : undefined
+            }
+            winCount={dashboardShowsPremiumLayout ? winCount : undefined}
+            lossCount={dashboardShowsPremiumLayout ? lossCount : undefined}
+            rrTargetAnalysis={
+              dashboardShowsPremiumLayout ? rrTargetAnalysis : undefined
+            }
+            payoutsTotal={dashboardPayoutsDisplayTotal}
+            mobileProTabs={
+              dashboardShowsPremiumLayout
+                ? {
+                    symbolPerformanceRows,
+                    hasAnyTrades: tradesExcludingBacktest.length > 0,
+                    longShortPerformance,
+                    holdTimeStats,
+                    insightsProps: {
+                      showInsights,
+                      showBestSetup,
+                      showWorstSetup,
+                      showWarnings,
+                      totalTrades,
+                      hasTradingDayTimeSource,
+                      clientInsights,
+                      insights,
+                      combinedInsights,
+                      worstInsight,
+                      warnings,
+                      insightBestSymbol,
+                      insightBestSymbolAvg,
+                      insightBestWeekday,
+                      insightBestWeekdayAvg,
+                      bestSetup,
+                    },
+                    psychologyGuardrailsSlot: psychologyGuardrailsSection,
+                  }
+                : undefined
+            }
           />
-          <div className="tt-dash-hide-desktop-v1 lg:hidden">{recentTradesSection}</div>
-          {recentTradesJournal}
-          {showsEntitlementVerification ? (
-            <EntitlementStatusNotice
-              status={entitlementStatus}
-              onRetry={() => void refreshEntitlement()}
-            />
-          ) : restrictsPremiumFeatures &&
-            !dashboardPreviewActive &&
-            deferredSectionsReady ? (
-            <DashboardPremiumPreviewSection />
-          ) : restrictsPremiumFeatures ? (
-            <DashboardPremiumPreviewSkeleton />
-          ) : null}
-        </>
+          {!dashboardShowsPremiumLayout ? recentTradesSection : null}
+        </div>
+      ) : (
+        <div className="tt-dash-v2-main">
+          {dashboardShowsPremiumLayout ? dashboardV2Hero : null}
+          {dashboardShowsPremiumLayout ? propFirmOverview : null}
+          {tradingScorecardSection}
+          {dashboardV2Charts}
+          {psychologyGuardrailsSection}
+          {dashboardV2LowerColumns}
+          {!dashboardShowsPremiumLayout ? recentTradesJournal : null}
+        </div>
       )}
+
+      {!dashboardShowsPremiumLayout ? (
+        showsEntitlementVerification ? (
+          <EntitlementStatusNotice
+            status={entitlementStatus}
+            onRetry={() => void refreshEntitlement()}
+          />
+        ) : restrictsPremiumFeatures &&
+          !dashboardPreviewActive &&
+          deferredSectionsReady ? (
+          <DashboardPremiumPreviewSection />
+        ) : restrictsPremiumFeatures ? (
+          <DashboardPremiumPreviewSkeleton />
+        ) : null
+      ) : null}
     </>
       )}
 
   {user?.id && dashboardShowsPremiumLayout ? (
     <DashboardPsychologyInsightsPlacement
       placementKey={[
+        isMobileDashboard ? "mobile" : "desktop",
         statsStillLoading ? "loading" : "ready",
         hasNoTrades ? "empty" : "trades",
         totalTrades > 0 ? "visible" : "filtered",

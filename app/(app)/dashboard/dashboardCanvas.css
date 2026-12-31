@@ -740,10 +740,6 @@
     display: none !important;
   }
 
-  [data-tt-dashboard-v2] .tt-dash-hide-desktop-v1 {
-    display: none !important;
-  }
-
   [data-tt-dashboard-v2] .tt-dash-v2-charts .tt-dash-2,
   [data-tt-dashboard-v2] .tt-dash-v2-charts .tt-dash-3 {
     gap: var(--tt-dash-v2-stack-gap, 12px);
@@ -787,6 +783,12 @@
   [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-blue-300,
   [data-tt-dashboard-v2] .tt-dash-v2-rules-panel .text-blue-400 {
     color: var(--tt-text-accent);
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-tt-dashboard-v2] .tt-dash-hide-desktop-v1 {
+    display: none !important;
   }
 }
 

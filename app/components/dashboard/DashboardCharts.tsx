@@ -67,6 +67,8 @@ type DashboardChartsProps = Omit<
   | "maxDrawdownSlot"
 > & {
   isPro: boolean
+  /** V2 route: phone branch mounts charts with mobile presentation only. */
+  mobileOnly?: boolean
   deferredSectionsReady: boolean
   equityData: ComponentProps<typeof DashboardEquityCurve>["data"]
   weekdayData: WeekdayChartPoint[]
@@ -105,6 +107,7 @@ function ChartSkeleton({ className }: { className: string }) {
 
 function DashboardCharts({
   isPro,
+  mobileOnly = false,
   deferredSectionsReady,
   equityData,
   weekdayData,
@@ -167,7 +170,7 @@ function DashboardCharts({
     <ChartSkeleton className="h-48" />
   )
 
-  const sessionChartDesktop = deferredSectionsReady ? (
+  const sessionChartDesktop = !mobileOnly && deferredSectionsReady ? (
     <DashboardSessionChart
       variant="desktop"
       sessionPieData={sessionPieData}
@@ -203,7 +206,7 @@ function DashboardCharts({
   )
 
   const maxDrawdownSlot =
-    isPro && showDrawdown ? (
+    !mobileOnly && isPro && showDrawdown ? (
       <DashboardMaxDrawdown
         variant="compact"
         maxDrawdown={maxDrawdown}
@@ -212,7 +215,7 @@ function DashboardCharts({
     ) : null
 
   const desktopEquity =
-    showEquity && deferredSectionsReady ? (
+    !mobileOnly && showEquity && deferredSectionsReady ? (
       <DashboardEquityCurve
         variant="desktop"
         isPro={isPro}
@@ -226,11 +229,11 @@ function DashboardCharts({
         equityCurveUsesAccountBalance={equityCurveUsesAccountBalance}
         showPersonalDrawdownFloor={showPersonalDrawdownFloor}
       />
-    ) : showEquity ? (
+    ) : !mobileOnly && showEquity ? (
       <ChartSkeleton className="h-72" />
     ) : null
 
-  const desktopSide = isPro ? (
+  const desktopSide = !mobileOnly && isPro ? (
     <div className="grid grid-cols-1 gap-2 lg:gap-3 lg:grid-cols-2">
       {showSessions ? (
         <>

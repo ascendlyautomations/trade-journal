@@ -123,6 +123,7 @@
     "test:admin-phase2-units": "tsx --test lib/adminPhase2Migration.contract.test.ts",
     "test:admin-shell": "tsx --test lib/adminPath.test.ts lib/adminNavConfig.test.ts lib/adminNavCounts.test.ts lib/adminDashboardAttention.test.ts lib/adminDashboardChart.test.ts lib/adminUserUi.test.ts lib/adminAnalyticsTabs.test.ts lib/adminRouteCoverage.test.ts",
     "test:mobile-equity-curve": "node --experimental-strip-types --test lib/mobileWebDashboardEquityCurve.test.ts lib/mobileWebDashboard.test.ts",
+    "test:mobile-dashboard-viewport": "node --experimental-strip-types --test lib/dashboardViewportOwnership.test.ts lib/mobileWebDashboardEquityCurve.test.ts",
     "test:entitlement-phase1-units": "tsx --test lib/entitlementPhase1Migration.contract.test.ts",
     "test:release-a-units": "npm run test:entitlement-phase1-units && npm run test:admin-phase2-units && npm run test:broker-phase3-units && npm run test:messaging-social-phase4-units && npm run test:storage-phase4b-units",
     "test:release-a-regression": "npm run test:entitlement-phase1-regression && npm run test:broker-phase3-regression && npm run test:messaging-social-phase4-regression && npm run test:storage-phase4b-regression",

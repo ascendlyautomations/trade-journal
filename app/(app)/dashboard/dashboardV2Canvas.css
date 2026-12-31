@@ -20,10 +20,25 @@
   gap: var(--tt-dash-v2-stack-gap);
 }
 
+/* SSR defaults to desktop branch until viewport hydration; mobile CSS complements useMobileWebShellViewport. */
 [data-tt-dashboard-v2] .tt-dash-v2-main {
   display: flex;
   flex-direction: column;
   gap: var(--tt-dash-v2-stack-gap);
+}
+
+[data-tt-dashboard-v2] .tt-dash-v2-mobile {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  [data-tt-dashboard-v2] .tt-dash-v2-main {
+    display: none;
+  }
+
+  [data-tt-dashboard-v2] .tt-dash-v2-mobile {
+    display: contents;
+  }
 }
 
 [data-tt-dashboard-v2] .tt-dash-v2-section-gap {
@@ -153,7 +168,7 @@
   align-items: start;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   [data-tt-dashboard-v2] .tt-dash-v2-discipline-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
