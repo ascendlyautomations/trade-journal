@@ -1,7 +1,7 @@
 "use client"
 
-import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { AdminPageHeader } from "@/app/components/admin/queue/AdminQueuePrimitives"
 import { DemoEditor, type DemoLookups } from "@/app/admin/demo/editor"
 import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
 import { cleanupUnusedDemoMedia, demoAdminApi, releaseDemoMedia } from "@/lib/demo/demoAdminClient"
@@ -240,34 +240,33 @@ export default function AdminDemoPage() {
     }
   }
 
-  if (checking) return <p className="p-8 text-gray-300">Checking access…</p>
-  if (!allowed) return <p className="p-8 text-red-300">Admin access required.</p>
+  if (checking) return <p className="tt-admin-page-message">Checking admin access…</p>
+  if (!allowed) return <p className="tt-admin-page-message">Admin access required.</p>
 
   const viewer = draft?.profiles.find((row) => row.role === "viewer")?.record
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-4 text-gray-100 md:p-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Link href="/admin" className="text-sm text-blue-300 hover:underline">
-              ← Admin
-            </Link>
-            <h1 className="mt-2 text-2xl font-bold text-blue-200">Demo Mode</h1>
-            <p className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${state?.dirty ? "bg-amber-400 text-slate-950" : "bg-emerald-400 text-slate-950"}`}>
-              {state?.dirty ? "Draft · Unpublished changes" : "Published · No unpublished changes"}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+    <div className="tt-admin-page tt-admin-queue-page space-y-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
+        <AdminPageHeader
+          title="Demo mode"
+          subtitle="Edit the native demo dataset. Draft changes are local until you publish."
+        />
+        <p className={state?.dirty ? "tt-admin-demo-draft-badge" : "tt-admin-demo-published-badge"}>
+          {state?.dirty ? "Draft · unpublished changes" : "Published · no unpublished changes"}
+        </p>
+      </div>
+      <div className="tt-admin-queue-panel space-y-4 p-3 md:p-4">
+        <div className="flex flex-wrap gap-2">
             <button
-              className="rounded-lg border border-white/15 px-3 py-2 text-sm disabled:opacity-50"
+              className="tt-admin-queue-btn"
               disabled={!state?.dirty || busy}
               onClick={() => run(demoAdminApi.discard).then((ok) => ok && setNotice("Draft reset to the published version."))}
             >
               Discard draft
             </button>
             <button
-              className="rounded-lg border border-white/15 px-3 py-2 text-sm disabled:opacity-50"
+              className="tt-admin-queue-btn"
               disabled={busy}
               onClick={() => {
                 setBusy(true)
@@ -281,20 +280,19 @@ export default function AdminDemoPage() {
               Clean unused media
             </button>
             <button
-              className="rounded-lg border border-white/15 px-3 py-2 text-sm disabled:opacity-50"
+              className="tt-admin-queue-btn"
               disabled={busy}
               onClick={checkDraft}
             >
               Check draft
             </button>
             <button
-              className="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="tt-admin-queue-btn tt-admin-queue-btn--primary"
               disabled={busy || !state?.dirty}
               onClick={() => setConfirmPublish(true)}
             >
-              Publish Demo
+              Publish demo
             </button>
-          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">

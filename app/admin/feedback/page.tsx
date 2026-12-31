@@ -1,37 +1,68 @@
 "use client"
 
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
+import { useEffect, useMemo, useState } from "react"
+import CustomSelect from "@/app/components/CustomSelect"
+import ImageLightbox from "@/app/components/ui/ImageLightbox"
+import { useToast } from "@/app/components/ui"
+import {
+  AdminDetailPanel,
+  AdminEmptyState,
+  AdminFieldBlock,
+  AdminFilterBar,
+  AdminFilterChip,
+  AdminPageHeader,
+  AdminQueueLayout,
+  AdminQueueMeta,
+  AdminSearchField,
+  AdminStatusBadge,
+} from "@/app/components/admin/queue/AdminQueuePrimitives"
+import {
+  ADMIN_QUEUE_SELECT_TRIGGER,
+  ADMIN_QUEUE_TEXTAREA_CLASS,
+  adminQueueFormatDateTime,
+  adminQueuePreviewText,
+} from "@/lib/adminQueueUi"
+import { useAdminPageAccess } from "@/lib/useAdminPageAccess"
+import { useRefreshAdminNavCounts } from "@/lib/useRefreshAdminNavCounts"
 import { supabase } from "@/lib/supabaseClient"
 import type { TableUpdate } from "@/lib/supabaseTypes"
-import ImageLightbox from "@/app/components/ui/ImageLightbox"
-import CustomSelect from "@/app/components/CustomSelect"
-import { useToast } from "@/app/components/ui"
-import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type FeedbackTab = "unviewed" | "viewed"
 
+type FeedbackRow = {
+  id: string
+  user_id: string | null
+  email: string | null
+  subject: string | null
+  message: string | null
+  screenshot_url: string | null
+  status: string | null
+  admin_notes: string | null
+  created_at: string | null
+  updated_at: string | null
+  viewed: boolean | null
+  viewed_at: string | null
+  viewed_by: string | null
+}
+
 export default function AdminFeedbackPage() {
   const toast = useToast()
-  const router = useRouter()
-  const [checking, setChecking] = useState(true)
-  const [allowed, setAllowed] = useState(false)
-  const [adminUserId, setAdminUserId] = useState<string | null>(null)
-  const [feedbackRows, setFeedbackRows] = useState<any[]>([])
-  const [feedbackLoading, setFeedbackLoading] = useState(false)
-  const [activeFeedbackTab, setActiveFeedbackTab] = useState<FeedbackTab>("unviewed")
-  const [selectedFeedback, setSelectedFeedback] = useState<any | null>(null)
+  const refreshNavCounts = useRefreshAdminNavCounts()
+  const { checking, allowed, adminUserId } = useAdminPageAccess("/admin/feedback")
+  const [rows, setRows] = useState<FeedbackRow[]>([])
+  const [listLoading, setListLoading] = useState(false)
+  const [activeTab, setActiveTab] = useState<FeedbackTab>("unviewed")
+  const [search, setSearch] = useState("")
+  const [selected, setSelected] = useState<FeedbackRow | null>(null)
   const [detailViewed, setDetailViewed] = useState(false)
   const [detailStatus, setDetailStatus] = useState("open")
   const [detailAdminNotes, setDetailAdminNotes] = useState("")
   const [savingDetail, setSavingDetail] = useState(false)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
-  async function fetchFeedbackRows(tab: FeedbackTab) {
+  async function fetchRows(tab: FeedbackTab) {
     if (!allowed) return
-    setFeedbackLoading(true)
+    setListLoading(true)
     let query = supabase
       .from("feedback_submissions")
       .select(
@@ -44,64 +75,37 @@ export default function AdminFeedbackPage() {
 
     const { data, error } = await query
     if (error) {
-      console.error("[admin-feedback] failed to fetch feedback", error)
-      setFeedbackRows([])
+      console.error("[admin-feedback] fetch failed", error)
+      setRows([])
     } else {
-      setFeedbackRows(data || [])
+      setRows((data as FeedbackRow[]) || [])
     }
-    setFeedbackLoading(false)
+    setListLoading(false)
   }
 
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const check = await getCurrentAdminCheckResult()
-
-      if (process.env.NODE_ENV !== "production") {
-        console.debug("[admin-check][/admin/feedback] resolved", {
-          userId: check.userId,
-          email: check.email,
-          adminRow: check.row,
-          error: check.error,
-          isAdmin: check.isAdmin,
-        })
-      }
-
-      if (!check.userId) {
-        router.replace("/login")
-        return
-      }
-
-      if (!check.isAdmin) {
-        router.replace("/dashboard")
-        return
-      }
-
-      if (!cancelled) {
-        setAdminUserId(check.userId)
-        setAllowed(true)
-        setChecking(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [router])
-
-  useEffect(() => {
     if (!allowed) return
-    void fetchFeedbackRows(activeFeedbackTab)
-  }, [allowed, activeFeedbackTab])
+    void fetchRows(activeTab)
+  }, [allowed, activeTab])
 
-  function openFeedbackDetail(row: any) {
-    setSelectedFeedback(row)
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((row) => {
+      const hay = [row.subject, row.message, row.email, row.user_id].filter(Boolean).join(" ").toLowerCase()
+      return hay.includes(q)
+    })
+  }, [rows, search])
+
+  function openDetail(row: FeedbackRow) {
+    setSelected(row)
     setDetailViewed(Boolean(row.viewed))
     setDetailStatus(String(row.status || "open"))
     setDetailAdminNotes(String(row.admin_notes || ""))
   }
 
   async function handleSaveDetail() {
-    if (!selectedFeedback?.id) return
+    if (!selected?.id) return
     setSavingDetail(true)
 
     const updatePayload = {
@@ -116,7 +120,7 @@ export default function AdminFeedbackPage() {
     const { error } = await supabase
       .from("feedback_submissions")
       .update(updatePayload)
-      .eq("id", selectedFeedback.id)
+      .eq("id", selected.id)
 
     if (error) {
       console.error("[admin-feedback] save failed", error)
@@ -125,159 +129,120 @@ export default function AdminFeedbackPage() {
       return
     }
 
-    setSelectedFeedback(null)
+    setSelected(null)
     setSavingDetail(false)
-    await fetchFeedbackRows(activeFeedbackTab)
+    await fetchRows(activeTab)
+    await refreshNavCounts()
   }
 
   if (checking || !allowed) {
-    return (
-      <>
-        <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-white p-8">
-          Checking admin access...
-        </div>
-      </>
-    )
+    return <p className="tt-admin-page-message">Checking admin access…</p>
   }
 
   return (
-    <>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 p-4 md:p-8">
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl md:text-3xl font-bold text-blue-300">
-              Feedback Submissions
-            </h1>
-            <Link href="/admin" className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
-              Back to Admin
-            </Link>
-          </div>
+    <div className="tt-admin-page">
+      <div className="tt-admin-queue-page">
+        <AdminPageHeader
+          title="Product feedback"
+          subtitle="Review viewed state and internal triage status."
+          countKey="feedbackUnviewed"
+          countLabel="Unviewed"
+        />
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveFeedbackTab("unviewed")}
-                className={`rounded px-3 py-1.5 text-sm ${
-                  activeFeedbackTab === "unviewed"
-                    ? "bg-blue-500 text-white"
-                    : "bg-white/10 text-gray-200 hover:bg-white/20"
-                }`}
-              >
-                Unviewed
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveFeedbackTab("viewed")}
-                className={`rounded px-3 py-1.5 text-sm ${
-                  activeFeedbackTab === "viewed"
-                    ? "bg-blue-500 text-white"
-                    : "bg-white/10 text-gray-200 hover:bg-white/20"
-                }`}
-              >
-                Viewed
-              </button>
-            </div>
-
-            {feedbackLoading ? (
-              <p className="mt-4 text-sm text-gray-300">Loading feedback...</p>
-            ) : !feedbackRows.length ? (
-              <p className="mt-4 text-sm text-gray-300">
-                No {activeFeedbackTab} feedback submissions.
-              </p>
+        <AdminQueueLayout
+          toolbar={
+            <>
+              <AdminSearchField
+                value={search}
+                onChange={setSearch}
+                placeholder="Search subject, message, or sender…"
+              />
+              <AdminFilterBar label="Queue">
+                <AdminFilterChip active={activeTab === "unviewed"} onClick={() => setActiveTab("unviewed")}>
+                  Unviewed
+                </AdminFilterChip>
+                <AdminFilterChip active={activeTab === "viewed"} onClick={() => setActiveTab("viewed")}>
+                  Viewed
+                </AdminFilterChip>
+              </AdminFilterBar>
+            </>
+          }
+          meta={
+            <AdminQueueMeta>
+              {listLoading
+                ? "Loading…"
+                : `${filteredRows.length} submission${filteredRows.length === 1 ? "" : "s"} · ${activeTab}`}
+            </AdminQueueMeta>
+          }
+          detailOpen={Boolean(selected)}
+          onCloseDetail={() => setSelected(null)}
+          list={
+            listLoading ? (
+              <p className="tt-admin-queue-empty">Loading feedback…</p>
+            ) : !filteredRows.length ? (
+              <AdminEmptyState title="No feedback in this queue" />
             ) : (
-              <div className="mt-4 space-y-3">
-                {feedbackRows.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => openFeedbackDetail(row)}
-                    className="w-full rounded border border-white/10 bg-black/20 p-3 text-left transition hover:bg-black/30"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium truncate">{row.subject || "No subject"}</p>
-                      <span className="text-xs rounded bg-white/10 px-2 py-0.5 shrink-0">
-                        {row.status || "open"}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-gray-300 line-clamp-2">
-                      {row.message || "—"}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between text-xs text-gray-400">
-                      <span>{row.email || row.user_id || "Unknown user"}</span>
-                      <span>{row.screenshot_url ? "Has screenshot" : "No screenshot"}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-gray-400">
-                      {row.created_at ? new Date(row.created_at).toLocaleString() : "—"}
-                    </p>
-                  </button>
+              <ul className="tt-admin-queue-list">
+                {filteredRows.map((row) => (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      className={`tt-admin-queue-list__row${
+                        selected?.id === row.id ? " tt-admin-queue-list__row--active" : ""
+                      }`}
+                      onClick={() => openDetail(row)}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="tt-admin-queue-list__title flex-1">{row.subject || "No subject"}</p>
+                        <div className="tt-admin-queue-badge-row">
+                          {!row.viewed ? (
+                            <AdminStatusBadge tone="warning">Unviewed</AdminStatusBadge>
+                          ) : (
+                            <AdminStatusBadge tone="neutral">Viewed</AdminStatusBadge>
+                          )}
+                          <AdminStatusBadge tone="accent">{row.status || "open"}</AdminStatusBadge>
+                        </div>
+                      </div>
+                      <p className="tt-admin-queue-list__preview">{adminQueuePreviewText(row.message)}</p>
+                      <div className="tt-admin-queue-list__meta">
+                        <span>{row.email || row.user_id || "Unknown"}</span>
+                        <span className="tabular-nums">{adminQueueFormatDateTime(row.created_at)}</span>
+                      </div>
+                    </button>
+                  </li>
                 ))}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
-
-      {selectedFeedback ? (
-        <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 md:p-6"
-          onClick={() => setSelectedFeedback(null)}
-        >
-          <div
-            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a] p-4 md:p-6 text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-semibold">{selectedFeedback.subject || "No subject"}</h3>
-                <p className="mt-1 text-xs text-gray-400">
-                  {selectedFeedback.created_at
-                    ? new Date(selectedFeedback.created_at).toLocaleString()
-                    : "—"}{" "}
-                  • {selectedFeedback.email || selectedFeedback.user_id || "Unknown user"}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleSaveDetail()}
-                  disabled={savingDetail}
-                  className="rounded bg-blue-500 px-3 py-2 text-sm font-semibold hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
-                >
-                  {savingDetail ? "Saving..." : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedFeedback(null)}
-                  className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <p className="text-xs text-gray-400">Message</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-200">
-                  {selectedFeedback.message || "—"}
-                </p>
-              </div>
-
-              {selectedFeedback.screenshot_url ? (
-                <div className="rounded border border-white/10 bg-black/20 p-3">
-                  <p className="text-xs text-gray-400 mb-2">Screenshot</p>
-                  <img
-                    src={selectedFeedback.screenshot_url}
-                    alt=""
-                    className="max-h-[320px] w-full cursor-zoom-in rounded border border-white/10 object-contain bg-black/40"
-                    onClick={() => setLightboxUrl(selectedFeedback.screenshot_url)}
-                  />
-                </div>
-              ) : null}
-
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <label className="inline-flex items-center gap-2 text-sm">
+              </ul>
+            )
+          }
+          detail={
+            selected ? (
+              <AdminDetailPanel
+                title={selected.subject || "No subject"}
+                meta={`${adminQueueFormatDateTime(selected.created_at)} · ${selected.email || selected.user_id || "Unknown"}`}
+                onClose={() => setSelected(null)}
+                actions={
+                  <button
+                    type="button"
+                    className="tt-admin-queue-btn tt-admin-queue-btn--primary"
+                    disabled={savingDetail}
+                    onClick={() => void handleSaveDetail()}
+                  >
+                    {savingDetail ? "Saving…" : "Save"}
+                  </button>
+                }
+              >
+                <AdminFieldBlock label="Message">{selected.message || "—"}</AdminFieldBlock>
+                {selected.screenshot_url ? (
+                  <AdminFieldBlock label="Screenshot">
+                    <img
+                      src={selected.screenshot_url}
+                      alt=""
+                      className="tt-admin-queue-screenshot"
+                      onClick={() => setLightboxUrl(selected.screenshot_url)}
+                    />
+                  </AdminFieldBlock>
+                ) : null}
+                <label className="flex items-center gap-2 text-sm text-[var(--tt-text-secondary)]">
                   <input
                     type="checkbox"
                     checked={detailViewed}
@@ -285,14 +250,14 @@ export default function AdminFeedbackPage() {
                   />
                   Mark as viewed
                 </label>
-                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div>
-                    <label className="text-xs text-gray-400">Status</label>
+                    <p className="tt-admin-queue-field-label">Status</p>
                     <CustomSelect
                       value={detailStatus}
                       onChange={setDetailStatus}
                       className="mt-1"
-                      triggerClassName={SELECT_TRIGGER_CLASS}
+                      triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
                       options={[
                         { label: "open", value: "open" },
                         { label: "planned", value: "planned" },
@@ -302,26 +267,22 @@ export default function AdminFeedbackPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400">Admin Notes</label>
+                    <p className="tt-admin-queue-field-label">Admin notes</p>
                     <textarea
                       value={detailAdminNotes}
                       onChange={(e) => setDetailAdminNotes(e.target.value)}
                       rows={4}
-                      className="mt-1 w-full rounded border border-white/10 bg-[#111827] p-2 text-sm"
-                      placeholder="Internal admin notes..."
+                      className={ADMIN_QUEUE_TEXTAREA_CLASS}
+                      placeholder="Internal notes…"
                     />
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      <ImageLightbox
-        imageUrl={lightboxUrl}
-        onClose={() => setLightboxUrl(null)}
-      />
-    </>
+              </AdminDetailPanel>
+            ) : null
+          }
+        />
+      </div>
+      <ImageLightbox imageUrl={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+    </div>
   )
 }

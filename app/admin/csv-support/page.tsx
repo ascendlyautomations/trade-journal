@@ -1,9 +1,27 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
-import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
+import CustomSelect from "@/app/components/CustomSelect"
+import { useToast } from "@/app/components/ui"
+import { AdminDataTable } from "@/app/components/admin/queue/AdminDataTable"
+import {
+  AdminDetailPanel,
+  AdminEmptyState,
+  AdminFieldBlock,
+  AdminFilterBar,
+  AdminFilterChip,
+  AdminPageHeader,
+  AdminQueueLayout,
+  AdminQueueMeta,
+  AdminSearchField,
+  AdminStatusBadge,
+  type AdminStatusBadgeTone,
+} from "@/app/components/admin/queue/AdminQueuePrimitives"
+import {
+  ADMIN_QUEUE_SELECT_TRIGGER,
+  adminQueueFormatDateTime,
+  adminQueuePreviewText,
+} from "@/lib/adminQueueUi"
 import {
   CSV_SUPPORT_STATUS_OPTIONS,
   createCsvSupportSignedDownloadUrl,
@@ -14,56 +32,43 @@ import {
   type CsvSupportRequestRow,
   type CsvSupportRequestStatus,
 } from "@/lib/adminCsvSupport"
+import { useAdminPageAccess } from "@/lib/useAdminPageAccess"
+import { useRefreshAdminNavCounts } from "@/lib/useRefreshAdminNavCounts"
 import { supabase } from "@/lib/supabaseClient"
-import CustomSelect from "@/app/components/CustomSelect"
-import { useToast } from "@/app/components/ui"
-import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type StatusFilter = "all" | CsvSupportRequestStatus
 
-function previewText(text: string | null | undefined, max = 140) {
-  const t = (text || "").replace(/\s+/g, " ").trim()
-  if (!t) return "—"
-  return t.length > max ? `${t.slice(0, max)}…` : t
-}
-
-function statusBadgeClass(status: string) {
+function csvStatusTone(status: string): AdminStatusBadgeTone {
   switch (status) {
     case "new":
-      return "bg-blue-500/25 text-blue-100"
+      return "accent"
     case "in_progress":
-      return "bg-amber-500/20 text-amber-100"
+      return "warning"
     case "resolved":
-      return "bg-emerald-500/25 text-emerald-100"
+      return "success"
     case "closed":
-      return "bg-red-500/20 text-red-100"
+      return "danger"
     default:
-      return "bg-white/10 text-gray-200"
+      return "neutral"
   }
 }
 
 export default function AdminCsvSupportPage() {
   const toast = useToast()
-  const router = useRouter()
-  const [checking, setChecking] = useState(true)
-  const [allowed, setAllowed] = useState(false)
+  const refreshNavCounts = useRefreshAdminNavCounts()
+  const { checking, allowed } = useAdminPageAccess("/admin/csv-support")
   const [rows, setRows] = useState<CsvSupportRequestRow[]>([])
-  const [profilesByUserId, setProfilesByUserId] = useState<
-    Record<string, CsvSupportProfileHint>
-  >({})
+  const [profilesByUserId, setProfilesByUserId] = useState<Record<string, CsvSupportProfileHint>>({})
   const [listLoading, setListLoading] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("new")
+  const [search, setSearch] = useState("")
   const [selected, setSelected] = useState<CsvSupportRequestRow | null>(null)
   const [detailStatus, setDetailStatus] = useState<CsvSupportRequestStatus>("new")
   const [savingDetail, setSavingDetail] = useState(false)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   async function loadProfilesForRows(requestRows: CsvSupportRequestRow[]) {
-    const userIds = [
-      ...new Set(
-        requestRows.map((r) => r.user_id).filter((id): id is string => Boolean(id))
-      ),
-    ]
+    const userIds = [...new Set(requestRows.map((r) => r.user_id).filter((id): id is string => Boolean(id)))]
     if (!userIds.length) {
       setProfilesByUserId({})
       return
@@ -86,8 +91,7 @@ export default function AdminCsvSupportPage() {
           id: String(row.id),
           username: row.username != null ? String(row.username) : null,
           name: row.name != null ? String(row.name) : null,
-          is_beta_tester:
-            typeof row.is_beta_tester === "boolean" ? row.is_beta_tester : null,
+          is_beta_tester: typeof row.is_beta_tester === "boolean" ? row.is_beta_tester : null,
         }
       }
     }
@@ -103,9 +107,7 @@ export default function AdminCsvSupportPage() {
       .select("id, user_id, broker_name, notes, csv_file_url, created_at, status")
       .order("created_at", { ascending: false })
 
-    if (statusFilter !== "all") {
-      query = query.eq("status", statusFilter)
-    }
+    if (statusFilter !== "all") query = query.eq("status", statusFilter)
 
     const { data, error } = await query
     if (error) {
@@ -121,34 +123,23 @@ export default function AdminCsvSupportPage() {
   }
 
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const check = await getCurrentAdminCheckResult()
-
-      if (!check.userId) {
-        router.replace("/login")
-        return
-      }
-
-      if (!check.isAdmin) {
-        router.replace("/dashboard")
-        return
-      }
-
-      if (!cancelled) {
-        setAllowed(true)
-        setChecking(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [router])
-
-  useEffect(() => {
     if (!allowed) return
     void fetchRows()
   }, [allowed, statusFilter])
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((row) => {
+      const profile = row.user_id ? profilesByUserId[row.user_id] : null
+      const user = formatCsvSupportUserLabel(row.user_id, profile).toLowerCase()
+      const hay = [row.broker_name, row.notes, csvStorageFilename(row.csv_file_url), user, row.user_id]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [rows, search, profilesByUserId])
 
   const filterLabel = useMemo(() => {
     if (statusFilter === "all") return "all requests"
@@ -158,9 +149,7 @@ export default function AdminCsvSupportPage() {
   function openDetail(row: CsvSupportRequestRow) {
     setSelected(row)
     const status = String(row.status || "new") as CsvSupportRequestStatus
-    setDetailStatus(
-      CSV_SUPPORT_STATUS_OPTIONS.some((o) => o.value === status) ? status : "new"
-    )
+    setDetailStatus(CSV_SUPPORT_STATUS_OPTIONS.some((o) => o.value === status) ? status : "new")
   }
 
   async function handleDownload(row: CsvSupportRequestRow) {
@@ -201,238 +190,178 @@ export default function AdminCsvSupportPage() {
     setSelected(null)
     setSavingDetail(false)
     await fetchRows()
+    await refreshNavCounts()
   }
 
   if (checking || !allowed) {
-    return (
-      <>
-        <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-8 text-white">
-          Checking admin access...
-        </div>
-      </>
-    )
+    return <p className="tt-admin-page-message">Checking admin access…</p>
   }
 
-  const tabBtn = (tab: StatusFilter, label: string) => (
-    <button
-      type="button"
-      onClick={() => setStatusFilter(tab)}
-      className={`rounded px-3 py-1.5 text-sm ${
-        statusFilter === tab
-          ? "bg-blue-500 text-white"
-          : "bg-white/10 text-gray-200 hover:bg-white/20"
-      }`}
-    >
-      {label}
-    </button>
-  )
-
   return (
-    <>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-4 text-gray-100 md:p-8">
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-bold text-blue-300 md:text-3xl">
-              CSV Support
-            </h1>
-            <Link href="/admin" className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
-              Back to Admin
-            </Link>
-          </div>
+    <div className="tt-admin-page">
+      <div className="tt-admin-queue-page">
+        <AdminPageHeader
+          title="CSV import support"
+          subtitle="Review failed import samples and update request status."
+          countKey="csvSupportNew"
+          countLabel="New"
+        />
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <p className="mb-3 text-sm text-gray-400">
-              Failed CSV import samples submitted by users. Download files from private storage and
-              update review status.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {tabBtn("new", "New")}
-              {tabBtn("in_progress", "Reviewing")}
-              {tabBtn("resolved", "Supported")}
-              {tabBtn("closed", "Rejected")}
-              {tabBtn("all", "All")}
-            </div>
-
-            {listLoading ? (
-              <p className="mt-4 text-sm text-gray-300">Loading requests...</p>
-            ) : !rows.length ? (
-              <p className="mt-4 text-sm text-gray-300">No {filterLabel}.</p>
+        <AdminQueueLayout
+          toolbar={
+            <>
+              <AdminSearchField
+                value={search}
+                onChange={setSearch}
+                placeholder="Search user, broker, notes, or filename…"
+              />
+              <AdminFilterBar label="Status">
+                {(["new", "in_progress", "resolved", "closed", "all"] as StatusFilter[]).map((tab) => (
+                  <AdminFilterChip key={tab} active={statusFilter === tab} onClick={() => setStatusFilter(tab)}>
+                    {tab === "all"
+                      ? "All"
+                      : tab === "in_progress"
+                        ? "Reviewing"
+                        : tab === "resolved"
+                          ? "Supported"
+                          : tab === "closed"
+                            ? "Rejected"
+                            : "New"}
+                  </AdminFilterChip>
+                ))}
+              </AdminFilterBar>
+            </>
+          }
+          meta={
+            <AdminQueueMeta>
+              {listLoading ? "Loading…" : `${filteredRows.length} requests · ${filterLabel}`}
+            </AdminQueueMeta>
+          }
+          detailOpen={Boolean(selected)}
+          onCloseDetail={() => setSelected(null)}
+          list={
+            listLoading ? (
+              <p className="tt-admin-queue-empty">Loading requests…</p>
+            ) : !filteredRows.length ? (
+              <AdminEmptyState title={`No ${filterLabel}`} />
             ) : (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-white/10">
-                <table className="min-w-full text-left text-sm">
-                  <thead className="border-b border-white/10 bg-black/20 text-xs uppercase tracking-wide text-gray-400">
-                    <tr>
-                      <th className="px-3 py-2">Submitted</th>
-                      <th className="px-3 py-2">User</th>
-                      <th className="px-3 py-2">Broker</th>
-                      <th className="px-3 py-2">Status</th>
-                      <th className="px-3 py-2">File</th>
-                      <th className="px-3 py-2">Notes</th>
-                      <th className="px-3 py-2 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => {
-                      const profile = row.user_id ? profilesByUserId[row.user_id] : null
-                      return (
-                        <tr
-                          key={row.id}
-                          className="border-b border-white/5 hover:bg-black/20"
-                        >
-                          <td className="whitespace-nowrap px-3 py-2 tabular-nums text-gray-300">
-                            {row.created_at
-                              ? new Date(row.created_at).toLocaleString()
-                              : "—"}
-                          </td>
-                          <td className="max-w-[140px] truncate px-3 py-2">
-                            <span className="text-white">
-                              {formatCsvSupportUserLabel(row.user_id, profile)}
-                            </span>
-                            {profile?.is_beta_tester ? (
-                              <span className="ml-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
-                                beta
-                              </span>
-                            ) : null}
-                          </td>
-                          <td className="max-w-[120px] truncate px-3 py-2 text-gray-200">
-                            {row.broker_name || "—"}
-                          </td>
-                          <td className="px-3 py-2">
-                            <span
-                              className={`rounded px-2 py-0.5 text-xs ${statusBadgeClass(String(row.status))}`}
-                            >
-                              {csvSupportStatusLabel(row.status)}
-                            </span>
-                          </td>
-                          <td className="max-w-[160px] truncate px-3 py-2 font-mono text-xs text-gray-400">
-                            {csvStorageFilename(row.csv_file_url)}
-                          </td>
-                          <td className="max-w-[200px] truncate px-3 py-2 text-gray-400">
-                            {previewText(row.notes, 80)}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right">
-                            <div className="flex justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => void handleDownload(row)}
-                                disabled={downloadingId === row.id || !row.csv_file_url}
-                                className="rounded bg-blue-500/80 px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-50"
-                              >
-                                {downloadingId === row.id ? "…" : "Download"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openDetail(row)}
-                                className="rounded bg-white/10 px-2.5 py-1 text-xs hover:bg-white/20"
-                              >
-                                Review
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
+              <AdminDataTable>
+                <thead>
+                  <tr>
+                    <th>Submitted</th>
+                    <th>User</th>
+                    <th>Broker</th>
+                    <th>Status</th>
+                    <th>File</th>
+                    <th>Notes</th>
+                    <th style={{ textAlign: "right" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRows.map((row) => {
+                    const profile = row.user_id ? profilesByUserId[row.user_id] : null
+                    const isSelected = selected?.id === row.id
+                    return (
+                      <tr
+                        key={row.id}
+                        className={isSelected ? "bg-[color-mix(in_srgb,var(--tt-accent)_8%,transparent)]" : undefined}
+                      >
+                        <td className="whitespace-nowrap tabular-nums">
+                          {adminQueueFormatDateTime(row.created_at)}
+                        </td>
+                        <td className="max-w-[9rem] truncate">
+                          {formatCsvSupportUserLabel(row.user_id, profile)}
+                          {profile?.is_beta_tester ? (
+                            <AdminStatusBadge tone="warning">beta</AdminStatusBadge>
+                          ) : null}
+                        </td>
+                        <td className="max-w-[6rem] truncate">{row.broker_name || "—"}</td>
+                        <td>
+                          <AdminStatusBadge tone={csvStatusTone(String(row.status))}>
+                            {csvSupportStatusLabel(row.status)}
+                          </AdminStatusBadge>
+                        </td>
+                        <td className="max-w-[8rem] truncate font-mono text-[0.65rem]">
+                          {csvStorageFilename(row.csv_file_url)}
+                        </td>
+                        <td className="max-w-[10rem] truncate">{adminQueuePreviewText(row.notes, 60)}</td>
+                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                          <button
+                            type="button"
+                            className="tt-admin-queue-btn tt-admin-queue-btn--primary mr-1"
+                            disabled={downloadingId === row.id || !row.csv_file_url}
+                            onClick={() => void handleDownload(row)}
+                          >
+                            {downloadingId === row.id ? "…" : "Download"}
+                          </button>
+                          <button
+                            type="button"
+                            className="tt-admin-queue-btn"
+                            onClick={() => openDetail(row)}
+                          >
+                            Review
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </AdminDataTable>
+            )
+          }
+          detail={
+            selected ? (
+              <AdminDetailPanel
+                title={selected.broker_name || "Unknown broker"}
+                meta={`${adminQueueFormatDateTime(selected.created_at)} · ${formatCsvSupportUserLabel(
+                  selected.user_id,
+                  selected.user_id ? profilesByUserId[selected.user_id] : null
+                )}`}
+                onClose={() => setSelected(null)}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      className="tt-admin-queue-btn tt-admin-queue-btn--primary"
+                      disabled={downloadingId === selected.id || !selected.csv_file_url}
+                      onClick={() => void handleDownload(selected)}
+                    >
+                      {downloadingId === selected.id ? "Preparing…" : "Download CSV"}
+                    </button>
+                    <button
+                      type="button"
+                      className="tt-admin-queue-btn tt-admin-queue-btn--primary"
+                      disabled={savingDetail}
+                      onClick={() => void handleSaveDetail()}
+                    >
+                      {savingDetail ? "Saving…" : "Save"}
+                    </button>
+                  </>
+                }
+              >
+                <AdminFieldBlock label="Storage path">
+                  <span className="break-all font-mono text-xs">{selected.csv_file_url || "—"}</span>
+                </AdminFieldBlock>
+                <AdminFieldBlock label="Filename">{csvStorageFilename(selected.csv_file_url)}</AdminFieldBlock>
+                <AdminFieldBlock label="Notes / diagnostics">{selected.notes || "—"}</AdminFieldBlock>
+                <div>
+                  <p className="tt-admin-queue-field-label">Status</p>
+                  <CustomSelect
+                    value={detailStatus}
+                    onChange={(val) => setDetailStatus(val as CsvSupportRequestStatus)}
+                    className="mt-1 md:max-w-xs"
+                    triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
+                    options={CSV_SUPPORT_STATUS_OPTIONS.map((opt) => ({
+                      label: opt.label,
+                      value: opt.value,
+                    }))}
+                  />
+                </div>
+              </AdminDetailPanel>
+            ) : null
+          }
+        />
       </div>
-
-      {selected ? (
-        <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm md:p-6"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a] p-4 text-white md:p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-gray-400">
-                  {selected.created_at
-                    ? new Date(selected.created_at).toLocaleString()
-                    : "—"}
-                </p>
-                <h3 className="mt-1 text-xl font-semibold">
-                  {selected.broker_name || "Unknown broker"}
-                </h3>
-                <p className="mt-1 text-xs text-gray-400">
-                  {formatCsvSupportUserLabel(
-                    selected.user_id,
-                    selected.user_id ? profilesByUserId[selected.user_id] : null
-                  )}
-                  {selected.user_id ? (
-                    <span className="ml-2 font-mono text-gray-400">{selected.user_id}</span>
-                  ) : null}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleDownload(selected)}
-                  disabled={downloadingId === selected.id || !selected.csv_file_url}
-                  className="rounded bg-blue-500 px-3 py-2 text-sm font-semibold hover:bg-blue-600 disabled:opacity-60"
-                >
-                  {downloadingId === selected.id ? "Preparing…" : "Download CSV"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveDetail()}
-                  disabled={savingDetail}
-                  className="rounded bg-blue-500 px-3 py-2 text-sm font-semibold hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
-                >
-                  {savingDetail ? "Saving..." : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <p className="text-xs text-gray-400">Storage path</p>
-                <p className="mt-1 break-all font-mono text-sm text-gray-200">
-                  {selected.csv_file_url || "—"}
-                </p>
-                <p className="mt-2 text-xs text-gray-400">
-                  Filename: {csvStorageFilename(selected.csv_file_url)}
-                </p>
-              </div>
-
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <p className="text-xs text-gray-400">Notes / diagnostics</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-200">
-                  {selected.notes || "—"}
-                </p>
-              </div>
-
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <label className="text-xs text-gray-400">Status</label>
-                <CustomSelect
-                  value={detailStatus}
-                  onChange={(val) =>
-                    setDetailStatus(val as CsvSupportRequestStatus)
-                  }
-                  className="mt-1 md:max-w-xs"
-                  triggerClassName={SELECT_TRIGGER_CLASS}
-                  options={CSV_SUPPORT_STATUS_OPTIONS.map((opt) => ({
-                    label: opt.label,
-                    value: opt.value,
-                  }))}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
+    </div>
   )
 }

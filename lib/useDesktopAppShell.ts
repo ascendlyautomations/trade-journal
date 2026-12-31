@@ -9,6 +9,7 @@ import { isDemoModeActive } from "@/lib/demo/demoMode"
 import { useUserProfile } from "@/lib/useUserProfile"
 import { usePlatformPresentation } from "@/app/components/platform/usePlatformPresentation"
 import { DESKTOP_APP_SHELL_MEDIA } from "@/lib/mobileWebShellBreakpoint"
+import { isAdminAppPath } from "@/lib/adminPath"
 
 const DESKTOP_SHELL_MQ = DESKTOP_APP_SHELL_MEDIA
 
@@ -40,6 +41,7 @@ export function useDesktopAppShell(): boolean {
 
   if (isNativeIos) return false
   if (!mdUp) return false
+  if (isAdminAppPath(pathname)) return false
   if (!shouldRenderGlobalAppNavbar(pathname)) return false
   if (isDemoModeActive()) return false
   if (loading && !user) return false

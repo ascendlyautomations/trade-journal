@@ -1,0 +1,50 @@
+[data-tt-admin] .tt-admin-demo-input,
+[data-tt-admin] .tt-admin-demo-select,
+[data-tt-admin] .tt-admin-demo-textarea {
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  border-radius: var(--tt-radius-md, 0.5rem);
+  background: var(--tt-surface-nested);
+  color: var(--tt-text);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+[data-tt-admin] .tt-admin-demo-surface {
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  border-radius: var(--tt-radius-md, 0.5rem);
+  background: var(--tt-surface-nested);
+  padding: 0.75rem 1rem;
+}
+
+[data-tt-admin] .tt-admin-demo-nav-btn {
+  display: block;
+  width: 100%;
+  border-radius: var(--tt-radius-md, 0.5rem);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.875rem;
+  background: var(--tt-surface-nested);
+  color: var(--tt-text);
+}
+
+[data-tt-admin] .tt-admin-demo-nav-btn--active {
+  border-color: color-mix(in srgb, var(--tt-accent) 40%, var(--tt-border));
+  background: color-mix(in srgb, var(--tt-accent) 10%, var(--tt-surface-nested));
+}
+
+[data-tt-admin] .tt-admin-demo-draft-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tt-warning);
+}
+
+[data-tt-admin] .tt-admin-demo-published-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tt-positive);
+}

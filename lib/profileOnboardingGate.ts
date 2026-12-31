@@ -1,5 +1,7 @@
 /** Shared onboarding gate — single source of truth for global app access. */
 
+import { isAdminAppPath } from "./adminPath.ts"
+
 export function profileNeedsUsername(
   username: string | null | undefined
 ): boolean {
@@ -56,6 +58,7 @@ export const ONBOARDING_ALLOWED_PATH_PREFIXES = [
 ] as const
 
 export function isAllowedPathDuringOnboarding(pathname: string): boolean {
+  if (isAdminAppPath(pathname)) return true
   if (
     ONBOARDING_ALLOWED_EXACT_PATHS.includes(
       pathname as (typeof ONBOARDING_ALLOWED_EXACT_PATHS)[number]

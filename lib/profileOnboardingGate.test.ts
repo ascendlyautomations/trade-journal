@@ -73,6 +73,9 @@ describe("isAllowedPathDuringOnboarding", () => {
     assert.equal(isAllowedPathDuringOnboarding("/demo"), false)
     assert.equal(isAllowedPathDuringOnboarding("/dashboard"), false)
     assert.equal(isAllowedPathDuringOnboarding("/feed"), false)
+    assert.equal(isAllowedPathDuringOnboarding("/admin"), true)
+    assert.equal(isAllowedPathDuringOnboarding("/admin/users"), true)
+    assert.equal(isAllowedPathDuringOnboarding("/api/admin/demo"), false)
   })
 })
 export {}

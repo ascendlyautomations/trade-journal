@@ -3,6 +3,7 @@ import {
   isPublicLegalRoute,
   isStandaloneFlowRoute,
 } from "@/lib/authRoutes"
+import { isAdminAppPath } from "@/lib/adminPath"
 
 /** True when the route must not mount the global app Navbar or reserve header offset. */
 export function shouldOptOutOfGlobalAppNavbar(
@@ -16,7 +17,8 @@ export function shouldOptOutOfGlobalAppNavbar(
     pathname === "/demo" ||
     pathname.startsWith("/demo/") ||
     pathname === "/marketing" ||
-    pathname.startsWith("/marketing/")
+    pathname.startsWith("/marketing/") ||
+    isAdminAppPath(pathname)
   )
 }
 

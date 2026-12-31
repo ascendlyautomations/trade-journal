@@ -1,3 +1,4 @@
+import { isAdminAppPath } from "./adminPath.ts"
 import { isBetaReferralRef } from "./betaReferralCode"
 import { isDemoUserId } from "./demo/constants"
 import {
@@ -89,6 +90,7 @@ export const SUBSCRIPTION_GATE_PATH_PREFIXES = [
 ] as const
 
 export function isAllowedPathWithoutSubscription(pathname: string): boolean {
+  if (isAdminAppPath(pathname)) return true
   if (
     SUBSCRIPTION_GATE_EXACT_PATHS.includes(
       pathname as (typeof SUBSCRIPTION_GATE_EXACT_PATHS)[number]

@@ -1,24 +1,37 @@
 "use client"
 
-import Link from "next/link"
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
+import { AdminDataTable } from "@/app/components/admin/queue/AdminDataTable"
 import {
-  adminRejectAffiliateApplication,
-} from "@/lib/affiliateAdmin"
-import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
+  AdminDetailPanel,
+  AdminEmptyState,
+  AdminErrorState,
+  AdminFieldBlock,
+  AdminFilterBar,
+  AdminFilterChip,
+  AdminPageHeader,
+  AdminQueueLayout,
+  AdminQueueMeta,
+  AdminSearchField,
+  AdminStatusBadge,
+  type AdminStatusBadgeTone,
+} from "@/app/components/admin/queue/AdminQueuePrimitives"
+import { adminRejectAffiliateApplication } from "@/lib/affiliateAdmin"
 import { type AffiliateApplicationRow } from "@/lib/affiliateApplication"
-import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
-import { supabase } from "@/lib/supabaseClient"
-import { toUserFacingErrorMessage } from "@/lib/userFacingError"
-import {
-  fetchAdminAffiliateRedemptionStats,
-  type AffiliateRedemptionStatsRow,
-} from "@/lib/affiliateRedemptionStats"
 import {
   appleOfferCodeSetupStatusLabel,
   resolveAppleOfferCodeSetupStatus,
 } from "@/lib/affiliateAppleOfferSetupStatus"
+import {
+  fetchAdminAffiliateRedemptionStats,
+  type AffiliateRedemptionStatsRow,
+} from "@/lib/affiliateRedemptionStats"
+import { ADMIN_QUEUE_TEXTAREA_CLASS, adminQueueFormatDateTime } from "@/lib/adminQueueUi"
+import { supabaseBearerHeaders } from "@/lib/supabaseBearerFetch"
+import { supabase } from "@/lib/supabaseClient"
+import { toUserFacingErrorMessage } from "@/lib/userFacingError"
+import { useAdminPageAccess } from "@/lib/useAdminPageAccess"
+import { useRefreshAdminNavCounts } from "@/lib/useRefreshAdminNavCounts"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 type TabId = "pending" | "approved" | "rejected"
 
@@ -28,12 +41,8 @@ type ProfileBrief = {
   name?: string | null
 }
 
-function formatTs(iso: string | null | undefined): string {
-  if (!iso) return "—"
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString()
-}
+const ADMIN_QUEUE_FIELD_INPUT =
+  "mt-1 w-full rounded-md border border-[color:var(--tt-border-subtle,var(--tt-border))] bg-[var(--tt-surface-nested)] px-3 py-2 text-sm text-[var(--tt-text)] placeholder:text-[var(--tt-text-muted)] disabled:opacity-50"
 
 function formatFollowers(v: number | null | undefined): string {
   if (v == null || typeof v !== "number" || Number.isNaN(v)) return "—"
@@ -53,10 +62,23 @@ function applicantLabel(row: AffiliateApplicationRow): string {
   return row.user_id.slice(0, 8) + "…"
 }
 
+function applicationStatusTone(status: string): AdminStatusBadgeTone {
+  switch (status) {
+    case "pending":
+      return "warning"
+    case "approved":
+      return "success"
+    case "rejected":
+      return "danger"
+    default:
+      return "neutral"
+  }
+}
+
 function InlineSpinner({ className }: { className?: string }) {
   return (
     <svg
-      className={`animate-spin ${className ?? "h-4 w-4 text-white"}`}
+      className={`animate-spin ${className ?? "h-4 w-4 text-current"}`}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
@@ -73,11 +95,10 @@ function InlineSpinner({ className }: { className?: string }) {
 }
 
 export default function AdminAffiliateApplicationsPage() {
-  const router = useRouter()
-  const [checking, setChecking] = useState(true)
-  const [allowed, setAllowed] = useState(false)
-  const [adminUserId, setAdminUserId] = useState<string | null>(null)
+  const refreshNavCounts = useRefreshAdminNavCounts()
+  const { checking, allowed, adminUserId } = useAdminPageAccess("affiliates")
   const [tab, setTab] = useState<TabId>("pending")
+  const [search, setSearch] = useState("")
   const [rows, setRows] = useState<AffiliateApplicationRow[]>([])
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState<AffiliateApplicationRow | null>(null)
@@ -149,35 +170,17 @@ export default function AdminAffiliateApplicationsPage() {
   }, [allowed, tab])
 
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const check = await getCurrentAdminCheckResult()
-      if (!check.userId) {
-        router.replace("/login")
-        return
-      }
-      if (!check.isAdmin) {
-        router.replace("/dashboard")
-        return
-      }
-      if (!cancelled) {
-        setAdminUserId(check.userId)
-        setAllowed(true)
-        setChecking(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [router])
-
-  useEffect(() => {
     void fetchApplications()
   }, [fetchApplications])
 
   useEffect(() => {
     void loadRedemptionStats()
   }, [loadRedemptionStats])
+
+  useEffect(() => {
+    setSelected(null)
+    setActionError(null)
+  }, [tab])
 
   async function handleAppleRedemptionSync() {
     setAppleSyncBusy(true)
@@ -236,6 +239,32 @@ export default function AdminAffiliateApplicationsPage() {
     }
   }, [selected])
 
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((row) => {
+      const p = applicantProfile(row)
+      const hay = [
+        applicantLabel(row),
+        p?.username,
+        p?.name,
+        row.social_handle,
+        row.requested_code,
+        row.user_id,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [rows, search])
+
+  const filterLabel = useMemo(() => {
+    const parts: string[] = [tab]
+    if (search.trim()) parts.push(`search: “${search.trim()}”`)
+    return parts.join(" · ")
+  }, [tab, search])
+
   function openDetail(row: AffiliateApplicationRow) {
     setSelected(row)
     setActionError(null)
@@ -291,10 +320,7 @@ export default function AdminAffiliateApplicationsPage() {
       }
       if (!res.ok) {
         setActionError(
-          toUserFacingErrorMessage(
-            json.error,
-            "Could not approve this application."
-          )
+          toUserFacingErrorMessage(json.error, "Could not approve this application.")
         )
         return
       }
@@ -334,6 +360,7 @@ export default function AdminAffiliateApplicationsPage() {
         variant: "success",
       })
       void fetchApplications()
+      void refreshNavCounts()
     } catch (e) {
       setActionError(toUserFacingErrorMessage(e, "Could not approve this application."))
     } finally {
@@ -346,8 +373,7 @@ export default function AdminAffiliateApplicationsPage() {
     setPendingAction("reject")
     setActionError(null)
     const notes = rejectNotes.trim()
-    const applicantId =
-      typeof selected.user_id === "string" ? selected.user_id : null
+    const applicantId = typeof selected.user_id === "string" ? selected.user_id : null
     const { error } = await adminRejectAffiliateApplication(supabase, {
       applicationId: selected.id,
       adminNotes: notes ? notes : null,
@@ -367,371 +393,336 @@ export default function AdminAffiliateApplicationsPage() {
     setTab("rejected")
     setSuccessBanner({ message: "Application rejected", variant: "neutral" })
     void fetchApplications()
+    void refreshNavCounts()
   }
 
   if (checking || !allowed) {
-    return (
-      <>
-        <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-8 text-white">
-          Checking admin access…
-        </div>
-      </>
-    )
+    return <p className="tt-admin-page-message">Checking admin access…</p>
   }
 
   return (
-    <>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 p-4 md:p-8">
-        <div className="mx-auto max-w-5xl space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <Link href="/admin" className="text-sm text-blue-300 hover:text-blue-200">
-                ← Admin home
-              </Link>
-              <h1 className="mt-2 text-2xl font-bold text-blue-300 md:text-3xl">
-                Affiliate applications
-              </h1>
-              <p className="mt-1 text-sm text-gray-400">
-                Approve or reject applications. Approval auto-creates a Stripe promotion code
-                (10% off, duration once) unless you paste an existing promo ID. You can optionally
-                override the final affiliate code.
+    <div className="tt-admin-page">
+      <div className="tt-admin-queue-page space-y-6">
+        <AdminPageHeader
+          title="Affiliate applications"
+          subtitle="Approve or reject applications. Approval auto-creates a Stripe promotion code (10% off, duration once) unless you paste an existing promo ID. You can optionally override the final affiliate code."
+        />
+
+        <section className="tt-admin-queue-panel p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[var(--tt-text)]">Redemption statistics</h2>
+              <p className="mt-1 text-xs text-[var(--tt-text-muted)]">
+                Stripe = paid invoice attributions. Apple = App Store custom offer code redemptions (not
+                commissions). Match Apple codes to{" "}
+                <code className="font-mono text-[var(--tt-text)]">affiliates.code</code> in App Store
+                Connect.
+              </p>
+              <p className="mt-2 text-xs text-[var(--tt-text-muted)]">
+                Last Apple sync:{" "}
+                <span className="tabular-nums text-[var(--tt-text)]">
+                  {appleLastSyncedAt ? adminQueueFormatDateTime(appleLastSyncedAt) : "—"}
+                </span>
               </p>
             </div>
-          </div>
-
-          <section className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-300">
-                  Redemption statistics
-                </h2>
-                <p className="mt-1 text-xs text-gray-400">
-                  Stripe = paid invoice attributions. Apple = App Store custom offer code redemptions
-                  (not commissions). Match Apple codes to <code className="text-gray-300">affiliates.code</code>{" "}
-                  in App Store Connect.
-                </p>
-                <p className="mt-2 text-xs text-gray-500">
-                  Last Apple sync:{" "}
-                  <span className="tabular-nums text-gray-300">
-                    {appleLastSyncedAt ? formatTs(appleLastSyncedAt) : "—"}
-                  </span>
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={appleSyncBusy}
-                onClick={() => void handleAppleRedemptionSync()}
-                className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
-              >
-                {appleSyncBusy ? "Syncing Apple…" : "Sync Apple redemptions"}
-              </button>
-            </div>
-            {redemptionError ? (
-              <p className="mt-3 text-sm text-amber-200">{redemptionError}</p>
-            ) : null}
-            {redemptionLoading ? (
-              <p className="mt-4 text-sm text-gray-400">Loading redemption stats…</p>
-            ) : redemptionRows.length === 0 ? (
-              <p className="mt-4 text-sm text-gray-400">No affiliate redemption data yet.</p>
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[36rem] text-left text-sm">
-                  <thead className="text-xs uppercase text-gray-400">
-                    <tr>
-                      <th className="pb-2 pr-3">Code</th>
-                      <th className="pb-2 pr-3 text-right">Stripe</th>
-                      <th className="pb-2 pr-3 text-right">Apple</th>
-                      <th className="pb-2 pr-3">Apple ASC</th>
-                      <th className="pb-2 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {redemptionRows.map((r) => (
-                      <tr key={r.affiliateId}>
-                        <td className="py-2 pr-3 font-mono text-xs">
-                          {r.affiliateCode ?? "—"}
-                          {!r.isActive ? (
-                            <span className="ml-2 text-amber-300">(inactive)</span>
-                          ) : null}
-                        </td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{r.stripeRedemptions}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{r.appleRedemptions}</td>
-                        <td className="py-2 pr-3 text-xs text-gray-300">
-                          {appleOfferCodeSetupStatusLabel(
-                            resolveAppleOfferCodeSetupStatus({
-                              isApprovedAffiliate: r.isActive,
-                              affiliateCode: r.affiliateCode,
-                              appleRedemptions: r.appleRedemptions,
-                            })
-                          )}
-                        </td>
-                        <td className="py-2 text-right tabular-nums font-semibold">
-                          {r.totalRedemptions}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          {successBanner ? (
-            <div
-              className={
-                successBanner.variant === "success"
-                  ? "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-sm text-emerald-50"
-                  : "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-sm text-amber-100"
-              }
-              role="status"
+            <button
+              type="button"
+              disabled={appleSyncBusy}
+              onClick={() => void handleAppleRedemptionSync()}
+              className="tt-admin-queue-btn tt-admin-queue-btn--primary shrink-0"
             >
-              <span>{successBanner.message}</span>
-              <button
-                type="button"
-                className="shrink-0 rounded-md bg-white/10 px-3 py-1 text-xs hover:bg-white/20"
-                onClick={() => setSuccessBanner(null)}
-              >
-                Dismiss
-              </button>
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
-            {(
-              [
-                ["pending", "Pending"],
-                ["approved", "Approved"],
-                ["rejected", "Rejected"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                  tab === id
-                    ? "bg-white/15 text-white ring-1 ring-blue-400/40"
-                    : "bg-white/5 text-gray-300 hover:bg-white/10"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+              {appleSyncBusy ? "Syncing Apple…" : "Sync Apple redemptions"}
+            </button>
           </div>
+          {redemptionError ? <AdminErrorState message={redemptionError} /> : null}
+          {redemptionLoading ? (
+            <p className="mt-4 text-sm text-[var(--tt-text-muted)]">Loading redemption stats…</p>
+          ) : redemptionRows.length === 0 ? (
+            <p className="mt-4 text-sm text-[var(--tt-text-muted)]">No affiliate redemption data yet.</p>
+          ) : (
+            <AdminDataTable>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th className="text-right">Stripe</th>
+                  <th className="text-right">Apple</th>
+                  <th>Apple ASC</th>
+                  <th className="text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {redemptionRows.map((r) => (
+                  <tr key={r.affiliateId}>
+                    <td className="font-mono text-xs">
+                      {r.affiliateCode ?? "—"}
+                      {!r.isActive ? (
+                        <span className="ml-2 inline">
+                          <AdminStatusBadge tone="warning">inactive</AdminStatusBadge>
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="text-right tabular-nums">{r.stripeRedemptions}</td>
+                    <td className="text-right tabular-nums">{r.appleRedemptions}</td>
+                    <td className="text-xs">
+                      {appleOfferCodeSetupStatusLabel(
+                        resolveAppleOfferCodeSetupStatus({
+                          isApprovedAffiliate: r.isActive,
+                          affiliateCode: r.affiliateCode,
+                          appleRedemptions: r.appleRedemptions,
+                        })
+                      )}
+                    </td>
+                    <td className="text-right tabular-nums font-semibold">{r.totalRedemptions}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminDataTable>
+          )}
+        </section>
 
-          <div className="rounded-xl border border-white/10 bg-white/5">
-            {loading ? (
-              <p className="p-6 text-sm text-gray-400">Loading…</p>
-            ) : rows.length === 0 ? (
-              <p className="p-6 text-sm text-gray-400">No {tab} applications.</p>
+        {successBanner ? (
+          <div
+            className={`tt-admin-queue-panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${
+              successBanner.variant === "success"
+                ? "border-[color:var(--tt-status-success-border,var(--tt-border))]"
+                : ""
+            }`}
+            role="status"
+          >
+            <span>{successBanner.message}</span>
+            <button
+              type="button"
+              className="tt-admin-queue-btn shrink-0"
+              onClick={() => setSuccessBanner(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
+        <AdminQueueLayout
+          toolbar={
+            <>
+              <AdminSearchField
+                value={search}
+                onChange={setSearch}
+                placeholder="Search applicant, handle, or code…"
+              />
+              <AdminFilterBar label="Status">
+                {(
+                  [
+                    ["pending", "Pending"],
+                    ["approved", "Approved"],
+                    ["rejected", "Rejected"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <AdminFilterChip key={id} active={tab === id} onClick={() => setTab(id)}>
+                    {label}
+                  </AdminFilterChip>
+                ))}
+              </AdminFilterBar>
+            </>
+          }
+          meta={
+            <AdminQueueMeta>
+              {loading ? "Loading…" : `${filteredRows.length} applications · ${filterLabel}`}
+            </AdminQueueMeta>
+          }
+          detailOpen={Boolean(selected)}
+          onCloseDetail={closeDetail}
+          list={
+            loading ? (
+              <p className="tt-admin-queue-empty">Loading applications…</p>
+            ) : !filteredRows.length ? (
+              <AdminEmptyState
+                title={`No ${tab} applications`}
+                description={search.trim() ? "Try adjusting your search." : undefined}
+              />
             ) : (
-              <ul className="divide-y divide-white/10">
-                {rows.map((row) => (
+              <ul className="tt-admin-queue-list">
+                {filteredRows.map((row) => (
                   <li key={row.id}>
                     <button
                       type="button"
+                      className={`tt-admin-queue-list__row${
+                        selected?.id === row.id ? " tt-admin-queue-list__row--active" : ""
+                      }`}
                       onClick={() => openDetail(row)}
-                      className="flex w-full flex-col gap-1 px-4 py-4 text-left transition hover:bg-white/5 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-white">{applicantLabel(row)}</p>
-                        <p className="truncate text-xs text-gray-400">
-                          {(applicantProfile(row)?.username && `@${applicantProfile(row)!.username}`) || "—"}
-                        </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="tt-admin-queue-list__title flex-1">{applicantLabel(row)}</p>
+                        <AdminStatusBadge tone={applicationStatusTone(row.status)}>
+                          {row.status}
+                        </AdminStatusBadge>
                       </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
-                        <span className="font-mono text-blue-200/90">{row.social_handle?.trim() || "—"}</span>
-                        <span>{formatFollowers(row.followers)}</span>
-                        <span className="font-mono text-emerald-200/90">
+                      <p className="tt-admin-queue-list__preview">
+                        {(applicantProfile(row)?.username && `@${applicantProfile(row)!.username}`) || "—"} ·{" "}
+                        {row.social_handle?.trim() || "—"} · {formatFollowers(row.followers)} followers
+                      </p>
+                      <div className="tt-admin-queue-list__meta">
+                        <span className="font-mono text-xs">
                           req: {row.requested_code?.trim() || "—"}
                         </span>
-                        <span>{formatTs(row.created_at)}</span>
-                        <span className="uppercase text-gray-400">{row.status}</span>
+                        <span className="tabular-nums">{adminQueueFormatDateTime(row.created_at)}</span>
                       </div>
                     </button>
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {selected ? (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div
-            className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#152238] p-6 text-white shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-emerald-300">Application</h2>
-                <p className="mt-1 text-xs text-gray-400">{applicantLabel(selected)}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => closeDetail()}
-                className="rounded-lg bg-white/10 px-3 py-1 text-sm hover:bg-white/20"
+            )
+          }
+          detail={
+            selected ? (
+              <AdminDetailPanel
+                title="Application"
+                meta={applicantLabel(selected)}
+                onClose={closeDetail}
               >
-                Close
-              </button>
-            </div>
-
-            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.07] p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Social presence</p>
-              <p className="mt-1 break-all font-mono text-lg font-semibold text-blue-200">
-                {selected.social_handle?.trim() || "—"}
-              </p>
-              <p className="mt-3 text-sm">
-                <span className="text-gray-400">Followers </span>
-                <span className="font-semibold text-white">{formatFollowers(selected.followers)}</span>
-              </p>
-            </div>
-
-            <dl className="mt-4 space-y-3 text-sm">
-              <div>
-                <dt className="text-xs text-gray-400">Username</dt>
-                <dd className="text-gray-200">{applicantProfile(selected)?.username || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-gray-400">Name</dt>
-                <dd className="text-gray-200">{applicantProfile(selected)?.name || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-gray-400">Requested affiliate code</dt>
-                <dd className="font-mono text-emerald-200">
-                  {selected.requested_code?.trim() || "(none, auto on approve if no override)"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-gray-400">Created</dt>
-                <dd className="text-xs text-gray-400">{formatTs(selected.created_at)}</dd>
-              </div>
-              {selected.status !== "pending" ? (
-                <div>
-                  <dt className="text-xs text-gray-400">Reviewed</dt>
-                  <dd className="text-xs text-gray-400">{formatTs(selected.reviewed_at)}</dd>
-                </div>
-              ) : null}
-            </dl>
-
-            {selected.status === "approved" ? (
-              <div className="mt-4 rounded-lg border border-white/10 bg-white/5 px-3 py-3 text-xs">
-                <p className="font-medium text-gray-300">Stripe payout setup</p>
-                {affStripe == null ? (
-                  <p className="mt-1 text-gray-400">Loading…</p>
-                ) : (
-                  <dl className="mt-2 space-y-1.5 text-gray-300">
-                    <div>
-                      <span className="text-gray-400">Connected account ID </span>
-                      <span className="break-all font-mono text-gray-200">
-                        {affStripe.stripe_connected_account_id || "—"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-gray-400">Onboarding complete </span>
-                      {affStripe.stripe_onboarding_complete ? (
-                        <span className="text-emerald-300">Yes</span>
-                      ) : (
-                        <span className="text-amber-200">No</span>
-                      )}
-                    </div>
-                    <div>
-                      <span className="text-gray-400">Payouts enabled </span>
-                      {affStripe.stripe_payouts_enabled ? (
-                        <span className="text-emerald-300">Yes</span>
-                      ) : (
-                        <span className="text-amber-200">No</span>
-                      )}
-                    </div>
-                  </dl>
-                )}
-              </div>
-            ) : null}
-
-            {selected.status === "pending" ? (
-              <div className="mt-6 space-y-4 border-t border-white/10 pt-4">
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
-                  <p className="text-xs text-gray-400">Final code preview</p>
-                  <p className="mt-1 font-mono text-sm font-medium text-emerald-200">{finalCodePreview}</p>
-                </div>
-
-                {actionError ? (
-                  <p className="rounded-lg border border-red-400/40 bg-red-500/15 px-3 py-2 text-xs whitespace-pre-wrap text-red-100">
-                    {actionError}
+                <AdminFieldBlock label="Social presence">
+                  <span className="break-all font-mono text-base font-semibold">
+                    {selected.social_handle?.trim() || "—"}
+                  </span>
+                  <p className="mt-1 text-sm text-[var(--tt-text-muted)]">
+                    Followers:{" "}
+                    <span className="font-semibold text-[var(--tt-text)]">
+                      {formatFollowers(selected.followers)}
+                    </span>
                   </p>
+                </AdminFieldBlock>
+
+                <AdminFieldBlock label="Username">
+                  {applicantProfile(selected)?.username || "—"}
+                </AdminFieldBlock>
+                <AdminFieldBlock label="Name">{applicantProfile(selected)?.name || "—"}</AdminFieldBlock>
+                <AdminFieldBlock label="Requested affiliate code">
+                  <span className="font-mono">
+                    {selected.requested_code?.trim() || "(none, auto on approve if no override)"}
+                  </span>
+                </AdminFieldBlock>
+                <AdminFieldBlock label="Created">
+                  {adminQueueFormatDateTime(selected.created_at)}
+                </AdminFieldBlock>
+                {selected.status !== "pending" ? (
+                  <AdminFieldBlock label="Reviewed">
+                    {adminQueueFormatDateTime(selected.reviewed_at)}
+                  </AdminFieldBlock>
                 ) : null}
 
-                <div className="space-y-3">
-                  <label className="block">
-                    <span className="text-xs text-gray-400">Final affiliate code (optional override)</span>
-                    <input
-                      type="text"
-                      value={finalCodeOverride}
-                      onChange={(e) => setFinalCodeOverride(e.target.value)}
-                      disabled={actionBusy}
-                      className="mt-1 w-full rounded-lg border border-white/15 bg-[#0f172a]/80 px-3 py-2 font-mono text-sm text-white placeholder:text-gray-400 focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50"
-                      placeholder="Leave blank to use requested code or auto-generate"
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs text-gray-400">
-                      Stripe promo code ID (optional, leave blank to auto-create a 10% once promo)
-                    </span>
-                    <input
-                      type="text"
-                      value={stripePromoId}
-                      onChange={(e) => setStripePromoId(e.target.value)}
-                      disabled={actionBusy}
-                      className="mt-1 w-full rounded-lg border border-white/15 bg-[#0f172a]/80 px-3 py-2 font-mono text-sm text-white placeholder:text-gray-400 focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50"
-                      placeholder="promo_…"
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs text-gray-400">Admin notes (optional, stored if you reject)</span>
-                    <textarea
-                      value={rejectNotes}
-                      onChange={(e) => setRejectNotes(e.target.value)}
-                      disabled={actionBusy}
-                      rows={2}
-                      className="mt-1 w-full resize-none rounded-lg border border-white/15 bg-[#0f172a]/80 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-emerald-500/50 focus:outline-none focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50"
-                      placeholder="Visible on the application when rejected"
-                    />
-                  </label>
-                </div>
+                {selected.status === "approved" ? (
+                  <AdminFieldBlock label="Stripe payout setup">
+                    {affStripe == null ? (
+                      <span className="text-[var(--tt-text-muted)]">Loading…</span>
+                    ) : (
+                      <dl className="space-y-1.5 text-sm">
+                        <div>
+                          <span className="text-[var(--tt-text-muted)]">Connected account ID </span>
+                          <span className="break-all font-mono">
+                            {affStripe.stripe_connected_account_id || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[var(--tt-text-muted)]">Onboarding complete </span>
+                          <AdminStatusBadge
+                            tone={affStripe.stripe_onboarding_complete ? "success" : "warning"}
+                          >
+                            {affStripe.stripe_onboarding_complete ? "Yes" : "No"}
+                          </AdminStatusBadge>
+                        </div>
+                        <div>
+                          <span className="text-[var(--tt-text-muted)]">Payouts enabled </span>
+                          <AdminStatusBadge tone={affStripe.stripe_payouts_enabled ? "success" : "warning"}>
+                            {affStripe.stripe_payouts_enabled ? "Yes" : "No"}
+                          </AdminStatusBadge>
+                        </div>
+                      </dl>
+                    )}
+                  </AdminFieldBlock>
+                ) : null}
 
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={actionBusy}
-                    onClick={() => void handleApprove()}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-blue-500"
-                  >
-                    {pendingAction === "approve" ? (
-                      <InlineSpinner className="h-4 w-4 text-white" />
-                    ) : null}
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    disabled={actionBusy}
-                    onClick={() => void handleReject()}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-400/50 bg-red-500/15 px-5 py-2 text-sm font-semibold text-red-100 hover:bg-red-500/25 disabled:opacity-50"
-                  >
-                    {pendingAction === "reject" ? (
-                      <InlineSpinner className="h-4 w-4 text-red-100" />
-                    ) : null}
-                    Reject
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-    </>
+                {selected.status === "pending" ? (
+                  <div className="space-y-4 border-t border-[color:var(--tt-border-subtle,var(--tt-border))] pt-3">
+                    <div className="rounded-md border border-[color:var(--tt-border-subtle,var(--tt-border))] bg-[var(--tt-surface-nested)] px-3 py-2">
+                      <p className="text-xs text-[var(--tt-text-muted)]">Final code preview</p>
+                      <p className="mt-1 font-mono text-sm font-medium">{finalCodePreview}</p>
+                    </div>
+
+                    {actionError ? <AdminErrorState message={actionError} /> : null}
+
+                    <div className="space-y-3">
+                      <label className="block">
+                        <span className="tt-admin-queue-field-label">
+                          Final affiliate code (optional override)
+                        </span>
+                        <input
+                          type="text"
+                          value={finalCodeOverride}
+                          onChange={(e) => setFinalCodeOverride(e.target.value)}
+                          disabled={actionBusy}
+                          className={`${ADMIN_QUEUE_FIELD_INPUT} font-mono`}
+                          placeholder="Leave blank to use requested code or auto-generate"
+                          autoComplete="off"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="tt-admin-queue-field-label">
+                          Stripe promo code ID (optional, leave blank to auto-create a 10% once promo)
+                        </span>
+                        <input
+                          type="text"
+                          value={stripePromoId}
+                          onChange={(e) => setStripePromoId(e.target.value)}
+                          disabled={actionBusy}
+                          className={`${ADMIN_QUEUE_FIELD_INPUT} font-mono`}
+                          placeholder="promo_…"
+                          autoComplete="off"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="tt-admin-queue-field-label">
+                          Admin notes (optional, stored if you reject)
+                        </span>
+                        <textarea
+                          value={rejectNotes}
+                          onChange={(e) => setRejectNotes(e.target.value)}
+                          disabled={actionBusy}
+                          rows={2}
+                          className={ADMIN_QUEUE_TEXTAREA_CLASS}
+                          placeholder="Visible on the application when rejected"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleApprove()}
+                        className="tt-admin-queue-btn tt-admin-queue-btn--primary inline-flex items-center justify-center gap-2"
+                      >
+                        {pendingAction === "approve" ? (
+                          <InlineSpinner className="h-4 w-4" />
+                        ) : null}
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleReject()}
+                        className="tt-admin-queue-btn tt-admin-queue-btn--danger inline-flex items-center justify-center gap-2"
+                      >
+                        {pendingAction === "reject" ? (
+                          <InlineSpinner className="h-4 w-4" />
+                        ) : null}
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </AdminDetailPanel>
+            ) : null
+          }
+        />
+      </div>
+    </div>
   )
 }

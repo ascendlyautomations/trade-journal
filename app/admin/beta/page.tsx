@@ -1,8 +1,16 @@
 "use client"
 
-import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { AdminBetaQueueLinks } from "@/app/components/admin/beta/AdminBetaQueueLinks"
+import { AdminMetricCard } from "@/app/components/admin/AdminMetricCard"
+import { AdminDataTable } from "@/app/components/admin/queue/AdminDataTable"
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  AdminSearchField,
+} from "@/app/components/admin/queue/AdminQueuePrimitives"
+import { useAdminPageAccess } from "@/lib/useAdminPageAccess"
 import {
   activityRowKey,
   betaActivityKindLabel,
@@ -13,27 +21,8 @@ import {
   type AdminBetaDashboardBundle,
   type BetaDashboardActivityItem,
 } from "@/lib/adminBetaDashboard"
-import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
 import { supabase } from "@/lib/supabaseClient"
 import { toUserFacingErrorMessage } from "@/lib/userFacingError"
-
-function MetricCard({
-  label,
-  value,
-  hint,
-}: {
-  label: string
-  value: string | number
-  hint?: string
-}) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-4 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-white">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-gray-400">{hint}</p> : null}
-    </div>
-  )
-}
 
 function formatWhen(iso: string) {
   if (!iso) return "—"
@@ -43,9 +32,7 @@ function formatWhen(iso: string) {
 }
 
 export default function AdminBetaDashboardPage() {
-  const router = useRouter()
-  const [checking, setChecking] = useState(true)
-  const [allowed, setAllowed] = useState(false)
+  const { checking, allowed } = useAdminPageAccess("beta")
   const [bundle, setBundle] = useState<AdminBetaDashboardBundle | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -63,28 +50,6 @@ export default function AdminBetaDashboardPage() {
     const t = window.setTimeout(() => setDebouncedActivitySearch(activitySearch), 300)
     return () => window.clearTimeout(t)
   }, [activitySearch])
-
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const check = await getCurrentAdminCheckResult()
-      if (!check.userId) {
-        router.replace("/login")
-        return
-      }
-      if (!check.isAdmin) {
-        router.replace("/dashboard")
-        return
-      }
-      if (!cancelled) {
-        setAllowed(true)
-        setChecking(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [router])
 
   useEffect(() => {
     if (!allowed) return
@@ -160,49 +125,33 @@ export default function AdminBetaDashboardPage() {
   }, [allowed, debouncedActivitySearch, loadActivity])
 
   if (checking || !allowed) {
-    return (
-      <>
-        <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-8 text-white">
-          Checking admin access...
-        </div>
-      </>
-    )
+    return <p className="tt-admin-page-message">Checking admin access…</p>
   }
 
   const m = bundle
 
   return (
-    <>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] text-gray-100 p-4 md:p-8">
-        <div className="mx-auto max-w-6xl space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <Link href="/admin" className="text-sm text-blue-300 hover:text-blue-200">
-                ← Admin
-              </Link>
-              <h1 className="mt-2 text-2xl font-bold text-blue-300 md:text-3xl">
-                Beta Dashboard
-              </h1>
-              <p className="mt-1 text-sm text-gray-400">
-                Beta tester engagement, participation, and submission queues.
-              </p>
-            </div>
-            {loading ? <p className="text-sm text-gray-400">Refreshing metrics…</p> : null}
-          </div>
+    <div className="tt-admin-page tt-admin-queue-page space-y-4">
+      <AdminPageHeader
+        title="Beta program"
+        subtitle="Beta tester participation and activity — distinct from platform-wide analytics."
+      />
+      {loading ? <p className="tt-admin-queue-meta">Refreshing metrics…</p> : null}
 
-          {loadError ? (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
-              Could not load beta dashboard metrics. Apply the{" "}
-              <code className="rounded bg-black/30 px-1">admin_beta_dashboard_bundle</code> migration, then
-              refresh. {loadError}
-            </div>
-          ) : null}
+      {loadError ? (
+        <AdminErrorState
+          message={`Could not load beta dashboard metrics. Apply admin_beta_dashboard_bundle migration. ${loadError}`}
+        />
+      ) : null}
+
+      <div className="tt-admin-queue-panel space-y-6 p-3 md:p-4">
+        <AdminBetaQueueLinks />
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Beta testers</h2>
+            <h2 className="tt-admin-queue-field-label">Beta testers</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <MetricCard label="Total beta testers" value={m?.totalBetaTesters ?? "—"} />
-              <MetricCard
+              <AdminMetricCard label="Total beta testers" value={m?.totalBetaTesters ?? "—"} />
+              <AdminMetricCard
                 label="Active beta testers (7d)"
                 value={m?.activeBetaTesters7d ?? "—"}
                 hint="Distinct users with trades, profile posts, or room messages in the last 7 days"
@@ -211,114 +160,105 @@ export default function AdminBetaDashboardPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Trades logged</h2>
+            <h2 className="tt-admin-queue-field-label">Trades logged</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <MetricCard label="Total (beta testers)" value={m?.tradesTotal ?? "—"} />
-              <MetricCard label="Last 7 days" value={m?.trades7d ?? "—"} />
+              <AdminMetricCard label="Total (beta testers)" value={m?.tradesTotal ?? "—"} />
+              <AdminMetricCard label="Last 7 days" value={m?.trades7d ?? "—"} />
             </div>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Posts created</h2>
+            <h2 className="tt-admin-queue-field-label">Posts created</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <MetricCard
+              <AdminMetricCard
                 label="Total (beta testers)"
                 value={m?.postsTotal ?? "—"}
                 hint="Profile wall posts"
               />
-              <MetricCard label="Last 7 days" value={m?.posts7d ?? "—"} />
+              <AdminMetricCard label="Last 7 days" value={m?.posts7d ?? "—"} />
             </div>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+            <h2 className="tt-admin-queue-field-label">
               Beta room participation
             </h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <MetricCard label="Room members" value={m?.betaRoomMembers ?? "—"} hint="tradetraxs-beta" />
-              <MetricCard label="Room messages" value={m?.betaRoomMessages ?? "—"} hint="tradetraxs-beta" />
+              <AdminMetricCard label="Room members" value={m?.betaRoomMembers ?? "—"} hint="tradetraxs-beta" />
+              <AdminMetricCard label="Room messages" value={m?.betaRoomMessages ?? "—"} hint="tradetraxs-beta" />
             </div>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Bug reports</h2>
+            <h2 className="tt-admin-queue-field-label">Bug reports</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <MetricCard label="Total" value={m?.bugReportsTotal ?? "—"} />
-              <MetricCard label="Open" value={m?.bugReportsOpen ?? "—"} />
-              <MetricCard label="Resolved" value={m?.bugReportsResolved ?? "—"} />
+              <AdminMetricCard label="Total" value={m?.bugReportsTotal ?? "—"} />
+              <AdminMetricCard label="Open" value={m?.bugReportsOpen ?? "—"} />
+              <AdminMetricCard label="Resolved" value={m?.bugReportsResolved ?? "—"} />
             </div>
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Feature requests</h2>
+            <h2 className="tt-admin-queue-field-label">Feature requests</h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              <MetricCard label="Total" value={m?.featureRequestsTotal ?? "—"} />
-              <MetricCard label="Open" value={m?.featureRequestsOpen ?? "—"} />
-              <MetricCard label="Planned" value={m?.featureRequestsPlanned ?? "—"} />
-              <MetricCard label="Completed" value={m?.featureRequestsCompleted ?? "—"} />
+              <AdminMetricCard label="Total" value={m?.featureRequestsTotal ?? "—"} />
+              <AdminMetricCard label="Open" value={m?.featureRequestsOpen ?? "—"} />
+              <AdminMetricCard label="Planned" value={m?.featureRequestsPlanned ?? "—"} />
+              <AdminMetricCard label="Completed" value={m?.featureRequestsCompleted ?? "—"} />
             </div>
           </section>
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Recent beta activity</h2>
-            <p className="mt-1 text-xs text-gray-400">
-              Bug reports, feature requests, beta room messages, and beta tester trades, newest first.
+          <section className="tt-admin-queue-field-block">
+            <h2 className="tt-admin-queue-field-label">Recent beta activity</h2>
+            <p className="text-xs text-[var(--tt-text-muted)]">
+              Bug reports, feature requests, beta room messages, and beta tester trades (newest first).
             </p>
-
-            <div className="mt-4">
-              <input
-                type="search"
+            <div className="mt-3 max-w-md">
+              <AdminSearchField
                 value={activitySearch}
-                onChange={(e) => setActivitySearch(e.target.value)}
-                placeholder="Search by username or user ID…"
-                className="w-full max-w-md rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40"
+                onChange={setActivitySearch}
+                placeholder="Search username or user ID…"
               />
             </div>
-
             {activityError ? (
-              <p className="mt-3 text-sm text-amber-200/90">
-                Could not load activity. Apply the{" "}
-                <code className="rounded bg-black/30 px-1">admin_beta_activity</code> migration. {activityError}
-              </p>
+              <AdminErrorState
+                message={`Could not load activity. Apply admin_beta_activity migration. ${activityError}`}
+              />
             ) : null}
-
             {activityLoading && activityRows.length === 0 ? (
-              <p className="mt-4 text-sm text-gray-400">Loading activity…</p>
+              <p className="mt-3 text-sm text-[var(--tt-text-muted)]">Loading activity…</p>
             ) : !activityRows.length ? (
-              <p className="mt-4 text-sm text-gray-400">
-                {debouncedActivitySearch.trim() ? "No activity matches your search." : "No recent activity yet."}
-              </p>
+              <AdminEmptyState
+                title={
+                  debouncedActivitySearch.trim() ? "No matching activity" : "No recent beta activity"
+                }
+              />
             ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-xs uppercase tracking-wide text-gray-400">
-                      <th className="pb-2 pr-4 font-medium">When</th>
-                      <th className="pb-2 pr-4 font-medium">Type</th>
-                      <th className="pb-2 pr-4 font-medium">User</th>
-                      <th className="pb-2 font-medium">Summary</th>
+              <AdminDataTable>
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Type</th>
+                    <th>User</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activityRows.map((row) => (
+                    <tr key={activityRowKey(row)}>
+                      <td className="whitespace-nowrap tabular-nums text-[var(--tt-text-muted)]">
+                        {formatWhen(row.createdAt)}
+                      </td>
+                      <td className="whitespace-nowrap">{betaActivityKindLabel(row.kind)}</td>
+                      <td className="whitespace-nowrap">
+                        {row.username || row.userId.slice(0, 8) || "—"}
+                      </td>
+                      <td>{row.summary}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {activityRows.map((row) => (
-                      <tr key={activityRowKey(row)} className="border-b border-white/5 last:border-0">
-                        <td className="py-2.5 pr-4 tabular-nums text-gray-400 whitespace-nowrap">
-                          {formatWhen(row.createdAt)}
-                        </td>
-                        <td className="py-2.5 pr-4 text-gray-200 whitespace-nowrap">
-                          {betaActivityKindLabel(row.kind)}
-                        </td>
-                        <td className="py-2.5 pr-4 text-gray-300 whitespace-nowrap">
-                          {row.username || row.userId.slice(0, 8) || "—"}
-                        </td>
-                        <td className="py-2.5 text-gray-200">{row.summary}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </AdminDataTable>
             )}
-
             {hasMoreActivity && !activityLoading ? (
               <button
                 type="button"
@@ -330,14 +270,13 @@ export default function AdminBetaDashboardPage() {
                     append: true,
                   })
                 }
-                className="mt-4 rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-gray-200 transition hover:border-white/25 hover:bg-white/10 disabled:opacity-60"
+                className="tt-admin-queue-btn mt-3"
               >
-                {activityLoadingMore ? "Loading…" : "Load More"}
+                {activityLoadingMore ? "Loading…" : "Load more"}
               </button>
             ) : null}
           </section>
-        </div>
       </div>
-    </>
+    </div>
   )
 }

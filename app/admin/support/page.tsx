@@ -1,17 +1,51 @@
 "use client"
 
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { getCurrentAdminCheckResult } from "@/lib/adminUsers"
+import { useEffect, useMemo, useState } from "react"
+import CustomSelect from "@/app/components/CustomSelect"
+import ImageLightbox from "@/app/components/ui/ImageLightbox"
+import { useToast } from "@/app/components/ui"
+import {
+  AdminDetailPanel,
+  AdminEmptyState,
+  AdminFieldBlock,
+  AdminFilterBar,
+  AdminFilterChip,
+  AdminPageHeader,
+  AdminQueueLayout,
+  AdminQueueMeta,
+  AdminSearchField,
+  AdminStatusBadge,
+} from "@/app/components/admin/queue/AdminQueuePrimitives"
+import {
+  ADMIN_QUEUE_SELECT_TRIGGER,
+  ADMIN_QUEUE_TEXTAREA_CLASS,
+  adminQueueFormatDateTime,
+  adminQueuePreviewText,
+} from "@/lib/adminQueueUi"
+import { useAdminPageAccess } from "@/lib/useAdminPageAccess"
+import { useRefreshAdminNavCounts } from "@/lib/useRefreshAdminNavCounts"
 import { supabase } from "@/lib/supabaseClient"
 import type { TableUpdate } from "@/lib/supabaseTypes"
-import ImageLightbox from "@/app/components/ui/ImageLightbox"
-import CustomSelect from "@/app/components/CustomSelect"
-import { useToast } from "@/app/components/ui"
-import { SELECT_TRIGGER_CLASS } from "@/lib/accountDropdownStyles"
 
 type SupportListTab = "unviewed" | "viewed" | "open" | "in_progress" | "resolved"
+
+type SupportRow = {
+  id: string
+  user_id: string | null
+  email: string | null
+  category: string | null
+  subject: string | null
+  message: string | null
+  screenshot_url: string | null
+  status: string | null
+  priority: string | null
+  admin_notes: string | null
+  created_at: string | null
+  updated_at: string | null
+  viewed: boolean | null
+  viewed_at: string | null
+  viewed_by: string | null
+}
 
 const CATEGORY_LABELS: Record<string, string> = {
   bug: "Bug",
@@ -28,22 +62,23 @@ function categoryLabel(value: string | null | undefined) {
   return CATEGORY_LABELS[value] || value
 }
 
-function previewMessage(text: string | null | undefined, max = 120) {
-  const t = (text || "").replace(/\s+/g, " ").trim()
-  if (!t) return "—"
-  return t.length > max ? `${t.slice(0, max)}…` : t
+function supportStatusTone(status: string | null | undefined): "success" | "warning" | "accent" | "neutral" {
+  const s = (status || "open").toLowerCase()
+  if (s === "resolved") return "success"
+  if (s === "in_progress") return "warning"
+  if (s === "open") return "accent"
+  return "neutral"
 }
 
 export default function AdminSupportPage() {
   const toast = useToast()
-  const router = useRouter()
-  const [checking, setChecking] = useState(true)
-  const [allowed, setAllowed] = useState(false)
-  const [adminUserId, setAdminUserId] = useState<string | null>(null)
-  const [rows, setRows] = useState<any[]>([])
+  const refreshNavCounts = useRefreshAdminNavCounts()
+  const { checking, allowed, adminUserId } = useAdminPageAccess("/admin/support")
+  const [rows, setRows] = useState<SupportRow[]>([])
   const [listLoading, setListLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<SupportListTab>("unviewed")
-  const [selected, setSelected] = useState<any | null>(null)
+  const [search, setSearch] = useState("")
+  const [selected, setSelected] = useState<SupportRow | null>(null)
   const [detailViewed, setDetailViewed] = useState(false)
   const [detailStatus, setDetailStatus] = useState("open")
   const [detailAdminNotes, setDetailAdminNotes] = useState("")
@@ -71,50 +106,35 @@ export default function AdminSupportPage() {
       console.error("[admin-support] fetch failed", error)
       setRows([])
     } else {
-      setRows(data || [])
+      setRows((data as SupportRow[]) || [])
     }
     setListLoading(false)
   }
-
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const check = await getCurrentAdminCheckResult()
-
-      if (process.env.NODE_ENV !== "production") {
-        console.debug("[admin-check][/admin/support] resolved", {
-          userId: check.userId,
-          isAdmin: check.isAdmin,
-        })
-      }
-
-      if (!check.userId) {
-        router.replace("/login")
-        return
-      }
-
-      if (!check.isAdmin) {
-        router.replace("/dashboard")
-        return
-      }
-
-      if (!cancelled) {
-        setAdminUserId(check.userId)
-        setAllowed(true)
-        setChecking(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [router])
 
   useEffect(() => {
     if (!allowed) return
     void fetchRows(activeTab)
   }, [allowed, activeTab])
 
-  function openDetail(row: any) {
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((row) => {
+      const hay = [
+        row.subject,
+        row.message,
+        row.email,
+        row.user_id,
+        categoryLabel(row.category),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+      return hay.includes(q)
+    })
+  }, [rows, search])
+
+  function openDetail(row: SupportRow) {
     setSelected(row)
     setDetailViewed(Boolean(row.viewed))
     setDetailStatus(String(row.status || "open"))
@@ -146,157 +166,142 @@ export default function AdminSupportPage() {
     setSelected(null)
     setSavingDetail(false)
     await fetchRows(activeTab)
+    await refreshNavCounts()
   }
 
   if (checking || !allowed) {
-    return (
-      <>
-        <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-8 text-white">
-          Checking admin access...
-        </div>
-      </>
-    )
+    return <p className="tt-admin-page-message">Checking admin access…</p>
   }
 
-  const tabBtn = (tab: SupportListTab, label: string) => (
-    <button
-      type="button"
-      onClick={() => setActiveTab(tab)}
-      className={`rounded px-3 py-1.5 text-sm ${
-        activeTab === tab ? "bg-blue-500 text-white" : "bg-white/10 text-gray-200 hover:bg-white/20"
-      }`}
-    >
-      {label}
-    </button>
-  )
+  const tabChips: { id: SupportListTab; label: string }[] = [
+    { id: "unviewed", label: "Unviewed" },
+    { id: "viewed", label: "Viewed" },
+    { id: "open", label: "Open" },
+    { id: "in_progress", label: "In progress" },
+    { id: "resolved", label: "Resolved" },
+  ]
 
   return (
-    <>
-      <div className="min-h-screen bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#065f46] p-4 text-gray-100 md:p-8">
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-bold text-blue-300 md:text-3xl">
-              Support tickets
-            </h1>
-            <Link href="/admin" className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
-              Back to Admin
-            </Link>
-          </div>
+    <div className="tt-admin-page">
+      <div className="tt-admin-queue-page">
+        <AdminPageHeader
+          title="Support tickets"
+          subtitle="Triage by viewed state and ticket status. Updates sync with sidebar unviewed counts."
+          countKey="supportUnviewed"
+          countLabel="Unviewed"
+        />
 
-          <section className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <p className="mb-3 text-sm text-gray-400">
-              Queues by triage and status. Saving updates viewed, status, and notes; the ticket moves to the matching
-              tab automatically.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {tabBtn("unviewed", "Unviewed")}
-              {tabBtn("viewed", "Viewed")}
-              {tabBtn("open", "Open")}
-              {tabBtn("in_progress", "In progress")}
-              {tabBtn("resolved", "Resolved")}
-            </div>
-
-            {listLoading ? (
-              <p className="mt-4 text-sm text-gray-300">Loading tickets...</p>
-            ) : !rows.length ? (
-              <p className="mt-4 text-sm text-gray-300">No tickets in this queue.</p>
-            ) : (
-              <div className="mt-4 space-y-2">
-                {rows.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => openDetail(row)}
-                    className="w-full rounded-lg border border-white/10 bg-black/20 p-3 text-left transition hover:bg-black/30"
+        <AdminQueueLayout
+          toolbar={
+            <>
+              <AdminSearchField
+                value={search}
+                onChange={setSearch}
+                placeholder="Search subject, message, or sender…"
+              />
+              <AdminFilterBar label="Queue">
+                {tabChips.map((tab) => (
+                  <AdminFilterChip
+                    key={tab.id}
+                    active={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id)}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="min-w-0 flex-1 truncate font-medium text-white">{row.subject || "No subject"}</p>
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-gray-200">
-                          {categoryLabel(row.category)}
-                        </span>
-                        <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-xs capitalize text-emerald-200">
-                          {row.status || "open"}
-                        </span>
-                        {row.screenshot_url ? (
-                          <span className="rounded bg-blue-500/25 px-2 py-0.5 text-xs text-blue-100">Screenshot</span>
-                        ) : null}
-                      </div>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-sm text-gray-300">{previewMessage(row.message)}</p>
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
-                      <span className="truncate">{row.email || row.user_id || "Unknown user"}</span>
-                      <span className="shrink-0 tabular-nums">
-                        {row.created_at ? new Date(row.created_at).toLocaleString() : "—"}
-                      </span>
-                    </div>
-                  </button>
+                    {tab.label}
+                  </AdminFilterChip>
                 ))}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
-
-      {selected ? (
-        <div
-          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm md:p-6"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-white/10 bg-[#0f172a] p-4 text-white md:p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-gray-400">
-                  {categoryLabel(selected.category)} ·{" "}
-                  {selected.created_at ? new Date(selected.created_at).toLocaleString() : "—"}
-                </p>
-                <h3 className="mt-1 text-xl font-semibold">{selected.subject || "No subject"}</h3>
-                <p className="mt-1 text-xs text-gray-400">
-                  {selected.email || selected.user_id || "Unknown user"}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleSaveDetail()}
-                  disabled={savingDetail}
-                  className="rounded bg-blue-500 px-3 py-2 text-sm font-semibold hover:bg-blue-600 disabled:opacity-60 disabled:hover:bg-blue-500"
-                >
-                  {savingDetail ? "Saving..." : "Save"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <p className="text-xs text-gray-400">Message</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-200">{selected.message || "—"}</p>
-              </div>
-
-              {selected.screenshot_url ? (
-                <div className="rounded border border-white/10 bg-black/20 p-3">
-                  <p className="mb-2 text-xs text-gray-400">Screenshot</p>
-                  <img
-                    src={selected.screenshot_url}
-                    alt=""
-                    className="max-h-[320px] w-full cursor-zoom-in rounded border border-white/10 bg-black/40 object-contain"
-                    onClick={() => setLightboxUrl(selected.screenshot_url)}
-                  />
-                </div>
-              ) : null}
-
-              <div className="rounded border border-white/10 bg-black/20 p-3">
-                <label className="inline-flex items-center gap-2 text-sm">
+              </AdminFilterBar>
+            </>
+          }
+          meta={
+            <AdminQueueMeta>
+              {listLoading
+                ? "Loading…"
+                : `${filteredRows.length} ticket${filteredRows.length === 1 ? "" : "s"} · ${activeTab.replace("_", " ")}`}
+            </AdminQueueMeta>
+          }
+          detailOpen={Boolean(selected)}
+          onCloseDetail={() => setSelected(null)}
+          list={
+            listLoading ? (
+              <p className="tt-admin-queue-empty">Loading tickets…</p>
+            ) : !filteredRows.length ? (
+              <AdminEmptyState title="No tickets in this queue" />
+            ) : (
+              <ul className="tt-admin-queue-list">
+                {filteredRows.map((row) => (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      className={`tt-admin-queue-list__row${
+                        selected?.id === row.id ? " tt-admin-queue-list__row--active" : ""
+                      }`}
+                      onClick={() => openDetail(row)}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="tt-admin-queue-list__title min-w-0 flex-1">
+                          {row.subject || "No subject"}
+                        </p>
+                        <div className="tt-admin-queue-badge-row">
+                          {!row.viewed ? (
+                            <AdminStatusBadge tone="warning">Unviewed</AdminStatusBadge>
+                          ) : (
+                            <AdminStatusBadge tone="neutral">Viewed</AdminStatusBadge>
+                          )}
+                          <AdminStatusBadge tone={supportStatusTone(row.status)}>
+                            {(row.status || "open").replace("_", " ")}
+                          </AdminStatusBadge>
+                          {row.screenshot_url ? (
+                            <AdminStatusBadge tone="info">Screenshot</AdminStatusBadge>
+                          ) : null}
+                        </div>
+                      </div>
+                      <p className="tt-admin-queue-list__preview">{adminQueuePreviewText(row.message)}</p>
+                      <div className="tt-admin-queue-list__meta">
+                        <span className="truncate">
+                          {categoryLabel(row.category)} · {row.email || row.user_id || "Unknown"}
+                        </span>
+                        <span className="tabular-nums">{adminQueueFormatDateTime(row.created_at)}</span>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+          detail={
+            selected ? (
+              <AdminDetailPanel
+                title={selected.subject || "No subject"}
+                meta={
+                  <>
+                    {categoryLabel(selected.category)} · {adminQueueFormatDateTime(selected.created_at)} ·{" "}
+                    {selected.email || selected.user_id || "Unknown sender"}
+                  </>
+                }
+                onClose={() => setSelected(null)}
+                actions={
+                  <button
+                    type="button"
+                    className="tt-admin-queue-btn tt-admin-queue-btn--primary"
+                    disabled={savingDetail}
+                    onClick={() => void handleSaveDetail()}
+                  >
+                    {savingDetail ? "Saving…" : "Save"}
+                  </button>
+                }
+              >
+                <AdminFieldBlock label="Message">{selected.message || "—"}</AdminFieldBlock>
+                {selected.screenshot_url ? (
+                  <AdminFieldBlock label="Screenshot">
+                    <img
+                      src={selected.screenshot_url}
+                      alt=""
+                      className="tt-admin-queue-screenshot"
+                      onClick={() => setLightboxUrl(selected.screenshot_url)}
+                    />
+                  </AdminFieldBlock>
+                ) : null}
+                <label className="flex items-center gap-2 text-sm text-[var(--tt-text-secondary)]">
                   <input
                     type="checkbox"
                     checked={detailViewed}
@@ -304,14 +309,14 @@ export default function AdminSupportPage() {
                   />
                   Mark as viewed
                 </label>
-                <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div>
-                    <label className="text-xs text-gray-400">Status</label>
+                    <p className="tt-admin-queue-field-label">Status</p>
                     <CustomSelect
                       value={detailStatus}
                       onChange={setDetailStatus}
                       className="mt-1"
-                      triggerClassName={SELECT_TRIGGER_CLASS}
+                      triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
                       options={[
                         { label: "open", value: "open" },
                         { label: "in_progress", value: "in_progress" },
@@ -320,26 +325,23 @@ export default function AdminSupportPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400">Admin notes</label>
+                    <p className="tt-admin-queue-field-label">Admin notes</p>
                     <textarea
                       value={detailAdminNotes}
                       onChange={(e) => setDetailAdminNotes(e.target.value)}
                       rows={4}
-                      className="mt-1 w-full rounded border border-white/10 bg-[#111827] p-2 text-sm"
-                      placeholder="Internal notes..."
+                      className={ADMIN_QUEUE_TEXTAREA_CLASS}
+                      placeholder="Internal notes…"
                     />
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
+              </AdminDetailPanel>
+            ) : null
+          }
+        />
+      </div>
 
-      <ImageLightbox
-        imageUrl={lightboxUrl}
-        onClose={() => setLightboxUrl(null)}
-      />
-    </>
+      <ImageLightbox imageUrl={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+    </div>
   )
 }
