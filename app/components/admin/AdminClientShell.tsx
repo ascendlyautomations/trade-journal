@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
 import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
 import {
   findAdminNavCategoryForPath,
@@ -45,13 +45,9 @@ function AdminSidebarBrand({
           TT
         </p>
       ) : (
-        <>
-          <p className="tt-admin-brand__title">TradeTraxs Admin</p>
-          <p className="tt-admin-brand__sub">Operations &amp; moderation</p>
-        </>
+        <p className="tt-admin-brand__title">TradeTraxs Admin</p>
       )}
       <div className="tt-admin-brand__actions">
-        {!collapsed ? <AdminExitLink /> : null}
         {showCollapseToggle ? (
           <button
             type="button"
@@ -67,14 +63,29 @@ function AdminSidebarBrand({
           </button>
         ) : null}
       </div>
-      {collapsed ? (
+      {!collapsed ? (
+        <AdminExitLink className="tt-admin-exit-link tt-admin-exit-link--brand" />
+      ) : (
         <AdminExitLink
           className="tt-admin-exit-link tt-admin-exit-link--icon-only"
           iconOnly
         />
-      ) : null}
+      )}
     </div>
   )
+}
+
+function useAdminDrawerState(pathname: string): [boolean, Dispatch<SetStateAction<boolean>>] {
+  const [openForPath, setOpenForPath] = useState<string | null>(null)
+  const drawerOpen = openForPath === pathname
+  const setDrawerOpen: Dispatch<SetStateAction<boolean>> = (value) => {
+    setOpenForPath((prev) => {
+      const wasOpen = prev === pathname
+      const nextOpen = typeof value === "function" ? value(wasOpen) : value
+      return nextOpen ? pathname : null
+    })
+  }
+  return [drawerOpen, setDrawerOpen]
 }
 
 function AdminTopBreadcrumb() {
@@ -102,8 +113,8 @@ function AdminTopBreadcrumb() {
 }
 
 export default function AdminClientShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname()
-  const [drawerOpen, setDrawerOpen] = useState(false)
+  const pathname = usePathname() || "/admin"
+  const [drawerOpen, setDrawerOpen] = useAdminDrawerState(pathname)
   const { collapsed } = useAdminSidebarCollapsed()
 
   useEffect(() => {
@@ -113,10 +124,6 @@ export default function AdminClientShell({ children }: { children: ReactNode }) 
       root.removeAttribute("data-tt-admin-chrome")
     }
   }, [])
-
-  useEffect(() => {
-    setDrawerOpen(false)
-  }, [pathname])
 
   const closeDrawer = () => setDrawerOpen(false)
 
@@ -150,7 +157,6 @@ export default function AdminClientShell({ children }: { children: ReactNode }) 
 
             <header className="tt-admin-desktop-topbar">
               <AdminTopBreadcrumb />
-              <AdminExitLink className="tt-admin-exit-link tt-admin-exit-link--compact" />
             </header>
 
             <main className="tt-admin-main">{children}</main>

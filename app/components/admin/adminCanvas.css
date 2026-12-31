@@ -1,7 +1,11 @@
 [data-tt-admin] {
-  --tt-admin-sidebar-width: 16.5rem;
-  --tt-admin-sidebar-width-collapsed: 3.75rem;
+  --tt-admin-sidebar-width: 15.5rem;
+  --tt-admin-sidebar-width-collapsed: 3.5rem;
   --tt-admin-topbar-height: 3.25rem;
+  --tt-admin-surface-sidebar: color-mix(in srgb, var(--tt-surface) 78%, var(--tt-page));
+  --tt-admin-surface-raised: var(--tt-surface);
+  --tt-admin-surface-inset: color-mix(in srgb, var(--tt-page) 35%, var(--tt-surface-nested));
+  --tt-admin-surface-table-head: color-mix(in srgb, var(--tt-page) 25%, var(--tt-surface-nested));
   min-height: 100dvh;
   background: var(--tt-page);
   color: var(--tt-text);
@@ -22,7 +26,7 @@
   width: var(--tt-admin-sidebar-width);
   flex-shrink: 0;
   border-right: 1px solid var(--tt-border-subtle, var(--tt-border));
-  background: var(--tt-surface);
+  background: var(--tt-admin-surface-sidebar);
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -53,12 +57,6 @@
   color: var(--tt-text);
 }
 
-[data-tt-admin] .tt-admin-brand__sub {
-  margin: 0.2rem 0 0;
-  font-size: 0.75rem;
-  color: var(--tt-text-tertiary, var(--tt-text-muted));
-}
-
 [data-tt-admin] .tt-admin-brand__monogram {
   margin: 0;
   font-size: 0.75rem;
@@ -71,9 +69,9 @@
 [data-tt-admin] .tt-admin-brand__actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.65rem;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
 }
 
 [data-tt-admin][data-tt-admin-sidebar-collapsed="1"] .tt-admin-brand__actions {
@@ -125,11 +123,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  margin-top: 0.65rem;
+  margin-top: 0.55rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--tt-text-accent, var(--tt-accent));
+  color: var(--tt-text-secondary);
   text-decoration: none;
+}
+
+[data-tt-admin] .tt-admin-exit-link--brand {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0.4rem 0.45rem;
+  margin-top: 0.65rem;
+  border-radius: var(--tt-radius-sm, 0.375rem);
+  border: 1px solid var(--tt-border-subtle, var(--tt-border));
+  background: var(--tt-admin-surface-inset);
 }
 
 [data-tt-admin] .tt-admin-exit-link:hover {
@@ -137,7 +145,7 @@
 }
 
 [data-tt-admin] .tt-admin-nav-category {
-  margin-top: 0.85rem;
+  margin-top: 0.65rem;
 }
 
 [data-tt-admin] .tt-admin-nav-category__btn {
@@ -145,17 +153,23 @@
   width: 100%;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.35rem 0.5rem;
+  gap: 0.35rem;
+  padding: 0.4rem 0.55rem;
+  min-height: 2rem;
   border: 0;
   border-radius: var(--tt-radius-sm, 0.375rem);
   background: transparent;
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--tt-text-tertiary, var(--tt-text-muted));
   cursor: pointer;
+}
+
+[data-tt-admin] .tt-admin-nav-category__btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  outline-offset: 1px;
 }
 
 [data-tt-admin] .tt-admin-nav-category__btn:hover {
@@ -209,9 +223,9 @@
 [data-tt-admin] .tt-admin-nav-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.45rem 0.55rem;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  min-height: 2.125rem;
   border-radius: var(--tt-radius-sm, 0.375rem);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -220,15 +234,29 @@
   min-width: 0;
 }
 
+[data-tt-admin] .tt-admin-nav-item__main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 [data-tt-admin] .tt-admin-nav-item:hover {
-  background: var(--tt-surface-nested);
+  background: var(--tt-admin-surface-inset);
   color: var(--tt-text);
 }
 
+[data-tt-admin] .tt-admin-nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tt-accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
 [data-tt-admin] .tt-admin-nav-item--active {
-  background: var(--tt-selected, color-mix(in srgb, var(--tt-accent) 12%, transparent));
+  background: color-mix(in srgb, var(--tt-accent) 14%, var(--tt-admin-surface-inset));
   color: var(--tt-text-accent, var(--tt-accent));
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--tt-accent);
 }
 
 [data-tt-admin] .tt-admin-nav-item__label {
@@ -299,7 +327,7 @@
   min-height: var(--tt-admin-topbar-height);
   padding: 0 0.75rem;
   border-bottom: 1px solid var(--tt-border-subtle, var(--tt-border));
-  background: var(--tt-surface);
+  background: var(--tt-admin-surface-raised);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -319,7 +347,7 @@
   min-height: var(--tt-admin-topbar-height);
   padding: 0 1.25rem;
   border-bottom: 1px solid var(--tt-border-subtle, var(--tt-border));
-  background: var(--tt-surface);
+  background: var(--tt-admin-surface-raised);
 }
 
 @media (min-width: 1024px) {
@@ -341,18 +369,32 @@
 [data-tt-admin] .tt-admin-main {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 1rem;
+  padding: 1rem 1rem 1.5rem;
+  background: var(--tt-page);
 }
 
 @media (min-width: 768px) {
   [data-tt-admin] .tt-admin-main {
-    padding: 1.25rem 1.5rem;
+    padding: 1.15rem 1.35rem 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  [data-tt-admin] .tt-admin-main {
+    padding-right: 1.75rem;
   }
 }
 
 [data-tt-admin] .tt-admin-page {
   min-width: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   color: inherit;
+}
+
+[data-tt-admin] .tt-admin-page--readable {
+  max-width: 56rem;
 }
 
 [data-tt-admin] .tt-admin-page-message {
@@ -377,7 +419,7 @@
   height: 100dvh;
   width: min(var(--tt-admin-sidebar-width), 88vw);
   border-right: 1px solid var(--tt-border-subtle, var(--tt-border));
-  background: var(--tt-surface);
+  background: var(--tt-admin-surface-sidebar);
   box-shadow: var(--tt-shadow-lg, 0 12px 40px rgb(0 0 0 / 0.25));
   display: flex;
   flex-direction: column;

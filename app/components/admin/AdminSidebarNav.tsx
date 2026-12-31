@@ -39,12 +39,14 @@ function NavItemLink({
       aria-current={active ? "page" : undefined}
       title={collapsed ? item.label : undefined}
     >
-      {Icon ? (
-        <Icon className="tt-admin-nav-item__icon" aria-hidden />
-      ) : (
-        <span className="tt-admin-nav-item__icon-placeholder" aria-hidden />
-      )}
-      {!collapsed ? <span className="tt-admin-nav-item__label">{item.label}</span> : null}
+      <span className="tt-admin-nav-item__main">
+        {Icon ? (
+          <Icon className="tt-admin-nav-item__icon" aria-hidden />
+        ) : (
+          <span className="tt-admin-nav-item__icon-placeholder" aria-hidden />
+        )}
+        {!collapsed ? <span className="tt-admin-nav-item__label">{item.label}</span> : null}
+      </span>
       {badge.show ? (
         <span
           className={`tt-admin-nav-badge tt-admin-nav-badge--${badge.variant}${

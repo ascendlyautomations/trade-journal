@@ -86,6 +86,7 @@ export default function AdminUsersPage() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState("")
   const [bulkDeleteBusy, setBulkDeleteBusy] = useState(false)
   const [bulkDeleteOutcome, setBulkDeleteOutcome] = useState<BulkDeleteOutcome | null>(null)
+  const [bulkCleanupMode, setBulkCleanupMode] = useState(false)
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedSearch(search), 300)
@@ -126,6 +127,12 @@ export default function AdminUsersPage() {
 
   const deletableRowsOnPage = rows.filter(isBulkDeletable)
   const bulkSelectedCount = bulkSelectedIds.size
+  const showBulkSelection = bulkCleanupMode || bulkSelectedCount > 0
+
+  function exitBulkCleanupMode() {
+    setBulkCleanupMode(false)
+    setBulkSelectedIds(new Set())
+  }
   const allDeletableOnPageSelected =
     deletableRowsOnPage.length > 0 &&
     deletableRowsOnPage.every((row) => bulkSelectedIds.has(row.id))
@@ -507,55 +514,104 @@ export default function AdminUsersPage() {
         detailOpen={Boolean(selected)}
         onCloseDetail={() => setSelected(null)}
         toolbar={
-          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-            <div className="min-w-[200px] flex-1">
-              <label className="tt-admin-queue-field-label">Search</label>
-              <AdminSearchField
-                value={search}
-                onChange={setSearch}
-                placeholder="Username, name, or email"
-              />
+          <>
+            <div className="tt-admin-queue-toolbar-row">
+              <div className="tt-admin-queue-toolbar-row__search">
+                <label className="tt-admin-queue-field-label">Search</label>
+                <AdminSearchField
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Username, name, or email"
+                />
+              </div>
+              <div className="tt-admin-queue-toolbar-row__filter">
+                <label className="tt-admin-queue-field-label">Ban status</label>
+                <CustomSelect
+                  value={bannedFilter}
+                  onChange={(val) => setBannedFilter(val as typeof bannedFilter)}
+                  triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
+                  options={[
+                    { label: "All", value: "all" },
+                    { label: "Banned", value: "banned" },
+                    { label: "Active", value: "active" },
+                  ]}
+                />
+              </div>
+              <div className="tt-admin-queue-toolbar-row__filter">
+                <label className="tt-admin-queue-field-label">Pro</label>
+                <CustomSelect
+                  value={proFilter}
+                  onChange={(val) => setProFilter(val as typeof proFilter)}
+                  triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
+                  options={[
+                    { label: "All", value: "all" },
+                    { label: "Pro", value: "pro" },
+                    { label: "Non‑Pro", value: "non_pro" },
+                  ]}
+                />
+              </div>
+              <div className="tt-admin-queue-toolbar-row__filter">
+                <label className="tt-admin-queue-field-label">Privacy</label>
+                <CustomSelect
+                  value={privacyFilter}
+                  onChange={(val) => setPrivacyFilter(val as typeof privacyFilter)}
+                  triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
+                  options={[
+                    { label: "All", value: "all" },
+                    { label: "Private", value: "private" },
+                    { label: "Public", value: "public" },
+                  ]}
+                />
+              </div>
+              <div className="tt-admin-queue-toolbar-row__actions">
+                {!showBulkSelection ? (
+                  <button
+                    type="button"
+                    className="tt-admin-queue-btn"
+                    onClick={() => setBulkCleanupMode(true)}
+                  >
+                    Beta cleanup…
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="tt-admin-queue-btn"
+                    onClick={exitBulkCleanupMode}
+                    disabled={bulkDeleteBusy}
+                  >
+                    Exit cleanup
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="md:w-40">
-              <label className="tt-admin-queue-field-label">Ban status</label>
-              <CustomSelect
-                value={bannedFilter}
-                onChange={(val) => setBannedFilter(val as typeof bannedFilter)}
-                triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
-                options={[
-                  { label: "All", value: "all" },
-                  { label: "Banned", value: "banned" },
-                  { label: "Active", value: "active" },
-                ]}
-              />
-            </div>
-            <div className="md:w-40">
-              <label className="tt-admin-queue-field-label">Pro</label>
-              <CustomSelect
-                value={proFilter}
-                onChange={(val) => setProFilter(val as typeof proFilter)}
-                triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
-                options={[
-                  { label: "All", value: "all" },
-                  { label: "Pro", value: "pro" },
-                  { label: "Non‑Pro", value: "non_pro" },
-                ]}
-              />
-            </div>
-            <div className="md:w-40">
-              <label className="tt-admin-queue-field-label">Privacy</label>
-              <CustomSelect
-                value={privacyFilter}
-                onChange={(val) => setPrivacyFilter(val as typeof privacyFilter)}
-                triggerClassName={ADMIN_QUEUE_SELECT_TRIGGER}
-                options={[
-                  { label: "All", value: "all" },
-                  { label: "Private", value: "private" },
-                  { label: "Public", value: "public" },
-                ]}
-              />
-            </div>
-          </div>
+            {showBulkSelection ? (
+              <div className="tt-admin-queue-bulk-bar">
+                <p className="text-[var(--tt-text)]">
+                  <span className="font-semibold">Beta cleanup</span>
+                  <span className="text-[var(--tt-text-muted)]"> · </span>
+                  <span className="tabular-nums">{bulkSelectedCount}</span> selected
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={bulkSelectedCount === 0 || bulkDeleteBusy}
+                    onClick={() => setBulkSelectedIds(new Set())}
+                    className="tt-admin-queue-btn"
+                  >
+                    Clear selection
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkSelectedCount === 0 || bulkDeleteBusy}
+                    onClick={openBulkDeleteModal}
+                    className="tt-admin-queue-btn tt-admin-queue-btn--danger"
+                  >
+                    Delete selected…
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </>
         }
         meta={
           <>
@@ -564,42 +620,28 @@ export default function AdminUsersPage() {
                 message={`${listError}. Ensure migrations for admin_list_users are applied.`}
               />
             ) : null}
-            <AdminPagination
-              rangeStart={rangeStart}
-              rangeEnd={rangeEnd}
-              total={total}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              listLoading={listLoading}
-              canPrev={canPrev}
-              canNext={canNext}
-              onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
-              onNext={() => setOffset((o) => o + PAGE_SIZE)}
-              onGoToPage={goToPage}
-            />
-            <div className="tt-admin-queue-beta-cleanup mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <p className="text-sm text-[var(--tt-text)]">
-                <span className="font-medium">Beta cleanup</span> — selected{" "}
-                <span className="tabular-nums font-semibold">{bulkSelectedCount}</span>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={bulkSelectedCount === 0 || bulkDeleteBusy}
-                  onClick={() => setBulkSelectedIds(new Set())}
-                  className="tt-admin-queue-btn"
-                >
-                  Clear selection
-                </button>
-                <button
-                  type="button"
-                  disabled={bulkSelectedCount === 0 || bulkDeleteBusy}
-                  onClick={openBulkDeleteModal}
-                  className="tt-admin-queue-btn tt-admin-queue-btn--danger"
-                >
-                  Delete selected
-                </button>
-              </div>
+            <p className="tt-admin-queue-meta">
+              {listLoading
+                ? "Loading users…"
+                : total === 0
+                  ? "No users match these filters."
+                  : `Showing ${rangeStart}–${rangeEnd} of ${total.toLocaleString()} users`}
+            </p>
+            <div className="tt-admin-queue-meta-bar">
+              <span />
+              <AdminPagination
+                rangeStart={rangeStart}
+                rangeEnd={rangeEnd}
+                total={total}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                listLoading={listLoading}
+                canPrev={canPrev}
+                canNext={canNext}
+                onPrev={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+                onNext={() => setOffset((o) => o + PAGE_SIZE)}
+                onGoToPage={goToPage}
+              />
             </div>
           </>
         }
@@ -610,22 +652,24 @@ export default function AdminUsersPage() {
             <AdminDataTable>
               <thead>
                 <tr>
-                  <th className="w-10">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all users on this page"
-                      checked={allDeletableOnPageSelected}
-                      ref={(el) => {
-                        if (el) el.indeterminate = someDeletableOnPageSelected
-                      }}
-                      disabled={deletableRowsOnPage.length === 0 || bulkDeleteBusy}
-                      onChange={toggleBulkSelectAllOnPage}
-                    />
-                  </th>
+                  {showBulkSelection ? (
+                    <th className="w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all users on this page"
+                        checked={allDeletableOnPageSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = someDeletableOnPageSelected
+                        }}
+                        disabled={deletableRowsOnPage.length === 0 || bulkDeleteBusy}
+                        onChange={toggleBulkSelectAllOnPage}
+                      />
+                    </th>
+                  ) : null}
                   <th>User</th>
                   <th>Joined</th>
                   <th>Pro</th>
-                  <th>Status</th>
+                  <th>Account</th>
                   <th>Community</th>
                   <th>Beta</th>
                 </tr>
@@ -639,36 +683,38 @@ export default function AdminUsersPage() {
                     <tr
                       key={row.id}
                       className={`cursor-pointer${
-                        selected?.id === row.id
-                          ? " bg-[color-mix(in_srgb,var(--tt-accent)_8%,transparent)]"
-                          : ""
-                      }${rowSelected ? " bg-[color-mix(in_srgb,var(--tt-negative)_6%,transparent)]" : ""}`}
+                        selected?.id === row.id ? " tt-admin-data-table__row--active" : ""
+                      }${rowSelected ? " tt-admin-data-table__row--selected" : ""}`}
                       onClick={() => openRow(row)}
                     >
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${bulkUserLabel(row)}`}
-                          checked={rowSelected}
-                          disabled={!rowDeletable || bulkDeleteBusy}
-                          title={
-                            !rowDeletable
-                              ? row.id === adminUserId
-                                ? "Cannot delete your own account"
-                                : isAdminAccount
-                                  ? "Cannot delete admin accounts"
-                                  : "Cannot select"
-                              : undefined
-                          }
-                          onChange={() => toggleBulkSelectRow(row)}
-                        />
-                      </td>
-                      <td className="max-w-[11rem]">
-                        <div className="flex items-center gap-2">
-                          <ProfileAvatarImg src={row.avatar_url} className="h-8 w-8" />
+                      {showBulkSelection ? (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${bulkUserLabel(row)}`}
+                            checked={rowSelected}
+                            disabled={!rowDeletable || bulkDeleteBusy}
+                            title={
+                              !rowDeletable
+                                ? row.id === adminUserId
+                                  ? "Cannot delete your own account"
+                                  : isAdminAccount
+                                    ? "Cannot delete admin accounts"
+                                    : "Cannot select"
+                                : undefined
+                            }
+                            onChange={() => toggleBulkSelectRow(row)}
+                          />
+                        </td>
+                      ) : null}
+                      <td className="min-w-[12rem] max-w-[18rem]">
+                        <div className="flex items-center gap-2.5">
+                          <ProfileAvatarImg src={row.avatar_url} className="h-9 w-9 shrink-0" />
                           <div className="min-w-0">
-                            <p className="truncate font-medium">@{row.username || "—"}</p>
-                            <p className="truncate text-xs text-[var(--tt-text-muted)]">
+                            <p className="tt-admin-data-table__user-primary truncate">
+                              @{row.username || "—"}
+                            </p>
+                            <p className="tt-admin-data-table__user-secondary truncate">
                               {row.email || row.name || "—"}
                             </p>
                           </div>
