@@ -225,11 +225,12 @@ export default function DashboardEquityCurve({
         {showEmpty ? (
           <ChartEmptyState />
         ) : (
-        <ChartWhenSized
-          height={MOBILE_WEB_CHART.equityHeight}
+        <div
           className="w-full min-w-0"
+          style={{ height: MOBILE_WEB_CHART.equityHeight }}
         >
-          <ResponsiveContainer width="100%" height={MOBILE_WEB_CHART.equityHeight}>
+          {/* Fixed frame so Recharts mounts reliably on phone; ChartWhenSized can leave a zero box before measure. */}
+          <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={data}
               margin={MOBILE_WEB_CHART.equityMargin}
@@ -265,7 +266,11 @@ export default function DashboardEquityCurve({
                 name="equity"
                 stroke={chartStrokePositive}
                 strokeWidth={2}
-                dot={false}
+                dot={
+                  data.length === 1
+                    ? { r: 3, fill: chartStrokePositive, strokeWidth: 0 }
+                    : false
+                }
               />
               {showFloorSeries ? (
                 <Line
@@ -275,7 +280,11 @@ export default function DashboardEquityCurve({
                   stroke={chartStrokeNegative}
                   strokeDasharray="6 4"
                   strokeWidth={1.5}
-                  dot={false}
+                  dot={
+                    data.length === 1
+                      ? { r: 3, fill: chartStrokeNegative, strokeWidth: 0 }
+                      : false
+                  }
                   connectNulls
                 />
               ) : null}
@@ -284,7 +293,7 @@ export default function DashboardEquityCurve({
               ) : null}
             </LineChart>
           </ResponsiveContainer>
-        </ChartWhenSized>
+        </div>
         )}
         </div>
       </div>
